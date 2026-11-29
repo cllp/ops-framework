@@ -3868,6 +3868,7 @@ Gruppens slutsatser. En person lyfter en rad ur ett meddelande i en tråd. Agent
 | `OpsMinne` | listan. `rader`, `fel`, `trasiga`, `laddar`, `uid`, `arAgare`, `onAndra`, `onTaBort`, `hubHref`. `arAgare` är `true` eller `false`, aldrig utelämnad. Tom lista utan fel säger att minnet är tomt |
 | `minnesregelfragment` | samlingsnamnet. Limmas in efter `regelfragment()`. Medlem läser. Person lyfter som sig själv. Den som lyfte eller ägaren ändrar och tar bort. Ingen klient skriver i agentens namn |
 | `onLyftTillMinnet` | prop på `OpsMeddelanden` och `OpsTrad`. Utan den finns ingen knapp "Lyft till minnet". Anropas med `{ samtal, trad, meddelande, text, av }` |
+| `onGorTillArende` | (0.271.0, cllp/lifehub.app#1000 punkt 4) prop på `OpsMeddelanden`, `OpsSamtal` och `OpsTrad`. Utan den finns ingen rad "Gör till ärende" i meddelandets meny. Anropas med `{ samtal, trad, meddelande, text, av }`; appen skapar ärendet och länkar tillbaka |
 | `minneHref` | prop på samma komponenter. Utan den finns ingen länk "Minnet" |
 
 ---

@@ -9,6 +9,13 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.271.0
+
+**Gör till ärende i chattens meny.** Inget brytande.
+
+### Tillagt
+- **`onGorTillArende` på `OpsMeddelanden`, `OpsSamtal` och `OpsTrad`** (cllp/lifehub.app#1000 punkt 4, CP 2026-11-28: "agenter hittar allting oavsett vad det är man gör i chatt, i ärenden"). Med den står "Gör till ärende" (`gorTillArende`) i meddelandets meny, i samtalet och i en tråd, och ett tryck ger appen `{ samtal, trad, meddelande, text, av }`. ⛔ Ramverket skapar inget ärende: appen gör det och länkar tillbaka till meddelandet. Utan den finns inte raden. På dator står raden i menyn bredvid Kopiera, eftersom den inte har någon egen knapp vid hovring (`MENY_PA_DATOR`).
+
 ## 0.270.0
 
 **Sparade mejl i Biblioteket.** Inget brytande. ⛔ Formatet nås i appen först när dess regler är omgenererade och deployade.
