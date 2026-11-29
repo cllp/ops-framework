@@ -42,7 +42,7 @@ import { rapporteraFel } from "../lib/felrapport.js";
 import { useTangentbordTackt } from "../lib/tangentbord.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
-import { AgentIkon, AndraIkon, BockIkon, KopieraIkon, OmrostningIkon, ArkiveraIkon, TaFramIkon, BildIkon, FastIkon, FilIkon, KameraIkon, MappIkon, MejlIkon, NotisIkon, PanelIkon, StoppIkon, TystIkon, ChevronHogerIkon, ChevronNedIkon, CiteraIkon, ChevronVansterIkon, GruppIkon, KryssIkon, LasIkon, LeendeIkon, LjudvagIkon, MeddelandeIkon, PlusIkon, SkickaIkon, SokIkon, TradIkon } from "./icons.jsx";
+import { AgentIkon, AndraIkon, BockIkon, KopieraIkon, OmrostningIkon, ArkiveraIkon, TaFramIkon, BildIkon, FastIkon, FilIkon, KameraIkon, MappIkon, MejlIkon, NotisIkon, PanelIkon, StoppIkon, TystIkon, ChevronHogerIkon, ChevronNedIkon, CiteraIkon, ChevronVansterIkon, GruppIkon, KryssIkon, LasIkon, LeendeIkon, LjudvagIkon, MeddelandeIkon, PlusIkon, SkickaIkon, SokIkon, TradIkon, ArendePlusIkon } from "./icons.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 
 /**
@@ -177,6 +177,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [kopiera] (0.106.0, #386) Posten i meddelandets meny på telefon. Förval "Kopiera".
  * @property {string} [kopierat] Raden efter en lyckad kopiering. Förval "Kopierat".
  * @property {string} [kopieraFel] När webbläsaren inte släpper in urklippet. Förval "Texten kunde inte kopieras.".
+ * @property {string} [gorTillArende] (lifehub.app#1000, punkt 4) Posten "Gör till ärende" i meddelandets meny. Ritas bara när appen skickar in `onGorTillArende`. Förval "Gör till ärende".
  * @property {string} [kopieraLank] (lifehub.app#712) Posten "Kopiera länk" i meddelandets meny. Ritas bara när appen skickar in `meddelandeHref`. Förval "Kopiera länk".
  * @property {string} [lankKopierad] Raden efter en lyckad "Kopiera länk". Förval "Länken är kopierad".
  * @property {string} [kopieraLankFel] När länken inte kunde kopieras. Förval "Länken kunde inte kopieras.".
@@ -399,6 +400,7 @@ const ORD_MEDDELANDEN = {
   kopierat: { sv: "Kopierat", en: "Copied" },
   kopieraFel: { sv: "Texten kunde inte kopieras.", en: "The text could not be copied." },
   kopieraLank: { sv: "Kopiera länk", en: "Copy link" },
+  gorTillArende: { sv: "Gör till ärende", en: "Make a task" },
   lankKopierad: { sv: "Länken är kopierad", en: "The link is copied" },
   kopieraLankFel: { sv: "Länken kunde inte kopieras.", en: "The link could not be copied." },
   dittMeddelande: { sv: "Ditt meddelande", en: "Your message" },
@@ -880,6 +882,9 @@ export function texterPa(sprak, texter) {
  * @param {string} [props.mejl] (0.80.0, #301) Adressen appen skickar in. Utan den ritas ingen mejlknapp. Ramverket känner inga adresser.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onLyftTillMinnet]
  *   (0.86.0, lifehub.app#66) Uttryckligt lyft av ett meddelande i en tråd. Utan den ritas ingen knapp, och inget lyfts av sig självt.
+ * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende]
+ *   (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny, i samtalet och i en tråd. Ramverket skapar inget ärende: appen gör det av raden (samtalet, tråden,
+ *   meddelandets id, texten och vem som skrev) och länkar tillbaka till meddelandet. Utan den finns inte raden.
  * @param {import("react").ComponentProps<typeof OpsHubTillbaka>} [props.tillbaka] (0.88.1) Tillbaka-raden överst i listan, samma som modulernas (`modulTillbaka` med `modulId`).
  *   Står modulen i huvudmenyn ritas ingen rad: en fäst modul är inbyggd. Samtalets egen rad tillbaka till listan på telefon berörs inte.
  * @param {string} [props.minneHref] (0.86.0) Adressen till gruppens minnesvy. Utan den ritas ingen länk. Ramverket känner inte appens rutter.
@@ -907,11 +912,12 @@ export function texterPa(sprak, texter) {
  *   ⛔ INGENTING SKICKAS: personen trycker Skicka själv. Samma omgång och igenkänning som TALK (skalets `useTalk`), så det kräver ett skal med
  *   TALK och valen, som mikrofonen. En tråd följer sitt samtals slag. Förval tom: mikrofonen öppnar TALK:s yta, som före 0.252.0.
  */
-export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, medlemmar, valt, nytt, valtAgent, onValj, onOlasta, valtTrad, onValjTrad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga, franBiblioteket, mejl, onLyftTillMinnet, minneHref, tillbaka, ram = null, activeHref, modul = null, onVisaAgent, onForslag, nyttUtkast, meddelandeHref, flerOmnamnbara, skrivfaltTillagg, talIFaltet: talIFaltetProp }) {
+export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, medlemmar, valt, nytt, valtAgent, onValj, onOlasta, valtTrad, onValjTrad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga, franBiblioteket, mejl, onLyftTillMinnet, onGorTillArende, minneHref, tillbaka, ram = null, activeHref, modul = null, onVisaAgent, onForslag, nyttUtkast, meddelandeHref, flerOmnamnbara, skrivfaltTillagg, talIFaltet: talIFaltetProp }) {
   kravRam(ram, "OpsMeddelanden");
   const talIFaltet = kontrolleraTalIFaltet(talIFaltetProp, "OpsMeddelanden");
   kontrolleraTillagg(skrivfaltTillagg, "OpsMeddelanden: skrivfaltTillagg", true);
   if (onForslag !== undefined && typeof onForslag !== "function") throw new Error(`OpsMeddelanden: onForslag ska vara en funktion, fick ${typeof onForslag}.`);
+  if (onGorTillArende !== undefined && typeof onGorTillArende !== "function") throw new Error(`OpsMeddelanden: onGorTillArende ska vara en funktion, fick ${typeof onGorTillArende}.`);
   if (nyttUtkast !== undefined && typeof nyttUtkast !== "string") throw new Error(`OpsMeddelanden: nyttUtkast ska vara en sträng, fick ${typeof nyttUtkast}.`);
   if (ram && (typeof activeHref !== "string" || activeHref === "" || !modul || typeof tillbaka?.hubHref !== "string")) {
     throw new Error("OpsMeddelanden: ram kräver activeHref, modul och tillbaka.hubHref. Inställningsläget använder samma tillbaka-rad som listan.");
@@ -1443,6 +1449,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             franBiblioteket={franBiblioteket}
             mejl={mejl}
             onLyftTillMinnet={onLyftTillMinnet}
+            onGorTillArende={onGorTillArende}
             minneHref={minneHref}
             onVisaAgent={onVisaAgent}
             meddelandeHref={meddelandeHref}
@@ -1481,6 +1488,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             mejl={mejl}
             onVisaAgent={onVisaAgent}
             onForslag={onForslag}
+            onGorTillArende={onGorTillArende}
             meddelandeHref={meddelandeHref}
             flerOmnamnbara={flerOmnamnbara}
             talIFaltet={talIFaltet}
@@ -2796,8 +2804,9 @@ function kontrolleraTillagg(varde, vem, medSamtal) {
  * @param {{ text: string, nyckel: string | number }} [props.tillagg] (0.226.0, cllp/ops-framework#592) Text som läggs till i skrivfältet,
  *   med ett mellanslag när fältet inte är tomt, och fältet får fokus. Läggs in när `nyckel` ändras och första gången den finns: samma nyckel
  *   två gånger lägger in texten en gång. ⛔ INGENTING SKICKAS: personen trycker Skicka själv.
+ * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende] (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny. Utan den finns inte raden.
  */
-export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastTill: lastTillProp, namnFor, medlemmar, onLast, onSkickat, utkast, onOppnaTrad, tradminne, fokusRot, onFokuserad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onVisaAgent, onForslag, meddelandeHref, flerOmnamnbara, amne: amneProp, ny = false, onSkapat, tillagg, talIFaltet: talIFaltetProp }) {
+export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastTill: lastTillProp, namnFor, medlemmar, onLast, onSkickat, utkast, onOppnaTrad, tradminne, fokusRot, onFokuserad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onVisaAgent, onForslag, onGorTillArende, meddelandeHref, flerOmnamnbara, amne: amneProp, ny = false, onSkapat, tillagg, talIFaltet: talIFaltetProp }) {
   const talIFaltet = kontrolleraTalIFaltet(talIFaltetProp, "OpsSamtal");
   kontrolleraTillagg(tillagg, "OpsSamtal: tillagg", false);
   // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
@@ -3216,8 +3225,12 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
               : undefined
           }
           merFor={
-            medTradar
-              ? (m) => (tradar.get(m.id)?.finns ? [] : [{ id: "trad", etikett: t.svaraITrad, ikon: <TradIkon size={16} />, onValj: () => onOppnaTrad?.(m.id) }])
+            medTradar || onGorTillArende
+              ? (m) => [
+                  ...(medTradar && !tradar.get(m.id)?.finns ? [{ id: "trad", etikett: t.svaraITrad, ikon: <TradIkon size={16} />, onValj: () => onOppnaTrad?.(m.id) }] : []),
+                  // ⛔ GÖR TILL ÄRENDE (lifehub.app#1000, punkt 4): appen skapar ärendet ur raden och länkar tillbaka. Ramverket skickar bara vad meddelandet är.
+                  ...(onGorTillArende ? [{ id: "arende", etikett: t.gorTillArende, ikon: <ArendePlusIkon size={16} />, onValj: () => onGorTillArende({ samtal: samtal.id, trad: "", meddelande: m.id, text: typeof m.text === "string" ? m.text : "", av: typeof m.av === "string" ? m.av : "" }) }] : []),
+                ]
               : undefined
           }
         />
@@ -3702,8 +3715,9 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
  * @param {MeddelandeHref} [props.meddelandeHref] (lifehub.app#712) Appens väg till ett meddelande, för "Kopiera länk" i menyn. Ramverket känner aldrig appens rutter. Utan den finns inte raden.
  * @param {ReadonlyArray<Omnamnbar>} [props.flerOmnamnbara] (lifehub.app#723) Fler som går att nämna med @, utöver de aktiva medlemmarna: appens API-agenter, vars medlemskap står som "avslutad". De läggs bara till @-listan och påverkar aldrig agentval, mottagare eller medlemslistor. Nämnandet skrivs som vanligt i `namner` (id). Utan den är listan exakt som förut.
  * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalens slag vars skrivfält visar det sagda i fältet. Se `OpsMeddelanden`.
+ * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende] (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny. Utan den finns inte raden.
  */
-export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, medlemmar, onStang, onSvarat, onDopt, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onLyftTillMinnet, minneHref, onVisaAgent, meddelandeHref, flerOmnamnbara, talIFaltet: talIFaltetProp }) {
+export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, medlemmar, onStang, onSvarat, onDopt, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onLyftTillMinnet, onGorTillArende, minneHref, onVisaAgent, meddelandeHref, flerOmnamnbara, talIFaltet: talIFaltetProp }) {
   const talIFaltet = kontrolleraTalIFaltet(talIFaltetProp, "OpsTrad");
   if (!harTradar(kallan)) throw new Error("OpsTrad: källan har inga trådar. Skicka `tradar` till createSamtalskalla, med samma namn som till samtalsregelfragment.");
   const kalla = kallan;
@@ -3850,10 +3864,16 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
       lyftEfter?.(m) ?? null
     );
   // På telefon bor "Lyft till minnet" i meddelandets meny (0.106.0, #386 skiva 6), med samma villkor: bara när det finns text.
-  const lyftMer = onLyftTillMinnet
-    ? (/** @type {import("../lib/samtal.js").Meddelande & { id: string }} */ m) =>
-        typeof m.text === "string" && m.text.trim() ? [{ id: "minne", etikett: t.lyftTillMinnet, onValj: () => lyft(m) }] : []
-    : undefined;
+  const lyftMer =
+    onLyftTillMinnet || onGorTillArende
+      ? (/** @type {import("../lib/samtal.js").Meddelande & { id: string }} */ m) => [
+          ...(onLyftTillMinnet && typeof m.text === "string" && m.text.trim() ? [{ id: "minne", etikett: t.lyftTillMinnet, onValj: () => lyft(m) }] : []),
+          // ⛔ GÖR TILL ÄRENDE ÄVEN I EN TRÅD (lifehub.app#1000, punkt 4): roten står i gruppchatten (trad tom), svaren i tråden.
+          ...(onGorTillArende
+            ? [{ id: "arende", etikett: t.gorTillArende, ikon: <ArendePlusIkon size={16} />, onValj: () => onGorTillArende({ samtal: samtal.id, trad: m.id === rot?.id ? "" : tid, meddelande: m.id, text: typeof m.text === "string" ? m.text : "", av: typeof m.av === "string" ? m.av : "" }) }]
+            : []),
+        ]
+      : undefined;
   // Roten står i gruppchatten, svaren i tråden: trådens id hör till svarens filnycklar, inte rotens.
   const infoposter = useMemo(() => [...(rot ? [{ m: rot }] : []), ...historik.alla.map((m) => ({ m, trad: tid }))], [rot, historik.alla, tid]);
   const filer = useChattinfoFiler({ kalla, sid: samtal.id, oppen: info, poster: infoposter, felText: t.bilagorFel });
@@ -5119,6 +5139,9 @@ function absolutAdress(href) {
   }
 }
 
+/** Åtgärderna ur `merFor` som står i menyn också på dator, där de andra är egna knappar vid hovring (Svara i tråd, Lyft till minnet). */
+const MENY_PA_DATOR = new Set(["arende"]);
+
 /**
  * Raden under bubblan: tiden, vyns innehåll (trådens märke), och meddelandets åtgärder.
  *
@@ -5179,12 +5202,13 @@ function Meddelandemeta({ m, egen, bredd, menyPa, pekskarm, oppnadVid, onOppnadV
   // ⛔ (lifehub.app#712) På dator står Reagera, Fäst, Svara med citat och Svara i tråd som egna knappar vid hovring; menyn har där bara det som saknas som knapp: Kopiera och Kopiera länk.
   // QA 2026-11-09: som medlem visade hovringen bara de tre, och som gäst fanns ingen meny alls. På telefon och pekskärm är menyn oförändrad: alla åtgärder.
   /** @type {import("./OpsAtgardsblad.jsx").Atgard[]} */
-  const poster = menyPa ? [...mer] : [];
+  // ⛔ (lifehub.app#1000, punkt 4) "Gör till ärende" har ingen egen knapp vid hovring, så på dator står den i menyn, före Kopiera.
+  const poster = menyPa ? [...mer] : mer.filter((a) => MENY_PA_DATOR.has(a.id));
   if (menyPa && citat?.pa) poster.push({ id: "citera", etikett: t.citera, ikon: <CiteraIkon size={16} />, onValj: () => citat.onCitera(m) });
   if (menyPa && fasta) poster.push({ id: "fast", etikett: fast ? t.lossa : t.fast, ikon: <FastIkon size={16} />, onValj: () => fasta.vaxla(m.id) });
   poster.push(...kopior);
   // ⛔ På dator bara på meddelandet pekaren eller fokuset står på (`visaKopior`, se `Meddelanderader`), och kvar medan kvittot visas.
-  const merKnapp = menyPa || (kopior.length > 0 && (visaKopior || kopia !== null));
+  const merKnapp = menyPa || ((kopior.length > 0 || poster.length > 0) && (visaKopior || kopia !== null));
   const reaktioner = menyPa && reakt?.pa
     ? (/** @type {() => void} */ stang) => {
         const egna = new Set((reakt.sammanfattning.get(m.id) ?? []).filter((r) => r.egen).map((r) => r.kod));
