@@ -37,8 +37,10 @@ import { OpsVantar } from "./OpsVantar.jsx";
  *
  * ⛔ ZOOMEN (0.192.0, cllp/ops-framework#529, CP 2026-11-06: "Zoomen måste finnas med i förhandstitt."): − , procenten och + i verktygsraden, Anpassa till bredd som förval, Ctrl- eller Cmd+hjul när dokumentet
  * har fokus, och nypning med två fingrar på telefonen. Se `useHtmlZoom` och `lib/htmlruta.js`.
+ * @param {(data: unknown) => void} [props.onMeddelande] (cllp/lifehub.app#989) Ett meddelande från JUST den här rutans dokument som inte är en länk eller zoomen. Ritningen
+ *   använder det för skissramverkets QA. Innehållet kommer från dokumentet och är inte betrott: den som tar emot prövar formen (`tolkaSkissRapport`).
  */
-export function OpsHtmlDokument({ html, namn, skapadAv, fonster }) {
+export function OpsHtmlDokument({ html, namn, skapadAv, fonster, onMeddelande }) {
   const sprak = useOpsSprak();
   const o = (/** @type {keyof typeof ORD_HTMLDOKUMENT} */ k) => ordet(ORD_HTMLDOKUMENT, k, sprak);
   const ram = useRef(/** @type {HTMLIFrameElement | null} */ (null));
@@ -90,6 +92,7 @@ export function OpsHtmlDokument({ html, namn, skapadAv, fonster }) {
           title={o("etikett").replace("{namn}", namn)}
           srcDoc={srcDoc}
           zoom={zoom}
+          onMeddelande={onMeddelande}
           className={cx("block w-full rounded-lg border border-line", helskarm ? "min-h-0 flex-1" : "h-[70vh] min-h-72")}
         />
       </div>
@@ -133,11 +136,13 @@ export function OpsHtmlDokumentHamtat({ hamta, sokvag, namn, skapadAv, fonster }
  * och att rutan som ritas har exakt `HTML_SANDBOX`, så att en andra väg in inte kan läggas till utan att provet blir rött.
  */
 export const HtmlRuta = forwardRef(
-  /** @param {{ mark: string, title: string, srcDoc: string, className: string, zoom?: import("./htmlZoom.jsx").HtmlZoom }} props @param {import("react").ForwardedRef<HTMLIFrameElement>} ref */
-  ({ mark, title, srcDoc, className, zoom }, ref) => {
+  /** @param {{ mark: string, title: string, srcDoc: string, className: string, zoom?: import("./htmlZoom.jsx").HtmlZoom, onMeddelande?: (data: unknown) => void }} props @param {import("react").ForwardedRef<HTMLIFrameElement>} ref */
+  ({ mark, title, srcDoc, className, zoom, onMeddelande }, ref) => {
     const egen = useRef(/** @type {HTMLIFrameElement | null} */ (null));
     const zoomRef = useRef(zoom);
     zoomRef.current = zoom;
+    const meddelandeRef = useRef(onMeddelande);
+    meddelandeRef.current = onMeddelande;
     // ⛔ EXTERNA LÄNKAR I DOKUMENTET (0.165.0): rutan får inte öppna fönster (`allow-popups` saknas), så dess länkskript (`HTML_LANKSKRIPT`) skickar adressen hit. Bara ett meddelande från JUST den här rutans
     // fönster räknas, och adressen prövas här (`externLankAdress`: http, https, mailto, tel). Fliken öppnas med `noopener`, så sidan når aldrig appens fönster.
     useEffect(() => {
@@ -152,6 +157,8 @@ export const HtmlRuta = forwardRef(
         // ⛔ ZOOMENS MEDDELANDEN (0.192.0, #529): samma avsändarprov, och innehållet prövas (`tolkaRutmeddelande`). Ett dokument som själv skickar dem kan bara ändra sin egen zoom inom gränserna och ramen runt sin egen ruta.
         const m = tolkaRutmeddelande(e.data);
         if (m) zoomRef.current?.ta(m);
+        // ALLT ANNAT FRÅN SAMMA RUTA GÅR TILL DEN SOM RITAR DOKUMENTET, om den vill ha det (ritningens QA, #989). Samma avsändarprov som ovan, och mottagaren prövar formen.
+        else meddelandeRef.current?.(e.data);
       };
       window.addEventListener("message", ta);
       return () => window.removeEventListener("message", ta);

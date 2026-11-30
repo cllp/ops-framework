@@ -99,6 +99,8 @@ export { MEJLFIL_MIME, MEJL_DJUP, avkodaRubrik, htmlSomText, tolkaEml } from "./
 export { MEJLFIL_BYTE, MEJLFIL_TECKEN, MejlfilForhandsvisning } from "./components/MejlfilForhandsvisning.jsx";
 // ⛔ ZIP-ARKIVETS INNEHÅLL (0.272.0, cllp/lifehub.app#884 punkt 7). Bara förteckningen, ingenting packas upp.
 export { ZIP_POSTER_MAX, arSystemfil, tolkaZip, zipRader } from "./lib/zipfil.js";
+// RITNINGENS LOGIK, INTE VYN (cllp/lifehub.app#989): vyn bär skissramverkets kärna och nås bara genom Bibliotekets lata visning, så att startfilen inte växer.
+export { RITNING_ANDELSE, RITNING_BYTE, RITNINGSSTILAR, SKISS_QA_MEDDELANDE, arRitning, medStil, ritningensStil, tolkaRitning, tolkaSkissRapport } from "./lib/ritning.js";
 export { ZIP_BYTE, ZIP_VISAS, ZipForhandsvisning } from "./components/ZipForhandsvisning.jsx";
 export { arPdfDokument, pdfVyAdress, sattPdfWorker } from "./lib/pdfvisning.js";
 // (0.192.0, #529) `byggSrcdoc` bor i `lib/htmlruta.js` med zoomen, så att Bibliotekets startfil inte bär rutans skript. Zoomen är rutans egen och exporteras inte.

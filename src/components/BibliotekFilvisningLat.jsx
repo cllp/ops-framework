@@ -79,6 +79,8 @@ const laddaSie = minns(() => import("./SieForhandsvisning.jsx").then((m) => m.Si
 const laddaKalenderfil = minns(() => import("./KalenderfilForhandsvisning.jsx").then((m) => m.KalenderfilForhandsvisning));
 const laddaMejlfil = minns(() => import("./MejlfilForhandsvisning.jsx").then((m) => m.MejlfilForhandsvisning));
 const laddaZip = minns(() => import("./ZipForhandsvisning.jsx").then((m) => m.ZipForhandsvisning));
+// RITNINGEN BÄR SKISSRAMVERKETS KÄRNA (cllp/lifehub.app#989, 164 kB med typsnitten), så den hämtas bara när en ritning visas.
+const laddaRitning = minns(() => import("./RitningForhandsvisning.jsx").then((m) => m.RitningForhandsvisning));
 
 /** @param {import("react").ComponentProps<typeof import("./SieForhandsvisning.jsx").SieForhandsvisning>} props */
 export function SieForhandsvisningLat(props) {
@@ -98,6 +100,11 @@ export function MejlfilForhandsvisningLat(props) {
 /** @param {import("react").ComponentProps<typeof import("./ZipForhandsvisning.jsx").ZipForhandsvisning>} props */
 export function ZipForhandsvisningLat(props) {
   return useLatVy(laddaZip, "zip", props);
+}
+
+/** @param {import("react").ComponentProps<typeof import("./RitningForhandsvisning.jsx").RitningForhandsvisning>} props */
+export function RitningForhandsvisningLat(props) {
+  return useLatVy(laddaRitning, "ritning", props);
 }
 
 /** @type {import("../lib/ord.js").Ordbok} */

@@ -1,0 +1,140 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { avkodaTextfil, filadressFel } from "../lib/bibliotek.js";
+import { blobBytes } from "../lib/blobbytes.js";
+import { ordet } from "../lib/ord.js";
+import { RITNING_BYTE, RITNINGSSTILAR, SKISS_QA_SKRIPT, medStil, ritningensStil, tolkaRitning, tolkaSkissRapport } from "../lib/ritning.js";
+import { Skiss } from "../vendor/skiss-webb.js";
+import { OpsHtmlDokument } from "./OpsHtmlDokument.jsx";
+import { OpsSegmented } from "./OpsSegmented.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { OpsVantar } from "./OpsVantar.jsx";
+
+/**
+ * En ritning i Biblioteket, ritad live i skissramverkets stil (cllp/lifehub.app#989, steg 2).
+ *
+ * ══ SAMMA KOD SOM PNG OCH PDF ════════════════════════════════════════════════════════════════════════════════════
+ *
+ * Specen ritas av skissramverkets egen kärna (`src/vendor/skiss-webb.js`, en låst kopia av `cllp/skissramverk` PR 8), och dokumentet visas i ramverkets
+ * enda avspärrade ruta (`OpsHtmlDokument`): eget anonymt ursprung, zoomen med Anpassa till bredd, helskärm och Spara som PDF. Det man ser här är det
+ * renderaren skriver ut. Sist i dokumentet ligger ett skript som ritar accenterna och kör QA:n, och rapporten visas ovanför rutan (`tolkaSkissRapport`).
+ *
+ * STILEN BYTS BARA HÄR, aldrig i filen (CP 2026-11-30: "Det kan människan välja direkt i en dropdown så ändras det direkt"). Förvalet är stilen i specen.
+ *
+ * IKONER VISAS INTE ÄNNU. Skissramverket hämtar dem ur lucide-static i Node. Här blir en ikon en tom ruta, och raden under stilen säger vilka. Bilder visas
+ * när de är data-adresser; en sökväg i repot finns inte här, och den blir ett fel i QA.
+ *
+ * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, skapadAv?: unknown, fonster?: string }} props
+ */
+export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster }) {
+  const sprak = useOpsSprak();
+  const o = (/** @type {keyof typeof ORD_RITNING} */ k) => ordet(ORD_RITNING, k, sprak);
+  const [lage, setLage] = useState(/** @type {{ lage: "hamtar" } | { lage: "klar", spec: Record<string, any> } | { lage: "inte", skal: "json" | "form" } | { lage: "stor" } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }));
+  const [stil, setStil] = useState(/** @type {string | null} */ (null));
+  const [rapport, setRapport] = useState(/** @type {{ sida: number, fel: string[] }[] | null} */ (null));
+  const hamtaRef = useRef(hamta);
+  hamtaRef.current = hamta;
+  useEffect(() => {
+    let kvar = true;
+    setLage({ lage: "hamtar" });
+    Promise.resolve()
+      .then(() => hamtaRef.current(sokvag))
+      .then(async (blob) => {
+        if (blob.size > RITNING_BYTE) {
+          if (kvar) setLage({ lage: "stor" });
+          return;
+        }
+        // `blobBytes` och inte `blob.text()`: samma väg som textens förhandsvisning, som också klarar en webbläsare utan `Blob.text`.
+        const t = tolkaRitning(avkodaTextfil(new Uint8Array(await blobBytes(blob))));
+        if (!kvar) return;
+        setLage(t.ok ? { lage: "klar", spec: t.spec } : { lage: "inte", skal: t.skal });
+        if (t.ok) setStil(ritningensStil(t.spec));
+      })
+      .catch((e) => {
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+      });
+    return () => {
+      kvar = false;
+    };
+  }, [sokvag]);
+
+  const ritad = useMemo(() => {
+    if (lage.lage !== "klar" || !stil) return null;
+    /** @type {Set<string>} */
+    const saknade = new Set();
+    try {
+      const html = Skiss.html(medStil(lage.spec, stil), {
+        // EN TOM PLATS, INGEN RITAD IKON: skissramverket kräver en text och nekar en tom. Ett mellanslag lämnar ikonens ruta tom, och raden under stilen säger vilka som saknas.
+        ikon: (/** @type {string} */ n) => {
+          saknade.add(n);
+          return " ";
+        },
+      });
+      return { html: html.replace("</body>", `${SKISS_QA_SKRIPT}</body>`), saknade: [...saknade], fel: "" };
+    } catch (e) {
+      return { html: "", saknade: [...saknade], fel: e instanceof Error ? e.message : String(e) };
+    }
+  }, [lage, stil]);
+  // En ny stil ritar om dokumentet, och den gamla rapporten gäller inte längre.
+  useEffect(() => setRapport(null), [ritad]);
+
+  if (lage.lage === "hamtar") return <div data-ritning="hamtar" className="m-0 text-etikett text-ink-muted"><OpsVantar text={o("hamtar")} /></div>;
+  if (lage.lage === "fel") return <p role="alert" data-ritning="fel" className="m-0 text-etikett text-danger">{`${o("fel")} ${lage.fel}`}</p>;
+  if (lage.lage === "stor") return <p role="status" data-ritning="stor" className="m-0 text-etikett text-ink-muted">{o("stor")}</p>;
+  if (lage.lage === "inte") return <p role="status" data-ritning="inte" className="m-0 text-etikett text-ink-muted">{o(lage.skal === "json" ? "inteJson" : "inteForm")}</p>;
+
+  const antalFel = rapport ? rapport.reduce((n, r) => n + r.fel.length, 0) : 0;
+  return (
+    <div data-ritning="klar" className="flex min-w-0 flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <OpsSegmented
+          ariaLabel={o("stil")}
+          value={stil ?? "redaktionell"}
+          onChange={(v) => setStil(String(v))}
+          options={RITNINGSSTILAR.map((s) => ({ value: s.id, label: o(/** @type {keyof typeof ORD_RITNING} */ (`stil_${s.id.replace("-", "_")}`)) }))}
+        />
+        <p data-ritning-qa={rapport ? (antalFel === 0 ? "ok" : "fel") : "kor"} role="status" className={antalFel > 0 ? "m-0 text-etikett text-warning" : "m-0 text-etikett text-ink-muted"}>
+          {rapport ? (antalFel === 0 ? o("qaOk") : o("qaFel").replace("{antal}", String(antalFel))) : o("qaKor")}
+        </p>
+      </div>
+      {ritad && ritad.saknade.length > 0 ? <p data-ritning-ikoner="" className="m-0 text-hjalp text-ink-muted">{o("ikoner").replace("{namn}", ritad.saknade.join(", "))}</p> : null}
+      {rapport && antalFel > 0 ? (
+        <ul data-ritning-qa-lista="" className="m-0 flex list-none flex-col gap-1 p-0 text-hjalp text-warning">
+          {rapport.flatMap((r) => r.fel.map((f, i) => <li key={`${r.sida}-${i}`}>{o("qaRad").replace("{sida}", String(r.sida)).replace("{fel}", f)}</li>))}
+        </ul>
+      ) : null}
+      {ritad?.fel ? (
+        <p role="alert" data-ritning-ritfel="" className="m-0 text-etikett text-danger">{`${o("ritfel")} ${ritad.fel}`}</p>
+      ) : ritad ? (
+        <OpsHtmlDokument
+          html={ritad.html}
+          namn={namn}
+          skapadAv={skapadAv}
+          fonster={fonster}
+          onMeddelande={(d) => {
+            const r = tolkaSkissRapport(d);
+            if (r) setRapport(r);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** @type {import("../lib/ord.js").Ordbok} */
+export const ORD_RITNING = {
+  hamtar: { sv: "Hämtar ritningen.", en: "Fetching the drawing." },
+  fel: { sv: "Ritningen gick inte att hämta.", en: "The drawing could not be fetched." },
+  stor: { sv: "Ritningen är för stor för att visas här. Ladda ned den.", en: "The drawing is too large to show here. Download it." },
+  inteJson: { sv: "Filen är inte giltig JSON, så ritningen kan inte ritas.", en: "The file is not valid JSON, so the drawing cannot be shown." },
+  inteForm: { sv: "Filen saknar sidor (pages), så ritningen kan inte ritas.", en: "The file has no pages, so the drawing cannot be shown." },
+  stil: { sv: "Stil", en: "Style" },
+  stil_redaktionell: { sv: "Redaktionell", en: "Editorial" },
+  stil_lifehub_mork: { sv: "LifeHub mörk", en: "LifeHub dark" },
+  stil_lifehub_ljus: { sv: "LifeHub ljus", en: "LifeHub light" },
+  qaKor: { sv: "Kontrollerar ritningen.", en: "Checking the drawing." },
+  qaOk: { sv: "Inga fel.", en: "No errors." },
+  qaFel: { sv: "{antal} fel att rätta.", en: "{antal} errors to fix." },
+  qaRad: { sv: "Sida {sida}: {fel}", en: "Page {sida}: {fel}" },
+  ikoner: { sv: "Ikonerna visas inte här ännu: {namn}.", en: "Icons are not shown here yet: {namn}." },
+  ritfel: { sv: "Ritningen gick inte att rita:", en: "The drawing could not be drawn:" },
+};
