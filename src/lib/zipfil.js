@@ -7,14 +7,19 @@
  * sökvägar utanför mappen." Sedan 0.234.0 tas ett arkiv emot och visas som en fil med namn, storlek och Ladda ned. Den som får det vet alltså inte vad
  * som finns i det förrän det är nedladdat och uppackat.
  *
- * ══ ⛔ BARA FÖRTECKNINGEN, INGENTING PACKAS UPP ═════════════════════════════════════════════════════════════════
+ * ══ ⛔ `tolkaZip` LÄSER BARA FÖRTECKNINGEN, INGENTING PACKAS UPP ══════════════════════════════════════════════════
  *
  * Läsaren läser arkivets innehållsförteckning (den centrala katalogen, i slutet av filen) och ingenting annat. Inget innehåll packas upp, och därför
  * kan en zip-bomb inte göra skada här: förteckningen är lika stor oavsett hur mycket innehållet växer uppackat. Inget skrivs heller, så ett namn med
  * `../` eller ett absolut namn kan inte hamna utanför en mapp. Namnet är bara text som visas. ⛔ UPPACKNINGEN TILL EN MAPP ÄR ETT EGET STEG: den
  * skriver data och ska ha sina egna skydd (tak för uppackad storlek och för antalet filer, och namnen prövade mot mappen).
  *
- * ⛔ REN LOGIK UTAN BEROENDEN, som `lib/sie.js` och `lib/mejlfil.js`, så att samma läsning går att använda i API:t (`ops-framework/node`).
+ * ⛔ EN ENSKILD POST GÅR ATT LÄSA, MED ETT TAK (0.277.0, cllp/lifehub.app#884, Office). `lasZippost` packar upp en post i minnet, aldrig till en mapp, och slutar vid
+ * taket den får: en post som säger sig vara liten men växer uppackad (en zip-bomb) läses bara fram till taket och sägs avkortad. Inget skrivs, och namnet används
+ * bara för att hitta posten. Det är vad ett Office-dokument behöver: det är ett zip-arkiv med XML-delar, och förhandsvisningen läser några av dem.
+ *
+ * ⛔ REN LOGIK UTAN BEROENDEN, som `lib/sie.js` och `lib/mejlfil.js`, så att samma läsning går att använda i API:t (`ops-framework/node`). Uppackningen använder
+ * `DecompressionStream("deflate-raw")`, som finns i webbläsaren och i Node 18 och senare.
  *
  * ══ HUR ═════════════════════════════════════════════════════════════════════════════════════════════════════════
  *
@@ -41,7 +46,7 @@ const KOMMENTAR_MAX = 0xffff;
 export const arSystemfil = (namn) => namn.startsWith("__MACOSX/") || /(^|\/)\.DS_Store$/.test(namn) || /(^|\/)\._[^/]*$/.test(namn);
 
 /**
- * @typedef {{ namn: string, byte: number | null, packad: number | null, katalog: boolean, krypterad: boolean }} Zippost
+ * @typedef {{ namn: string, byte: number | null, packad: number | null, katalog: boolean, krypterad: boolean, metod: number, lokal: number }} Zippost
  * @typedef {{ poster: Zippost[], antal: number, avkortat: boolean, krypterat: boolean, uppackat: number | null, packat: number }} Zipinnehall
  */
 
@@ -106,6 +111,8 @@ export function tolkaZip(bytes) {
   for (let k = 0; k < lasas; k += 1) {
     if (u32(i) !== KATALOGPOST) return { ok: false, skal: "trasig" };
     const flaggor = u16(i + 8);
+    const metod = u16(i + 10);
+    let lokal = u32(i + 42);
     let packad = u32(i + 20);
     let byte = u32(i + 24);
     const namnLangd = u16(i + 28);
@@ -115,7 +122,7 @@ export function tolkaZip(bytes) {
     if (namnLangd < 0 || extraLangd < 0 || kommentarLangd < 0 || slut > start + storlek) return { ok: false, skal: "trasig" };
     const namn = namnUr(bytes.subarray(i + 46, i + 46 + namnLangd), (flaggor & 0x800) !== 0);
     // ZIP64: storlekarna står i extrafältet 0x0001, uppackad först, i den ordning de stod som 0xFFFFFFFF.
-    if (byte === 0xffffffff || packad === 0xffffffff) {
+    if (byte === 0xffffffff || packad === 0xffffffff || lokal === 0xffffffff) {
       let e = i + 46 + namnLangd;
       const eSlut = e + extraLangd;
       let hittad = false;
@@ -128,7 +135,11 @@ export function tolkaZip(bytes) {
             byte = u64(p);
             p += 8;
           }
-          if (packad === 0xffffffff) packad = u64(p);
+          if (packad === 0xffffffff) {
+            packad = u64(p);
+            p += 8;
+          }
+          if (lokal === 0xffffffff) lokal = u64(p);
           hittad = true;
           break;
         }
@@ -137,11 +148,12 @@ export function tolkaZip(bytes) {
       if (!hittad) {
         byte = -1;
         packad = -1;
+        lokal = -1;
       }
     }
     const krypterad = (flaggor & 0x1) !== 0;
     if (krypterad) krypterat = true;
-    const post = { namn, byte: byte < 0 ? null : byte, packad: packad < 0 ? null : packad, katalog: namn.endsWith("/"), krypterad };
+    const post = { namn, byte: byte < 0 ? null : byte, packad: packad < 0 ? null : packad, katalog: namn.endsWith("/"), krypterad, metod, lokal };
     if (post.byte === null) uppackat = null;
     else if (uppackat !== null) uppackat += post.byte;
     packat += post.packad ?? 0;
@@ -160,4 +172,74 @@ export function zipRader(zip) {
   const systemfiler = zip.poster.filter((p) => !p.katalog && arSystemfil(p.namn)).length;
   const mappar = new Set(filer.map((p) => p.namn.split("/").slice(0, -1).join("/")).filter(Boolean)).size;
   return { filer, systemfiler, mappar };
+}
+
+const LOKALPOST = 0x04034b50;
+
+/**
+ * En posts innehåll, uppackat i minnet och högst `maxByte` byte (0.277.0, cllp/lifehub.app#884). Lagrad (metod 0) och deflate (metod 8) läses. ⛔ TAKET HÅLLS
+ * MEDAN DET PACKAS UPP, inte efter: uppackningen avbryts när taket nås, och posten sägs då `avkortad`. Det är skyddet mot en post som är liten packad men enorm
+ * uppackad. En krypterad post, en annan metod eller ett lokalt huvud som inte stämmer ger ett nej, och trasig deflate-data ett nej med `trasig`.
+ *
+ * @param {Uint8Array} bytes Hela arkivet, samma som till `tolkaZip`.
+ * @param {Zippost} post
+ * @param {number} maxByte
+ * @returns {Promise<{ ok: true, data: Uint8Array, avkortad: boolean } | { ok: false, skal: "krypterad" | "metod" | "trasig" }>}
+ */
+export async function lasZippost(bytes, post, maxByte) {
+  if (post.krypterad) return { ok: false, skal: "krypterad" };
+  if (post.metod !== 0 && post.metod !== 8) return { ok: false, skal: "metod" };
+  const n = bytes.length;
+  const i = post.lokal;
+  if (post.packad === null || i < 0 || i + 30 > n) return { ok: false, skal: "trasig" };
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (v.getUint32(i, true) !== LOKALPOST) return { ok: false, skal: "trasig" };
+  const start = i + 30 + v.getUint16(i + 26, true) + v.getUint16(i + 28, true);
+  if (start + post.packad > n) return { ok: false, skal: "trasig" };
+  const packad = bytes.subarray(start, start + post.packad);
+  const tak = Math.max(0, Math.floor(maxByte));
+  if (post.metod === 0) return { ok: true, data: packad.slice(0, tak), avkortad: packad.length > tak };
+  try {
+    return { ok: true, ...(await inflera(packad, tak)) };
+  } catch {
+    return { ok: false, skal: "trasig" };
+  }
+}
+
+/**
+ * Deflate-data uppackad, högst `tak` byte.
+ * @param {Uint8Array} packad
+ * @param {number} tak
+ */
+async function inflera(packad, tak) {
+  const ds = new DecompressionStream("deflate-raw");
+  const skriv = ds.writable.getWriter();
+  // Skrivningen väntas inte in: läsningen nedan driver den, och ett fel i datan kommer fram där. Löftena fångas så att ett avbrott vid taket inte blir ett ohanterat fel. Kopian (`slice`) är för att strömmen tar en vy i en vanlig ArrayBuffer, och arkivets byte kan vara en vy i delat minne.
+  skriv.write(packad.slice()).catch(() => {});
+  skriv.close().catch(() => {});
+  const las = ds.readable.getReader();
+  /** @type {Uint8Array[]} */
+  const delar = [];
+  let langd = 0;
+  let avkortad = false;
+  for (;;) {
+    const { done, value } = await las.read();
+    if (done) break;
+    if (langd + value.length > tak) {
+      delar.push(value.subarray(0, tak - langd));
+      langd = tak;
+      avkortad = true;
+      await las.cancel().catch(() => {});
+      break;
+    }
+    delar.push(value);
+    langd += value.length;
+  }
+  const data = new Uint8Array(langd);
+  let p = 0;
+  for (const d of delar) {
+    data.set(d, p);
+    p += d.length;
+  }
+  return { data, avkortad };
 }

@@ -26,7 +26,7 @@ import { formatDagOchKlockslag } from "./format.js";
 import { lankKalla } from "./lankkalla.js";
 import { ordet } from "./ord.js";
 import { lasGeojson } from "./karta.js";
-import { KALENDERFIL_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME } from "./filtyper.js";
+import { DOCX_MIME, KALENDERFIL_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, PPTX_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME, XLSX_MIME } from "./filtyper.js";
 
 export { RITNING_MIME };
 
@@ -455,9 +455,11 @@ export const FILMIME = /** @type {const} */ ([
   // ⛔ OFFICEDOKUMENT (0.180.0, CP 2026-11-03 med en skärmbild av "Formatet application/vnd.openxmlformats-officedocument.wordprocessingml.document går inte att lägga in": "VI behöver kunna ha
   // officedokument i LIfe Hub"). Word, Excel och PowerPoint i sina nuvarande format. De visas inte i appen (det hade krävt ett tungt bibliotek, CP samma dag: "Gör inget som tynger appen"): de laddas ned
   // och öppnas i enhetens egen app. ⛔ DE ÄLDRE FORMATEN (.doc, .xls, .ppt) OCH MAKROFORMATEN (.docm, .xlsm, .pptm) TAS INTE EMOT: de kan bära makron, och ingen har bett om dem.
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  // ⛔ DE VISAS I APPEN (0.277.0, cllp/lifehub.app#884). Raden ovan sade att de bara laddas ned, och det slutade vara sant: Excel visas som blad i tabell, Word som text med rubriker och
+  // PowerPoint bild för bild som text (`OfficeForhandsvisning`, `officefilSort`). Utan bibliotek: zip-läsaren och en liten XML-läsare i ramverket, och vyn hämtas först när den visas.
+  DOCX_MIME,
+  XLSX_MIME,
+  PPTX_MIME,
   // ⛔ JSON OCH GEOJSON (0.222.0, cllp/lifehub.app#763, CP 2026-11-11: kartdata till Travel Agent). Samma tak som text och PDF. En webbläsare kör aldrig JSON, så ingen tvingad
   // nedladdning som för HTML. Listan är regelns och Storage-regelns.
   // ⛔ DE VISAS I APPEN (0.224.0 och 0.228.0, cllp/lifehub.app#765). Raden här sade förut att de bara laddas ned, och det slutade vara sant när kartan kom: en GeoJSON-fil ritas som karta
@@ -1020,7 +1022,7 @@ export function mimeUrFilnamn(namn) {
   const m = /\.([a-z0-9]+)$/i.exec(str(namn));
   const andelse = m ? m[1].toLowerCase() : "";
   // (0.133.0) m4a, mp3, aac och ogg: Safari och Android ger ofta tom typ för dem, och utan namnet blev en vald ljudfil "Formatet (tom) går inte att lägga in".
-  return ({ html: "text/html", htm: "text/html", md: "text/markdown", markdown: "text/markdown", wav: "audio/wav", wave: "audio/wav", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", json: "application/json", geojson: GEOJSON_MIME, docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", zip: ZIP_MIME, ics: KALENDERFIL_MIME, ical: KALENDERFIL_MIME, vcf: KONTAKTFIL_MIME, vcard: KONTAKTFIL_MIME, eml: MEJLFIL_MIME, ...Object.fromEntries(SIE_ANDELSER.map((a) => [a, SIE_MIME])) })[andelse] ?? "";
+  return ({ html: "text/html", htm: "text/html", md: "text/markdown", markdown: "text/markdown", wav: "audio/wav", wave: "audio/wav", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", json: "application/json", geojson: GEOJSON_MIME, docx: DOCX_MIME, xlsx: XLSX_MIME, pptx: PPTX_MIME, zip: ZIP_MIME, ics: KALENDERFIL_MIME, ical: KALENDERFIL_MIME, vcf: KONTAKTFIL_MIME, vcard: KONTAKTFIL_MIME, eml: MEJLFIL_MIME, ...Object.fromEntries(SIE_ANDELSER.map((a) => [a, SIE_MIME])) })[andelse] ?? "";
 }
 
 /**
@@ -1119,6 +1121,21 @@ export function kalenderfilSort(post) {
  */
 export function arZipfil(post) {
   return normaliseraMime(post?.fil?.mime) === ZIP_MIME || mimeUrFilnamn(post?.fil?.namn) === ZIP_MIME;
+}
+
+/**
+ * Vilket Office-dokument en filpost är, när det visas tolkat (0.277.0, cllp/lifehub.app#884): `"xlsx"`, `"docx"`, `"pptx"` eller `null`. ⛔ ETT HEM (regel 2): detaljen frågar här.
+ * Typen, eller ändelsen när filen lades in med en annan typ (Windows och Android ger ibland tom typ). De äldre binära formaten (.xls, .doc, .ppt) är inte med: de tas inte emot.
+ * @param {{ fil?: { namn?: unknown, mime?: unknown } } | null | undefined} post
+ * @returns {"xlsx" | "docx" | "pptx" | null}
+ */
+export function officefilSort(post) {
+  const typ = normaliseraMime(post?.fil?.mime);
+  const urNamn = mimeUrFilnamn(post?.fil?.namn);
+  for (const [sort, mime] of /** @type {const} */ ([["xlsx", XLSX_MIME], ["docx", DOCX_MIME], ["pptx", PPTX_MIME]])) {
+    if (typ === mime || urNamn === mime) return sort;
+  }
+  return null;
 }
 
 /**
