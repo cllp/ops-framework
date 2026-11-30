@@ -59,6 +59,9 @@ export { arDelbar } from "../lib/bibliotek.js";
 export { SIE_ANDELSER, SIE_MIME, avkodaSie, sieDatum, sieFalt, sieOre, tolkaSie } from "../lib/sie.js";
 export { KALENDERFIL_MIME, KONTAKTFIL_MIME, kalenderRader, kalenderText, kalenderTid, tolkaIcs, tolkaVcf } from "../lib/kalenderfil.js";
 export { MEJLFIL_MIME, MEJL_DJUP, avkodaRubrik, htmlSomText, tolkaEml } from "../lib/mejlfil.js";
+// E-FAKTUROR (cllp/lifehub.app#884): appens API läser en e-faktura med samma tolkning som Bibliotekets förhandsvisning (regel 2). Node har ingen DOMParser, så API:et
+// skickar med en (`tolkaEfaktura(text, { DOMParser })`), till exempel jsdoms. Utan den svarar tolken `ingen-tolk`.
+export { XML_MIME, UBL_NAMNRYMDER, EFAKTURA_RADER, XML_RADER, XML_TECKEN_RAD, avkodaXml, lasXml, efakturaSort, efakturaUrDokument, tolkaEfaktura, formateraXml, ublOre } from "../lib/efaktura.js";
 export { ZIP_POSTER_MAX, arSystemfil, tolkaZip, zipRader } from "../lib/zipfil.js";
 // RITNINGENS LOGIK, INTE VYN (cllp/lifehub.app#989): vyn bär skissramverkets kärna och nås bara genom Bibliotekets lata visning, så att startfilen inte växer.
 export { RITNING_ANDELSE, RITNING_BYTE, RITNINGSSTILAR, SKISS_QA_MEDDELANDE, arRitning, medStil, ritningensStil, tolkaRitning, tolkaSkissRapport } from "../lib/ritning.js";

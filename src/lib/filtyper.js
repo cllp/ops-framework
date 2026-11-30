@@ -33,3 +33,9 @@ export const RITNING_ANDELSE = ".skiss.json";
  * i `bibliotek.js`), i reglerna lika väl som i koden: en vanlig JSON-fil ska inte få versioner för att den råkar ha ett visst fält.
  */
 export const RITNING_MIME = "application/vnd.skiss+json";
+
+/**
+ * Typen en XML-fil får i Biblioteket (cllp/lifehub.app#884). Om filen är en e-faktura (Peppol BIS 3, UBL 2.1) avgörs av innehållet när den visas (`efakturaSort` i `efaktura.js`),
+ * aldrig av namnet: en faktura heter `faktura.xml` lika ofta som `12345.xml`. Webbläsare säger ibland `text/xml` (`MIMEALIAS` i `bibliotek.js`).
+ */
+export const XML_MIME = "application/xml";

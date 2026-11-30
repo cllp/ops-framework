@@ -93,7 +93,7 @@ const SKALEN = [
   { skal: "OpsBibliotek", lata: ["markdownSomHtml", "markdownSomAnteckning"], via: "import(\"../lib/markdownhtml.js\") och import(\"../lib/anteckningsfil.js\")" },
   // 0.270.0 (cllp/lifehub.app#884): SIE, kalenderfil och mejl ritas bara i detaljen för en sådan fil. 0.268.0 importerade SIE statiskt, och med de två andra hade lifehub.app:s startfil
   // vuxit med 1 636 byte gzip över taket. Tolkarna följer med vyerna.
-  { skal: "OpsBibliotek", lata: ["SieForhandsvisning", "tolkaSie", "KalenderfilForhandsvisning", "tolkaIcs", "MejlfilForhandsvisning", "tolkaEml", "ZipForhandsvisning", "tolkaZip", "RitningForhandsvisning", "dagplan"], via: "BibliotekFilvisningLat" },
+  { skal: "OpsBibliotek", lata: ["SieForhandsvisning", "tolkaSie", "KalenderfilForhandsvisning", "tolkaIcs", "MejlfilForhandsvisning", "tolkaEml", "ZipForhandsvisning", "tolkaZip", "RitningForhandsvisning", "dagplan", "XmlForhandsvisning", "efakturaUrDokument"], via: "BibliotekFilvisningLat" },
   // (0.223.0, #570) MapLibre ritas bara när en karta visas. Startfilen importerar `OpsKarta`, inte vyn och inte paketet.
   { skal: "OpsKarta", lata: ["OpsKartaVy"], via: "OpsKarta", paket: ["maplibre-gl"] },
   // 0.237.1: årsvyn (cllp/lifehub.app#874) hamnade i appens startfil i 0.237.0, 3 119 byte gzip över lifehub.app:s tak. Den hämtas när den öppnas.

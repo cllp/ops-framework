@@ -9,6 +9,27 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.278.0
+
+**E-fakturor och annan XML i Biblioteket.** Inget brytande för appens kod. Reglerna ändras: Firestore-regeln för Biblioteket och Storage-regeln tar emot `application/xml`, och Storage-regeln kräver `Content-Disposition: attachment` för den. Formatet nås i appen först när reglerna är omgenererade och deployade.
+
+### Tillagt
+- **En `.xml` tas emot och visas tolkad** (cllp/lifehub.app#884, CP 2026-11-18). Typen `application/xml` (`XML_MIME`) står i `FILMIME` och `mimeUrFilnamn`, `text/xml` blir den (`MIMEALIAS`), och `arXmlfil` avgör. Detaljen visar `XmlForhandsvisning`, hämtad när den visas (`BibliotekFilvisningLat`), med Ladda ned under.
+  - **En e-faktura i Peppol BIS 3 (UBL 2.1) visas som faktura**: fakturanummer, fakturadatum, förfallodag, valuta, leverantör och köpare (namn, org.nr, momsnr, adress, Peppol-id), raderna, belopp exklusive moms, moms per sats med underlag, att betala, och betalningsuppgifterna (bankgiro, plusgiro, IBAN med BIC, och OCR eller referens). Ett fält som saknas står med "Saknas i filen".
+  - **En kreditnota (`CreditNote`) visas som kreditnota**, med vilken faktura den krediterar och "Att kreditera".
+  - **Om filen är en faktura avgör rotelementets namnrymd** (`UBL_NAMNRYMDER`), aldrig filnamnet. All annan XML visas formaterad med indrag, högst `XML_RADER` rader, och raden under säger när den är avkortad.
+  - Trasig XML, och XML med en DTD, visas som text med en rad som säger varför.
+- **`tolkaEfaktura`, `efakturaUrDokument`, `efakturaSort`, `lasXml`, `avkodaXml`, `formateraXml` och `ublOre`** (`lib/efaktura.js`, också genom `ops-framework/node`), så att appens API kan läsa ut fälten som JSON. Node har ingen `DOMParser`: API:et skickar med en (`tolkaEfaktura(text, { DOMParser })`), och utan den svarar tolken `ingen-tolk`. Belopp i öre (`ublOre`, samma räkning som `sieOre`), högst `EFAKTURA_RADER` rader med `antalRader` som säger hur många som fanns, och `saknas` och `varningar` för det som inte står i filen eller inte går att läsa.
+
+### Beslut
+- **Ingen DTD läses.** En fil med `<!DOCTYPE` tolkas inte alls, så ingen entitet expanderas, varken en extern som pekar på en fil eller en intern som växer. En e-faktura i Peppol har ingen DTD. Webbläsarna följer inga externa entiteter, men hur många interna de expanderar skiljer sig, och det ska inte avgöra vad som visas.
+- **XML laddas upp som en bilaga** (`BILAGAMIME`), till skillnad från JSON och ritningen. En webbläsare som öppnar `application/xml` direkt ritar dokumentet, och ett `<script>` i XHTML:s namnrymd körs då i lagringens ursprung, som i en HTML-fil.
+
+### Prövat
+- `src/__tests__/efaktura.test.js` (14 prov), `src/__tests__/efaktura-node.test.js` (2) och `src/__tests__/bibliotek-xml.test.jsx` (6), med syntetiska fakturor som proven bygger (`efaktura-fixtur.js`): en faktura med två momssatser, en kreditnota, vanlig XML, trasig XML och XML med en extern entitet. Röda utan tolken, utan förhandsvisningen och utan DTD-spärren.
+
+---
+
 ## 0.275.0
 
 **En ritning är ett dokument med versioner, som ett HTML-dokument.** Reglerna ändras: Firestore-regeln för Biblioteket och Storage-regeln. Appen deployar reglerna före webben, annars nekas en ny ritning (typen finns inte i de gamla reglerna). Inget brytande för appens kod: `arHtmlDokument`, `createHtmlDokumentService` och felkoden `inte-html` står kvar och släpper nu in en ritning.
