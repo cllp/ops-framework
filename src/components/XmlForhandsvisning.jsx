@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { filadressFel } from "../lib/bibliotek.js";
 import { blobBytes } from "../lib/blobbytes.js";
-import { avkodaXml, efakturaUrDokument, formateraXml, lasXml } from "../lib/efaktura.js";
+import { efakturaUrDokument } from "../lib/efaktura.js";
+import { avkodaXml, formateraXml, lasXml } from "../lib/xmlnod.js";
 import { formatDate, formatNumber } from "../lib/format.js";
 import { ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
@@ -15,15 +16,16 @@ import { TextForhandsvisning } from "./TextForhandsvisning.jsx";
  * VARFÖR. CP 2026-11-18: e-fakturor i Peppol BIS 3 (UBL 2.1) ska gå att läsa som en faktura i Biblioteket, och annan XML med indrag. En e-faktura som
  * text är hundratals rader taggar, och det som betyder något (vem, hur mycket, när och vart) går inte att se.
  *
- * SAMMA VÄG SOM DE ANDRA FÖRHANDSVISNINGARNA: byten hämtas med appens `hamtaFil`, bara när detaljen är öppen, och läses av `lib/efaktura.js`, samma tolkning
- * som appens API kan använda. Ladda ned står kvar under, som för varje fil.
+ * SAMMA VÄG SOM DE ANDRA FÖRHANDSVISNINGARNA: byten hämtas med appens `hamtaFil`, bara när detaljen är öppen, och läses av XML-läsaren i `lib/xmlnod.js`
+ * (samma som Office-dokumentens) och fakturatolken i `lib/efaktura.js`, samma tolkning som appens API kan använda. Ladda ned står kvar under, som för varje fil.
  *
  * - En UBL-faktura eller kreditnota (rotelementets namnrymd, `efakturaSort`) visas som faktura respektive kreditnota: rubriken, datum och förfallodag,
  *   leverantör och köpare, raderna, summorna med moms per sats, och betalningsuppgifterna. Ett fält som saknas i filen står med "Saknas i filen" (regel 5).
  * - Annan XML visas formaterad med indrag (`formateraXml`), högst `XML_RADER` rader, och raden under säger när den är avkortad.
- * - En fil som inte är giltig XML, eller som har en DTD, visas som text med en rad som säger varför.
+ * - En fil som inte är giltig XML, som har en DTD eller som är nästlad för djupt, visas som text med en rad som säger varför. En fil som slutar mitt i ett
+ *   element visas så långt den räcker, med en rad som säger det.
  *
- * ALLT RITAS SOM TEXT. Inget ur filen blir HTML, och ingen DTD läses (`lasXml`).
+ * ALLT RITAS SOM TEXT. Inget ur filen blir HTML, och ingen DTD läses (`lasXml`). Kommentarer i en XML-fil visas inte: läsaren lägger dem inte i trädet.
  *
  * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string }} props
  */
@@ -31,7 +33,7 @@ export function XmlForhandsvisning({ hamta, sokvag, namn }) {
   const sprak = useOpsSprak();
   const o = (/** @type {keyof typeof ORD_XML} */ k) => ordet(ORD_XML, k, sprak);
   const [lage, setLage] = useState(
-    /** @type {{ lage: "hamtar" } | { lage: "faktura", faktura: import("../lib/efaktura.js").Efaktura } | { lage: "xml", rader: string[], avkortad: boolean } | { lage: "text", blob: Blob, orsak: string } | { lage: "stor" } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }),
+    /** @type {{ lage: "hamtar" } | { lage: "faktura", faktura: import("../lib/efaktura.js").Efaktura } | { lage: "xml", rader: string[], avkortad: boolean, avbruten: boolean } | { lage: "text", blob: Blob, orsak: string } | { lage: "stor" } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }),
   );
   const hamtaRef = useRef(hamta);
   hamtaRef.current = hamta;
@@ -51,9 +53,9 @@ export function XmlForhandsvisning({ hamta, sokvag, namn }) {
           setLage({ lage: "text", blob, orsak: las.orsak });
           return;
         }
-        const faktura = efakturaUrDokument(las.dokument);
+        const faktura = efakturaUrDokument(las.rot, { avbruten: las.avbruten });
         if (faktura) setLage({ lage: "faktura", faktura });
-        else setLage({ lage: "xml", ...formateraXml(las.dokument) });
+        else setLage({ lage: "xml", ...formateraXml(las.rot), avbruten: las.avbruten });
       })
       .catch((e) => {
         if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
@@ -69,7 +71,7 @@ export function XmlForhandsvisning({ hamta, sokvag, namn }) {
   if (lage.lage === "text") {
     return (
       <div data-bibliotek-xml="text" data-xml-orsak={lage.orsak} className="flex min-w-0 flex-col gap-2">
-        <p className="m-0 text-meta text-ink-muted">{lage.orsak === "dtd" ? o("medDtd") : o("inteXml")}</p>
+        <p className="m-0 text-meta text-ink-muted">{lage.orsak === "dtd" ? o("medDtd") : lage.orsak === "djup" ? o("forDjup") : o("inteXml")}</p>
         <TextForhandsvisning hamta={() => Promise.resolve(lage.blob)} sokvag={sokvag} namn={namn} />
       </div>
     );
@@ -88,6 +90,11 @@ export function XmlForhandsvisning({ hamta, sokvag, namn }) {
         {lage.avkortad ? (
           <p data-xml-avkortad="" className="m-0 text-meta text-ink-muted">
             {o("avkortad").replace("{antal}", String(lage.rader.length))}
+          </p>
+        ) : null}
+        {lage.avbruten ? (
+          <p data-xml-avbruten="" className="m-0 text-meta text-ink-muted">
+            {o("avbruten")}
           </p>
         ) : null}
       </div>
@@ -224,6 +231,11 @@ function EfakturaVy({ faktura: f, namn, o }) {
           ))}
         </div>
       ) : null}
+      {f.avbruten ? (
+        <p data-efaktura-avbruten="" className="m-0 text-meta text-ink-muted">
+          {o("avbruten")}
+        </p>
+      ) : null}
       {f.varningar.length ? (
         <p data-efaktura-varningar="" className="m-0 text-meta text-ink-muted">
           {o("varningar").replace("{antal}", String(f.varningar.length)).replace("{falt}", f.varningar.map((v) => v.falt).join(", "))}
@@ -257,6 +269,8 @@ const ORD_XML = {
   stor: { sv: "Filen är för stor för att visas här. Ladda ned den.", en: "The file is too large to show here. Download it." },
   inteXml: { sv: "Filen går inte att läsa som XML, så den visas som text.", en: "The file cannot be read as XML, so it is shown as text." },
   medDtd: { sv: "Filen har en DTD, och den läses inte här. Filen visas som text.", en: "The file has a DTD, which is not read here. The file is shown as text." },
+  forDjup: { sv: "Filen är nästlad för djupt för att visas här, så den visas som text.", en: "The file is nested too deeply to show here, so it is shown as text." },
+  avbruten: { sv: "Filen slutar mitt i ett element. Det som stod efter visas inte.", en: "The file ends in the middle of an element. What came after is not shown." },
   xmlInnehall: { sv: "XML i {namn}", en: "XML in {namn}" },
   avkortad: { sv: "Visar de första {antal} raderna. Hela filen finns i nedladdningen.", en: "Showing the first {antal} lines. The whole file is in the download." },
   fakturaInnehall: { sv: "Fakturan i {namn}", en: "The invoice in {namn}" },

@@ -1,5 +1,5 @@
 /**
- * En XML-fil tolkad: en e-faktura i Peppol BIS 3 (UBL 2.1) som faktura eller kreditnota, och annan XML formaterad med indrag (cllp/lifehub.app#884).
+ * En e-faktura i Peppol BIS 3 (UBL 2.1) tolkad, som faktura eller kreditnota (cllp/lifehub.app#884).
  *
  * ══ VARFÖR ═══════════════════════════════════════════════════════════════════════════════════════════════════
  *
@@ -7,31 +7,22 @@
  * förfallodag, rader, belopp exklusive moms, moms per sats, att betala, valuta och betalningsuppgifter. Som text är en sådan fil hundratals rader
  * `<cbc:TaxableAmount currencyID="SEK">` som ingen läser. Tolken ska också gå att använda i appens API, så att fälten kan läsas ut som JSON.
  *
- * SAMMA TOLKNING I BIBLIOTEKET OCH I API:ET (regel 2). Logiken här rör inget nät och inga paket.
+ * SAMMA TOLKNING I BIBLIOTEKET OCH I API:ET (regel 2), och SAMMA XML-LÄSARE SOM OFFICE-DOKUMENTEN (`xmlnod.js`, 0.277.0). Läsaren har inga beroenden
+ * och går i Node lika väl som i webbläsaren, så API:et behöver ingen `DOMParser`.
  *
  * ══ VAD SOM ÄR EN E-FAKTURA AVGÖRS AV ROTELEMENTET, ALDRIG AV FILNAMNET ════════════════════════════════════════
  *
  * En UBL-faktura har rotelementet `Invoice` i namnrymden `urn:oasis:names:specification:ubl:schema:xsd:Invoice-2`, och en kreditnota `CreditNote`
- * i `...:CreditNote-2` (`UBL_NAMNRYMDER`). Allt annat är vanlig XML och visas formaterat (`formateraXml`). En kreditnota visas som kreditnota, inte
- * som faktura: beloppen i den är positiva, och det är dokumentets sort som säger att de krediteras.
+ * i `...:CreditNote-2` (`UBL_NAMNRYMDER`). Allt annat är vanlig XML och visas med indrag (`formateraXml` i `xmlnod.js`). En kreditnota visas som
+ * kreditnota, inte som faktura: beloppen i den är positiva, och det är dokumentets sort som säger att de krediteras.
  *
  * ══ SÄKERHETEN ═══════════════════════════════════════════════════════════════════════════════════════════════
  *
- * - XML läses med `DOMParser` (webbläsaren, jsdom, eller den tolk appens API skickar in). Ingen DTD läses: en fil med `<!DOCTYPE` tolkas inte alls
- *   (`lasXml` svarar `dtd`), så ingen entitet i den kan expanderas, varken en extern som pekar på en fil eller en intern som växer exponentiellt.
- *   En e-faktura i Peppol har ingen DTD, så ingen riktig faktura går förlorad. Webbläsarna följer inga externa entiteter, men hur många interna
- *   de expanderar skiljer sig, och det ska inte avgöra vad som visas.
+ * - Ingen DTD läses (`lasXml` svarar `dtd`), så ingen entitet expanderas, varken en extern som pekar på en fil eller en intern som växer. En e-faktura i
+ *   Peppol har ingen DTD. Djupet har ett tak (`XML_DJUP_MAX`).
  * - Allt som läses ur filen är text. Vyn ritar det som text, aldrig som HTML.
  * - Beloppen räknas i öre (`ublOre`), aldrig som flyttal.
- * - Taken är konstanter: högst `EFAKTURA_RADER` fakturarader och högst `XML_RADER` rader formaterad XML. Det som inte får plats räknas, så att vyn kan
- *   säga att något är avkortat (regel 5).
- *
- * ══ I NODE ═══════════════════════════════════════════════════════════════════════════════════════════════════
- *
- * Node har ingen `DOMParser`. `tolkaEfaktura(text, { DOMParser })` och `lasXml` tar därför emot en, och utan den svarar de `ingen-tolk` i stället för
- * att gissa. Appens API kan skicka jsdoms (`new JSDOM().window.DOMParser`) eller en annan tolk med samma gränssnitt. Har API:et redan ett dokument
- * går `efakturaUrDokument(dokument)` direkt. Tolken läser bara `childNodes`, `nodeType`, `localName`, `namespaceURI`, `textContent` och
- * `getAttribute`, så den behöver inget mer av tolken än det.
+ * - Högst `EFAKTURA_RADER` fakturarader läses. `antalRader` säger hur många som fanns, och `avbruten` att filen slutade mitt i ett element (regel 5).
  *
  * ══ SAKNAS ETT FÄLT SÄGS DET, DET GISSAS INTE ═══════════════════════════════════════════════════════════════
  *
@@ -40,6 +31,7 @@
  */
 
 import { sieOre } from "./sie.js";
+import { lasXml, xmlAttr, xmlBarn, xmlText } from "./xmlnod.js";
 
 /** Namnrymderna för UBL 2.1:s två dokument som visas som e-faktura. */
 export const UBL_NAMNRYMDER = Object.freeze({
@@ -57,86 +49,15 @@ const PREFIX = /** @type {Record<string, string>} */ ({ cac: CAC, cbc: CBC });
 /** Så många fakturarader som tolkas. Fler räknas (`antalRader`) men läses inte, och vyn säger det. */
 export const EFAKTURA_RADER = 1000;
 
-/** Så många rader formaterad XML som `formateraXml` ger. Resten står i filen, och svaret säger att det är avkortat. */
-export const XML_RADER = 5000;
-
-/** Så många tecken en rad formaterad XML får ha. En längre rad kapas, och svaret säger att det är avkortat. */
-export const XML_TECKEN_RAD = 2000;
-
-/** Namnrymderna webbläsarna lägger sitt felelement i när XML inte går att läsa: Firefox och jsdom i den första, Chrome och Safari i XHTML. */
-const PARSERERROR_NAMNRYMDER = ["http://www.mozilla.org/newlayout/xml/parsererror.xml", "http://www.w3.org/1999/xhtml"];
-
 /**
- * @typedef {{ new (): { parseFromString(text: string, typ: string): Document } }} XmlTolk
- * @typedef {{ ok: true, dokument: Document } | { ok: false, orsak: "trasig" | "dtd" | "ingen-tolk", skal: string }} XmlLasning
- */
-
-/**
- * Filens byte som text. UTF-8 (det Peppol kräver), UTF-16 när filen börjar med en sådan BOM, och annars kodningen deklarationen säger, med
- * Windows-1252 som reserv när den inte går att läsa.
- * @param {Uint8Array} bytes
- * @returns {string}
- */
-export function avkodaXml(bytes) {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    // Inte giltig UTF-8: läs deklarationen nedan.
-  }
-  let borjan = "";
-  for (const b of bytes.subarray(0, 200)) borjan += String.fromCharCode(b);
-  const deklarerad = /encoding\s*=\s*["']([A-Za-z0-9._-]+)["']/.exec(borjan)?.[1];
-  if (deklarerad) {
-    try {
-      return new TextDecoder(deklarerad).decode(bytes);
-    } catch {
-      // Okänd kodning i deklarationen: reserven nedan.
-    }
-  }
-  return new TextDecoder("windows-1252").decode(bytes);
-}
-
-/**
- * Texten som ett XML-dokument, eller skälet till att den inte blev ett.
- *
- * - `dtd`: filen har en `<!DOCTYPE`, och den läses inte (filhuvudet, säkerheten).
- * - `trasig`: tolken hittade fel, eller inget rotelement.
- * - `ingen-tolk`: ingen `DOMParser` finns (Node utan en inskickad).
- *
- * @param {string} text
- * @param {{ DOMParser?: XmlTolk }} [val]
- * @returns {XmlLasning}
- */
-export function lasXml(text, val = {}) {
-  const s = String(text ?? "");
-  if (/<!DOCTYPE/.test(s)) return { ok: false, orsak: "dtd", skal: "Filen har en DTD (<!DOCTYPE), och den läses inte." };
-  const Tolk = val.DOMParser ?? /** @type {XmlTolk | undefined} */ (/** @type {any} */ (globalThis).DOMParser);
-  if (typeof Tolk !== "function") return { ok: false, orsak: "ingen-tolk", skal: "Det finns ingen XML-tolk här. Skicka med en DOMParser." };
-  /** @type {Document} */
-  let dokument;
-  try {
-    dokument = new Tolk().parseFromString(s, "application/xml");
-  } catch {
-    // En tolk som kastar vid fel (xmldom) i stället för att lägga in ett felelement: samma svar.
-    return { ok: false, orsak: "trasig", skal: "Filen är inte giltig XML." };
-  }
-  const fel = PARSERERROR_NAMNRYMDER.some((ns) => (dokument.getElementsByTagNameNS?.(ns, "parsererror")?.length ?? 0) > 0);
-  if (fel || !dokument.documentElement) return { ok: false, orsak: "trasig", skal: "Filen är inte giltig XML." };
-  return { ok: true, dokument };
-}
-
-/**
- * Vilken sort UBL-dokument det är, på rotelementets namnrymd och namn: `"faktura"`, `"kreditnota"`, eller `null` för all annan XML.
- * @param {Document} dokument
+ * Vilken sort UBL-dokument det är, på rotelementets namnrymd och lokala namn: `"faktura"`, `"kreditnota"`, eller `null` för all annan XML.
+ * @param {import("./xmlnod.js").Xmlnod | null | undefined} rot
  * @returns {"faktura" | "kreditnota" | null}
  */
-export function efakturaSort(dokument) {
-  const rot = dokument?.documentElement;
+export function efakturaSort(rot) {
   if (!rot) return null;
-  if (rot.namespaceURI === UBL_NAMNRYMDER.faktura && rot.localName === ROTNAMN.faktura) return "faktura";
-  if (rot.namespaceURI === UBL_NAMNRYMDER.kreditnota && rot.localName === ROTNAMN.kreditnota) return "kreditnota";
+  if (rot.ns === UBL_NAMNRYMDER.faktura && rot.namn === ROTNAMN.faktura) return "faktura";
+  if (rot.ns === UBL_NAMNRYMDER.kreditnota && rot.namn === ROTNAMN.kreditnota) return "kreditnota";
   return null;
 }
 
@@ -166,55 +87,48 @@ export function ublOre(text) {
  *   sort: "faktura" | "kreditnota", nummer: string | null, typkod: string | null, datum: string | null, forfallodag: string | null, valuta: string | null,
  *   referens: string | null, order: string | null, krediterar: string[], anteckningar: string[], villkor: string | null,
  *   leverantor: EfakturaPart, kopare: EfakturaPart, rader: EfakturaRad[], antalRader: number, moms: EfakturaMoms[], summor: EfakturaSummor,
- *   betalning: EfakturaBetalning[], saknas: string[], varningar: Array<{ falt: string, text: string }>
+ *   betalning: EfakturaBetalning[], saknas: string[], varningar: Array<{ falt: string, text: string }>, avbruten: boolean
  * }} Efaktura
  */
 
+/** @typedef {import("./xmlnod.js").Xmlnod} Xmlnod */
+
 /**
- * Elementbarnen till en nod som matchar `prefix:namn` (`cac` eller `cbc`).
- * @param {Node | null | undefined} nod
+ * Elementbarnen som matchar `prefix:namn` (`cac` eller `cbc`), i rätt namnrymd (`xmlBarn` med namnrymd).
+ * @param {Xmlnod | null | undefined} nod
  * @param {string} steg
- * @returns {Element[]}
+ * @returns {Xmlnod[]}
  */
 function barn(nod, steg) {
-  if (!nod) return [];
   const [prefix, namn] = steg.split(":");
-  const ns = PREFIX[prefix];
-  /** @type {Element[]} */
-  const ut = [];
-  const lista = nod.childNodes;
-  for (let i = 0; i < (lista?.length ?? 0); i++) {
-    const c = /** @type {Element} */ (lista[i]);
-    if (c.nodeType === 1 && c.localName === namn && c.namespaceURI === ns) ut.push(c);
-  }
-  return ut;
+  return xmlBarn(nod, namn, PREFIX[prefix]);
 }
 
 /**
  * Det första elementet längs en stig av direkta barn, `"cac:Party/cbc:EndpointID"`.
- * @param {Node | null | undefined} nod
+ * @param {Xmlnod | null | undefined} nod
  * @param {string} stig
- * @returns {Element | null}
+ * @returns {Xmlnod | null}
  */
 function el(nod, stig) {
-  /** @type {Node | null | undefined} */
+  /** @type {Xmlnod | null | undefined} */
   let n = nod;
   for (const steg of stig.split("/")) {
     n = barn(n, steg)[0];
     if (!n) return null;
   }
-  return /** @type {Element} */ (n);
+  return n ?? null;
 }
 
 /**
  * Texten i ett element, med blanksteg slagna ihop, eller `null` när elementet saknas eller är tomt.
- * @param {Node | null | undefined} nod
+ * @param {Xmlnod | null | undefined} nod
  * @param {string} [stig]
  * @returns {string | null}
  */
 function text(nod, stig) {
   const e = stig ? el(nod, stig) : nod;
-  const t = String(e?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const t = xmlText(e).replace(/\s+/g, " ").trim();
   return t || null;
 }
 
@@ -254,19 +168,20 @@ function procent(t) {
 }
 
 /**
- * En faktura ur ett redan tolkat dokument, eller `null` när dokumentet inte är en UBL-faktura eller kreditnota (`efakturaSort`).
- * @param {Document} dokument
+ * En faktura ur ett redan läst dokument (rotelementet från `lasXml` i `xmlnod.js`), eller `null` när det inte är en UBL-faktura eller kreditnota
+ * (`efakturaSort`). `avbruten` är läsarens: filen slutade mitt i ett element, och det som stod efter finns inte i fakturan.
+ * @param {Xmlnod} rot
+ * @param {{ avbruten?: boolean }} [val]
  * @returns {Efaktura | null}
  */
-export function efakturaUrDokument(dokument) {
-  const sort = efakturaSort(dokument);
+export function efakturaUrDokument(rot, val = {}) {
+  const sort = efakturaSort(rot);
   if (!sort) return null;
-  const rot = dokument.documentElement;
   /** @type {Efaktura["varningar"]} */
   const varningar = [];
   /**
    * Ett belopp i öre ur en stig, med en varning när elementet finns men inte är ett belopp.
-   * @param {Node | null} nod
+   * @param {Xmlnod | null} nod
    * @param {string} stig
    * @param {string} falt Var beloppet stod, för varningen.
    */
@@ -278,7 +193,7 @@ export function efakturaUrDokument(dokument) {
     return v;
   };
 
-  /** @param {Element | null} parti */
+  /** @param {Xmlnod | null} parti */
   const part = (parti) => {
     const p = el(parti, "cac:Party");
     const skatter = barn(p, "cac:PartyTaxScheme");
@@ -287,7 +202,7 @@ export function efakturaUrDokument(dokument) {
     const adress = el(p, "cac:PostalAddress");
     const ort = [text(adress, "cbc:PostalZone"), text(adress, "cbc:CityName")].filter(Boolean).join(" ");
     const endpoint = el(p, "cbc:EndpointID");
-    const schema = endpoint?.getAttribute?.("schemeID");
+    const schema = xmlAttr(endpoint, "schemeID");
     const endpointText = text(endpoint);
     /** @type {EfakturaPart} */
     const ut = {
@@ -307,7 +222,7 @@ export function efakturaUrDokument(dokument) {
   const allaRader = barn(rot, radnamn);
   const rader = allaRader.slice(0, EFAKTURA_RADER).map((r, i) => {
     const antal = el(r, antalnamn);
-    const kod = antal?.getAttribute?.("unitCode") ?? null;
+    const kod = xmlAttr(antal, "unitCode");
     /** @type {EfakturaRad} */
     const rad = {
       id: text(r, "cbc:ID"),
@@ -329,7 +244,7 @@ export function efakturaUrDokument(dokument) {
   const momsTotaler = barn(rot, "cac:TaxTotal");
   const momsTotal =
     momsTotaler.find((t) => barn(t, "cac:TaxSubtotal").length > 0) ??
-    momsTotaler.find((t) => el(t, "cbc:TaxAmount")?.getAttribute?.("currencyID") === valuta) ??
+    momsTotaler.find((t) => xmlAttr(el(t, "cbc:TaxAmount"), "currencyID") === valuta) ??
     momsTotaler[0] ??
     null;
   const moms = barn(momsTotal, "cac:TaxSubtotal").map((d, i) => {
@@ -402,6 +317,7 @@ export function efakturaUrDokument(dokument) {
     betalning,
     saknas: [],
     varningar,
+    avbruten: Boolean(val.avbruten),
   };
   // DET EN FAKTURA SKA HA, OCH SOM DEN HÄR SAKNAR (regel 5). Förfallodagen hör hit fast Peppol låter den vara villkorad: ärendet ber om den, och
   // en faktura utan den ska säga det i stället för att tiga.
@@ -423,105 +339,24 @@ export function efakturaUrDokument(dokument) {
 }
 
 /**
- * Texten som e-faktura, eller skälet till att den inte är en. `orsak` är `inte-efaktura` för giltig XML som inte är en UBL-faktura eller kreditnota,
- * annars samma som `lasXml`.
+ * Texten som e-faktura, eller skälet till att den inte är en: `inte-efaktura` för läsbar XML som inte är en UBL-faktura eller kreditnota, annars läsarens
+ * `dtd`, `djup` eller `trasig` (`lasXml` i `xmlnod.js`). Går i Node utan något inskickat.
  * @param {string} text
- * @param {{ DOMParser?: XmlTolk }} [val]
- * @returns {{ ok: true, faktura: Efaktura } | { ok: false, orsak: "trasig" | "dtd" | "ingen-tolk" | "inte-efaktura", skal: string }}
+ * @returns {{ ok: true, faktura: Efaktura } | { ok: false, orsak: "dtd" | "djup" | "trasig" | "inte-efaktura", skal: string }}
  */
-export function tolkaEfaktura(text, val = {}) {
-  const las = lasXml(text, val);
-  if (!las.ok) return las;
-  const faktura = efakturaUrDokument(las.dokument);
-  if (!faktura) return { ok: false, orsak: "inte-efaktura", skal: "Filen är XML men inte en e-faktura (UBL Invoice eller CreditNote)." };
+export function tolkaEfaktura(text) {
+  const las = lasXml(String(text ?? ""));
+  if (!las.ok) return { ok: false, orsak: las.orsak, skal: SKAL[las.orsak] };
+  const faktura = efakturaUrDokument(las.rot, { avbruten: las.avbruten });
+  if (!faktura) return { ok: false, orsak: "inte-efaktura", skal: SKAL["inte-efaktura"] };
   return { ok: true, faktura };
 }
 
-/** @param {string} s */
-const skyddaText = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-/** @param {string} s */
-const skyddaAttribut = (s) => skyddaText(s).replace(/"/g, "&quot;");
+const SKAL = Object.freeze({
+  dtd: "Filen har en DTD (<!DOCTYPE), och den läses inte.",
+  djup: "Filen är nästlad djupare än läsaren går.",
+  trasig: "Filen är inte giltig XML.",
+  "inte-efaktura": "Filen är XML men inte en e-faktura (UBL Invoice eller CreditNote).",
+});
 
-/**
- * Dokumentet som rader med indrag (två blanksteg per nivå), för att läsas som text. Ett element med bara text står på en rad, tomma textnoder mellan
- * element hoppas över och texten slås ihop till en rad. Högst `maxRader` rader och `XML_TECKEN_RAD` tecken per rad; `avkortad` säger om något fick stå
- * utanför. RADERNA ÄR TEXT: vyn ritar dem som text, och `<` och `&` i filens text står kvar skyddade som i filen.
- *
- * @param {Document} dokument
- * @param {{ maxRader?: number }} [val]
- * @returns {{ rader: string[], avkortad: boolean }}
- */
-export function formateraXml(dokument, val = {}) {
-  const maxRader = val.maxRader ?? XML_RADER;
-  /** @type {string[]} */
-  const rader = [];
-  let avkortad = false;
-  /** @param {number} djup @param {string} rad */
-  const lagg = (djup, rad) => {
-    if (rader.length >= maxRader) {
-      avkortad = true;
-      return;
-    }
-    let r = "  ".repeat(Math.min(djup, 50)) + rad;
-    if (r.length > XML_TECKEN_RAD) {
-      r = `${r.slice(0, XML_TECKEN_RAD)}…`;
-      avkortad = true;
-    }
-    rader.push(r);
-  };
-  /** @param {Node} n */
-  const inneboende = (n) => {
-    const t = n.nodeType;
-    if (t === 3) return String(n.nodeValue ?? "").trim() !== "";
-    return t === 1 || t === 4 || t === 7 || t === 8;
-  };
-  /** @param {Element} e */
-  const oppna = (e) => {
-    const attr = [];
-    for (let i = 0; i < (e.attributes?.length ?? 0); i++) {
-      const a = e.attributes[i];
-      attr.push(` ${a.name}="${skyddaAttribut(String(a.value ?? ""))}"`);
-    }
-    return `<${e.tagName}${attr.join("")}`;
-  };
-  /** @param {Node} n */
-  const enkel = (n) => {
-    const v = String(n.nodeValue ?? "");
-    if (n.nodeType === 3) return skyddaText(v.replace(/\s+/g, " ").trim());
-    if (n.nodeType === 4) return `<![CDATA[${v}]]>`;
-    if (n.nodeType === 8) return `<!--${v}-->`;
-    if (n.nodeType === 7) return `<?${/** @type {ProcessingInstruction} */ (n).target} ${v}?>`;
-    return "";
-  };
-
-  // UTAN REKURSION: en djupt nästlad fil hade annars kunnat fylla anropsstacken. Stacken bär noden och om dess sluttagg ska skrivas.
-  /** @type {Array<{ nod: Node, djup: number, slut?: boolean }>} */
-  const stack = [];
-  const topp = [...Array.from(dokument.childNodes ?? [])].filter(inneboende);
-  for (let i = topp.length - 1; i >= 0; i--) stack.push({ nod: topp[i], djup: 0 });
-  while (stack.length && !avkortad) {
-    const { nod, djup, slut } = /** @type {{ nod: Node, djup: number, slut?: boolean }} */ (stack.pop());
-    if (nod.nodeType !== 1) {
-      lagg(djup, enkel(nod));
-      continue;
-    }
-    const e = /** @type {Element} */ (nod);
-    if (slut) {
-      lagg(djup, `</${e.tagName}>`);
-      continue;
-    }
-    const kids = Array.from(e.childNodes ?? []).filter(inneboende);
-    if (kids.length === 0) lagg(djup, `${oppna(e)}/>`);
-    else if (kids.length === 1 && (kids[0].nodeType === 3 || kids[0].nodeType === 4)) lagg(djup, `${oppna(e)}>${enkel(kids[0])}</${e.tagName}>`);
-    else {
-      lagg(djup, `${oppna(e)}>`);
-      stack.push({ nod: e, djup, slut: true });
-      for (let i = kids.length - 1; i >= 0; i--) stack.push({ nod: kids[i], djup: djup + 1 });
-    }
-  }
-  if (stack.length) avkortad = true;
-  return { rader, avkortad };
-}
-
-// Typen står i `filtyper.js`, så att Bibliotekets startfil inte drar in tolken (0.270.0).
 export { XML_MIME } from "./filtyper.js";

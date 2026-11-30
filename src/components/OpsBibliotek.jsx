@@ -21,7 +21,7 @@ import { OpsPdfVisningLat } from "./OpsPdfVisningLat.jsx";
 import { TextForhandsvisning } from "./TextForhandsvisning.jsx";
 import { KartaForhandsvisning } from "./KartaForhandsvisning.jsx";
 // ⛔ LATA (0.270.0): SIE, kalenderfil och mejl hämtas när en sådan fil visas. Statiskt importerade lade de 1 636 byte gzip i lifehub.app:s startfil.
-import { KalenderfilForhandsvisningLat, MejlfilForhandsvisningLat, RitningForhandsvisningLat, SieForhandsvisningLat, XmlForhandsvisningLat, ZipForhandsvisningLat } from "./BibliotekFilvisningLat.jsx";
+import { KalenderfilForhandsvisningLat, MejlfilForhandsvisningLat, OfficeForhandsvisningLat, RitningForhandsvisningLat, SieForhandsvisningLat, XmlForhandsvisningLat, ZipForhandsvisningLat } from "./BibliotekFilvisningLat.jsx";
 import { arRitning } from "../lib/ritning.js";
 import { htmlVyAdress } from "../lib/htmldokument.js";
 import { arPdfDokument, arPdfMime, pdfVyAdress } from "../lib/pdfvisning.js";
@@ -36,7 +36,7 @@ import { githubDokument } from "../lib/githubdokument.js";
 import { OpsModal } from "./OpsModal.jsx";
 import { OpsSvepRad } from "./OpsSvepRad.jsx";
 import { ID_FORM } from "../lib/katalog.js";
-import { ARKIVTAGG, POSTIDFORM, arArkiverad, kortRubrik, avkodaTextfil, NALTAGG, arNalad, ADRESSFORM, BIBLIOTEKTYPER, BILDFORM, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, uppladdningAvbruten, uppladdningenAvbrytsKl, allaTaggar, arDelbar, arLjudpost, arMittBibliotek, farAndra, farFlyttaTill, normaliseraTaggar, anteckningsrubrikNu, beskrivObjektbibliotek, arHtmlMime, arVersioneratMime, arPlatsBibliotek, gruppForPlats, filInmatningsfel, LJUDFIL_ACCEPT, ljudfilFel, mimeForFil, arKartfil, arSieFil, kalenderfilSort, arMejlfil, arXmlfil, arZipfil, filadressFel, filSort, filtreraBibliotek, rubrikUrFilnamn, inmatningsfel, ljudDatum, ljudRubrik, normaliseraAdress, normaliseraMime, trimSomRegeln } from "../lib/bibliotek.js";
+import { ARKIVTAGG, POSTIDFORM, arArkiverad, kortRubrik, avkodaTextfil, NALTAGG, arNalad, ADRESSFORM, BIBLIOTEKTYPER, BILDFORM, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, uppladdningAvbruten, uppladdningenAvbrytsKl, allaTaggar, arDelbar, arLjudpost, arMittBibliotek, farAndra, farFlyttaTill, normaliseraTaggar, anteckningsrubrikNu, beskrivObjektbibliotek, arHtmlMime, arVersioneratMime, arPlatsBibliotek, gruppForPlats, filInmatningsfel, LJUDFIL_ACCEPT, ljudfilFel, mimeForFil, arKartfil, arSieFil, kalenderfilSort, arMejlfil, arXmlfil, arZipfil, officefilSort, filadressFel, filSort, filtreraBibliotek, rubrikUrFilnamn, inmatningsfel, ljudDatum, ljudRubrik, normaliseraAdress, normaliseraMime, trimSomRegeln } from "../lib/bibliotek.js";
 import { OpsTaggFilter, OpsTaggRad, menyPilar } from "./OpsTaggar.jsx";
 
 export { menyPilar, OpsTaggFilter as TaggFilter };
@@ -3355,6 +3355,19 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, v
     return (
       <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
         <ZipForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} />
+        <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
+          <Filnamn>{rad}</Filnamn>
+        </FilMedLaddaNed>
+      </div>
+    );
+  }
+  // ⛔ ETT OFFICE-DOKUMENT VISAS TOLKAT (0.277.0, cllp/lifehub.app#884): Excel som blad i tabell, Word som text med rubriker och PowerPoint bild för bild, som text och aldrig som HTML.
+  // Vad som är vad avgör `officefilSort`. Ladda ned står kvar under: det är originalet.
+  const officefil = officefilSort(post);
+  if (typeof hamtaFil === "function" && officefil && post.fil?.sokvag) {
+    return (
+      <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
+        <OfficeForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} sort={officefil} />
         <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
           <Filnamn>{rad}</Filnamn>
         </FilMedLaddaNed>

@@ -35,6 +35,14 @@ export const RITNING_ANDELSE = ".skiss.json";
 export const RITNING_MIME = "application/vnd.skiss+json";
 
 /**
+ * Office-dokumentens typer (0.180.0 i `FILMIME`, och sedan 0.277.0 med ett hem här, cllp/lifehub.app#884). Word, Excel och PowerPoint i sina nuvarande format.
+ * `bibliotek.js` läser dem i `FILMIME` och `mimeUrFilnamn`, och `lib/officefil.js` säger vilken som är vilken.
+ */
+export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+export const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
+/**
  * Typen en XML-fil får i Biblioteket (cllp/lifehub.app#884). Om filen är en e-faktura (Peppol BIS 3, UBL 2.1) avgörs av innehållet när den visas (`efakturaSort` i `efaktura.js`),
  * aldrig av namnet: en faktura heter `faktura.xml` lika ofta som `12345.xml`. Webbläsare säger ibland `text/xml` (`MIMEALIAS` i `bibliotek.js`).
  */

@@ -17,16 +17,40 @@ anteckningar är en version ingen kan välja att hoppa över.
 - **En `.xml` tas emot och visas tolkad** (cllp/lifehub.app#884, CP 2026-11-18). Typen `application/xml` (`XML_MIME`) står i `FILMIME` och `mimeUrFilnamn`, `text/xml` blir den (`MIMEALIAS`), och `arXmlfil` avgör. Detaljen visar `XmlForhandsvisning`, hämtad när den visas (`BibliotekFilvisningLat`), med Ladda ned under.
   - **En e-faktura i Peppol BIS 3 (UBL 2.1) visas som faktura**: fakturanummer, fakturadatum, förfallodag, valuta, leverantör och köpare (namn, org.nr, momsnr, adress, Peppol-id), raderna, belopp exklusive moms, moms per sats med underlag, att betala, och betalningsuppgifterna (bankgiro, plusgiro, IBAN med BIC, och OCR eller referens). Ett fält som saknas står med "Saknas i filen".
   - **En kreditnota (`CreditNote`) visas som kreditnota**, med vilken faktura den krediterar och "Att kreditera".
-  - **Om filen är en faktura avgör rotelementets namnrymd** (`UBL_NAMNRYMDER`), aldrig filnamnet. All annan XML visas formaterad med indrag, högst `XML_RADER` rader, och raden under säger när den är avkortad.
-  - Trasig XML, och XML med en DTD, visas som text med en rad som säger varför.
-- **`tolkaEfaktura`, `efakturaUrDokument`, `efakturaSort`, `lasXml`, `avkodaXml`, `formateraXml` och `ublOre`** (`lib/efaktura.js`, också genom `ops-framework/node`), så att appens API kan läsa ut fälten som JSON. Node har ingen `DOMParser`: API:et skickar med en (`tolkaEfaktura(text, { DOMParser })`), och utan den svarar tolken `ingen-tolk`. Belopp i öre (`ublOre`, samma räkning som `sieOre`), högst `EFAKTURA_RADER` rader med `antalRader` som säger hur många som fanns, och `saknas` och `varningar` för det som inte står i filen eller inte går att läsa.
+  - **Om filen är en faktura avgör rotelementets namnrymd** (`UBL_NAMNRYMDER`), aldrig filnamnet. All annan XML visas med indrag (`formateraXml`), högst `XML_RADER` rader, och en rad säger när den är avkortad. Kommentarer visas inte.
+  - Trasig XML, XML med en DTD och för djupt nästlad XML visas som text med en rad som säger varför. En fil som slutar mitt i ett element visas så långt den räcker, med en rad som säger det.
+- **`tolkaEfaktura`, `efakturaUrDokument`, `efakturaSort` och `ublOre`** (`lib/efaktura.js`, också genom `ops-framework/node`), så att appens API kan läsa ut fälten som JSON, i ren Node utan något inskickat. Belopp i öre (`ublOre`, samma räkning som `sieOre`), högst `EFAKTURA_RADER` rader med `antalRader` som säger hur många som fanns, och `saknas`, `varningar` och `avbruten` för det som inte står i filen, inte går att läsa eller inte hann läsas.
+
+### Ändrat
+- **XML-läsaren är `lasXml` i `lib/xmlnod.js` från 0.277.0**, en läsare och inte två (regel 2). Den har fått det fakturan och indragsvyn behöver: ett nej säger varför (`orsak`: `dtd`, `djup` eller `trasig`), varje element och attribut bär namnet som det står i filen (`q`) och elementet sina namnrymdsdeklarationer (`xmlns`), `xmlBarn` kan fråga med namnrymd, `avkodaXml` gör byten till text (UTF-8, UTF-16 med BOM eller den deklarerade kodningen), och `formateraXml` ger raderna med indrag. Office-delarna avkodas nu också med `avkodaXml`. `ops-framework/node` exporterar `lasXml`, `avkodaXml` och `formateraXml`.
 
 ### Beslut
-- **Ingen DTD läses.** En fil med `<!DOCTYPE` tolkas inte alls, så ingen entitet expanderas, varken en extern som pekar på en fil eller en intern som växer. En e-faktura i Peppol har ingen DTD. Webbläsarna följer inga externa entiteter, men hur många interna de expanderar skiljer sig, och det ska inte avgöra vad som visas.
+- **Ingen DTD läses.** En fil med `<!DOCTYPE` ger ett nej från läsaren, så ingen entitet expanderas, varken en extern som pekar på en fil eller en intern som växer. En e-faktura i Peppol har ingen DTD.
 - **XML laddas upp som en bilaga** (`BILAGAMIME`), till skillnad från JSON och ritningen. En webbläsare som öppnar `application/xml` direkt ritar dokumentet, och ett `<script>` i XHTML:s namnrymd körs då i lagringens ursprung, som i en HTML-fil.
 
 ### Prövat
-- `src/__tests__/efaktura.test.js` (14 prov), `src/__tests__/efaktura-node.test.js` (2) och `src/__tests__/bibliotek-xml.test.jsx` (6), med syntetiska fakturor som proven bygger (`efaktura-fixtur.js`): en faktura med två momssatser, en kreditnota, vanlig XML, trasig XML och XML med en extern entitet. Röda utan tolken, utan förhandsvisningen och utan DTD-spärren.
+- `src/__tests__/efaktura.test.js` (18 prov), `src/__tests__/efaktura-node.test.js` (1, i en egen Node-process utan jsdom och utan `DOMParser`) och `src/__tests__/bibliotek-xml.test.jsx` (6), med syntetiska fakturor som proven bygger (`efaktura-fixtur.js`): en faktura med två momssatser, en kreditnota, vanlig XML, trasig XML och XML med en extern entitet. Röda utan tolken, utan förhandsvisningen, utan läsarens tillägg och utan exporten i `ops-framework/node`.
+
+---
+
+## 0.277.0
+
+**Excel, Word och PowerPoint i Biblioteket visas tolkade.** Inget brytande. Inga regler ändras: Office-dokumenten tas emot sedan 0.180.0.
+
+### Tillagt
+- **Ett Office-dokument visas i detaljen** (cllp/lifehub.app#884, CP 2026-11-18: "blad som tabell, dokument som text med rubriker, presentationer bild för bild"). `OfficeForhandsvisning` visar Excel som blad i tabell med radnummer och kolumnbokstäver (flikar när bladen är fler än ett, ett dolt blad sägs), Word som rubriker, stycken, punkter och tabeller, och PowerPoint bild för bild med rubrik, textrader, tabeller och talarens anteckningar. Ladda ned står kvar under. `officefilSort` avgör: typen, eller ändelsen `.xlsx`, `.docx` eller `.pptx`.
+- **`tolkaXlsx`, `tolkaDocx` och `tolkaPptx`** (`lib/officefil.js`, också genom `ops-framework/node`). Excel: delade och inbäddade strängar, tal, sant och falskt, fel, datum ur talformatet (1900- och 1904-systemet), och en formel med sitt sparade värde. Word: rubriker ur formatmallens namn eller dispositionsnivån, punkter, tabeller och innehållskontroller, utan borttagen text i spårade ändringar och utan textrutor. En rubrik och en punkt trimmas: tabbar före texten är indrag. Prövat också mot en .xlsx, .docx och .pptx som LibreOffice sparat (inte i repot). PowerPoint: bilderna i presentationens ordning, sidnummer, datum och sidfot hoppas över. ⛔ Tak (`OFFICE_DEL_BYTE`, `OFFICE_TOTALT_BYTE`, `XLSX_BLAD_MAX`, `XLSX_RADER_MAX`, `XLSX_KOLUMNER_MAX`, `DOCX_BLOCK_MAX`, `DOCX_TECKEN_MAX`, `PPTX_BILDER_MAX` och tabellernas tak), och vyn säger när något inte visas.
+- **`lasZippost`** (`lib/zipfil.js`): en post uppackad i minnet med `DecompressionStream("deflate-raw")`, högst så många byte som anges. Taket hålls medan det packas upp, så en zip-bomb stannar vid taket och sägs avkortad. Posterna i `tolkaZip` bär nu `metod` och `lokal` (var posten börjar).
+- **`lasXml`** (`lib/xmlnod.js`): en liten XML-läsare med namnrymder, som går att köra i Node där `DOMParser` saknas. ⛔ Ingen DTD (en fil med `<!DOCTYPE` ger ett nej, och bara de fördefinierade entiteterna avkodas), högst `XML_DJUP_MAX` nivåer, och ett dokument som kapats vid taket läses så långt det räcker.
+- **`DOCX_MIME`, `XLSX_MIME` och `PPTX_MIME`** har ett hem i `lib/filtyper.js`. `FILMIME` och `mimeUrFilnamn` läser dem, med samma värden som förut.
+- **Hämtas när det visas**, som SIE, mejl och zip (`BibliotekFilvisningLat`). `check:delbarhet` mäter att vyn, tolkarna och XML-läsaren ligger utanför startfilen.
+
+### Beslut
+- **Inga makron körs, och inget annat i filen heller.** Bara XML-delarna med text läses, och allt ritas som text i React. Bilder, inbäddade objekt och externa länkar rörs inte. Ett lösenordsskyddat dokument och de äldre binära formaten (.doc, .xls, .ppt) är OLE-filer och sägs vara det. De äldre formaten tas fortfarande inte emot alls (beslutet i 0.180.0).
+- **Inget Office-bibliotek.** 0.180.0 avstod från förhandsvisning med skälet att ett sådant tynger appen. Zip-läsaren fanns redan, och XML-läsaren är liten.
+
+### Prövat
+- `src/__tests__/officefil.test.js` (13 prov) och `src/__tests__/bibliotek-officeforhandsvisning.test.jsx` (5 prov), med syntetiska filer som provet bygger (`src/__tests__/hjalp/officezip.js`). Röda med var och en av 15 mutationer: utan grenen i detaljen, deflate läst som lagrad, utan taket under uppackningen, utan delade strängar, formeln i stället för värdet, utan datumformatet, med borttagen text och textrutan, bilderna i filnamnens ordning, texten som HTML, DTD släppt igenom, utan djuptaket, utan OLE-provet, utan radtaket, utan raden om bildtaket i vyn och utan trimningen av en punkt.
 
 ---
 

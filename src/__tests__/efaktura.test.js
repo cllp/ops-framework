@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { EFAKTURA_RADER, avkodaXml, efakturaSort, formateraXml, lasXml, tolkaEfaktura, ublOre } from "../lib/efaktura.js";
+import { EFAKTURA_RADER, efakturaSort, tolkaEfaktura, ublOre } from "../lib/efaktura.js";
+import { avkodaXml, formateraXml, lasXml, xmlBarn, xmlText } from "../lib/xmlnod.js";
 import { BILAGAMIME, FILMIME, arXmlfil, lagringsContentDisposition, mimeForFil, mimeUrFilnamn, normaliseraMime } from "../lib/bibliotek.js";
 import { FAKTURA_TVA_SATSER, KREDITNOTA, MED_DTD, TRASIG_XML, VANLIG_XML } from "./efaktura-fixtur.js";
 
 /*
  * Tolken för e-fakturor och annan XML (cllp/lifehub.app#884). Röda före den här ändringen: `lib/efaktura.js` fanns inte, och en .xml fick tom typ och nekades.
+ * XML-läsaren är `lib/xmlnod.js` (0.277.0), med det den här ändringen lade till: `orsak`, namnen som i filen, `xmlBarn` med namnrymd, `avkodaXml` och `formateraXml`.
  * Syntetiska fakturor ur `efaktura-fixtur.js`.
  */
 
@@ -60,10 +62,11 @@ describe("e-faktura i Peppol BIS 3 (#884)", () => {
   it("vanlig XML är inte en faktura, och visas med indrag", () => {
     expect(tolkaEfaktura(VANLIG_XML)).toMatchObject({ ok: false, orsak: "inte-efaktura" });
     const las = lasXml(VANLIG_XML);
-    if (!las.ok) throw new Error(las.skal);
-    expect(efakturaSort(las.dokument)).toBeNull();
-    expect(formateraXml(las.dokument)).toEqual({
-      rader: ['<katalog version="2">', "  <!-- en kommentar -->", '  <bok id="b1">', "    <titel>Röda rummet &amp; annat</titel>", "    <sidor>320</sidor>", "  </bok>", "  <tom/>", "</katalog>"],
+    if (!las.ok) throw new Error(las.orsak);
+    expect(efakturaSort(las.rot)).toBeNull();
+    // Kommentaren finns inte i läsarens träd, och visas inte.
+    expect(formateraXml(las.rot)).toEqual({
+      rader: ['<katalog version="2">', '  <bok id="b1">', "    <titel>Röda rummet &amp; annat</titel>", "    <sidor>320</sidor>", "  </bok>", "  <tom/>", "</katalog>"],
       avkortad: false,
     });
   });
@@ -85,15 +88,28 @@ describe("e-faktura i Peppol BIS 3 (#884)", () => {
     expect(tolkaEfaktura(MED_DTD)).toMatchObject({ ok: false, orsak: "dtd" });
   });
 
-  it("utan DOMParser svarar tolken ingen-tolk i stället för att gissa", () => {
-    expect(lasXml(FAKTURA_TVA_SATSER, { DOMParser: /** @type {any} */ (0) })).toMatchObject({ ok: false, orsak: "ingen-tolk" });
-    const sparad = globalThis.DOMParser;
-    delete (/** @type {any} */ (globalThis)).DOMParser;
-    try {
-      expect(tolkaEfaktura(FAKTURA_TVA_SATSER)).toMatchObject({ ok: false, orsak: "ingen-tolk" });
-    } finally {
-      globalThis.DOMParser = sparad;
-    }
+  it("för djup nästling ger djup, inte ett halvt dokument", () => {
+    expect(lasXml("<a>".repeat(300))).toEqual({ ok: false, orsak: "djup" });
+    expect(tolkaEfaktura("<a>".repeat(300))).toMatchObject({ ok: false, orsak: "djup" });
+  });
+
+  it("ett ID i fel namnrymd är inte fakturans nummer: tolken frågar med namnrymd (xmlBarn med ns)", () => {
+    const annan = FAKTURA_TVA_SATSER.replace("<cbc:ID>F-2026-0042</cbc:ID>", '<x:ID xmlns:x="urn:annan">F-2026-0042</x:ID>');
+    const t = tolkaEfaktura(annan);
+    if (!t.ok) throw new Error(t.skal);
+    expect(t.faktura.nummer).toBeNull();
+    expect(t.faktura.saknas).toContain("nummer");
+  });
+
+  it("en faktura som slutar mitt i läses så långt den räcker, säger avbruten, och det som inte hann läsas saknas", () => {
+    const halv = FAKTURA_TVA_SATSER.slice(0, FAKTURA_TVA_SATSER.indexOf("<cac:LegalMonetaryTotal>") + 30);
+    const t = tolkaEfaktura(halv);
+    if (!t.ok) throw new Error(t.skal);
+    expect(t.faktura.avbruten).toBe(true);
+    expect(t.faktura.nummer).toBe("F-2026-0042");
+    expect(t.faktura.summor.attBetala).toBeNull();
+    expect(t.faktura.saknas).toEqual(expect.arrayContaining(["attBetala", "rader"]));
+    expect(tolkaEfaktura(FAKTURA_TVA_SATSER).ok && /** @type {any} */ (tolkaEfaktura(FAKTURA_TVA_SATSER)).faktura.avbruten).toBe(false);
   });
 
   it("ett belopp som inte går att läsa blir null, räknas i varningar och fältet står i saknas", () => {
@@ -116,8 +132,8 @@ describe("e-faktura i Peppol BIS 3 (#884)", () => {
 
   it("formaterad XML kapas vid taket och säger det", () => {
     const las = lasXml(`<a>${"<b>x</b>".repeat(50)}</a>`);
-    if (!las.ok) throw new Error(las.skal);
-    const ut = formateraXml(las.dokument, { maxRader: 10 });
+    if (!las.ok) throw new Error(las.orsak);
+    const ut = formateraXml(las.rot, { maxRader: 10 });
     expect(ut.rader).toHaveLength(10);
     expect(ut.avkortad).toBe(true);
   });
@@ -137,6 +153,24 @@ describe("e-faktura i Peppol BIS 3 (#884)", () => {
     expect(avkodaXml(new TextEncoder().encode("<a>Åsa</a>"))).toBe("<a>Åsa</a>");
     const latin1 = Uint8Array.from([...'<?xml version="1.0" encoding="ISO-8859-1"?><a>'].map((c) => c.charCodeAt(0)).concat([0xc5, 0x73, 0x61], [..."</a>"].map((c) => c.charCodeAt(0))));
     expect(avkodaXml(latin1)).toContain("<a>Åsa</a>");
+  });
+});
+
+describe("XML-läsaren, det 0.278.0 lade till (#884)", () => {
+  it("namnen står som i filen, med prefix och namnrymdsdeklarationer, och xmlBarn kan fråga med namnrymd", () => {
+    const las = lasXml(`<a:r xmlns:a="urn:a" xmlns:b="urn:b" b:id="7"><a:x>1</a:x><b:x>2</b:x></a:r>`);
+    if (!las.ok) throw new Error(las.orsak);
+    expect(xmlBarn(las.rot, "x")).toHaveLength(2);
+    expect(xmlBarn(las.rot, "x", "urn:b").map(xmlText)).toEqual(["2"]);
+    expect(xmlBarn(las.rot, "x", "urn:c")).toEqual([]);
+    expect(formateraXml(las.rot).rader).toEqual(['<a:r xmlns:a="urn:a" xmlns:b="urn:b" b:id="7">', "  <a:x>1</a:x>", "  <b:x>2</b:x>", "</a:r>"]);
+  });
+
+  it("ett nej säger varför: dtd, djup eller trasig", () => {
+    expect(lasXml(MED_DTD)).toEqual({ ok: false, orsak: "dtd" });
+    expect(lasXml("<a>".repeat(300))).toEqual({ ok: false, orsak: "djup" });
+    expect(lasXml("<a></b>")).toEqual({ ok: false, orsak: "trasig" });
+    expect(lasXml("bara text")).toEqual({ ok: false, orsak: "trasig" });
   });
 });
 
