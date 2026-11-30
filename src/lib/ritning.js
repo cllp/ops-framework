@@ -1,11 +1,11 @@
 /**
  * En ritning i Biblioteket: en spec i skissramverkets form, sparad som en JSON-fil med ändelsen `.skiss.json` (cllp/lifehub.app#989, steg 2).
  *
- * ══ ⛔ VARFÖR EN FIL OCH INGEN NY POSTTYP ════════════════════════════════════════════════════════════════════════════
+ * ══ VARFÖR EN FIL OCH INGEN NY POSTTYP ════════════════════════════════════════════════════════════════════════════
  *
  * Beslutet i #989 är att originalet är text och att bilden alltid ritas ur texten. En `application/json` tas redan emot av reglerna och lagringen, så
  * en ritning kan sparas, versioneras, delas och kommenteras som vilken fil som helst, utan en ny regel och utan en deploy av reglerna. Det som gör
- * den till en ritning är ändelsen, som skissramverket använder för sina specar. ⛔ Ingen gissning på innehållet: en vanlig JSON-fil med fältet
+ * den till en ritning är ändelsen, som skissramverket använder för sina specar. Ingen gissning på innehållet: en vanlig JSON-fil med fältet
  * `pages` är inte en ritning förrän den heter så.
  *
  * ══ STILEN BYTS BARA I VISNINGEN ═════════════════════════════════════════════════════════════════════════════════════
@@ -13,7 +13,7 @@
  * CP 2026-11-30: "SKissramverket används som stil, men det finns olika stil-profiler. Det kan människan välja direkt i en dropdown så ändras det
  * direkt." Stilen i specen är förvalet. Den man väljer i visningen ändrar inte filen, så två personer kan läsa samma ritning i var sin stil.
  *
- * ⛔ REN LOGIK UTAN BEROENDEN, så att samma tolkning går att använda i API:t och av en agent.
+ * REN LOGIK UTAN BEROENDEN, så att samma tolkning går att använda i API:t och av en agent.
  */
 
 /** Ändelsen som gör en JSON-fil till en ritning. */
@@ -68,7 +68,7 @@ export function ritningensStil(spec) {
 }
 
 /**
- * En kopia av specen i den valda stilen. Profilen och ytan sätts på dokumentet. ⛔ En sidas egen yta tas bort: i Redaktionell är en yta ett fel i
+ * En kopia av specen i den valda stilen. Profilen och ytan sätts på dokumentet. En sidas egen yta tas bort: i Redaktionell är en yta ett fel i
  * skissramverket, och i LifeHub hade den annars slagit över valet.
  * @param {Record<string, any>} spec @param {string} stilId
  */
@@ -86,7 +86,7 @@ export function medStil(spec, stilId) {
 export const SKISS_QA_MEDDELANDE = "ops-skiss-qa";
 
 /**
- * QA-rapporten ur ett meddelande från rutan, eller `null`. ⛔ Meddelandet kommer från dokumentet, och specen kan vara skriven av vem som helst i
+ * QA-rapporten ur ett meddelande från rutan, eller `null`. Meddelandet kommer från dokumentet, och specen kan vara skriven av vem som helst i
  * gruppen: formen prövas fält för fält och allt kapas. Det värsta ett förfalskat meddelande kan göra är att visa fel QA för sin egen ritning.
  * @param {unknown} data
  * @returns {{ sida: number, fel: string[] }[] | null}
@@ -104,7 +104,7 @@ export function tolkaSkissRapport(data) {
  * Skriptet som läggs sist i ritningens dokument: när typsnitten är lästa ritar det accenterna och kör QA:n (`skissRender`, som renderaren gör före
  * PNG och PDF) och skickar rapporten till fönstret som ritar rutan. "*" är det enda mål som går: rutan har ett anonymt ursprung.
  *
- * ⛔ MÄTT VID ZOOM 1 (mätt i Chromium 2026-11-30): rutans zoom (`document.documentElement.style.zoom`, `HTML_ZOOMSKRIPT`) stod på 53 procent när
+ * MÄTT VID ZOOM 1 (mätt i Chromium 2026-11-30): rutans zoom (`document.documentElement.style.zoom`, `HTML_ZOOMSKRIPT`) stod på 53 procent när
  * accenterna ritades. Pilarna hamnade då förskjutna, och QA:n sade "Utanför marginalen" om allt. Zoomen sätts därför till 1 och tillbaka i samma uppgift,
  * som rutans eget mått gör, så att ingenting ritas däremellan. Accenterna ligger i sidan och zoomas sedan med den.
  */

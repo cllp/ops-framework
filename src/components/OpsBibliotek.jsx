@@ -3299,7 +3299,7 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, v
       </div>
     );
   }
-  // ⛔ EN RITNING RITAS LIVE I SKISSRAMVERKETS STIL (cllp/lifehub.app#989, steg 2): en `.skiss.json` är specen, och bilden ritas ur den med samma kod som PNG och PDF.
+  // EN RITNING RITAS LIVE I SKISSRAMVERKETS STIL (cllp/lifehub.app#989, steg 2): en `.skiss.json` är specen, och bilden ritas ur den med samma kod som PNG och PDF.
   // Före textgrenen och JSON:en, eftersom en ritning annars hade visats som text. Vad som är en ritning avgör `arRitning`. Ladda ned står kvar under: det är specen.
   if (typeof hamtaFil === "function" && arRitning(post) && post.fil?.sokvag) {
     return (

@@ -60,7 +60,7 @@ export { SIE_ANDELSER, SIE_MIME, avkodaSie, sieDatum, sieFalt, sieOre, tolkaSie 
 export { KALENDERFIL_MIME, KONTAKTFIL_MIME, kalenderRader, kalenderText, kalenderTid, tolkaIcs, tolkaVcf } from "../lib/kalenderfil.js";
 export { MEJLFIL_MIME, MEJL_DJUP, avkodaRubrik, htmlSomText, tolkaEml } from "../lib/mejlfil.js";
 export { ZIP_POSTER_MAX, arSystemfil, tolkaZip, zipRader } from "../lib/zipfil.js";
-// ⛔ RITNINGENS LOGIK, INTE VYN (cllp/lifehub.app#989): vyn bär skissramverkets kärna och nås bara genom Bibliotekets lata visning, så att startfilen inte växer.
+// RITNINGENS LOGIK, INTE VYN (cllp/lifehub.app#989): vyn bär skissramverkets kärna och nås bara genom Bibliotekets lata visning, så att startfilen inte växer.
 export { RITNING_ANDELSE, RITNING_BYTE, RITNINGSSTILAR, SKISS_QA_MEDDELANDE, arRitning, medStil, ritningensStil, tolkaRitning, tolkaSkissRapport } from "../lib/ritning.js";
 /*
  * ⛔ HTML-DOKUMENT (0.156.0, cllp/ops-framework#472). Servern som läser ett HTML-dokument som text, skriver en ny version, listar versionerna och återställer skriver med Admin SDK och lagringen är appens, så tjänsten ligger här.

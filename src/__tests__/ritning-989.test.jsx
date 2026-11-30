@@ -37,7 +37,7 @@ describe("stilen byts bara i visningen", () => {
     expect(ritningensStil({ profil: "lifehub" })).toBe("lifehub-mork");
     expect(ritningensStil({})).toBe("redaktionell");
   });
-  it("⛔ medStil sätter profil och yta på dokumentet och tar bort sidornas yta, utan att ändra originalet", () => {
+  it("medStil sätter profil och yta på dokumentet och tar bort sidornas yta, utan att ändra originalet", () => {
     const r = medStil(SPEC, "redaktionell");
     expect(r.profil).toBe("redaktionell");
     expect(r.yta).toBeUndefined();
@@ -45,7 +45,7 @@ describe("stilen byts bara i visningen", () => {
     expect(SPEC.pages[0].yta).toBe("mork");
     expect(medStil(SPEC, "lifehub-mork")).toMatchObject({ profil: "lifehub", yta: "mork" });
   });
-  it("⛔ varje stil ritar specen med skissramverkets kärna utan fel", () => {
+  it("varje stil ritar specen med skissramverkets kärna utan fel", () => {
     expect(SKISSRAMVERK_COMMIT).toMatch(/^[0-9a-f]{40}$/);
     for (const s of RITNINGSSTILAR) {
       const html = Skiss.html(medStil(SPEC, s.id), {});
@@ -55,7 +55,7 @@ describe("stilen byts bara i visningen", () => {
   });
 });
 
-describe("⛔ QA-meddelandet från rutan prövas", () => {
+describe("QA-meddelandet från rutan prövas", () => {
   it("bara rätt typ och form, och allt kapas", () => {
     expect(tolkaSkissRapport({ typ: "annat", rapport: [] })).toBeNull();
     expect(tolkaSkissRapport({ typ: SKISS_QA_MEDDELANDE })).toBeNull();
@@ -77,13 +77,16 @@ describe("RitningForhandsvisning", () => {
     expect(ruta.getAttribute("srcdoc")).toContain(SKISS_QA_MEDDELANDE);
     expect(document.querySelector('[data-ritning-qa="kor"]')).not.toBeNull();
     // Rutan svarar med QA:n. jsdom kör inte rutans skript, så provet skickar meddelandet som rutan hade skickat.
-    await act(async () => {
-      window.dispatchEvent(new MessageEvent("message", { source: ruta.contentWindow, data: { typ: SKISS_QA_MEDDELANDE, rapport: [{ sida: 1, fel: ["Klipps: Entra"] }] } }));
+    // Skickas tills rutan lyssnar: lyssnaren sätts i en effekt, och i en full svit hinner den ibland inte före första meddelandet (mätt: grön ensam, röd bland 470).
+    await waitFor(async () => {
+      await act(async () => {
+        window.dispatchEvent(new MessageEvent("message", { source: ruta.contentWindow, data: { typ: SKISS_QA_MEDDELANDE, rapport: [{ sida: 1, fel: ["Klipps: Entra"] }] } }));
+      });
+      expect(document.querySelector('[data-ritning-qa="fel"]')?.textContent).toBe("1 fel att rätta.");
     });
-    expect(document.querySelector('[data-ritning-qa="fel"]')?.textContent).toBe("1 fel att rätta.");
     expect(screen.getByText("Sida 1: Klipps: Entra")).toBeTruthy();
   });
-  it("⛔ ett meddelande från ett annat fönster räknas inte", async () => {
+  it("ett meddelande från ett annat fönster räknas inte", async () => {
     render(<RitningForhandsvisning hamta={hamta(JSON.stringify(SPEC))} sokvag="s" namn="r.skiss.json" />);
     await waitFor(() => expect(document.querySelector('[data-ritning="klar"]')).not.toBeNull());
     await act(async () => {

@@ -12,15 +12,15 @@ import { OpsVantar } from "./OpsVantar.jsx";
 /**
  * En ritning i Biblioteket, ritad live i skissramverkets stil (cllp/lifehub.app#989, steg 2).
  *
- * ══ ⛔ SAMMA KOD SOM PNG OCH PDF ════════════════════════════════════════════════════════════════════════════════════
+ * ══ SAMMA KOD SOM PNG OCH PDF ════════════════════════════════════════════════════════════════════════════════════
  *
  * Specen ritas av skissramverkets egen kärna (`src/vendor/skiss-webb.js`, en låst kopia av `cllp/skissramverk` PR 8), och dokumentet visas i ramverkets
  * enda avspärrade ruta (`OpsHtmlDokument`): eget anonymt ursprung, zoomen med Anpassa till bredd, helskärm och Spara som PDF. Det man ser här är det
  * renderaren skriver ut. Sist i dokumentet ligger ett skript som ritar accenterna och kör QA:n, och rapporten visas ovanför rutan (`tolkaSkissRapport`).
  *
- * ⛔ STILEN BYTS BARA HÄR, aldrig i filen (CP 2026-11-30: "Det kan människan välja direkt i en dropdown så ändras det direkt"). Förvalet är stilen i specen.
+ * STILEN BYTS BARA HÄR, aldrig i filen (CP 2026-11-30: "Det kan människan välja direkt i en dropdown så ändras det direkt"). Förvalet är stilen i specen.
  *
- * ⛔ IKONER VISAS INTE ÄNNU. Skissramverket hämtar dem ur lucide-static i Node. Här blir en ikon en tom ruta, och raden under stilen säger vilka. Bilder visas
+ * IKONER VISAS INTE ÄNNU. Skissramverket hämtar dem ur lucide-static i Node. Här blir en ikon en tom ruta, och raden under stilen säger vilka. Bilder visas
  * när de är data-adresser; en sökväg i repot finns inte här, och den blir ett fel i QA.
  *
  * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, skapadAv?: unknown, fonster?: string }} props
@@ -43,7 +43,7 @@ export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster 
           if (kvar) setLage({ lage: "stor" });
           return;
         }
-        // ⛔ `blobBytes` och inte `blob.text()`: samma väg som textens förhandsvisning, som också klarar en webbläsare utan `Blob.text`.
+        // `blobBytes` och inte `blob.text()`: samma väg som textens förhandsvisning, som också klarar en webbläsare utan `Blob.text`.
         const t = tolkaRitning(avkodaTextfil(new Uint8Array(await blobBytes(blob))));
         if (!kvar) return;
         setLage(t.ok ? { lage: "klar", spec: t.spec } : { lage: "inte", skal: t.skal });
@@ -63,9 +63,10 @@ export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster 
     const saknade = new Set();
     try {
       const html = Skiss.html(medStil(lage.spec, stil), {
+        // EN TOM PLATS, INGEN RITAD IKON: skissramverket kräver en text och nekar en tom. Ett mellanslag lämnar ikonens ruta tom, och raden under stilen säger vilka som saknas.
         ikon: (/** @type {string} */ n) => {
           saknade.add(n);
-          return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" stroke-width="2"></svg>';
+          return " ";
         },
       });
       return { html: html.replace("</body>", `${SKISS_QA_SKRIPT}</body>`), saknade: [...saknade], fel: "" };

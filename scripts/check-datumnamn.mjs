@@ -86,7 +86,8 @@ function filer(dir) {
   for (const post of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, post.name);
     if (post.isDirectory()) {
-      if (post.name === "node_modules" || post.name === "dist" || post.name === "__tests__") continue;
+      // `vendor` är en låst kopia av ett annat repos byggda fil (`src/vendor/skiss-webb.js`, cllp/skissramverk, #989). Den ändras aldrig för hand här, och dess svenska kalender är skissramverkets.
+      if (post.name === "node_modules" || post.name === "dist" || post.name === "__tests__" || post.name === "vendor") continue;
       ut.push(...filer(full));
       continue;
     }

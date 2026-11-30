@@ -38,7 +38,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * ⛔ ZOOMEN (0.192.0, cllp/ops-framework#529, CP 2026-11-06: "Zoomen måste finnas med i förhandstitt."): − , procenten och + i verktygsraden, Anpassa till bredd som förval, Ctrl- eller Cmd+hjul när dokumentet
  * har fokus, och nypning med två fingrar på telefonen. Se `useHtmlZoom` och `lib/htmlruta.js`.
  * @param {(data: unknown) => void} [props.onMeddelande] (cllp/lifehub.app#989) Ett meddelande från JUST den här rutans dokument som inte är en länk eller zoomen. Ritningen
- *   använder det för skissramverkets QA. ⛔ Innehållet kommer från dokumentet och är inte betrott: den som tar emot prövar formen (`tolkaSkissRapport`).
+ *   använder det för skissramverkets QA. Innehållet kommer från dokumentet och är inte betrott: den som tar emot prövar formen (`tolkaSkissRapport`).
  */
 export function OpsHtmlDokument({ html, namn, skapadAv, fonster, onMeddelande }) {
   const sprak = useOpsSprak();
@@ -157,7 +157,7 @@ export const HtmlRuta = forwardRef(
         // ⛔ ZOOMENS MEDDELANDEN (0.192.0, #529): samma avsändarprov, och innehållet prövas (`tolkaRutmeddelande`). Ett dokument som själv skickar dem kan bara ändra sin egen zoom inom gränserna och ramen runt sin egen ruta.
         const m = tolkaRutmeddelande(e.data);
         if (m) zoomRef.current?.ta(m);
-        // ⛔ ALLT ANNAT FRÅN SAMMA RUTA GÅR TILL DEN SOM RITAR DOKUMENTET, om den vill ha det (ritningens QA, #989). Samma avsändarprov som ovan, och mottagaren prövar formen.
+        // ALLT ANNAT FRÅN SAMMA RUTA GÅR TILL DEN SOM RITAR DOKUMENTET, om den vill ha det (ritningens QA, #989). Samma avsändarprov som ovan, och mottagaren prövar formen.
         else meddelandeRef.current?.(e.data);
       };
       window.addEventListener("message", ta);

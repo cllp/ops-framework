@@ -2,11 +2,11 @@
 /**
  * Lägger skissramverkets webbläsarpaket i ramverket: `src/vendor/skiss-webb.js` (cllp/lifehub.app#989, steg 2).
  *
- * ══ ⛔ VARFÖR EN KOPIA OCH INTE ETT BEROENDE ═══════════════════════════════════════════════════════════════════════════
+ * ══ VARFÖR EN KOPIA OCH INTE ETT BEROENDE ═══════════════════════════════════════════════════════════════════════════
  *
  * En ritning i Biblioteket ritas med samma kod som skissramverkets renderare gör PNG och PDF med (`cllp/skissramverk` PR 8), så att det man ser
  * är det som skrivs ut. Ett beroende på `github:cllp/skissramverk` hade följt med paketet ut till varje app och hämtats från GitHub vid varje
- * `npm ci` där. En kopia av den byggda filen, låst till en commit, gör ingen ny väg in. ⛔ Ändra aldrig kopian för hand: kör det här skriptet.
+ * `npm ci` där. En kopia av den byggda filen, låst till en commit, gör ingen ny väg in. Ändra aldrig kopian för hand: kör det här skriptet.
  *
  * Paketet sätter `Skiss` på `self`. Kopian lindas så att det i stället blir en export, utan något globalt namn.
  *
