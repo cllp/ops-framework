@@ -50,6 +50,16 @@ anteckningar är en version ingen kan välja att hoppa över.
 ### Känt
 - Ikoner visas inte ännu: en ikon blir en tom ruta, och raden under stilen säger vilka. Bilder visas när de är data-adresser.
 
+## 0.273.0
+
+**Dra och släpp i Biblioteket: en flyttad post syns där den hamnade, och raden dras från samma grepp som på ärendetavlan.** Inget brytande. Inga regler ändras.
+
+### Rättat
+- **En post som dragits till en annan plats försvann också där** (CP 2026-11-30: "jag har skapat testfiler och dragit släppt dom, men filerna försvinner och dyker inte upp på rätt plats"). Listan döljer en flyttad rad direkt, innan servern svarat, och kom ihåg bara postens id. Sedan lifehub.app#952 flyttar servern posten på plats med samma id, och id:t glömdes aldrig: på platsen posten flyttats till dolde listan den också, för resten av besöket. Nu döljs raden bara medan den ligger kvar på platsen den flyttades från. Ingenting i datan var fel: en sidladdning visade posten på rätt plats. Provet `bibliotek-flyttad-syns.test.jsx` gör det servern gör (samma id, ny plats) och var rött före ändringen.
+
+### Ändrat
+- **Raden dras från ett grepp med `useKortdragning`, som ärendetavlan** (CP 2026-11-30: "Man ser inte när man drar och vill ha SAMMA utseende och handtag"). 0.266.0 använde webbläsarens egen dragning (`draggable`), utan grepp och med bara webbläsarens bleka spökbild. Nu har raden greppet `IKON_FOR.grepp` till vänster, en kopia av raden följer pekaren, raden bleknar på sin plats, och platserna i panelen har tavlans ram: streckad där raden får släppas, hel och fylld under pekaren (`data-slapp` är `ja`, `over` eller `nej`). Samma pekhändelser gäller mus och finger, så dragningen fungerar också med fingret där panelen syns. Tangentbord och skärmläsare flyttar med menyn (Flytta till), som förut.
+
 ---
 
 ## 0.272.0
