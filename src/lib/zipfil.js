@@ -45,7 +45,7 @@ export const arSystemfil = (namn) => namn.startsWith("__MACOSX/") || /(^|\/)\.DS
  * @typedef {{ poster: Zippost[], antal: number, avkortat: boolean, krypterat: boolean, uppackat: number | null, packat: number }} Zipinnehall
  */
 
-/** @param {Uint8Array} b */
+/** @param {Uint8Array} b @param {boolean} utf8Flagga */
 const namnUr = (b, utf8Flagga) => {
   if (utf8Flagga) return new TextDecoder("utf-8").decode(b);
   try {
