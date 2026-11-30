@@ -59,6 +59,7 @@ export { arDelbar } from "../lib/bibliotek.js";
 export { SIE_ANDELSER, SIE_MIME, avkodaSie, sieDatum, sieFalt, sieOre, tolkaSie } from "../lib/sie.js";
 export { KALENDERFIL_MIME, KONTAKTFIL_MIME, kalenderRader, kalenderText, kalenderTid, tolkaIcs, tolkaVcf } from "../lib/kalenderfil.js";
 export { MEJLFIL_MIME, MEJL_DJUP, avkodaRubrik, htmlSomText, tolkaEml } from "../lib/mejlfil.js";
+export { ZIP_POSTER_MAX, arSystemfil, tolkaZip, zipRader } from "../lib/zipfil.js";
 /*
  * ⛔ HTML-DOKUMENT (0.156.0, cllp/ops-framework#472). Servern som läser ett HTML-dokument som text, skriver en ny version, listar versionerna och återställer skriver med Admin SDK och lagringen är appens, så tjänsten ligger här.
  * Modellen och de rena funktionerna är desamma som klientens och exporteras även här, så att en nodfunktion inte behöver dra in React för dem.
