@@ -9,6 +9,13 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.276.0
+
+**Ritningens ikoner ritas.** Inget brytande. Inga regler ändras.
+
+### Tillagt
+- **Lucides ikoner i ritningen** (cllp/lifehub.app#989, steg 3c). En ikon i specen (till exempel `"icon": "house"` på ett kort) ritades förut som en tom ruta i Biblioteket, eftersom skissramverket läser ikonerna ur lucide-static i Node. Nu ritas de med lucide-react, som har samma ritningar under samma namn i PascalCase: ritningen ritas först för att samla namnen, ikonerna ritas dolt och läses som SVG, och ritningen ritas igen med dem. Bara en ikon som inte finns i Lucide står på raden under stilen. `lucideKomponent` (i `RitningForhandsvisning.jsx`) ger komponenten för ett kebabnamn.
+
 ## 0.275.0
 
 **En ritning är ett dokument med versioner, som ett HTML-dokument.** Reglerna ändras: Firestore-regeln för Biblioteket och Storage-regeln. Appen deployar reglerna före webben, annars nekas en ny ritning (typen finns inte i de gamla reglerna). Inget brytande för appens kod: `arHtmlDokument`, `createHtmlDokumentService` och felkoden `inte-html` står kvar och släpper nu in en ritning.
