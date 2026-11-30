@@ -3,21 +3,27 @@
  *
  * ══ VARFÖR EN FIL OCH INGEN NY POSTTYP ════════════════════════════════════════════════════════════════════════════
  *
- * Beslutet i #989 är att originalet är text och att bilden alltid ritas ur texten. En `application/json` tas redan emot av reglerna och lagringen, så
- * en ritning kan sparas, versioneras, delas och kommenteras som vilken fil som helst, utan en ny regel och utan en deploy av reglerna. Det som gör
- * den till en ritning är ändelsen, som skissramverket använder för sina specar. Ingen gissning på innehållet: en vanlig JSON-fil med fältet
- * `pages` är inte en ritning förrän den heter så.
+ * Beslutet i #989 är att originalet är text och att bilden alltid ritas ur texten. Det som gör en fil till en ritning är ändelsen, som skissramverket
+ * använder för sina specar. Ingen gissning på innehållet: en vanlig JSON-fil med fältet `pages` är inte en ritning förrän den heter så.
+ *
+ * ══ EN EGEN TYP, OCH DÄRMED VERSIONER (steg 3) ════════════════════════════════════════════════════════════════════
+ *
+ * Beslutet i #989, punkt 1: en ritning är ett dokument med versioner, precis som ett HTML-dokument. Varje sparning är en ny version med historik och
+ * återställning. Därför får en `.skiss.json` typen `RITNING_MIME` när den laddas upp (`mimeForFil` i `bibliotek.js`), och typen är det som reglerna,
+ * versionstjänsten och versionsvyn känner igen (`VERSIONERADMIME`). En ritning som laddades upp före steg 3 har `application/json` och känns fortfarande
+ * igen här på namnet, så att den ritas, men den har inga versioner: reglerna ger versioner efter typen, och typen står på posten.
  *
  * ══ STILEN BYTS BARA I VISNINGEN ═════════════════════════════════════════════════════════════════════════════════════
  *
  * CP 2026-11-30: "SKissramverket används som stil, men det finns olika stil-profiler. Det kan människan välja direkt i en dropdown så ändras det
  * direkt." Stilen i specen är förvalet. Den man väljer i visningen ändrar inte filen, så två personer kan läsa samma ritning i var sin stil.
  *
- * REN LOGIK UTAN BEROENDEN, så att samma tolkning går att använda i API:t och av en agent.
+ * REN LOGIK UTAN BEROENDEN UTÖVER FILTYPERNA (`filtyper.js`, där typen och ändelsen har sitt hem), så att samma tolkning går att använda i API:t och av en agent.
  */
 
-/** Ändelsen som gör en JSON-fil till en ritning. */
-export const RITNING_ANDELSE = ".skiss.json";
+import { RITNING_ANDELSE, RITNING_MIME } from "./filtyper.js";
+
+export { RITNING_ANDELSE };
 
 /** Högst så stor ritning läses. En spec är text; större än så är något annat. */
 export const RITNING_BYTE = 2 * 1024 * 1024;
@@ -30,13 +36,14 @@ export const RITNINGSSTILAR = Object.freeze([
 ]);
 
 /**
- * Är posten en ritning? En fil med ändelsen `.skiss.json` och typen JSON, eller ingen typ alls.
+ * Är posten en ritning? En fil med typen `RITNING_MIME` (steg 3), eller en äldre uppladdning med ändelsen `.skiss.json` och typen JSON eller ingen typ alls.
  * @param {{ typ?: unknown, fil?: { namn?: unknown, mime?: unknown } | null }} post
  */
 export function arRitning(post) {
   if (!post || post.typ !== "fil" || !post.fil) return false;
   const namn = typeof post.fil.namn === "string" ? post.fil.namn.toLowerCase() : "";
   const mime = typeof post.fil.mime === "string" ? post.fil.mime.split(";")[0].trim().toLowerCase() : "";
+  if (mime === RITNING_MIME) return true;
   return namn.endsWith(RITNING_ANDELSE) && (mime === "" || mime === "application/json");
 }
 

@@ -26,7 +26,9 @@ import { formatDagOchKlockslag } from "./format.js";
 import { lankKalla } from "./lankkalla.js";
 import { ordet } from "./ord.js";
 import { lasGeojson } from "./karta.js";
-import { KALENDERFIL_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, SIE_ANDELSER, SIE_MIME } from "./filtyper.js";
+import { KALENDERFIL_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME } from "./filtyper.js";
+
+export { RITNING_MIME };
 
 /**
  * Anteckning, länk, fil och lista. En fil är en post, och MIME avgör hur den visas.
@@ -477,6 +479,9 @@ export const FILMIME = /** @type {const} */ ([
   // ⛔ SPARADE MEJL (0.270.0, cllp/lifehub.app#884 punkt 4). En `.eml` visas tolkad, som text och aldrig som HTML (`MejlfilForhandsvisning`). Samma tak som en fil.
   // `.msg` (Outlook) tas inte emot: den är ett binärt format som inte visas, och ingen har bett om att ladda ned den härifrån. Listan är regelns och Storage-regelns.
   MEJLFIL_MIME,
+  // RITNING (cllp/lifehub.app#989, steg 3). Skissramverkets spec, en `.skiss.json`, får en egen typ vid uppladdningen (`mimeForFil`), så att den blir ett dokument med versioner
+  // som ett HTML-dokument (`VERSIONERADMIME`). Samma tak som text. Listan är regelns och Storage-regelns, så formatet nås först när reglerna är deployade.
+  RITNING_MIME,
 ]);
 
 /**
@@ -582,6 +587,32 @@ export function lagringsContentType(mime) {
  */
 export const HTML_MIME = "text/html";
 
+/**
+ * Typerna som gör en filpost till ett dokument med versioner (cllp/lifehub.app#989, steg 3): HTML (0.156.0) och ritningen. Varje sparning av ett sådant dokument är en ny version,
+ * den förra finns kvar och kan återställas (`htmldokument.js`), och objektet för en version skrivs aldrig över (Storage-regeln, `versioneradContentTypeMonster`).
+ *
+ * ETT HEM (regel 2): Firestore-regeln (`opsBibliotekArHtml`), Storage-regeln, versionstjänsten (`createHtmlDokumentService`), datalagret och versionsvyn läser den här listan. En tredje sort
+ * som ska ha versioner läggs till här och ingen annanstans.
+ */
+export const VERSIONERADMIME = /** @type {const} */ ([HTML_MIME, RITNING_MIME]);
+
+/**
+ * Är MIME:n en av dem som har versioner (`VERSIONERADMIME`)? Efter `normaliseraMime`.
+ * @param {unknown} mime
+ * @returns {boolean}
+ */
+export function arVersioneratMime(mime) {
+  return (/** @type {readonly string[]} */ (VERSIONERADMIME)).includes(normaliseraMime(mime));
+}
+
+/**
+ * Mönstret Storage-regeln känner ett versionerat dokuments objekt på (`VERSIONERADMIME`), med eller utan parametrar efter typen. Ett sådant objekt skrivs aldrig över.
+ * @returns {string}
+ */
+export function versioneradContentTypeMonster() {
+  return `^(${VERSIONERADMIME.map(mimeLiteral).join("|")}).*`;
+}
+
 /** Så många versioner ett HTML-dokument får ha. Samma tal i regeln (`version.nr`) och i versionsdokumentet. */
 export const MAX_HTMLVERSION = 1000;
 
@@ -606,6 +637,11 @@ export const HTML_DISPOSITIONSMONSTER = "^attachment(;.*)?$";
  * Formaten som alltid laddas upp som en bilaga (`Content-Disposition: attachment`), och som Storage-regeln nekar utan den: HTML (0.156.0), som kan köra kod, och zip (0.234.0), som
  * aldrig ska öppnas av webbläsaren som något annat än en nedladdning. ⛔ OCH ETT SPARAT MEJL (0.270.0, #884): det kan bära HTML och bilder från nätet, och en direktlänk ska ladda ned det,
  * aldrig låta webbläsaren rita det. I appen visas det som text (`MejlfilForhandsvisning`).
+ *
+ * EN RITNING (`RITNING_MIME`, cllp/lifehub.app#989 steg 3) ÄR INTE EN BILAGA, fast den har versioner som HTML. Skälet till att HTML laddas ned är att dess kod hade körts i lagringens
+ * ursprung när någon öppnade en direktlänk. En ritning är JSON, och en webbläsare kör aldrig JSON: den visar texten eller laddar ned den. En bilaga hade inte skyddat mot något, och den
+ * hade lagt ett krav på varje väg som laddar upp en ritning (klienten, appens API och chatten) som Storage-regeln nekar utan. Det som skyddar historiken, att ett objekt aldrig skrivs
+ * över, gäller ritningen lika väl (`versioneradContentTypeMonster`).
  */
 export const BILAGAMIME = /** @type {const} */ ([HTML_MIME, ZIP_MIME, MEJLFIL_MIME]);
 
@@ -642,7 +678,7 @@ export function lagringsContentDisposition(mime, namn) {
 export function htmlVersionFel(d) {
   if (!("version" in d) || d.version == null) return null;
   const fil = /** @type {{ mime?: unknown } | undefined} */ (d.fil && typeof d.fil === "object" ? d.fil : undefined);
-  if (!arHtmlMime(fil?.mime)) return "Bara ett HTML-dokument har versioner.";
+  if (!arVersioneratMime(fil?.mime)) return "Bara ett HTML-dokument eller en ritning har versioner.";
   const v = d.version;
   if (typeof v !== "object" || Array.isArray(v)) return "version ska vara ett objekt med nr, av och tid.";
   const okanda = Object.keys(v).filter((k) => !(/** @type {readonly string[]} */ (HTMLVERSIONSFALT).includes(k)));
@@ -979,6 +1015,8 @@ export function filTak(mime) {
  * @returns {string}
  */
 export function mimeUrFilnamn(namn) {
+  // RITNINGEN (cllp/lifehub.app#989, steg 3) har en dubbel ändelse, och bara den sista hade sagt JSON.
+  if (str(namn).toLowerCase().endsWith(RITNING_ANDELSE)) return RITNING_MIME;
   const m = /\.([a-z0-9]+)$/i.exec(str(namn));
   const andelse = m ? m[1].toLowerCase() : "";
   // (0.133.0) m4a, mp3, aac och ogg: Safari och Android ger ofta tom typ för dem, och utan namnet blev en vald ljudfil "Formatet (tom) går inte att lägga in".
@@ -1012,6 +1050,7 @@ export function rubrikUrFilnamn(namn, reserv = "") {
  *
  * - `.geojson` blir `application/geo+json` när typen är tom, `application/json` eller `application/octet-stream`. Ändelsen säger mer än typen gör då.
  * - Tom typ och `application/octet-stream` (webbläsarens "vet inte") ger typen ur namnet (`mimeUrFilnamn`). Är ändelsen okänd står typen kvar, och `filInmatningsfel` säger att formatet inte tas emot, som förut.
+ * - `.skiss.json` blir alltid `RITNING_MIME` (cllp/lifehub.app#989, steg 3), vilken typ som än sägs.
  * - Annars gäller typen webbläsaren säger, normaliserad (`normaliseraMime`). En `.json` med `application/json` är alltså JSON: om den är en karta avgörs när den visas (`arKartfil`), inte här.
  *
  * @param {unknown} namn Filens namn.
@@ -1021,6 +1060,9 @@ export function rubrikUrFilnamn(namn, reserv = "") {
 export function mimeForFil(namn, typ) {
   const angiven = normaliseraMime(typ);
   const urNamn = mimeUrFilnamn(namn);
+  // EN RITNING FÅR SIN TYP, VAD WEBBLÄSAREN ÄN SÄGER (cllp/lifehub.app#989, steg 3). En `.skiss.json` kallas `application/json`, `text/plain` eller ingenting, och inget av dem
+  // säger att den är en ritning. Typen är det som gör den till ett dokument med versioner, så namnet avgör här.
+  if (urNamn === RITNING_MIME) return RITNING_MIME;
   const okand = angiven === "" || angiven === "application/octet-stream";
   if (urNamn === GEOJSON_MIME && (okand || angiven === "application/json")) return GEOJSON_MIME;
   if (okand) return urNamn || angiven;

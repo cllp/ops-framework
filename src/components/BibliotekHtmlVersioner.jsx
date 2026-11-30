@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsDisclosure } from "./OpsDisclosure.jsx";
 import { OpsHtmlDokument } from "./OpsHtmlDokument.jsx";
+import { RitningForhandsvisningLat } from "./BibliotekFilvisningLat.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
-import { arHtmlMime, filInmatningsfel, mimeForFil } from "../lib/bibliotek.js";
+import { arHtmlMime, filInmatningsfel, mimeForFil, normaliseraMime } from "../lib/bibliotek.js";
 import { ordet } from "../lib/ord.js";
 import { skaparensNamn } from "../lib/skapare.js";
 import { formatDateTime } from "../lib/format.js";
@@ -28,8 +29,11 @@ import { OpsVantar } from "./OpsVantar.jsx";
  *
  * Listan hämtas när raden fälls ut, inte när detaljen öppnas: en HTML-post ska inte kosta ett anrop mer än den gör i dag för den som aldrig tittar på historiken.
  *
+ * EN RITNING HAR SAMMA RAD (cllp/lifehub.app#989, steg 3). Samma lista, samma återställning och samma uppladdning, med två skillnader: en ny version är en `.skiss.json` (samma typ som posten, aldrig en
+ * HTML-fil), och en äldre version ritas som ritning (`RitningForhandsvisning`, lat) i stället för som HTML. Vilken sort posten är avgör dess typ.
+ *
  * @param {object} props
- * @param {{ id?: string, groupId?: string, rubrik?: string, version?: { nr?: number }, skapadAv?: unknown, fil?: { sokvag?: string, namn?: string, mime?: string } }} props.post HTML-dokumentet.
+ * @param {{ id?: string, groupId?: string, rubrik?: string, version?: { nr?: number }, skapadAv?: unknown, fil?: { sokvag?: string, namn?: string, mime?: string } }} props.post Dokumentet: ett HTML-dokument eller en ritning.
  * @param {boolean} props.kanAndra Får den som tittar ändra posten (`farAndra`)? Utan det finns varken Återställ eller uppladdning: servern nekar dem ändå.
  * @param {(post: any) => Promise<unknown>} props.lista Versionerna, `{ nuvarande, versioner: [{ nr, nuvarande, av, tid, saknas? }] }` (svaret från `html.versioner`) eller bara listan.
  * @param {(post: any, nr: number) => Promise<unknown>} [props.hamtaVersion] Texten för en version, som en sträng eller `{ text }` (`html.lasVersion`).
@@ -50,6 +54,8 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
   const [besked, setBesked] = useState("");
   const [visad, setVisad] = useState(/** @type {{ nr: number, av: unknown, lage: "hamtar" | "klar" | "fel", html?: string, fel?: string } | null} */ (null));
   const filFalt = useRef(/** @type {HTMLInputElement | null} */ (null));
+  // HTML eller ritning, ur postens typ. Allt annat på raden är gemensamt.
+  const ritning = !arHtmlMime(post.fil?.mime);
 
   // ⛔ FUNKTIONERNA I REFAR, som `OpsHtmlDokumentHamtat`: en app som skickar nya pilfunktioner vid varje rendering ska inte hämta om listan.
   const ref = useRef({ post, lista, hamtaVersion, aterstall, nyVersion });
@@ -153,9 +159,10 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
     const gor = ref.current.nyVersion;
     if (!vald || !gor) return Promise.resolve();
     const mime = mimeForFil(vald.name, vald.type);
-    if (!arHtmlMime(mime)) {
+    // Samma sort som dokumentet: en ny version av en ritning är en ritning, av ett HTML-dokument en HTML-fil.
+    if (mime !== normaliseraMime(ref.current.post.fil?.mime)) {
       setBesked("");
-      setFel({ konflikt: false, text: o("valjHtml") });
+      setFel({ konflikt: false, text: o(ritning ? "valjRitning" : "valjHtml") });
       return Promise.resolve();
     }
     const formfel = filInmatningsfel({ namn: vald.name, mime, byte: vald.size });
@@ -264,8 +271,8 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
               >
                 {o("ny")}
               </OpsButton>
-              <input ref={filFalt} type="file" accept=".html,.htm,text/html" aria-label={o("ny")} className="hidden" onChange={valdFil} />
-              <span className="text-meta text-ink-muted">{o("nyHjalp")}</span>
+              <input ref={filFalt} type="file" accept={ritning ? ".json,application/json" : ".html,.htm,text/html"} aria-label={o("ny")} className="hidden" onChange={valdFil} />
+              <span className="text-meta text-ink-muted">{o(ritning ? "nyHjalpRitning" : "nyHjalp")}</span>
             </div>
           ) : null}
 
@@ -280,7 +287,15 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
               {visad.lage === "hamtar" ? <div data-html-versioner-lage="oppnar" className="m-0 text-etikett text-ink-muted"><OpsVantar storlek="sm" text={o("hamtarVersion", { nr: visad.nr })} /></div> : null}
               {visad.lage === "fel" ? <p role="alert" data-html-versioner-lage="oppnaFel" className="m-0 text-etikett text-danger wrap-anywhere">{`${o("oppnaFel", { nr: visad.nr })} ${visad.fel ?? ""}`}</p> : null}
               {visad.lage === "klar" && (visad.html ?? "").trim() === "" ? <p role="status" data-html-versioner-lage="tomVersion" className="m-0 text-etikett text-ink-muted">{o("tomVersion", { nr: visad.nr })}</p> : null}
-              {visad.lage === "klar" && (visad.html ?? "").trim() !== "" ? (
+              {visad.lage === "klar" && (visad.html ?? "").trim() !== "" && ritning ? (
+                <RitningForhandsvisningLat
+                  hamta={() => Promise.resolve(new Blob([/** @type {string} */ (visad.html)], { type: "application/json" }))}
+                  sokvag={`version-${visad.nr}`}
+                  namn={`${namn}, ${o("version", { nr: visad.nr }).toLowerCase()}`}
+                  skapadAv={visad.av}
+                />
+              ) : null}
+              {visad.lage === "klar" && (visad.html ?? "").trim() !== "" && !ritning ? (
                 <OpsHtmlDokument html={/** @type {string} */ (visad.html)} namn={`${namn}, ${o("version", { nr: visad.nr }).toLowerCase()}`} skapadAv={visad.av} />
               ) : null}
             </div>
@@ -401,10 +416,12 @@ export const ORD_HTMLVERSIONER = {
   ny: { sv: "Ladda upp ny version", en: "Upload new version" },
   laddarUpp: { sv: "Laddar upp…", en: "Uploading…" },
   nyHjalp: { sv: "En ny HTML-fil blir en ny version. Den förra finns kvar.", en: "A new HTML file becomes a new version. The previous one is kept." },
+  nyHjalpRitning: { sv: "En ny ritning (.skiss.json) blir en ny version. Den förra finns kvar.", en: "A new drawing (.skiss.json) becomes a new version. The previous one is kept." },
   nyLagd: { sv: "Filen är sparad som en ny version.", en: "The file was saved as a new version." },
   nyLagdNr: { sv: "Filen är sparad som version {nr}.", en: "The file was saved as version {nr}." },
   oforandradFil: { sv: "Ingen ny version skapades: filen är lika med den nuvarande versionen.", en: "No new version was created: the file is identical to the current version." },
   valjHtml: { sv: "Välj en HTML-fil (.html eller .htm).", en: "Choose an HTML file (.html or .htm)." },
+  valjRitning: { sv: "Välj en ritning (en fil som slutar på .skiss.json).", en: "Choose a drawing (a file ending in .skiss.json)." },
   konflikt: { sv: "Någon annan hann före, och dokumentet har en nyare version än den du såg. Läs om för att se den och försök sedan igen.", en: "Someone else got there first, and the document has a newer version than the one you saw. Reload to see it, then try again." },
   lasOm: { sv: "Läs om", en: "Reload" },
   gammal: { sv: "Du tittar på version {nr}, inte den nuvarande.", en: "You are looking at version {nr}, not the current one." },
@@ -418,5 +435,5 @@ export const ORD_HTMLVERSIONER = {
   felOgiltigt: { sv: "Filen går inte att läsa som text.", en: "The file cannot be read as text." },
   felVersionSaknas: { sv: "Den versionen finns inte längre i historiken.", en: "That version is no longer in the history." },
   felFinnsInte: { sv: "Dokumentet finns inte längre.", en: "The document no longer exists." },
-  felInteHtml: { sv: "Dokumentet är inte ett färdigt HTML-dokument.", en: "The document is not a finished HTML document." },
+  felInteHtml: { sv: "Dokumentet är inte färdigt, eller har inga versioner.", en: "The document is not finished, or has no versions." },
 };

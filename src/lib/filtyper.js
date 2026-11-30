@@ -20,3 +20,16 @@ export const KONTAKTFIL_MIME = "text/vcard";
 
 /** Typen ett sparat mejl har. */
 export const MEJLFIL_MIME = "message/rfc822";
+
+/**
+ * Ändelsen som gör en fil till en ritning, skissramverkets spec (cllp/lifehub.app#989). Ett hem för strängen: `mimeForFil` i `bibliotek.js` ger en sådan fil `RITNING_MIME`,
+ * och `arRitning` i `ritning.js` känner igen gamla uppladdningar på den.
+ */
+export const RITNING_ANDELSE = ".skiss.json";
+
+/**
+ * Typen en ritning får i Biblioteket (cllp/lifehub.app#989, steg 3). Skissramverkets spec har ingen registrerad typ, så det här är vår, i leverantörsträdet (`vnd.`) med suffixet `+json`
+ * så att den fortfarande säger att innehållet är JSON. En egen typ och inte `application/json`, eftersom typen är det som gör en fil till ett dokument med versioner (`VERSIONERADMIME`
+ * i `bibliotek.js`), i reglerna lika väl som i koden: en vanlig JSON-fil ska inte få versioner för att den råkar ha ett visst fält.
+ */
+export const RITNING_MIME = "application/vnd.skiss+json";

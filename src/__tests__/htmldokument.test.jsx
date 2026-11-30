@@ -63,7 +63,8 @@ describe("text/html som filtyp", () => {
     // Reglerna kräver det på Storage, och kräver det bara av HTML.
     const regel = lagringsregelfragment({ bibliotek: { gruppPrefix: "grupper", postPrefix: "bibliotek", samling: "bibliotek" } });
     expect(regel).toContain("request.resource.contentDisposition.matches('^attachment(;.*)?$')");
-    expect(regel).toContain("resource == null || !resource.contentType.matches('^text/html.*')");
+    // Sedan 0.275.0 (lifehub.app#989 steg 3) gäller samma skydd en ritning: mönstret är VERSIONERADMIME.
+    expect(regel).toContain("resource == null || !resource.contentType.matches('^(text/html|application/vnd[.]skiss[+]json).*')");
   });
 
   it("⛔ uppladdningen av ett HTML-dokument bär typ, teckenkodning och attachment, en PDF bär ingen rubrik", async () => {
