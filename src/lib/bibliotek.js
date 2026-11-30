@@ -1072,6 +1072,14 @@ export function kalenderfilSort(post) {
 }
 
 /**
+ * Om en filpost är ett zip-arkiv vars innehåll listas (cllp/lifehub.app#884 punkt 7). ⛔ ETT HEM (regel 2). Typen, eller ändelsen `.zip`.
+ * @param {{ fil?: { namn?: unknown, mime?: unknown } } | null | undefined} post
+ */
+export function arZipfil(post) {
+  return normaliseraMime(post?.fil?.mime) === ZIP_MIME || mimeUrFilnamn(post?.fil?.namn) === ZIP_MIME;
+}
+
+/**
  * Om en filpost är ett sparat mejl som visas tolkat (0.270.0, cllp/lifehub.app#884 punkt 4). ⛔ ETT HEM (regel 2). Typen, eller ändelsen `.eml`.
  * @param {{ fil?: { namn?: unknown, mime?: unknown } } | null | undefined} post
  */

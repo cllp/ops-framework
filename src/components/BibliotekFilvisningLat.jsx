@@ -5,7 +5,7 @@ import { ordet } from "../lib/ord.js";
 import { OpsVantar } from "./OpsVantar.jsx";
 
 /**
- * Förhandsvisningarna för SIE, kalender- och kontaktfiler och mejl, inlästa när en sådan fil visas (0.270.0, cllp/lifehub.app#884).
+ * Förhandsvisningarna för SIE, kalender- och kontaktfiler, mejl och zip-arkiv, inlästa när en sådan fil visas (0.270.0, cllp/lifehub.app#884).
  *
  * ══ ⛔ VARFÖR LAT ════════════════════════════════════════════════════════════════════════════════════════════════════
  *
@@ -78,6 +78,7 @@ function minns(importera) {
 const laddaSie = minns(() => import("./SieForhandsvisning.jsx").then((m) => m.SieForhandsvisning));
 const laddaKalenderfil = minns(() => import("./KalenderfilForhandsvisning.jsx").then((m) => m.KalenderfilForhandsvisning));
 const laddaMejlfil = minns(() => import("./MejlfilForhandsvisning.jsx").then((m) => m.MejlfilForhandsvisning));
+const laddaZip = minns(() => import("./ZipForhandsvisning.jsx").then((m) => m.ZipForhandsvisning));
 
 /** @param {import("react").ComponentProps<typeof import("./SieForhandsvisning.jsx").SieForhandsvisning>} props */
 export function SieForhandsvisningLat(props) {
@@ -92,6 +93,11 @@ export function KalenderfilForhandsvisningLat(props) {
 /** @param {import("react").ComponentProps<typeof import("./MejlfilForhandsvisning.jsx").MejlfilForhandsvisning>} props */
 export function MejlfilForhandsvisningLat(props) {
   return useLatVy(laddaMejlfil, "mejl", props);
+}
+
+/** @param {import("react").ComponentProps<typeof import("./ZipForhandsvisning.jsx").ZipForhandsvisning>} props */
+export function ZipForhandsvisningLat(props) {
+  return useLatVy(laddaZip, "zip", props);
 }
 
 /** @type {import("../lib/ord.js").Ordbok} */

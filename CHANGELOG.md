@@ -9,6 +9,17 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.272.0
+
+**Ett zip-arkiv i Biblioteket visar sitt innehåll.** Inget brytande. Inga regler ändras: zip tas emot sedan 0.234.0.
+
+### Tillagt
+- **Innehållet i ett `.zip` listas i detaljen** (cllp/lifehub.app#884 punkt 7, CP 2026-11-18: "Kör alla i ett svep"). `ZipForhandsvisning` visar hur många filer arkivet har, i hur många mappar och hur stort det blir uppackat, sedan filerna med sökväg och storlek (högst `ZIP_VISAS`). Ladda ned står kvar under. `arZipfil` avgör: typen `application/zip` eller ändelsen `.zip`. macOS systemfiler (`__MACOSX/`, `.DS_Store`, `._namn`) visas inte, och raden säger hur många de är. Ett lösenordsskyddat arkiv visar namnen och säger att det är skyddat.
+- **`tolkaZip` och `zipRader`** (`lib/zipfil.js`, också genom `ops-framework/node`). ⛔ Bara förteckningen: den centrala katalogen läses, och ingenting packas upp. En zip-bomb gör därför ingen skada, och ett namn med `../` är bara text. Varje läsning prövas mot filens längd, så ett trasigt eller fientligt arkiv ger `{ ok: false }` och aldrig ett undantag. ZIP64 läses. Namn är UTF-8 när flaggan säger det, och annars UTF-8 eller latin1. ⛔ Uppackningen till en mapp är ett eget steg: den skriver data och ska ha egna tak.
+- **Hämtas när det visas**, som SIE, kalenderfil och mejl (`BibliotekFilvisningLat`). `check:delbarhet` mäter att `ZipForhandsvisning` och `tolkaZip` ligger utanför startfilen.
+
+---
+
 ## 0.271.0
 
 **Gör till ärende i chattens meny.** Inget brytande.
