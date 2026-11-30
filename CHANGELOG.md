@@ -26,7 +26,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 - **Inget Office-bibliotek.** 0.180.0 avstod från förhandsvisning med skälet att ett sådant tynger appen. Zip-läsaren fanns redan, och XML-läsaren är liten.
 
 ### Prövat
-- `src/__tests__/officefil.test.js` (13 prov) och `src/__tests__/bibliotek-officeforhandsvisning.test.jsx` (5 prov), med syntetiska filer som provet bygger (`src/__tests__/hjalp/officezip.js`). Röda med var och en av 15 mutationer: utan grenen i detaljen, deflate läst som lagrad, utan taket under uppackningen, utan delade strängar, formeln i stället för värdet, utan datumformatet, med borttagen text och textrutan, bilderna i filnamnens ordning, texten som HTML, DTD släppt igenom, utan djuptaket, utan OLE-provet, utan radtaket, utan raden om bladtaket i vyn och utan trimningen av en punkt.
+- `src/__tests__/officefil.test.js` (13 prov) och `src/__tests__/bibliotek-officeforhandsvisning.test.jsx` (5 prov), med syntetiska filer som provet bygger (`src/__tests__/hjalp/officezip.js`). Röda med var och en av 15 mutationer: utan grenen i detaljen, deflate läst som lagrad, utan taket under uppackningen, utan delade strängar, formeln i stället för värdet, utan datumformatet, med borttagen text och textrutan, bilderna i filnamnens ordning, texten som HTML, DTD släppt igenom, utan djuptaket, utan OLE-provet, utan radtaket, utan raden om bildtaket i vyn och utan trimningen av en punkt.
 
 ---
 
