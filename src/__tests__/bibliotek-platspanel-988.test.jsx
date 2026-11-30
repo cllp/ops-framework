@@ -5,6 +5,7 @@ import { OpsBibliotek } from "../components/OpsBibliotek.jsx";
 import { byggPost, mittBibliotek, platsBibliotek } from "../lib/bibliotek.js";
 import { skapaNyttKlass } from "../lib/radKlass.js";
 import { OpsGruppanel } from "../components/OpsGruppanel.jsx";
+import { pekhandelser, taGreppet } from "./hjalp/greppdragning.js";
 
 /**
  * Panelen med platserna, dra och släpp, och ägaren på raden (0.266.0, cllp/lifehub.app#988).
@@ -32,6 +33,7 @@ const SAMS = post("p2", "Sams anteckning", SAM);
 
 let bred = true;
 beforeEach(() => {
+  pekhandelser();
   bred = true;
   try {
     localStorage.removeItem("ops-bibliotek-platspanel");
@@ -77,11 +79,6 @@ function Vy({ poster = [MIN, SAMS], startPlats = GRUPP, onDela = vi.fn(async () 
 const panel = () => /** @type {HTMLElement} */ (document.querySelector("[data-bibliotek-platspanel]"));
 const platsKnapp = (id) => /** @type {HTMLElement} */ (document.querySelector(`[data-platspanel-plats="${id}"]`));
 const rad = (namn) => /** @type {HTMLElement} */ (screen.getByText(namn).closest("[data-bibliotek-kort]"));
-/** En dataöverföring som jsdom saknar. */
-const overforing = () => {
-  const d = new Map();
-  return { setData: (k, v) => d.set(k, v), getData: (k) => d.get(k) ?? "", effectAllowed: "", dropEffect: "" };
-};
 
 describe("⛔ panelen med platserna (#988)", () => {
   it("på en bred skärm står platserna i panelen, den man står i är markerad, och väljaren är borta", () => {
@@ -138,18 +135,37 @@ describe("⛔ panelen med platserna (#988)", () => {
 describe("⛔ dra och släpp flyttar inom gruppen (#988)", () => {
   it("medan en rad dras lyser bara gruppens platser upp; Mitt bibliotek och en annan grupp är dämpade med skälet", () => {
     render(<Vy />);
-    fireEvent.dragStart(rad("Min anteckning"), { dataTransfer: overforing() });
+    const min = rad("Min anteckning");
+    const g = taGreppet(min);
     expect(platsKnapp(BARN).dataset.slapp).toBe("ja");
     expect(platsKnapp(MITT).dataset.slapp).toBe("nej");
     expect(platsKnapp(MITT).title).toBe("Dra och släpp flyttar bara inom gruppen.");
     expect(platsKnapp(ANNAN).dataset.slapp).toBe("nej");
     // Platsen raden redan ligger på är varken eller.
     expect(platsKnapp(GRUPP).dataset.slapp).toBeUndefined();
+    // ⛔ Som tavlan (CP 2026-11-30): platsen under pekaren tänds, och en kopia av raden följer pekaren medan raden bleknar på sin plats.
+    g.over(platsKnapp(BARN));
+    expect(platsKnapp(BARN).dataset.slapp).toBe("over");
+    expect(document.querySelector("[data-drag-skugga]")).not.toBeNull();
+    expect(min.hasAttribute("data-drag-kalla")).toBe(true);
+    g.slapp(platsKnapp(MITT));
+    expect(document.querySelector("[data-drag-skugga]")).toBeNull();
+  });
+
+  it("⛔ raden har samma grepp som ärendetavlan, och bara greppet drar", () => {
+    render(<Vy />);
+    const grepp = /** @type {HTMLElement} */ (rad("Min anteckning").querySelector("[data-bibliotek-grepp]"));
+    expect(grepp).not.toBeNull();
+    expect(grepp.getAttribute("data-drag-grepp")).toBe("p1");
+    expect(grepp.getAttribute("aria-hidden")).toBe("true");
+    // ⛔ Ovanför radens osynliga öppna-knapp (`absolute inset-0 z-0`), annars tar knappen trycket och ingenting dras. Mätt i Chromium: utan `z-10` drogs ingenting.
+    expect(grepp.className).toMatch(/\brelative\b.*\bz-10\b/);
+    expect(rad("Min anteckning").getAttribute("draggable")).toBeNull();
   });
 
   it("⛔ en vanlig medlem som inte skrev posten får inte flytta den, och platsen säger varför", () => {
     render(<Vy />);
-    fireEvent.dragStart(rad("Sams anteckning"), { dataTransfer: overforing() });
+    taGreppet(rad("Sams anteckning"));
     expect(platsKnapp(BARN).dataset.slapp).toBe("nej");
     expect(platsKnapp(BARN).title).toBe("Du får inte flytta den här posten hit.");
   });
@@ -157,10 +173,9 @@ describe("⛔ dra och släpp flyttar inom gruppen (#988)", () => {
   it("släppt på en plats är raden borta direkt, servern flyttar i bakgrunden, och Ångra flyttar tillbaka", async () => {
     const onDela = vi.fn(async () => {});
     render(<Vy onDela={onDela} />);
-    const d = overforing();
-    fireEvent.dragStart(rad("Min anteckning"), { dataTransfer: d });
-    fireEvent.dragOver(platsKnapp(BARN), { dataTransfer: d });
-    fireEvent.drop(platsKnapp(BARN), { dataTransfer: d });
+    const g = taGreppet(rad("Min anteckning"));
+    g.over(platsKnapp(BARN));
+    g.slapp(platsKnapp(BARN));
     // Raden är borta i samma varv som släppet, innan servern svarat.
     expect(screen.queryByText("Min anteckning")).toBeNull();
     await waitFor(() => expect(onDela).toHaveBeenCalledWith({ id: "p1", groupId: BARN, satt: "flytta" }));
@@ -178,9 +193,7 @@ describe("⛔ dra och släpp flyttar inom gruppen (#988)", () => {
       throw new Error("Platsen är arkiverad. Ingenting flyttades.");
     });
     render(<Vy onDela={onDela} />);
-    const d = overforing();
-    fireEvent.dragStart(rad("Min anteckning"), { dataTransfer: d });
-    fireEvent.drop(platsKnapp(BARN), { dataTransfer: d });
+    taGreppet(rad("Min anteckning")).slapp(platsKnapp(BARN));
     expect(await screen.findByText("Platsen är arkiverad. Ingenting flyttades.")).toBeTruthy();
     expect(screen.getByText("Min anteckning")).toBeTruthy();
   });
@@ -188,9 +201,7 @@ describe("⛔ dra och släpp flyttar inom gruppen (#988)", () => {
   it("⛔ en plats som inte tar emot raden gör ingenting när den släpps där", () => {
     const onDela = vi.fn(async () => {});
     render(<Vy onDela={onDela} />);
-    const d = overforing();
-    fireEvent.dragStart(rad("Min anteckning"), { dataTransfer: d });
-    fireEvent.drop(platsKnapp(ANNAN), { dataTransfer: d });
+    taGreppet(rad("Min anteckning")).slapp(platsKnapp(ANNAN));
     expect(onDela).not.toHaveBeenCalled();
     expect(screen.getByText("Min anteckning")).toBeTruthy();
   });
