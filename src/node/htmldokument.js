@@ -1,11 +1,17 @@
-import { HTML_MIME, lagringsContentDisposition, lagringsContentType } from "../lib/bibliotek.js";
-import { arHtmlDokument, byggAterstallning, byggNyVersion, htmlBytes, htmlText, nastaVersionssokvag, nuvarandeVersion, versionslista, VERSIONSFALT } from "../lib/htmldokument.js";
+import { VERSIONERADMIME, lagringsContentDisposition, lagringsContentType, normaliseraMime } from "../lib/bibliotek.js";
+import { arVersioneratDokument, byggAterstallning, byggNyVersion, htmlBytes, htmlText, nastaVersionssokvag, nuvarandeVersion, versionslista, VERSIONSFALT } from "../lib/htmldokument.js";
 
 /**
  * Servern för HTML-dokument i Biblioteket (0.156.0, cllp/ops-framework#472): läsa dokumentet som text, skriva en ny version, lista versionerna och återställa en tidigare.
  *
  * CP 2026-10-29: "Se till att det funkar via API också. Jätteviktigt." Tjänsten är det appens API och agent anropar. Den gör inget en klient inte också får göra enligt reglerna, men den gör det som Admin SDK
  * (förbi reglerna) och i en ordning som håller sambandet som reglerna kräver från en klient (`bibliotekregelfragment` med `versioner`, `versionsregelfragment`).
+ *
+ * ══ EN RITNING GÅR SAMMA VÄG (cllp/lifehub.app#989, steg 3) ══════════════════════════════════════════════════════════
+ *
+ * Tjänsten tar emot varje dokument med versioner (`VERSIONERADMIME` i `bibliotek.js`): ett HTML-dokument och en ritning. Den nya versionen får samma typ som den förra, och lagringsobjektet får den typens
+ * innehållstyp och, bara när typen kräver det (`lagringsContentDisposition`: HTML ja, ritning nej), `Content-Disposition: attachment`. Felkoden för en post som inte har versioner heter fortfarande `inte-html`,
+ * eftersom appens API översätter den koden (en okänd kod blir 500 där). Den betyder nu "inget dokument med versioner".
  *
  * ══ ⛔ VEM SOM FÅR ÄR APPENS, PLATSEN ÄR ANROPARENS ═════════════════════════════════════════════════════════════════
  *
@@ -32,10 +38,11 @@ import { arHtmlDokument, byggAterstallning, byggNyVersion, htmlBytes, htmlText, 
  *
  * @typedef {object} HtmlLagring
  * @property {(sokvag: string) => Promise<Uint8Array | ArrayBuffer | string>} las Filens byte (Admin SDK: `bucket.file(sokvag).download()`).
- * @property {(b: { sokvag: string, bytes: Uint8Array, contentType: string, contentDisposition: string }) => Promise<void>} skriv Lägger filen på en ny sökväg med den innehållstyp och `Content-Disposition` som anges. Får vägra att skriva över ett objekt som finns.
+ * @property {(b: { sokvag: string, bytes: Uint8Array, contentType: string, contentDisposition?: string }) => Promise<void>} skriv Lägger filen på en ny sökväg med den innehållstyp och `Content-Disposition` som anges. Får vägra att skriva över ett objekt som finns.
+ *   `contentDisposition` saknas för en ritning (den är ingen bilaga, se `BILAGAMIME`) och finns alltid för HTML.
  */
 
-/** Felkoderna tjänsten kastar med (`fel.kod`). Appens API översätter dem: `finns-inte` till 404, `konflikt` till 409, resten till 422. */
+/** Felkoderna tjänsten kastar med (`fel.kod`). Appens API översätter dem: `finns-inte` till 404, `konflikt` till 409, resten till 422. `inte-html` betyder sedan steg 3 i cllp/lifehub.app#989 att posten inte har versioner (varken HTML eller ritning); namnet står kvar för appens skull. */
 export const HTMLDOKUMENTFELKODER = /** @type {const} */ (["finns-inte", "inte-html", "ej-klar", "konflikt", "version-saknas", "ogiltigt", "for-stor", "tomt"]);
 
 /**
@@ -92,7 +99,7 @@ export function createHtmlDokumentService(konfig) {
     if (typeof postId !== "string" || postId === "") throw fel("ogiltigt", "postId krävs.");
     const post = await kalla.read(BIBLIOTEK, postId);
     if (!post || post.groupId !== plats) throw fel("finns-inte", `Dokumentet ${postId} finns inte på platsen.`);
-    if (!arHtmlDokument(post)) throw fel("inte-html", `Posten ${postId} är inget HTML-dokument (en filpost med MIME ${HTML_MIME}).`);
+    if (!arVersioneratDokument(post)) throw fel("inte-html", `Posten ${postId} är inget dokument med versioner (en filpost med MIME ${VERSIONERADMIME.join(" eller ")}).`);
     if (post.fil?.klar === false) throw fel("ej-klar", `Dokumentet ${postId} är inte färdigt uppladdat än.`);
     return post;
   }
@@ -129,7 +136,9 @@ export function createHtmlDokumentService(konfig) {
     if (!skarpt) return;
     // 1. Filen, om den är ny. En återställning pekar på ett objekt som redan finns.
     if (bytes) {
-      await lagring.skriv({ sokvag: plan.post.fil.sokvag, bytes, contentType: lagringsContentType(HTML_MIME), contentDisposition: /** @type {string} */ (lagringsContentDisposition(HTML_MIME, post.fil.namn)) });
+      const mime = normaliseraMime(plan.post.fil.mime);
+      const disposition = lagringsContentDisposition(mime, post.fil.namn);
+      await lagring.skriv({ sokvag: plan.post.fil.sokvag, bytes, contentType: lagringsContentType(mime), ...(disposition ? { contentDisposition: disposition } : {}) });
     }
     // 2. Numret tas. Är nyckeln redan tagen och dokumentet är exakt det vi skulle skriva är det en rest av ett avbrutet försök på samma nummer (versionsdokumentet är posten som den var, alltså samma för alla som utgår från den).
     const nytt = await kalla.createNew(VERSIONER, { id: plan.id, ...plan.version });
@@ -148,7 +157,7 @@ export function createHtmlDokumentService(konfig) {
       if (!flyttad) {
         // Tillbaka med numret, men bara om ingen annan gått förbi: då är det deras versionsdokument.
         const nu = await kalla.read(BIBLIOTEK, postId);
-        if (nu && arHtmlDokument(nu) && nuvarandeVersion(nu).nr === plan.nr) await kalla.remove(VERSIONER, plan.id);
+        if (nu && arVersioneratDokument(nu) && nuvarandeVersion(nu).nr === plan.nr) await kalla.remove(VERSIONER, plan.id);
       }
     }
     if (!flyttad) throw fel("konflikt", `Någon annan hann före: dokumentet ändrades medan versionen skrevs. Hämta det igen.`);

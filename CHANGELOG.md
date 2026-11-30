@@ -9,6 +9,32 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.275.0
+
+**En ritning är ett dokument med versioner, som ett HTML-dokument.** Reglerna ändras: Firestore-regeln för Biblioteket och Storage-regeln. Appen deployar reglerna före webben, annars nekas en ny ritning (typen finns inte i de gamla reglerna). Inget brytande för appens kod: `arHtmlDokument`, `createHtmlDokumentService` och felkoden `inte-html` står kvar och släpper nu in en ritning.
+
+### Tillagt
+- **En `.skiss.json` får typen `application/vnd.skiss+json`** (`RITNING_MIME`, cllp/lifehub.app#989 steg 3, beslutet i issuecomment-7275271862 punkt 1). `mimeForFil` ger den vad webbläsaren än säger (`application/json`, `text/plain`, ingenting). Typen finns i `FILMIME`, med textens tak.
+- **`VERSIONERADMIME`, `arVersioneratMime`, `arVersioneratDokument` och `versioneradContentTypeMonster`.** Typerna som har versioner står på ett ställe: HTML och ritningen. Varje sparning av en ritning är en ny version, den förra finns kvar och kan återställas, precis som för HTML.
+- **Versionsraden i Bibliotekets detalj visas för en ritning** när appen ger `htmlVersioner`. En ny version är en `.skiss.json` (en HTML-fil nekas med en mening), och en äldre version ritas som ritning, inte som HTML.
+
+### Ändrat
+- **Reglerna.** `opsBibliotekArHtml` gäller båda typerna, och i ett versionssteg står typen still (en ritning blir aldrig HTML genom en ny version). Storage-regeln skriver aldrig över ett ritningsobjekt, som för HTML. Fixturerna i `rules/__fixturer__` är omskrivna med de raderna.
+- **`createHtmlDokumentService` tar emot en ritning.** Den nya versionen får samma typ som den förra, och lagringsobjektet får ritningens innehållstyp utan `Content-Disposition`. `contentDisposition` i `lagring.skriv` är därför frivillig: den saknas för en ritning.
+- **`arHtmlDokument` är det gamla namnet på `arVersioneratDokument`** och är sant också för en ritning: appens API (`functions/apihtml.js`) och agent (`functions/agentbibliotek.js`) använder den som grind. `htmlVyAdress` frågar fortfarande bara om HTML, så `oppnaHtml` anropas aldrig för en ritning.
+- **`arRitning` känner igen typen**, och en äldre uppladdning med `application/json` på namnet. En äldre ritning ritas men har inga versioner: reglerna ger versioner efter typen på posten.
+- **En ritning ritas före kartan i detaljen.** En äldre ritning (`application/json`) hamnade förut i kartans gren, eftersom `arKartfil` svarar "läs innehållet först" för JSON, och visades som text.
+- `htmlBytes` och tjänstens fel säger "Dokumentet" i stället för "HTML-dokumentet". Orden "tomt" och "Taket" står kvar, och felkoderna är oförändrade.
+
+### Beslut
+- **En ritning laddas inte upp som bilaga.** HTML laddas ned vid en direktlänk för att dess kod annars körts i lagringens ursprung. En webbläsare kör aldrig JSON, så en bilaga hade inte skyddat mot något, och den hade lagt ett krav på varje uppladdningsväg som Storage-regeln nekar utan. Det som skyddar historiken, att ett objekt aldrig skrivs över, gäller ritningen lika väl.
+
+### Prövat
+- Regelprovet `rules/__tests__/ritningsversioner.test.mjs` (11 släppta, 11 nekade mot emulatorn): version 2 och 3 skrivs med versionsdokumentet, filen byts inte utan nästa nummer, typen står still, och objektet skrivs inte över. Rött utan var och en av de tre regeländringarna (en `opsBibliotekArHtml` som bara känner HTML, Storage-mönstret `^text/html.*`, och utan kravet på samma typ).
+- `src/__tests__/ritning-versioner-989.test.jsx` (18 prov): rött utan raden i `mimeForFil`, utan att versionen behåller typen, med versionsradens gamla HTML-prov och utan datalagrets nej till att ersätta en ritning.
+
+---
+
 ## 0.274.0
 
 **En ritning i Biblioteket ritas live i skissramverkets stil.** Inget brytande. Inga regler ändras: en ritning är en JSON-fil, och JSON tas redan emot.

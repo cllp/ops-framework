@@ -44,9 +44,16 @@
  * den fil och de uppgifter som posten hade. Ett versionsdokument skrivs bara om posten samtidigt går vidare till nästa nummer. Ingen klient kan alltså byta ut en HTML-fil och lämna historiken efter sig.
  *
  * Ramverket ger modellen och de rena funktionerna nedan, och (för servern) `createHtmlDokumentService` i `ops-framework/node`, så att appens API och agent kan läsa innehållet som text, skriva en ny version, lista versioner och återställa.
+ *
+ * ══ EN RITNING HAR SAMMA VERSIONER (cllp/lifehub.app#989, steg 3) ══════════════════════════════════════════════════════
+ *
+ * Beslutet i #989, punkt 1: en ritning (skissramverkets spec, `RITNING_MIME`) är ett dokument med versioner precis som ett HTML-dokument. Allt om versionerna ovan gäller den: posten, versionsdokumenten, att
+ * ett objekt aldrig skrivs över och att reglerna tvingar sambandet. Vilka typer som har versioner står på ett ställe, `VERSIONERADMIME` i `bibliotek.js`, och `arVersioneratDokument` frågar där. Det som är HTML:s
+ * eget, rutan, utskriften och helfönstervyn (`htmlVyAdress`), gäller bara HTML. Namnen med html i (`arHtmlDokument`, `htmlText`, `htmlBytes`, felkoden `inte-html`) står kvar för att appen använder dem, och
+ * de gäller nu båda sorterna. Ett dokument byter aldrig sort i ett versionssteg: den nya versionen har samma typ som den förra.
  */
 
-import { HTML_MIME, MAX_BIBLIOTEKFIL, MAX_HTMLVERSION, POSTIDFORM, arHtmlMime, avkodaTextfil } from "./bibliotek.js";
+import { MAX_BIBLIOTEKFIL, MAX_HTMLVERSION, POSTIDFORM, arHtmlMime, arVersioneratMime, avkodaTextfil, normaliseraMime } from "./bibliotek.js";
 import { byggSkapare } from "./skapare.js";
 
 /**
@@ -100,18 +107,27 @@ export function externLankAdress(data) {
 }
 
 /**
- * Är posten ett HTML-dokument? En fil med MIME `text/html`.
+ * Är posten ett dokument med versioner (cllp/lifehub.app#989, steg 3)? En fil vars MIME står i `VERSIONERADMIME`: ett HTML-dokument (`text/html`) eller en ritning (`application/vnd.skiss+json`).
  * @param {{ typ?: unknown, fil?: { mime?: unknown } | null } | null | undefined} post
  * @returns {boolean}
  */
-export function arHtmlDokument(post) {
-  return post?.typ === "fil" && arHtmlMime(post.fil?.mime);
+export function arVersioneratDokument(post) {
+  return post?.typ === "fil" && arVersioneratMime(post.fil?.mime);
 }
+
+/**
+ * Det gamla namnet på `arVersioneratDokument`, kvar för att appens API och agent (`functions/apihtml.js`, `functions/agentbibliotek.js` i lifehub.app) använder det som grind till versionerna.
+ * SANT OCKSÅ FÖR EN RITNING sedan steg 3: grinden ska släppa in båda sorterna. Frågan "är det här HTML?" ställs med `arHtmlMime`.
+ */
+export const arHtmlDokument = arVersioneratDokument;
+
+/** HTML och inget annat: rutan, utskriften och helfönstervyn hör bara till HTML. */
+const arHtmlFil = (/** @type {any} */ post) => post?.typ === "fil" && arHtmlMime(post.fil?.mime);
 
 /**
  * Adressen till helfönstervyn för ett HTML-dokument, ur appens `oppnaHtml(post)` (0.159.0), eller `""` när posten inte ska öppnas så.
  *
- * ⛔ BARA ETT HTML-DOKUMENT MED EN FIL (`arHtmlDokument` och en sökväg). För allt annat är svaret `""` utan att funktionen anropas: appens funktion ska aldrig behöva svara på "är det här HTML?".
+ * BARA ETT HTML-DOKUMENT MED EN FIL (MIME `text/html` och en sökväg, aldrig en ritning: den har versioner men ritas inte som HTML). För allt annat är svaret `""` utan att funktionen anropas: appens funktion ska aldrig behöva svara på "är det här HTML?".
  * ⛔ ADRESSEN ÄR EN SIDA I APPEN, ALDRIG FILEN OCH ALDRIG EN `blob:`- ELLER `data:`-ADRESS. Den ska börja med ett snedstreck (en sida i samma app) eller `https://`/`http://`. Allt annat kastar, med skälet:
  * en `javascript:`-, `data:`- eller `blob:`-adress i en länk som öppnas i ett nytt fönster hade kört dokumentets kod med appens rättigheter, och en adress som tyst ignorerades hade lämnat en länk som ser trasig ut utan
  * att någon vet varför. Svarar funktionen `null`, `undefined` eller en tom text gäller posten som förut (nedladdning), och det är ett svar och inget fel.
@@ -122,7 +138,7 @@ export function arHtmlDokument(post) {
  */
 export function htmlVyAdress(oppnaHtml, post) {
   if (typeof oppnaHtml !== "function") return "";
-  if (!arHtmlDokument(post) || typeof post?.fil?.sokvag !== "string" || post.fil.sokvag === "") return "";
+  if (!arHtmlFil(post) || typeof post?.fil?.sokvag !== "string" || post.fil.sokvag === "") return "";
   return provadVyAdress(oppnaHtml(post), "oppnaHtml");
 }
 
@@ -147,7 +163,7 @@ const HTML_VYADRESSFORM = /^(?:\/(?!\/)|https?:\/\/)\S*$/;
 
 
 /**
- * Filens byte som HTML-text: UTF-8, och Windows-1252 när byten inte är giltig UTF-8 (`avkodaTextfil`). Hela filen, inget avkortas: en halv HTML-fil är inget dokument.
+ * Filens byte som text (ett HTML-dokument eller, sedan steg 3 i cllp/lifehub.app#989, en ritning): UTF-8, och Windows-1252 när byten inte är giltig UTF-8 (`avkodaTextfil`). Hela filen, inget avkortas: en halv HTML-fil är inget dokument.
  * @param {Uint8Array | ArrayBuffer} bytes
  * @returns {string}
  */
@@ -156,16 +172,16 @@ export function htmlText(bytes) {
 }
 
 /**
- * Texten som byte att ladda upp (UTF-8), eller ett fel med skälet. Prövar att texten inte är tom och ryms i taket (`MAX_BIBLIOTEKFIL`, som för text).
+ * Texten som byte att ladda upp (UTF-8), eller ett fel med skälet. Gäller båda sorterna med versioner, HTML och ritning (JSON är text). Prövar att texten inte är tom och ryms i taket (`MAX_BIBLIOTEKFIL`, som för text).
  *
  * @param {unknown} text
  * @returns {Uint8Array}
  */
 export function htmlBytes(text) {
-  if (typeof text !== "string") throw new Error("HTML-dokumentet ska vara en text.");
-  if (text.trim() === "") throw new Error("HTML-dokumentet är tomt. En ny version med tomt innehåll skrivs inte.");
+  if (typeof text !== "string") throw new Error("Dokumentet ska vara en text.");
+  if (text.trim() === "") throw new Error("Dokumentet är tomt. En ny version med tomt innehåll skrivs inte.");
   const bytes = new TextEncoder().encode(text);
-  if (bytes.length > MAX_BIBLIOTEKFIL) throw new Error(`HTML-dokumentet är ${bytes.length} byte. Taket är ${MAX_BIBLIOTEKFIL}.`);
+  if (bytes.length > MAX_BIBLIOTEKFIL) throw new Error(`Dokumentet är ${bytes.length} byte. Taket är ${MAX_BIBLIOTEKFIL}.`);
   return bytes;
 }
 
@@ -196,11 +212,11 @@ export function versionsnyckel(postId, nr) {
 /**
  * Vilken version dokumentet är på nu, vem som skrev den och när. En post som aldrig uppdaterats (inget fält `version`) är version 1, skriven av den som skapade posten, när den skapades.
  *
- * @param {Record<string, any>} post Ett HTML-dokument.
+ * @param {Record<string, any>} post Ett dokument med versioner (HTML eller ritning).
  * @returns {{ nr: number, av: import("./skapare.js").Skapare, tid: number }}
  */
 export function nuvarandeVersion(post) {
-  if (!arHtmlDokument(post)) throw new Error("nuvarandeVersion: bara ett HTML-dokument (en filpost med MIME text/html) har versioner.");
+  if (!arVersioneratDokument(post)) throw new Error("nuvarandeVersion: bara ett HTML-dokument eller en ritning (en filpost med MIME text/html eller application/vnd.skiss+json) har versioner.");
   const v = post.version;
   if (v && typeof v === "object") return { nr: v.nr, av: byggSkapare(v.av), tid: v.tid };
   return { nr: 1, av: byggSkapare(post.skapadAv), tid: post.skapad };
@@ -215,7 +231,7 @@ const mapp = (/** @type {string} */ sokvag) => sokvag.slice(0, sokvag.lastIndexO
  * ⛔ `slump` GÖR SÖKVÄGEN UNIK PER FÖRSÖK. Två som skriver samtidigt ur samma version vill båda ha nummer plus ett: utan slump hade de skrivit till samma objekt, och den som förlorar hade skrivit över vinnarens fil. Med slump blir förlorarens objekt skräp
  * som inget pekar på, och vinnarens står kvar. Utan `slump` utelämnas den (proven och de som själva garanterar att numret är deras).
  *
- * @param {Record<string, any>} post Ett HTML-dokument.
+ * @param {Record<string, any>} post Ett dokument med versioner (HTML eller ritning).
  * @param {string} [slump] Några tecken ur `[a-z0-9]`.
  * @returns {string}
  */
@@ -242,7 +258,7 @@ export function nastaVersionssokvag(post, slump) {
  */
 export function byggNyVersion(d) {
   const post = d?.post;
-  if (!arHtmlDokument(post)) throw new Error("byggNyVersion: bara ett HTML-dokument (en filpost med MIME text/html) har versioner.");
+  if (!arVersioneratDokument(post)) throw new Error("byggNyVersion: bara ett HTML-dokument eller en ritning (en filpost med MIME text/html eller application/vnd.skiss+json) har versioner.");
   if (post.fil?.klar === false) throw new Error("byggNyVersion: dokumentets fil är inte uppladdad än. Ett dokument som laddas upp får ingen ny version förrän det är klart.");
   const nuvarande = nuvarandeVersion(post);
   if (nuvarande.nr + 1 > MAX_HTMLVERSION) throw new Error(`Dokumentet har redan ${nuvarande.nr} versioner. Taket är ${MAX_HTMLVERSION}.`);
@@ -264,7 +280,8 @@ export function byggNyVersion(d) {
     nr: nuvarande.nr,
     version: { groupId: String(post.groupId), postId: String(d.postId), nr: nuvarande.nr, fil: { ...post.fil }, av: nuvarande.av, tid: nuvarande.tid },
     post: {
-      fil: { sokvag, namn: String(post.fil.namn), mime: HTML_MIME, byte: d.byte, klar: true },
+      // Samma typ som den förra versionen: ett dokument byter aldrig sort i ett versionssteg (regeln kräver det också).
+      fil: { sokvag, namn: String(post.fil.namn), mime: normaliseraMime(post.fil.mime), byte: d.byte, klar: true },
       version: { nr: nuvarande.nr + 1, av, tid },
       andrad: tid,
     },
@@ -287,7 +304,7 @@ export function versionFel(v) {
   if (typeof d.postId !== "string" || !POSTIDFORM.test(d.postId)) return "Versionens postid går inte att läsa.";
   if (!Number.isInteger(d.nr) || d.nr < 1 || d.nr >= MAX_HTMLVERSION) return `Versionens nr ska vara ett heltal från 1 till ${MAX_HTMLVERSION - 1}.`;
   if (!Number.isInteger(d.tid) || d.tid < 0) return "Versionens tid ska vara millisekunder.";
-  if (!d.fil || typeof d.fil !== "object" || typeof d.fil.sokvag !== "string" || !arHtmlMime(d.fil.mime) || !Number.isInteger(d.fil.byte)) return "Versionens fil går inte att läsa.";
+  if (!d.fil || typeof d.fil !== "object" || typeof d.fil.sokvag !== "string" || !arVersioneratMime(d.fil.mime) || !Number.isInteger(d.fil.byte)) return "Versionens fil går inte att läsa.";
   if (!d.av || typeof d.av !== "object" || !d.av.uid) return "Versionen saknar vem som skrev den.";
   return null;
 }

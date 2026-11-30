@@ -36,7 +36,7 @@ import { githubDokument } from "../lib/githubdokument.js";
 import { OpsModal } from "./OpsModal.jsx";
 import { OpsSvepRad } from "./OpsSvepRad.jsx";
 import { ID_FORM } from "../lib/katalog.js";
-import { ARKIVTAGG, POSTIDFORM, arArkiverad, kortRubrik, avkodaTextfil, NALTAGG, arNalad, ADRESSFORM, BIBLIOTEKTYPER, BILDFORM, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, uppladdningAvbruten, uppladdningenAvbrytsKl, allaTaggar, arDelbar, arLjudpost, arMittBibliotek, farAndra, farFlyttaTill, normaliseraTaggar, anteckningsrubrikNu, beskrivObjektbibliotek, arHtmlMime, arPlatsBibliotek, gruppForPlats, filInmatningsfel, LJUDFIL_ACCEPT, ljudfilFel, mimeForFil, arKartfil, arSieFil, kalenderfilSort, arMejlfil, arZipfil, filadressFel, filSort, filtreraBibliotek, rubrikUrFilnamn, inmatningsfel, ljudDatum, ljudRubrik, normaliseraAdress, normaliseraMime, trimSomRegeln } from "../lib/bibliotek.js";
+import { ARKIVTAGG, POSTIDFORM, arArkiverad, kortRubrik, avkodaTextfil, NALTAGG, arNalad, ADRESSFORM, BIBLIOTEKTYPER, BILDFORM, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, uppladdningAvbruten, uppladdningenAvbrytsKl, allaTaggar, arDelbar, arLjudpost, arMittBibliotek, farAndra, farFlyttaTill, normaliseraTaggar, anteckningsrubrikNu, beskrivObjektbibliotek, arHtmlMime, arVersioneratMime, arPlatsBibliotek, gruppForPlats, filInmatningsfel, LJUDFIL_ACCEPT, ljudfilFel, mimeForFil, arKartfil, arSieFil, kalenderfilSort, arMejlfil, arZipfil, filadressFel, filSort, filtreraBibliotek, rubrikUrFilnamn, inmatningsfel, ljudDatum, ljudRubrik, normaliseraAdress, normaliseraMime, trimSomRegeln } from "../lib/bibliotek.js";
 import { OpsTaggFilter, OpsTaggRad, menyPilar } from "./OpsTaggar.jsx";
 
 export { menyPilar, OpsTaggFilter as TaggFilter };
@@ -515,7 +515,7 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  *   textfil (`text/plain`) som text i detaljen, avkodad som UTF-8 (och som Windows-1252 om byten inte är giltig UTF-8), de första 100 000 byten med en rad som säger att resten finns i filen. (0.209.0, #706) En markdownfil (`text/markdown`) ritas samma väg som markdown. Utan den visas bara filnamnet och Ladda ned. (0.224.0, lifehub.app#765) En GeoJSON-fil (`application/geo+json`) ritas samma väg som karta (`KartaForhandsvisning`), upp till 10 MB. (0.228.0, #765) Det som är en karta avgör `arKartfil`: också en `.geojson` som sades vara `application/json`, och en `.json` med GeoJSON i. Annan JSON visas som text. Ladda ned under en fil hämtar byten härifrån.
  *   ⛔ Förhandsvisningen ändrar ingen regel och hämtar bara den öppna filen, aldrig listan.
  * @param {(post: any) => Promise<unknown>} [props.htmlVersioner] (0.158.0) Versionerna för ett HTML-dokument, `{ nuvarande, versioner: [{ nr, nuvarande, av, tid, saknas? }] }` (svaret från `createHtmlDokumentService().versioner`) eller bara listan. Med den ritas raden "Versioner"
- *   i detaljen för ett HTML-dokument (`text/html`) och bara där; utan den är Biblioteket oförändrat. Listan hämtas när raden fälls ut. Övriga fyra är frivilliga och styr vad raden kan: utan dem finns inte knappen som behöver dem. ⛔ Skrivningarna (`aterstallHtml`, `nyHtmlVersion`)
+ *   i detaljen för ett HTML-dokument (`text/html`) och, sedan steg 3 i cllp/lifehub.app#989, en ritning (`RITNING_MIME`), och bara där; utan den är Biblioteket oförändrat. Listan hämtas när raden fälls ut. Övriga fyra är frivilliga och styr vad raden kan: utan dem finns inte knappen som behöver dem. Skrivningarna (`aterstallHtml`, `nyHtmlVersion`)
  *   går via appens API och servern, aldrig mot Firestore härifrån: reglernas uttrycksgräns tar slut för en admin från version 2 till 3. Ett fel med `kod: "konflikt"` (eller `status: 409`) visas som en mening med en knapp för att läsa om; alla andra fel skrivs ut.
  * @param {(post: any, nr: number) => Promise<string | { text: string }>} [props.hamtaHtmlVersion] (0.158.0) Texten för version `nr` (`html.lasVersion`). Med den får raden knappen Öppna, som ritar versionen i den avspärrade rutan (`OpsHtmlDokument`).
  * @param {(post: any, nr: number, fran: number) => Promise<unknown>} [props.aterstallHtml] (0.158.0) Återställer version `nr` som en NY version, ur version `fran` (den som personen såg). Löser till svaret från `html.aterstall` eller inget. Knappen Återställ ritas för den som får ändra posten (`farAndra`).
@@ -3270,6 +3270,21 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, v
           </FilMedLaddaNed>
         )}
         {versioner ? <BibliotekHtmlVersionerLat key={post.id} post={post} {...versioner} /> : null}
+      </div>
+    );
+  }
+  // EN RITNING RITAS LIVE I SKISSRAMVERKETS STIL (cllp/lifehub.app#989, steg 2): en `.skiss.json` är specen, och bilden ritas ur den med samma kod som PNG och PDF.
+  // Före kartan, SIE, textgrenen och JSON:en, eftersom en ritning annars hade visats som text: en äldre ritning har typen `application/json`, och kartans grind (`arKartfil`) svarar
+  // "läs innehållet först" för den. Vad som är en ritning avgör `arRitning`. Ladda ned står kvar under: det är specen.
+  // VERSIONSRADEN (steg 3) står under, som för ett HTML-dokument, när appen ger `htmlVersioner` och ritningen har typen `RITNING_MIME`. En ritning från före steg 3 (`application/json`) har inga versioner.
+  if ((typeof hamtaFil === "function" || versioner) && arRitning(post) && post.fil?.sokvag) {
+    return (
+      <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
+        {typeof hamtaFil === "function" ? <RitningForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} skapadAv={post.skapadAv} /> : null}
+        <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
+          <Filnamn>{rad}</Filnamn>
+        </FilMedLaddaNed>
+        {versioner && arVersioneratMime(post.fil?.mime) ? <BibliotekHtmlVersionerLat key={post.id} post={post} {...versioner} /> : null}
       </div>
     );
   }
