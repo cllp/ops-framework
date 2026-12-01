@@ -9,6 +9,26 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.277.0
+
+**Excel, Word och PowerPoint i Biblioteket visas tolkade.** Inget brytande. Inga regler ändras: Office-dokumenten tas emot sedan 0.180.0.
+
+### Tillagt
+- **Ett Office-dokument visas i detaljen** (cllp/lifehub.app#884, CP 2026-11-18: "blad som tabell, dokument som text med rubriker, presentationer bild för bild"). `OfficeForhandsvisning` visar Excel som blad i tabell med radnummer och kolumnbokstäver (flikar när bladen är fler än ett, ett dolt blad sägs), Word som rubriker, stycken, punkter och tabeller, och PowerPoint bild för bild med rubrik, textrader, tabeller och talarens anteckningar. Ladda ned står kvar under. `officefilSort` avgör: typen, eller ändelsen `.xlsx`, `.docx` eller `.pptx`.
+- **`tolkaXlsx`, `tolkaDocx` och `tolkaPptx`** (`lib/officefil.js`, också genom `ops-framework/node`). Excel: delade och inbäddade strängar, tal, sant och falskt, fel, datum ur talformatet (1900- och 1904-systemet), och en formel med sitt sparade värde. Word: rubriker ur formatmallens namn eller dispositionsnivån, punkter, tabeller och innehållskontroller, utan borttagen text i spårade ändringar och utan textrutor. En rubrik och en punkt trimmas: tabbar före texten är indrag. Prövat också mot en .xlsx, .docx och .pptx som LibreOffice sparat (inte i repot). PowerPoint: bilderna i presentationens ordning, sidnummer, datum och sidfot hoppas över. ⛔ Tak (`OFFICE_DEL_BYTE`, `OFFICE_TOTALT_BYTE`, `XLSX_BLAD_MAX`, `XLSX_RADER_MAX`, `XLSX_KOLUMNER_MAX`, `DOCX_BLOCK_MAX`, `DOCX_TECKEN_MAX`, `PPTX_BILDER_MAX` och tabellernas tak), och vyn säger när något inte visas.
+- **`lasZippost`** (`lib/zipfil.js`): en post uppackad i minnet med `DecompressionStream("deflate-raw")`, högst så många byte som anges. Taket hålls medan det packas upp, så en zip-bomb stannar vid taket och sägs avkortad. Posterna i `tolkaZip` bär nu `metod` och `lokal` (var posten börjar).
+- **`lasXml`** (`lib/xmlnod.js`): en liten XML-läsare med namnrymder, som går att köra i Node där `DOMParser` saknas. ⛔ Ingen DTD (en fil med `<!DOCTYPE` ger ett nej, och bara de fördefinierade entiteterna avkodas), högst `XML_DJUP_MAX` nivåer, och ett dokument som kapats vid taket läses så långt det räcker.
+- **`DOCX_MIME`, `XLSX_MIME` och `PPTX_MIME`** har ett hem i `lib/filtyper.js`. `FILMIME` och `mimeUrFilnamn` läser dem, med samma värden som förut.
+- **Hämtas när det visas**, som SIE, mejl och zip (`BibliotekFilvisningLat`). `check:delbarhet` mäter att vyn, tolkarna och XML-läsaren ligger utanför startfilen.
+
+### Beslut
+- **Inga makron körs, och inget annat i filen heller.** Bara XML-delarna med text läses, och allt ritas som text i React. Bilder, inbäddade objekt och externa länkar rörs inte. Ett lösenordsskyddat dokument och de äldre binära formaten (.doc, .xls, .ppt) är OLE-filer och sägs vara det. De äldre formaten tas fortfarande inte emot alls (beslutet i 0.180.0).
+- **Inget Office-bibliotek.** 0.180.0 avstod från förhandsvisning med skälet att ett sådant tynger appen. Zip-läsaren fanns redan, och XML-läsaren är liten.
+
+### Prövat
+- `src/__tests__/officefil.test.js` (13 prov) och `src/__tests__/bibliotek-officeforhandsvisning.test.jsx` (5 prov), med syntetiska filer som provet bygger (`src/__tests__/hjalp/officezip.js`). Röda med var och en av 15 mutationer: utan grenen i detaljen, deflate läst som lagrad, utan taket under uppackningen, utan delade strängar, formeln i stället för värdet, utan datumformatet, med borttagen text och textrutan, bilderna i filnamnens ordning, texten som HTML, DTD släppt igenom, utan djuptaket, utan OLE-provet, utan radtaket, utan raden om bildtaket i vyn och utan trimningen av en punkt.
+
+---
 ## 0.276.1
 
 **Ritningsvyn hämtar Lucides ikoner först när en ritning har några.** Inget brytande. Inga regler ändras.

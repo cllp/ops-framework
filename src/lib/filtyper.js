@@ -33,3 +33,11 @@ export const RITNING_ANDELSE = ".skiss.json";
  * i `bibliotek.js`), i reglerna lika väl som i koden: en vanlig JSON-fil ska inte få versioner för att den råkar ha ett visst fält.
  */
 export const RITNING_MIME = "application/vnd.skiss+json";
+
+/**
+ * Office-dokumentens typer (0.180.0 i `FILMIME`, och sedan 0.277.0 med ett hem här, cllp/lifehub.app#884). Word, Excel och PowerPoint i sina nuvarande format.
+ * `bibliotek.js` läser dem i `FILMIME` och `mimeUrFilnamn`, och `lib/officefil.js` säger vilken som är vilken.
+ */
+export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+export const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
