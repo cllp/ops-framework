@@ -9,6 +9,15 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.279.0
+
+**Ikoner för sensorernas mätvärden.** Inget brytande, inga regler ändras.
+
+### Tillagt
+- **Sju betydelser i ikonlexikonet** (`IKON_FOR`, cllp/lifehub.app#1036, CP 2026-12-01): `temperatur` (`Thermometer`), `fukt` (`Droplets`), `effekt` (`PlugZap`, ström och effekt; inte `Zap`, som redan är Aktivitet), `dorr` (`DoorOpen`), `rorelse` (`PersonStanding`), `batteri` (`BatteryMedium`) och `matvarde` (`Gauge`) för ett mätvärde som inte har något namn. StreamHub ritar varje mätvärde med bilden för vad det mäter, så att samma värde ser likadant ut på sidan, i hubbens kort och i Bokningen.
+
+---
+
 ## 0.278.0
 
 **E-fakturor och annan XML i Biblioteket.** Inget brytande för appens kod. Reglerna ändras: Firestore-regeln för Biblioteket och Storage-regeln tar emot `application/xml`, och Storage-regeln kräver `Content-Disposition: attachment` för den. Formatet nås i appen först när reglerna är omgenererade och deployade.
