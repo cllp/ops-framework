@@ -9,6 +9,30 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.278.0
+
+**E-fakturor och annan XML i Biblioteket.** Inget brytande för appens kod. Reglerna ändras: Firestore-regeln för Biblioteket och Storage-regeln tar emot `application/xml`, och Storage-regeln kräver `Content-Disposition: attachment` för den. Formatet nås i appen först när reglerna är omgenererade och deployade.
+
+### Tillagt
+- **En `.xml` tas emot och visas tolkad** (cllp/lifehub.app#884, CP 2026-11-18). Typen `application/xml` (`XML_MIME`) står i `FILMIME` och `mimeUrFilnamn`, `text/xml` blir den (`MIMEALIAS`), och `arXmlfil` avgör. Detaljen visar `XmlForhandsvisning`, hämtad när den visas (`BibliotekFilvisningLat`), med Ladda ned under.
+  - **En e-faktura i Peppol BIS 3 (UBL 2.1) visas som faktura**: fakturanummer, fakturadatum, förfallodag, valuta, leverantör och köpare (namn, org.nr, momsnr, adress, Peppol-id), raderna, belopp exklusive moms, moms per sats med underlag, att betala, och betalningsuppgifterna (bankgiro, plusgiro, IBAN med BIC, och OCR eller referens). Ett fält som saknas står med "Saknas i filen".
+  - **En kreditnota (`CreditNote`) visas som kreditnota**, med vilken faktura den krediterar och "Att kreditera".
+  - **Om filen är en faktura avgör rotelementets namnrymd** (`UBL_NAMNRYMDER`), aldrig filnamnet. All annan XML visas med indrag (`formateraXml`), högst `XML_RADER` rader, och en rad säger när den är avkortad. Kommentarer visas inte.
+  - Trasig XML, XML med en DTD och för djupt nästlad XML visas som text med en rad som säger varför. En fil som slutar mitt i ett element visas så långt den räcker, med en rad som säger det.
+- **`tolkaEfaktura`, `efakturaUrDokument`, `efakturaSort` och `ublOre`** (`lib/efaktura.js`, också genom `ops-framework/node`), så att appens API kan läsa ut fälten som JSON, i ren Node utan något inskickat. Belopp i öre (`ublOre`, samma räkning som `sieOre`), högst `EFAKTURA_RADER` rader med `antalRader` som säger hur många som fanns, och `saknas`, `varningar` och `avbruten` för det som inte står i filen, inte går att läsa eller inte hann läsas.
+
+### Ändrat
+- **XML-läsaren är `lasXml` i `lib/xmlnod.js` från 0.277.0**, en läsare och inte två (regel 2). Den har fått det fakturan och indragsvyn behöver: ett nej säger varför (`orsak`: `dtd`, `djup` eller `trasig`), varje element och attribut bär namnet som det står i filen (`q`) och elementet sina namnrymdsdeklarationer (`xmlns`), `xmlBarn` kan fråga med namnrymd, `avkodaXml` gör byten till text (UTF-8, UTF-16 med BOM eller den deklarerade kodningen), och `formateraXml` ger raderna med indrag. Office-delarna avkodas nu också med `avkodaXml`. `ops-framework/node` exporterar `lasXml`, `avkodaXml` och `formateraXml`.
+
+### Beslut
+- **Ingen DTD läses.** En fil med `<!DOCTYPE` ger ett nej från läsaren, så ingen entitet expanderas, varken en extern som pekar på en fil eller en intern som växer. En e-faktura i Peppol har ingen DTD.
+- **XML laddas upp som en bilaga** (`BILAGAMIME`), till skillnad från JSON och ritningen. En webbläsare som öppnar `application/xml` direkt ritar dokumentet, och ett `<script>` i XHTML:s namnrymd körs då i lagringens ursprung, som i en HTML-fil.
+
+### Prövat
+- `src/__tests__/efaktura.test.js` (18 prov), `src/__tests__/efaktura-node.test.js` (1, i en egen Node-process utan jsdom och utan `DOMParser`) och `src/__tests__/bibliotek-xml.test.jsx` (6), med syntetiska fakturor som proven bygger (`efaktura-fixtur.js`): en faktura med två momssatser, en kreditnota, vanlig XML, trasig XML och XML med en extern entitet. Röda utan tolken, utan förhandsvisningen, utan läsarens tillägg och utan exporten i `ops-framework/node`.
+
+---
+
 ## 0.277.0
 
 **Excel, Word och PowerPoint i Biblioteket visas tolkade.** Inget brytande. Inga regler ändras: Office-dokumenten tas emot sedan 0.180.0.

@@ -197,7 +197,7 @@ describe("Reglerna som genereras", () => {
   it("lagringen: ett ritningsobjekt skrivs aldrig över, och ritningen kräver ingen bilaga", () => {
     const r = lagringsregelfragment({ bibliotek: { gruppPrefix: "grupper", postPrefix: "bibliotek", samling: "bibliotek" } });
     expect(r).toContain("!resource.contentType.matches('^(text/html|application/vnd[.]skiss[+]json).*')");
-    expect(r).toContain("!request.resource.contentType.matches('^(text/html|application/zip|message/rfc822).*')");
+    expect(r).toContain("!request.resource.contentType.matches('^(text/html|application/zip|message/rfc822|application/xml).*')");
   });
   it("de genererade provreglerna bär samma rader (emulatorproven i rules/__tests__/ritningsversioner.test.mjs kör mot dem)", () => {
     const fil = path.join(rot, "rules", "__fixturer__", "lagringsregelfragment-0.127.0.rules");

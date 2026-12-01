@@ -41,3 +41,9 @@ export const RITNING_MIME = "application/vnd.skiss+json";
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 export const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+
+/**
+ * Typen en XML-fil får i Biblioteket (cllp/lifehub.app#884). Om filen är en e-faktura (Peppol BIS 3, UBL 2.1) avgörs av innehållet när den visas (`efakturaSort` i `efaktura.js`),
+ * aldrig av namnet: en faktura heter `faktura.xml` lika ofta som `12345.xml`. Webbläsare säger ibland `text/xml` (`MIMEALIAS` i `bibliotek.js`).
+ */
+export const XML_MIME = "application/xml";

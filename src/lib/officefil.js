@@ -1,4 +1,4 @@
-import { lasXml, xmlAlla, xmlAttr, xmlBarn, xmlForsta, xmlText } from "./xmlnod.js";
+import { avkodaXml, lasXml, xmlAlla, xmlAttr, xmlBarn, xmlForsta, xmlText } from "./xmlnod.js";
 import { lasZippost, tolkaZip } from "./zipfil.js";
 
 export { DOCX_MIME, PPTX_MIME, XLSX_MIME } from "./filtyper.js";
@@ -80,12 +80,8 @@ export const OFFICE_TABELL_KOLUMNER_MAX = 30;
 const RELNS = (/** @type {string} */ ns) => /\/relationships$/.test(ns);
 const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 
-/** @param {Uint8Array} b */
-const avkodaDel = (b) => {
-  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b.subarray(2));
-  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b.subarray(2));
-  return new TextDecoder("utf-8").decode(b).replace(/^﻿/, "");
-};
+// En dels byte blir text i `avkodaXml` (0.278.0): ett hem för XML-avkodningen, med XML-filen i Biblioteket (regel 2).
+const avkodaDel = avkodaXml;
 
 /**
  * En sökväg i paketet, med `..` och `.` lösta. `bas` är delen som pekar, och målet är relativt dess mapp om det inte börjar med `/`.

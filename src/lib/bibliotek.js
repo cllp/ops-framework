@@ -26,7 +26,7 @@ import { formatDagOchKlockslag } from "./format.js";
 import { lankKalla } from "./lankkalla.js";
 import { ordet } from "./ord.js";
 import { lasGeojson } from "./karta.js";
-import { DOCX_MIME, KALENDERFIL_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, PPTX_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME, XLSX_MIME } from "./filtyper.js";
+import { DOCX_MIME, KALENDERFIL_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, PPTX_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME, XLSX_MIME, XML_MIME } from "./filtyper.js";
 
 export { RITNING_MIME };
 
@@ -484,6 +484,10 @@ export const FILMIME = /** @type {const} */ ([
   // RITNING (cllp/lifehub.app#989, steg 3). Skissramverkets spec, en `.skiss.json`, får en egen typ vid uppladdningen (`mimeForFil`), så att den blir ett dokument med versioner
   // som ett HTML-dokument (`VERSIONERADMIME`). Samma tak som text. Listan är regelns och Storage-regelns, så formatet nås först när reglerna är deployade.
   RITNING_MIME,
+  // XML OCH E-FAKTUROR (cllp/lifehub.app#884, CP 2026-11-18). En e-faktura i Peppol BIS 3 (UBL 2.1) visas som faktura eller kreditnota, och annan XML med indrag
+  // (`XmlForhandsvisning`). Vilket avgör rotelementets namnrymd när filen visas, inte namnet. Samma tak som en fil. Webbläsare säger ibland `text/xml` (`MIMEALIAS`).
+  // XML laddas upp som en bilaga (`BILAGAMIME`). Listan är regelns och Storage-regelns, så formatet nås först när reglerna är deployade.
+  XML_MIME,
 ]);
 
 /**
@@ -653,8 +657,11 @@ export const HTML_DISPOSITIONSMONSTER = "^attachment(;.*)?$";
  * ursprung när någon öppnade en direktlänk. En ritning är JSON, och en webbläsare kör aldrig JSON: den visar texten eller laddar ned den. En bilaga hade inte skyddat mot något, och den
  * hade lagt ett krav på varje väg som laddar upp en ritning (klienten, appens API och chatten) som Storage-regeln nekar utan. Det som skyddar historiken, att ett objekt aldrig skrivs
  * över, gäller ritningen lika väl (`versioneradContentTypeMonster`).
+ *
+ * XML ÄR EN BILAGA (cllp/lifehub.app#884), till skillnad från JSON. En webbläsare som öppnar `application/xml` direkt ritar dokumentet, och ett element i XHTML:s
+ * namnrymd i det är en sida: ett `<script>` där körs i lagringens ursprung, precis som i en HTML-fil. I appen visas XML som text (`XmlForhandsvisning`).
  */
-export const BILAGAMIME = /** @type {const} */ ([HTML_MIME, ZIP_MIME, MEJLFIL_MIME]);
+export const BILAGAMIME = /** @type {const} */ ([HTML_MIME, ZIP_MIME, MEJLFIL_MIME, XML_MIME]);
 
 /** Mönstret Storage-regeln känner en bilaga på (`BILAGAMIME`), med eller utan parametrar efter typen. */
 export function bilagaContentTypeMonster() {
@@ -674,7 +681,7 @@ export function bilagaContentTypeMonster() {
 export function lagringsContentDisposition(mime, namn) {
   const m = normaliseraMime(mime);
   if (!(/** @type {readonly string[]} */ (BILAGAMIME)).includes(m)) return undefined;
-  const ren = str(namn).replace(/[\u0000-\u001f\u007f]/g, "").replace(/[\\/]/g, "_") || (m === ZIP_MIME ? "arkiv.zip" : m === MEJLFIL_MIME ? "mejl.eml" : "dokument.html");
+  const ren = str(namn).replace(/[\u0000-\u001f\u007f]/g, "").replace(/[\\/]/g, "_") || (m === ZIP_MIME ? "arkiv.zip" : m === MEJLFIL_MIME ? "mejl.eml" : m === XML_MIME ? "dokument.xml" : "dokument.html");
   const ascii = ren.replace(/[^A-Za-z0-9._ -]/g, "_");
   const utf8 = encodeURIComponent(ren).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   return `attachment; filename="${ascii}"; filename*=UTF-8''${utf8}`;
@@ -1006,6 +1013,8 @@ const MIMEALIAS = {
   // ⛔ (0.234.0) Windows och Edge säger application/x-zip-compressed om en .zip, äldre webbläsare application/x-zip. Regeln känner ett namn.
   "application/x-zip-compressed": ZIP_MIME,
   "application/x-zip": ZIP_MIME,
+  // (#884) XML: den registrerade typen är application/xml (RFC 7303), och text/xml är samma format under ett äldre namn.
+  "text/xml": XML_MIME,
 };
 
 /**
@@ -1031,7 +1040,7 @@ export function mimeUrFilnamn(namn) {
   const m = /\.([a-z0-9]+)$/i.exec(str(namn));
   const andelse = m ? m[1].toLowerCase() : "";
   // (0.133.0) m4a, mp3, aac och ogg: Safari och Android ger ofta tom typ för dem, och utan namnet blev en vald ljudfil "Formatet (tom) går inte att lägga in".
-  return ({ html: "text/html", htm: "text/html", md: "text/markdown", markdown: "text/markdown", wav: "audio/wav", wave: "audio/wav", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", json: "application/json", geojson: GEOJSON_MIME, docx: DOCX_MIME, xlsx: XLSX_MIME, pptx: PPTX_MIME, zip: ZIP_MIME, ics: KALENDERFIL_MIME, ical: KALENDERFIL_MIME, vcf: KONTAKTFIL_MIME, vcard: KONTAKTFIL_MIME, eml: MEJLFIL_MIME, ...Object.fromEntries(SIE_ANDELSER.map((a) => [a, SIE_MIME])) })[andelse] ?? "";
+  return ({ html: "text/html", htm: "text/html", md: "text/markdown", markdown: "text/markdown", wav: "audio/wav", wave: "audio/wav", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", json: "application/json", geojson: GEOJSON_MIME, docx: DOCX_MIME, xlsx: XLSX_MIME, pptx: PPTX_MIME, zip: ZIP_MIME, ics: KALENDERFIL_MIME, ical: KALENDERFIL_MIME, vcf: KONTAKTFIL_MIME, vcard: KONTAKTFIL_MIME, eml: MEJLFIL_MIME, xml: XML_MIME, ...Object.fromEntries(SIE_ANDELSER.map((a) => [a, SIE_MIME])) })[andelse] ?? "";
 }
 
 /**
@@ -1153,6 +1162,15 @@ export function officefilSort(post) {
  */
 export function arMejlfil(post) {
   return normaliseraMime(post?.fil?.mime) === MEJLFIL_MIME || mimeUrFilnamn(post?.fil?.namn) === MEJLFIL_MIME;
+}
+
+/**
+ * Om en filpost är en XML-fil som visas tolkad (cllp/lifehub.app#884): som e-faktura när rotelementet är en UBL-faktura eller kreditnota, annars med indrag.
+ * ETT HEM (regel 2). Typen, eller ändelsen `.xml`. Om filen är en faktura avgörs när den läses (`efakturaSort`), aldrig här.
+ * @param {{ fil?: { namn?: unknown, mime?: unknown } } | null | undefined} post
+ */
+export function arXmlfil(post) {
+  return normaliseraMime(post?.fil?.mime) === XML_MIME || mimeUrFilnamn(post?.fil?.namn) === XML_MIME;
 }
 
 /**

@@ -62,6 +62,10 @@ export { MEJLFIL_MIME, MEJL_DJUP, avkodaRubrik, htmlSomText, tolkaEml } from "..
 export { ZIP_POSTER_MAX, arSystemfil, tolkaZip, zipRader, lasZippost } from "../lib/zipfil.js";
 // (0.277.0, cllp/lifehub.app#884) Excel, Word och PowerPoint tolkade, samma tolkning som Bibliotekets förhandsvisning, för appens API.
 export { DOCX_MIME, XLSX_MIME, PPTX_MIME, OFFICE_DEL_BYTE, OFFICE_TOTALT_BYTE, XLSX_BLAD_MAX, XLSX_RADER_MAX, XLSX_KOLUMNER_MAX, DOCX_BLOCK_MAX, DOCX_TECKEN_MAX, PPTX_BILDER_MAX, OFFICE_TABELL_RADER_MAX, OFFICE_TABELL_KOLUMNER_MAX, arDatumformat, excelDatum, kolumnIndex, kolumnNamn, tolkaXlsx, tolkaDocx, tolkaPptx } from "../lib/officefil.js";
+// (0.278.0, cllp/lifehub.app#884) E-fakturor: appens API läser en e-faktura med samma tolkning som Bibliotekets förhandsvisning (regel 2), med XML-läsaren
+// i `xmlnod.js` som går i Node utan något beroende.
+export { XML_MIME, UBL_NAMNRYMDER, EFAKTURA_RADER, efakturaSort, efakturaUrDokument, tolkaEfaktura, ublOre } from "../lib/efaktura.js";
+export { XML_DJUP_MAX, XML_RADER, XML_TECKEN_RAD, lasXml, avkodaXml, formateraXml } from "../lib/xmlnod.js";
 // RITNINGENS LOGIK, INTE VYN (cllp/lifehub.app#989): vyn bär skissramverkets kärna och nås bara genom Bibliotekets lata visning, så att startfilen inte växer.
 export { RITNING_ANDELSE, RITNING_BYTE, RITNINGSSTILAR, SKISS_QA_MEDDELANDE, arRitning, medStil, ritningensStil, tolkaRitning, tolkaSkissRapport } from "../lib/ritning.js";
 /*
