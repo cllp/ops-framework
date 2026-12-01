@@ -103,13 +103,16 @@ describe("RitningForhandsvisning", () => {
 describe("ikonerna är Lucides (steg 3c)", () => {
   const hamta = (/** @type {string} */ text) => async () => new Blob([text], { type: "application/json" });
   const MED_IKONER = { title: "Ikoner", pages: [{ title: "Kort", blocks: [{ type: "cards", cols: 2, items: [{ title: "Hem", icon: "house" }, { title: "Okänd", icon: "finns-inte-i-lucide" }] }] }] };
-  it("lucideKomponent hittar en ikon på kebabnamnet och säger nej till ett namn som inte finns eller har fel form", async () => {
-    const { lucideKomponent } = await import("../components/RitningForhandsvisning.jsx");
-    expect(lucideKomponent("house")).toBeTruthy();
-    expect(lucideKomponent("arrow-up-right")).toBeTruthy();
-    expect(lucideKomponent("finns-inte-i-lucide")).toBeNull();
-    expect(lucideKomponent("House")).toBeNull();
-    expect(lucideKomponent("../house")).toBeNull();
+  it("lucideLaddare hämtar en ikon på kebabnamnet, nekar fel form och avslår ett namn som inte finns i Lucide", async () => {
+    const { lucideLaddare } = await import("../components/RitningForhandsvisning.jsx");
+    expect(typeof lucideLaddare("house")).toBe("function");
+    expect(typeof lucideLaddare("arrow-up-right")).toBe("function");
+    expect(lucideLaddare("House")).toBeNull();
+    expect(lucideLaddare("../house")).toBeNull();
+    // Hämtningen ger komponenten. Ett namn som inte finns i Lucide, också ett som finns på Object (constructor), avslås när det hämtas.
+    expect((await /** @type {any} */ (lucideLaddare("house"))()).default).toBeTruthy();
+    await expect(/** @type {any} */ (lucideLaddare("finns-inte-i-lucide"))()).rejects.toThrow("finns-inte-i-lucide");
+    await expect(/** @type {any} */ (lucideLaddare("constructor"))()).rejects.toThrow("constructor");
   });
   it("en ikon som finns ritas in som SVG i rutan, och bara den som saknas står på raden under stilen", async () => {
     const { container } = render(<RitningForhandsvisning hamta={hamta(JSON.stringify(MED_IKONER))} sokvag="s" namn="ikoner.skiss.json" />);
