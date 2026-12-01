@@ -70,10 +70,12 @@
  * - (0.196.0) `laddaNed`: ladda ned en fil (`Download`), skild från `laddaUpp`.
  * - (0.198.0, cllp/ops-framework#536) `hemskarm`: lägg till på hemskärmen (`SquarePlus`), raden i gästens översikt. Inte `skapa`: inget nytt skapas i gruppen.
  * - (0.198.0) `integritet`: integritet och dina uppgifter (`Shield`), raden i gästens översikt.
+ * - (0.279.0, cllp/lifehub.app#1036) `temperatur`, `fukt`, `effekt`, `dorr`, `rorelse`, `batteri`: vad en sensors mätvärde mäter (`Thermometer`, `Droplets`, `PlugZap`, `DoorOpen`,
+ *   `PersonStanding`, `BatteryMedium`). `matvarde` (`Gauge`) är ett mätvärde utan namn. Ström och effekt delar `effekt`: båda är elen. Inte `Zap`, som redan är Aktivitet (`AktivitetIkon`).
  * - (0.249.0, cllp/lifehub.app#921) `oppna`: öppna detaljen (`ArrowUpRight`), ikonen på Tavlans kort. Inte `helskarm`: en annan vy, inte samma yta större.
  */
 
-import { ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed } from "lucide-react";
+import { ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed, Thermometer, Droplets, DoorOpen, PersonStanding, BatteryMedium, Gauge, PlugZap } from "lucide-react";
 
 /**
  * Betydelse till ikon. Fryst: en app som vill ha en annan bild för en betydelse ska ändra den här, inte skriva över den.
@@ -121,6 +123,13 @@ import { ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, Ci
  *   grepp: import("lucide-react").LucideIcon,
  *   oppna: import("lucide-react").LucideIcon,
  *   minPosition: import("lucide-react").LucideIcon,
+ *   temperatur: import("lucide-react").LucideIcon,
+ *   fukt: import("lucide-react").LucideIcon,
+ *   effekt: import("lucide-react").LucideIcon,
+ *   dorr: import("lucide-react").LucideIcon,
+ *   rorelse: import("lucide-react").LucideIcon,
+ *   batteri: import("lucide-react").LucideIcon,
+ *   matvarde: import("lucide-react").LucideIcon,
  * }>}
  */
 export const IKON_FOR = Object.freeze({
@@ -173,4 +182,15 @@ export const IKON_FOR = Object.freeze({
   // när platsen saknas: "Ser bara lite 90-tal buggigt ut." Kartan ritar nu knappen själv. En position som saknas är samma ikon, dämpad och med ett namn som
   // säger varför, aldrig en egen ikon med ett streck.
   minPosition: LocateFixed,
+  // ⛔ SENSORERNAS MÄTVÄRDEN (0.279.0, cllp/lifehub.app#1036). CP 2026-12-01 sade kör till förslaget att varje mätvärde i StreamHub får namn, ikon och enhet efter vad det
+  // mäter, inte efter vilken sorts givare som skickar det (en Shelly kan mäta både ström och temperatur). Appens tabell över nycklar pekar hit, så att samma mätvärde har samma bild
+  // på sidan, i hubbens kort och senare i Bokningen.
+  temperatur: Thermometer,
+  fukt: Droplets,
+  effekt: PlugZap,
+  dorr: DoorOpen,
+  rorelse: PersonStanding,
+  batteri: BatteryMedium,
+  // Ett mätvärde som ingen tabell känner. `Gauge` och inte frågetecknet: värdet är inte okänt, bara inte namngivet.
+  matvarde: Gauge,
 });
