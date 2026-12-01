@@ -9,6 +9,16 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.280.0
+
+**Sensorikonerna ligger i en egen karta, `SENSORIKON_FOR`.** Brytande bara för den som använde 0.279.0:s sju nycklar i `IKON_FOR`, och det gjorde ingen app i produktion.
+
+### Ändrat
+- **`temperatur`, `fukt`, `effekt`, `dorr`, `rorelse`, `batteri` och `matvarde` står i `SENSORIKON_FOR` i stället för i `IKON_FOR`** (cllp/lifehub.app#1036). `IKON_FOR` används av appens skal före första vyn, och en karta tas med i sin helhet, så i 0.279.0 hamnade alla sju i lifehub.apps startbunt. Det mättes till 756 byte över `check:jsstorlek`, fast bara StreamHubs sida ritar dem, och den laddas senare. En egen export som bara den sidan importerar hamnar i sidans bit.
+- **`check-ikonlexikon` räknar båda kartorna.** En bild får betyda en sak, över båda. Provat: med `effekt: Settings` blir vakten röd ("installningar, sensor.effekt").
+
+---
+
 ## 0.279.0
 
 **Ikoner för sensorernas mätvärden.** Inget brytande, inga regler ändras.
