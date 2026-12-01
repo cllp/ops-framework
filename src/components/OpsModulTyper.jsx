@@ -46,7 +46,7 @@ const rensa = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : 
  * @param {string} [props.rubrik]
  * @param {(ikon: string) => import("react").ReactNode} [props.ikonRitare] Ritar ett ikonnamn. Utan den visas inget (ikonen är valfri).
  */
-export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: sprakProp, rubrik = "Typer från moduler", ikonRitare }) {
+export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: sprakProp, rubrik = "Typer från verktyg", ikonRitare }) {
   // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
@@ -100,7 +100,7 @@ export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: s
       </div>
       {kanAndra && redigerar === t.id ? (
         <div className="mt-3 flex flex-col gap-3">
-          <OpsField label="Eget namn på svenska" hint={`Ersätter modulens namn «${text(t.namn, "sv")}» i den här gruppen. Lämna tomt för att gå tillbaka till modulens. Högst ${MAX_TYPNAMN} tecken.`}>
+          <OpsField label="Eget namn på svenska" hint={`Ersätter verktygets namn «${text(t.namn, "sv")}» i den här gruppen. Lämna tomt för att gå tillbaka till verktygets. Högst ${MAX_TYPNAMN} tecken.`}>
             <OpsInput value={sv} onChange={setSv} name="typnamn-sv" />
           </OpsField>
           <OpsField label="Eget namn på engelska">
@@ -126,11 +126,11 @@ export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: s
       <Delrubrik niva={delen.niva} id={rubrikId}>{rubrik}</Delrubrik>
       {!kanAndra ? (
         <OpsBanner tone="info" title="Du kan läsa listan, inte ändra den">
-          Det är gruppens ägare som döljer eller döper om typer från moduler. Låset sitter i databasens regler, inte i den här vyn.
+          Det är gruppens ägare som döljer eller döper om typer från verktyg. Låset sitter i databasens regler, inte i den här vyn.
         </OpsBanner>
       ) : null}
       {bidrag.length === 0 ? (
-        <p className="m-0 text-hjalp text-ink-muted">Ingen modul i den här gruppen bidrar med typer just nu.</p>
+        <p className="m-0 text-hjalp text-ink-muted">Inget verktyg i den här gruppen bidrar med typer just nu.</p>
       ) : (
         <OpsList divided ariaLabel={rubrik}>
           {bidrag.map(rad)}

@@ -43,7 +43,7 @@
  *   själv skapat kategorin `kvitto` fått en tyst krock den dag Ekonomi lade till
  *   samma id, och vilken av dem en rad pekade på hade avgjorts av ordningen.
  * - **Raden vet vilken modul den kom från även när modulen är borta.** En rad med
- *   `ekonomi:kvitto` kan märkas «arkiverad modul» utan att modulen finns kvar att
+ *   `ekonomi:kvitto` kan märkas «arkiverat verktyg» utan att modulen finns kvar att
  *   slå upp, och det är exakt fallet när modulen stängts av eller avinstallerats.
  * - **Överstyrningen pekar på samma värde.** `{ yta, id: "ekonomi:kvitto" }`
  *   behöver inget separat modulfält som kan peka på något annat än id:t.
@@ -513,7 +513,7 @@ export function bidragForGrupp(yta, sammanhang) {
  *   inte finns där, som `kategorin`.
  * - Ett `modul:id`-värde slås upp bland modulernas bidrag. Är modulen AV i gruppen, eller
  *   finns modulen eller typen inte längre, ges raden ändå tillbaka, med `tillstand`
- *   `modul-av` eller `modul-okand`: den visas som «arkiverad modul» och försvinner inte.
+ *   `modul-av` eller `modul-okand`: den visas som «arkiverat verktyg» och försvinner inte.
  *   Dolt av ägaren ger `dold`, som fortfarande går att visa på raderna som redan bär det.
  *
  * ⛔ ETT NAMN SOM INTE KAN SLÅS UPP SKRIVS UT SOM DET ÄR, i stället för att bli en tom
@@ -550,7 +550,7 @@ export function typenForRad(varde, yta, sammanhang) {
 }
 
 /**
- * Märket som säger varifrån en typ kommer: «från Ekonomi», «arkiverad modul», eller `null` för
+ * Märket som säger varifrån en typ kommer: «från Ekonomi», «arkiverat verktyg», eller `null` för
  * gruppens egna kategorier, som inte behöver något märke.
  *
  * ⛔ HÄRLEDD, ALDRIG SKRIVEN FÖR HAND. En app som skriver «från Ekonomi» själv glömmer märket på
@@ -563,7 +563,7 @@ export function typenForRad(varde, yta, sammanhang) {
 export function typmarke(typ, sprak = "sv") {
   if (!typ || typ.kalla === "bas") return null;
   const en = sprak === "en";
-  if (typ.tillstand === "modul-av" || typ.tillstand === "modul-okand") return en ? "archived module" : "arkiverad modul";
+  if (typ.tillstand === "modul-av" || typ.tillstand === "modul-okand") return en ? "archived tool" : "arkiverat verktyg";
   const modul = text(typ.modulNamn, sprak) || typ.kalla.modul;
   const grund = en ? `from ${modul}` : `från ${modul}`;
   return typ.tillstand === "dold" ? (en ? `${grund}, hidden` : `${grund}, dold`) : grund;
@@ -578,7 +578,7 @@ export function typmarke(typ, sprak = "sv") {
  * punkt 2). Appen lägger svaret i händelsens `ursprung` när den ritar listan eller panelen, tillsammans med en länk
  * tillbaka om det finns något att länka till (ett kvitto, en faktura): DEN är appens, inte typens.
  *
- * ⛔ EN MODUL SOM ÄR AV ELLER BORTA NÄMNS ÄNDÅ, med «arkiverad modul» efter namnet. En händelse vars ursprung
+ * ⛔ EN MODUL SOM ÄR AV ELLER BORTA NÄMNS ÄNDÅ, med «arkiverat verktyg» efter namnet. En händelse vars ursprung
  * försvann ur raden hade sett ut som en händelse någon skapat för hand.
  *
  * @param {Typval | null | undefined} typ Svaret ur `typenForRad`.
@@ -589,7 +589,7 @@ export function typensUrsprung(typ, sprak = "sv") {
   if (!typ || typ.kalla === "bas") return null;
   const namn = text(typ.modulNamn, sprak) || typ.kalla.modul;
   if (typ.tillstand === "modul-av" || typ.tillstand === "modul-okand") {
-    return Object.freeze({ modul: `${namn}, ${sprak === "en" ? "archived module" : "arkiverad modul"}` });
+    return Object.freeze({ modul: `${namn}, ${sprak === "en" ? "archived tool" : "arkiverat verktyg"}` });
   }
   return Object.freeze({ modul: namn });
 }

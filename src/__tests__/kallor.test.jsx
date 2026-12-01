@@ -187,7 +187,7 @@ describe("Händelseytan läser ur registret", () => {
    */
   it("säger att ingen modul fyller ytan när ingen gör det", async () => {
     render(<OpsModulHandelser register={skapaKallregister([])} fraga={GRUPP} />);
-    await waitFor(() => expect(screen.getByText(/Ingen modul lämnar händelser/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Inget verktyg lämnar händelser/)).toBeTruthy());
   });
 
   it("säger att det är tomt när modulen svarade utan rader", async () => {
@@ -246,7 +246,7 @@ describe("Katalogerna i inställningsvyn läser ur registret", () => {
 
   it("säger ifrån när ingen modul har kataloger", async () => {
     render(<OpsModulKataloger register={skapaKallregister([])} fraga={GRUPP} ikoner={["gem"]} onSpara={() => {}} onArkivera={() => {}} />);
-    await waitFor(() => expect(screen.getByText(/Ingen modul i den här gruppen/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Inget verktyg i den här gruppen/)).toBeTruthy());
   });
 
   /*
