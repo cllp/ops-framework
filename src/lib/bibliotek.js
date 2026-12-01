@@ -615,6 +615,15 @@ export function versioneradContentTypeMonster() {
   return `^(${VERSIONERADMIME.map(mimeLiteral).join("|")}).*`;
 }
 
+/**
+ * Mönstret för ett dokument med versioner i Firestore-regeln (`opsBibliotekArHtml`): exakt en av typerna i `VERSIONERADMIME`.
+ * HÅRD REGEL, MÄTT 2026-11-30 (cllp/lifehub.app#989): versionsstegets regel ligger på Firestores tak på 1000 uttryck. `in [...]` kostade så mycket att
+ * skaparens eget steg från version 1 till 2 nekades i appens regelprov, och ett enda `&& true` till på main gjorde detsamma. `matches` kostar som ett `==`.
+ */
+export function versioneradMimeMonster() {
+  return `^(${VERSIONERADMIME.map(mimeLiteral).join("|")})$`;
+}
+
 /** Så många versioner ett HTML-dokument får ha. Samma tal i regeln (`version.nr`) och i versionsdokumentet. */
 export const MAX_HTMLVERSION = 1000;
 

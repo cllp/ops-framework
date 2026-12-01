@@ -29,6 +29,15 @@ anteckningar är en version ingen kan välja att hoppa över.
 - `src/__tests__/officefil.test.js` (13 prov) och `src/__tests__/bibliotek-officeforhandsvisning.test.jsx` (5 prov), med syntetiska filer som provet bygger (`src/__tests__/hjalp/officezip.js`). Röda med var och en av 15 mutationer: utan grenen i detaljen, deflate läst som lagrad, utan taket under uppackningen, utan delade strängar, formeln i stället för värdet, utan datumformatet, med borttagen text och textrutan, bilderna i filnamnens ordning, texten som HTML, DTD släppt igenom, utan djuptaket, utan OLE-provet, utan radtaket, utan raden om bildtaket i vyn och utan trimningen av en punkt.
 
 ---
+## 0.276.0
+
+**Ritningens ikoner ritas, och versionsregeln från 0.275.0 får plats under Firestores tak igen.** Inget brytande. Firestore-regeln för Biblioteket ändras: appen deployar reglerna med den här versionen.
+
+### Tillagt
+- **Lucides ikoner i ritningen** (cllp/lifehub.app#989, steg 3c). En ikon i specen (till exempel `"icon": "house"` på ett kort) ritades förut som en tom ruta i Biblioteket, eftersom skissramverket läser ikonerna ur lucide-static i Node. Nu ritas de med lucide-react, som har samma ritningar under samma namn i PascalCase: ritningen ritas först för att samla namnen, ikonerna ritas dolt och läses som SVG, och ritningen ritas igen med dem. Bara en ikon som inte finns i Lucide står på raden under stilen. `lucideKomponent` (i `RitningForhandsvisning.jsx`) ger komponenten för ett kebabnamn.
+
+### Rättat
+- **Versionssteget i 0.275.0 gick över Firestores tak på 1000 uttryck** (mätt 2026-11-30 i lifehub.app:s regelprov för HTML-versioner, PR 1031). `opsBibliotekArHtml` prövade typen med `in [...]`, och steget prövade den på efter en gång till. Skaparens eget steg från version 1 till 2 nekades med "maximum of 1000 expressions". Regeln låg redan på taket i 0.274.0: ett enda `&& true` till gav samma fel. Nu prövas typen med `matches` (`versioneradMimeMonster` i `bibliotek.js`), som kostar som ett `==`, och steget prövar att efter har samma typ som före i stället för att fråga listan igen. Typen står still precis som förut, eftersom `typ` redan står still i postens update. Utfallet blev billigare än 0.274.0: en admin som inte skapade dokumentet går nu från version 2 till 3, som förut nekades på taket.
 
 ## 0.275.0
 
