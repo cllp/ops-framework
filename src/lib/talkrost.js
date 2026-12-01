@@ -96,12 +96,7 @@ const KLARFRASER = [
  * @returns {boolean}
  */
 export function arKlarfras(text) {
-  let rest = String(text ?? "")
-    .toLocaleLowerCase("sv")
-    .replace(/[’`]/g, "'")
-    .replace(/[^\p{L}\p{N}' ]+/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  let rest = yttrandetRent(text);
   if (!rest) return false;
   rest = rest.replace(/^(ok|okej|okay|bra|perfekt|great|good)\s+/u, "");
   let traffar = 0;
@@ -112,6 +107,112 @@ export function arKlarfras(text) {
     rest = rest.slice(fras.length).trim();
   }
   return traffar > 0;
+}
+
+/**
+ * Yttrandet i den form fraserna jämförs med: små bokstäver, raka apostrofer, och allt som inte är bokstäver, siffror eller apostrof som ett
+ * mellanslag. EN form för `arKlarfras` och `slutordSist`, så att de två aldrig läser samma ord olika.
+ * @param {unknown} text
+ */
+function yttrandetRent(text) {
+  return String(text ?? "")
+    .toLocaleLowerCase("sv")
+    .replace(/[’`]/g, "'")
+    .replace(/[^\p{L}\p{N}' ]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/*
+ * ══ ⛔ SLUTORD AVSLUTAR TUREN (cllp/lifehub.app#945, CP 2026-11-22, kör 2026-12-01) ══════════════════════════════════════════════
+ *
+ * CP: "Kan vi lära agenten att lyssna efter ord om att jag är klar, eller Tack, eller över till dig?" I TALK-dialogen skrevs "Tack. Klar." och
+ * "Över till dig." ut som text i turen: orden hördes men avslutade ingenting. `KLARFRASER` gällde bara när HELA yttrandet var en avslutning, och då
+ * avslutades samtalet. "Gruppera per projekt. Tack. Klar." gick inte förrän tystnaden (`ROST_TYSTNAD_MS`) eller ett tryck, och i första turen
+ * räknas ingen tystnad alls: där krävdes trycket på Klar.
+ *
+ * ⛔ TVÅ LISTOR, AVSIKTLIGT. `KLARFRASER` avslutar SAMTALET och ska vara hela yttrandet. `SLUTORD` avslutar TUREN och står sist i det sagda.
+ * "över till dig" lämnar ordet till agenten och avslutar aldrig samtalet, och "hej då" sist i en mening är ingen överlämning. En lista för båda
+ * hade alltså gjort fel i den ena eller den andra.
+ *
+ * ⛔ BARA SIST. "Skicka ett tack till Lars och boka mötet" avslutar ingenting: ordet ska stå sist i det sagda. Risken som återstår (CP:s förslag
+ * 2026-11-22): "är rapporten klar" skickas direkt. Den skickas hel, så det som går förlorat är bara chansen att fortsätta prata, och knappen finns kvar.
+ */
+const SLUTORD = [
+  "över till dig",
+  "klar",
+  "jag är klar",
+  "nu är jag klar",
+  "tack",
+  "tack så mycket",
+  "tusen tack",
+  "over to you",
+  "done",
+  "i'm done",
+  "i am done",
+  "thanks",
+  "thank you",
+];
+
+/**
+ * Står ett slutord sist i det sagda? Små bokstäver, utan skiljetecken: "Gruppera per projekt. Tack." och "...över till dig" ger sant,
+ * "skicka ett tack till Lars" ger falskt.
+ * @param {string} text
+ * @returns {boolean}
+ */
+export function slutordSist(text) {
+  const rent = yttrandetRent(text);
+  if (!rent) return false;
+  // ⛔ EN HEL AVSLUTNING ("det var allt") ÄR OCKSÅ ETT SLUT PÅ TUREN: den hade annars väntat på tystnaden för att sedan avsluta samtalet.
+  return SLUTORD.some((ord) => rent === ord || rent.endsWith(` ${ord}`)) || arKlarfras(rent);
+}
+
+/**
+ * Så länge slutordet ska stå sist innan turen skickas. ⛔ EN BEDÖMNING, INTE MÄTT: igenkänningen ger utkast som den sedan rättar ("klar" kan
+ * bli "klara av" när nästa ord kommer), och ett halvt ord ska inte skicka turen. Kort mot tystnaden (`ROST_TYSTNAD_MS`), som är det personen
+ * annars väntar på. Ett nytt ord startar om väntan.
+ */
+export const SLUTORD_VANTA_MS = 600;
+
+/**
+ * Slutorden som tas bort ur texten agenten får, och var. ⛔ "tack" STÅR KVAR: "skicka ett tack till Lars" ska inte tappa ordet, och ett tack till
+ * agenten skadar ingenting. "över till dig" och "jag är klar" är en överlämning var de än står sist.
+ * ⛔ "klar" OCH "done" ENSAMMA TAS BARA BORT EFTER ETT SKILJETECKEN ("Gruppera per projekt. Klar."). Utan skiljetecken kan ordet höra till
+ * meningen: "är rapporten klar" hade blivit "är rapporten". Turen skickas ändå (`slutordSist`), bara texten lämnas hel.
+ */
+const SLUTORD_BORT = [
+  { ord: "över till dig", efterTecken: false },
+  { ord: "nu är jag klar", efterTecken: false },
+  { ord: "jag är klar", efterTecken: false },
+  { ord: "over to you", efterTecken: false },
+  { ord: "i'm done", efterTecken: false },
+  { ord: "i am done", efterTecken: false },
+  { ord: "klar", efterTecken: true },
+  { ord: "done", efterTecken: true },
+];
+
+/** Ett mönster för frasen sist i texten, med ett eller flera tecken som inte är bokstäver mellan orden. @param {string} ord */
+const slutordMonster = (ord) => {
+  const mellan = "[^\\p{L}\\p{N}']";
+  const fras = ord.split(" ").map((d) => d.replace(/'/g, "['\u2019]")).join(`${mellan}+`);
+  return new RegExp(`(^|${mellan})(${fras})${mellan}*$`, "iu");
+};
+
+/**
+ * Det sagda utan överlämningen sist ("Gruppera per projekt, över till dig." blir "Gruppera per projekt"). Flera i rad tas bort ("Tack. Klar." blir
+ * "Tack."). ⛔ TÖMS ALDRIG: består hela yttrandet av slutord är det en avslutning (`arKlarfras`), och den ska kunna kännas igen som en sådan.
+ * @param {string} text
+ * @returns {string}
+ */
+export function utanSlutord(text) {
+  const hel = String(text ?? "");
+  let ut = hel;
+  for (let varv = 0; varv < SLUTORD_BORT.length; varv += 1) {
+    const traff = SLUTORD_BORT.map(({ ord, efterTecken }) => ({ m: slutordMonster(ord).exec(ut), efterTecken })).find(({ m, efterTecken }) => m && (!efterTecken || /[.,;:!?]/.test(ut.slice(0, m.index + m[1].length).trimEnd().slice(-1))));
+    if (!traff?.m) break;
+    ut = ut.slice(0, traff.m.index + traff.m[1].length).replace(/[\s,;:]+$/u, "");
+  }
+  return ut.trim() ? ut : hel;
 }
 
 /** Kortare än så läses inte ensamt: "Ja." eller "t.ex." följer med nästa mening, så att rösten inte hackar. */
@@ -144,6 +245,52 @@ export function helaMeningar(text, fran = 0) {
     }
   }
   return { meningar, till: fran + start };
+}
+
+/*
+ * ══ ⛔ RUTAN BÄR BEKRÄFTELSEN, CHATTEN BÄR SVARET (cllp/lifehub.app#945, CP 2026-11-22, kör 2026-12-01) ═══════════════════════════════
+ *
+ * CP: "Jag skulle vilja att ... textrutan innehöll bekräftelse och resultat kommer i chattfönstret istället. Lilla textrutan blir för kluddig när
+ * man pratar och det är lång text." Rutan "Svaret" visade först utkastet medan det strömmade och sedan HELA svaret, nio rader hög med rullning.
+ * Samma svar stod redan i chatten. Det stod alltså två gånger, och den lilla kopian var den som syntes. Nu visar rutan första meningen, och
+ * agenten har regeln att första meningen säger vad som gjordes (appens prompt). Resten står i chatten, ett tryck bort.
+ */
+
+/**
+ * Svarets bekräftelse: första hela meningen, med samma gränser som uppläsningen (`helaMeningar`), och om det finns mer efter den. Ett utkast
+ * vars första mening inte är färdig ger hela utkastet: det är det enda som finns att visa. En mening kortare än `MENING_MINST` följer med nästa,
+ * så "Klart. Jag har flyttat mötet." visas helt.
+ * @param {string} text Svaret eller utkastet så här långt.
+ * @returns {{ text: string, mer: boolean }}
+ */
+export function talkBekraftelse(text) {
+  const hel = String(text ?? "").trim();
+  if (!hel) return { text: "", mer: false };
+  // ⛔ En radbrytning sist gör svarets sista mening hel, så att ett svar på en mening utan punkt också är en bekräftelse.
+  const { meningar } = helaMeningar(`${hel}\n`);
+  const forsta = meningar[0] ?? hel;
+  return { text: forsta, mer: hel.length > forsta.length };
+}
+
+/**
+ * En rad i en lista: ett bindestreck, en stjärna, en punkt eller ett nummer först på raden ("- Kravmatris", "2. Avstämningen").
+ * Agenten skriver listor med bindestreck (appens `SVARSFORM`), och de andra formerna är de vanliga.
+ */
+const LISTRAD = /^[ \t]*(?:[-*•]|\d{1,3}[.)])[ \t]+\S/m;
+
+/**
+ * Det av svaret som läses upp. ⛔ EN LISTA LÄSES INTE UPP (cllp/lifehub.app#945, förslaget 2026-11-22 som CP sade kör till): en lista på 20 rader
+ * går inte att lyssna på, och den står i chatten. Uppläsningen läser fram till listan och säger sedan att resten står i chatten (`lista`).
+ * Börjar svaret med listan läses bekräftelsen, alltså första raden. Utan lista läses hela svaret, som förut.
+ * @param {string} text
+ * @returns {{ las: string, lista: boolean }}
+ */
+export function upplasningsdel(text) {
+  const t = String(text ?? "");
+  const m = LISTRAD.exec(t);
+  if (!m) return { las: t, lista: false };
+  if (m.index > 0 && t.slice(0, m.index).trim()) return { las: t.slice(0, m.index), lista: true };
+  return { las: talkBekraftelse(t).text, lista: true };
 }
 
 /**
@@ -199,6 +346,8 @@ export function lasIOrdning(las, aktuell) {
  *   meningen innan svaret är färdigt. Frivillig: en app som inte kan följa ett utkast anropar den aldrig, och fältet läser som förut.
  * @property {(text: string) => Promise<Talkrost | void> | Talkrost | void} vidare Nästa sak personen säger, i SAMMA samtal. Löser den till en
  *   ny `Talkrost` fortsätter samtalet, annars stängs fältet som efter Agent.
+ * @property {() => void} [oppna] (cllp/lifehub.app#945) Öppnar samtalet i chatten, där hela svaret står. Fältet anropar den när personen trycker
+ *   Hela svaret i chatten, och avslutar sedan samtalet med röst. Frivillig: utan den avslutas samtalet, och chatten som appen redan visar syns.
  */
 
 /**
@@ -217,7 +366,15 @@ export function talkrostUr(varde) {
     rapporteraFel(new Error(`TALK: ett svar med röst ska vara { svar, vidare } med två funktioner, fick svar: ${typeof v.svar}, vidare: ${typeof v.vidare}.`), { yta: "OpsTalk", steg: "talkrost" });
     return null;
   }
-  return { svar: /** @type {Talkrost["svar"]} */ (v.svar), vidare: /** @type {Talkrost["vidare"]} */ (v.vidare) };
+  // ⛔ (#945) EN FELFORMAD `oppna` RAPPORTERAS OCH UTELÄMNAS: samtalet fortsätter, och knappen avslutar det utan att öppna något.
+  if ("oppna" in v && v.oppna !== undefined && typeof v.oppna !== "function") {
+    rapporteraFel(new Error(`TALK: oppna ska vara en funktion, fick ${v.oppna === null ? "null" : typeof v.oppna}.`), { yta: "OpsTalk", steg: "talkrost-oppna" });
+  }
+  return {
+    svar: /** @type {Talkrost["svar"]} */ (v.svar),
+    vidare: /** @type {Talkrost["vidare"]} */ (v.vidare),
+    ...(typeof v.oppna === "function" ? { oppna: /** @type {() => void} */ (v.oppna) } : {}),
+  };
 }
 
 /**

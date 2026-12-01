@@ -155,6 +155,9 @@ export const ORD_TALK = {
   rostSamtalTips: { sv: "Samtal med agenten: svaret läses upp, och du kan svara direkt", en: "Conversation with the agent: the answer is read aloud, and you can reply right away" },
   rostUpplasning: { sv: "Läs upp svaren", en: "Read the answers aloud" },
   rostSvaret: { sv: "Svaret", en: "The answer" },
+  // ⛔ (cllp/lifehub.app#945) Rutan bär bekräftelsen, och hela svaret står i chatten: knappen dit, och raden uppläsningen avslutar med när svaret har en lista.
+  rostHelaSvaret: { sv: "Hela svaret i chatten", en: "The whole answer in the chat" },
+  rostRestenIChatten: { sv: "Resten står i chatten.", en: "The rest is in the chat." },
   rostIngetHordes: { sv: "Inget mer hördes, så samtalet är avslutat. Tryck på mikrofonen för att fortsätta.", en: "Nothing more was heard, so the conversation has ended. Press the microphone to continue." },
   rostTak: { sv: "Samtalet pausas här. Tryck på mikrofonen för att fortsätta.", en: "The conversation pauses here. Press the microphone to continue." },
 };

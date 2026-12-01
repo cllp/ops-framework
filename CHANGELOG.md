@@ -9,6 +9,20 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.281.0
+
+**TALK: rutan bär bekräftelsen, och slutord avslutar turen** (cllp/lifehub.app#945). Inget brytande, inga regler ändras.
+
+### Ändrat
+- **Rutan "Svaret" visar svarets första mening** (`talkBekraftelse`). Finns mer står knappen "Hela svaret i chatten". CP 2026-11-22: "Lilla textrutan blir för kluddig när man pratar och det är lång text."
+- **En lista läses inte upp** (`upplasningsdel`). Uppläsningen läser fram till listan och säger sedan "Resten står i chatten."
+
+### Tillagt
+- **Slutord avslutar turen** (`slutordSist`, `utanSlutord`, `SLUTORD_VANTA_MS`): "klar", "tack", "över till dig" och de engelska motsvarigheterna sist i det sagda skickar turen utan tryck, efter 600 ms utan nytt ord.
+- **`Talkrost.oppna`**, ny och frivillig: öppnar samtalet i chatten när personen trycker "Hela svaret i chatten".
+
+---
+
 ## 0.280.0
 
 **Sensorikonerna ligger i en egen karta, `SENSORIKON_FOR`.** Brytande bara för den som använde 0.279.0:s sju nycklar i `IKON_FOR`, och det gjorde ingen app i produktion.

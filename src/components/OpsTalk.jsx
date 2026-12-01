@@ -11,7 +11,7 @@ import { forraOmgangen, noteraOmgangsslut } from "../lib/talklogg.js";
 import { AgentIkon, AnteckningIkon, ArendePlusIkon, BockIkon, HandelsePlusIkon, KopieraIkon, KryssIkon, KugghjulIkon, HogtalareAvIkon, HogtalareIkon, LjudvagIkon, MeddelandeIkon, MikrofonIkon, StoppIkon, TradIkon } from "./icons.jsx";
 import { OpsTooltip } from "./OpsTooltip.jsx";
 import { useKopiera } from "./useKopiera.js";
-import { ROST_INGET_TAL_MS, ROST_MAX_VARV, ROST_SVAR_MAX_MS, ROST_TYSTNAD_MS, arKlarfras, helaMeningar, lasIOrdning, lasUpplasningPa, sparaUpplasningPa, talkrostUr, upplasningensSprak, webblasarensUpplasning } from "../lib/talkrost.js";
+import { ROST_INGET_TAL_MS, ROST_MAX_VARV, ROST_SVAR_MAX_MS, ROST_TYSTNAD_MS, SLUTORD_VANTA_MS, arKlarfras, helaMeningar, lasIOrdning, lasUpplasningPa, slutordSist, sparaUpplasningPa, talkBekraftelse, talkrostUr, upplasningensSprak, upplasningsdel, utanSlutord, webblasarensUpplasning } from "../lib/talkrost.js";
 import { OpsSpinner } from "./OpsSpinner.jsx";
 import { TALK_PRICKAR, TalkPrickar } from "./TalkPrickar.jsx";
 
@@ -426,7 +426,8 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
   };
   /**
    * Samtalet med röst som pågår, eller `null`. `vidare` tar nästa sak personen säger, och `varv` räknar svaren (0 när samtalet börjar med att lyssna).
-   * @typedef {{ vidare: import("../lib/talkrost.js").Talkrost["vidare"], varv: number }} Rostsamtal
+   * `oppna` (#945) öppnar samtalet i chatten, när appen gav ett sätt.
+   * @typedef {{ vidare: import("../lib/talkrost.js").Talkrost["vidare"], varv: number, oppna?: () => void }} Rostsamtal
    */
   const rost = useRef(/** @type {Rostsamtal | null} */ (null));
   const rostForsok = useRef(0);
@@ -498,7 +499,8 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
   const startaRost = (talkrost, varv) => {
     rostForsok.current += 1;
     const mitt = rostForsok.current;
-    const r = { vidare: talkrost.vidare, varv };
+    /** @type {Rostsamtal} */
+    const r = { vidare: talkrost.vidare, varv, ...(talkrost.oppna ? { oppna: talkrost.oppna } : {}) };
     rost.current = r;
     setRostSteg("vantar");
     setRostSvar("");
@@ -535,6 +537,10 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
     /** Var i utkastet läsningen hunnit, och utkastet fram dit: det färdiga svaret ska börja likadant för att resten ska kunna läsas. */
     let lastTill = 0;
     let lastText = "";
+    /*
+     * ⛔ EN LISTA LÄSES INTE UPP (#945, `upplasningsdel`). Bara det som står före listan går till kön, och när svaret är färdigt läses raden om att
+     * resten står i chatten. Gäller också utkastet: en lista som börjar strömma läses inte rad för rad medan agenten skriver.
+     */
     /** @param {string} utkast */
     const onUtkast = (utkast) => {
       if (!aktuell()) return;
@@ -545,7 +551,7 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
         lastTill = 0;
         lastText = "";
       }
-      const { meningar, till } = helaMeningar(utkast, lastTill);
+      const { meningar, till } = helaMeningar(upplasningsdel(utkast).las, lastTill);
       if (meningar.length === 0) return;
       const k = koNu();
       if (!k) return;
@@ -579,8 +585,10 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
          * loopen inte släppte igenom). Det färdiga svaret är det som gäller, och att höra det helt är bättre än att höra det halvt.
          */
         const last = lastText.trim();
-        if (lastTill > 0 && text.startsWith(last)) k.lagg(text.slice(last.length));
-        else k.lagg(text);
+        const { las, lista } = upplasningsdel(text);
+        if (lastTill > 0 && las.startsWith(last)) k.lagg(las.slice(last.length));
+        else k.lagg(las);
+        if (lista) k.lagg(talkOrd("rostRestenIChatten", sprakRef.current));
         setRostSteg("laser");
         return k.slut().then(
           () => {
@@ -605,6 +613,19 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
         rapporteraFel(fel, { yta: "OpsTalk", steg: "rost-svar", varv });
         rostBesked("rostSvarSaknas");
       });
+  };
+  /**
+   * (#945) Hela svaret i chatten: appens `oppna` öppnar samtalet där, och samtalet med röst avslutas som med Klar. ⛔ AVSLUTAS: den som går till
+   * chatten för att läsa ska inte ha en mikrofon som lyssnar under tiden. Ett fel i appens `oppna` rapporteras, och samtalet avslutas ändå.
+   */
+  const oppnaHelaSvaret = () => {
+    const oppna = rost.current?.oppna;
+    try {
+      oppna?.();
+    } catch (fel) {
+      rapporteraFel(fel, { yta: "OpsTalk", steg: "rost-oppna" });
+    }
+    skickaRef.current({ typ: "avbryt" });
   };
   /** Ett tryck stoppar uppläsningen direkt, och mikrofonen lyssnar: den som avbryter vill säga något. */
   const stoppaUpplasning = () => {
@@ -1352,8 +1373,14 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
             }
             if (!hord) rapporteraIngenText(ljud.sekunder, ljud.blob.size, ljud.diagnos?.logg ?? "");
             noteraSlut(hord ? "text" : "ljud", bara ? undefined : (ljud.diagnos?.logg ?? igenkanningensLogg()));
-            const post = { blob: ljud.blob, mimeType: ljud.mimeType, sekunder: ljud.sekunder, ...(hord ? { text: hord } : {}) };
-            setText(hord);
+            /*
+             * ⛔ ÖVERLÄMNINGEN SIST TAS BORT (#945, `utanSlutord`): "Gruppera per projekt, över till dig" ger agenten "Gruppera per projekt". Bara där
+             * valen finns (`onAgent`), för det är där orden betyder att turen är slut. "tack" står kvar, och texten töms aldrig: "Tack. Klar." är
+             * fortfarande en avslutning (`arKlarfras`) nedan.
+             */
+            const sagt = hord && typeof onAgentRef.current === "function" ? utanSlutord(hord) : hord;
+            const post = { blob: ljud.blob, mimeType: ljud.mimeType, sekunder: ljud.sekunder, ...(sagt ? { text: sagt } : {}) };
+            setText(sagt);
             senast.current = post;
             setKanIgen(true);
             // ⛔ MED AGENT VÄLJER PERSONEN (0.105.0): det sagda står i fältet med valen, och inget lämnas förrän hen tryckt.
@@ -1447,6 +1474,24 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
     // `text` startar om väntan vid varje nytt ord. `rostBesked` läser bara refar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rostLyssnar, rostHarText, text]);
+  /**
+   * ⛔ SLUTORD AVSLUTAR TUREN (cllp/lifehub.app#945, `slutordSist`). CP 2026-11-22: "Vidare skulle jag kunna säga med ord om när jag är klar så att
+   * jag slipper klicka på att vara klar." Står "klar", "tack" eller "över till dig" sist i det sagda skickas turen när ordet stått kvar
+   * `SLUTORD_VANTA_MS`, som ett tryck på Klar: i första turen också, där ingen tystnad räknas, och i ett röstsamtal före tystnaden.
+   * Bara med text (`omgangsText`): en ren inspelning har inga ord att lyssna efter. Bara där valen finns (`onAgent`): diktering utan agent
+   * avslutas fortfarande av personen själv. Texten läses ur refen när väntan är över, så att ett ord som igenkänningen hunnit rätta inte
+   * skickar något.
+   */
+  const slutordLyssnar = (tillstand.lage === "lyssnar" || tillstand.lage === "haller") && omgangsText === true && typeof onAgent === "function";
+  const slutordHort = slutordLyssnar && slutordSist(text);
+  useEffect(() => {
+    if (!slutordHort) return undefined;
+    const id = setTimeout(() => {
+      const l = lageRef.current.lage;
+      if ((l === "lyssnar" || l === "haller") && slutordSist(senasteText.current)) skickaRef.current({ typ: "skicka" });
+    }, SLUTORD_VANTA_MS);
+    return () => clearTimeout(id);
+  }, [slutordHort, text]);
   // ⛔ (0.244.0) Appens igenkänning förbereds när fältet monteras, så att första trycket inte väntar på en nyckel och en anslutning.
   useEffect(() => {
     forberedIgenkanning(forberettForut.current ? "byte" : "montering");
@@ -1646,6 +1691,7 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
       return {
         steg,
         onStoppa: stoppaUpplasning,
+        onHelaSvaret: oppnaHelaSvaret,
         ...(rostSvar ? { svar: rostSvar } : {}),
         ...(rostNotis ? { notis: talkOrd(rostNotis, sprak) } : {}),
         // ⛔ Högtalarknappen bara där uppläsningen finns: en knapp som inte kan slå på något hade varit en lögn.
@@ -1831,7 +1877,8 @@ const NAGOT_ANNAT = "inline-flex min-h-11 shrink-0 cursor-pointer items-center r
  * @typedef {object} TalkRostVy
  * @property {"vantar" | "laser" | "lyssnar"} steg Väntar på agentens svar, läser upp det, eller lyssnar igen.
  * @property {() => void} onStoppa Stoppar uppläsningen, och mikrofonen lyssnar.
- * @property {string} [svar] (CP 2026-11-18) Agentens senaste svar, som fältet visar, uppläst eller inte.
+ * @property {() => void} [onHelaSvaret] (#945) Hela svaret i chatten: öppnar samtalet där och avslutar samtalet med röst.
+ * @property {string} [svar] (CP 2026-11-18) Agentens senaste svar. Fältet visar bekräftelsen, svarets första mening (`talkBekraftelse`), uppläst eller inte.
  * @property {string} [notis] Varför svaret visas i stället för att läsas upp, när det inte var personens val.
  * @property {{ pa: boolean, onVaxla: () => void }} [upplasning] Högtalarknappen: personens val, och växlingen. Saknas när uppläsningen inte finns.
  */
@@ -1933,7 +1980,7 @@ export function OpsInspelning(props) {
   if (onSamtal !== undefined && typeof onSamtal !== "function") {
     throw new Error(`OpsInspelning: onSamtal ska vara en funktion, fick ${onSamtal === null ? "null" : typeof onSamtal}. Vågikonen utan mottagare hade inte gjort något.`);
   }
-  if (rost !== undefined && (!rost || !["vantar", "laser", "lyssnar"].includes(rost.steg) || typeof rost.onStoppa !== "function" || (rost.upplasning !== undefined && typeof rost.upplasning?.onVaxla !== "function"))) {
+  if (rost !== undefined && (!rost || !["vantar", "laser", "lyssnar"].includes(rost.steg) || typeof rost.onStoppa !== "function" || (rost.onHelaSvaret !== undefined && typeof rost.onHelaSvaret !== "function") || (rost.upplasning !== undefined && typeof rost.upplasning?.onVaxla !== "function"))) {
     throw new Error("OpsInspelning: rost ska vara { steg, onStoppa } ur useTalk().rost. Ett samtal fältet inte kan säga något om eller stoppa hade läst upp utan väg ut.");
   }
   if (vidare !== undefined) {
@@ -2223,6 +2270,7 @@ export function OpsInspelning(props) {
   const kanNyInspelning = !kanIgen && !kanTillatMikrofon && kanSpelaInIgen(fel) && typeof (onTillatMikrofon || onStart) === "function";
   /** (0.114.0) Igenkänningen föll utan att något spelades in: "Spela in i stället". */
   const kanReserv = lage === "fel" && kanSpelaIStallet && typeof onSpelaIStallet === "function";
+  const bekraftelse = talkBekraftelse(rost?.svar ?? "");
 
   return (
     <div data-ops-inspelning="" data-inspelning={lage} className="flex w-full min-w-0 flex-col gap-3">
@@ -2251,11 +2299,23 @@ export function OpsInspelning(props) {
           {onInstallningar && !lyssnar ? <span aria-hidden="true" className="-my-1 -mr-1 size-11 shrink-0" /> : null}
         </div>
       ) : null}
-      {/* ⛔ SVARET VISAS, UPPLÄST ELLER INTE (CP 2026-11-18): med högtalaren av, och där uppläsningen saknas, är det här samtalet. */}
+      {/* ⛔ SVARET VISAS, UPPLÄST ELLER INTE (CP 2026-11-18): med högtalaren av, och där uppläsningen saknas, är det här samtalet.
+          ⛔ BEKRÄFTELSEN, INTE HELA SVARET (cllp/lifehub.app#945, CP 2026-11-22: "Lilla textrutan blir för kluddig när man pratar och det är lång
+          text"). Rutan visar svarets första mening, och hela svaret står i chatten, ett tryck bort. */}
       {rost?.svar ? (
-        <div data-talk-rost-svar="" className="flex min-w-0 flex-col gap-1">
+        <div data-talk-rost-svar="" className="flex min-w-0 flex-col items-start gap-1">
           <span className="text-meta text-ink-muted">{o("rostSvaret")}</span>
-          <p aria-live="polite" className={`${TEXTYTA} text-ink`}>{rost.svar}</p>
+          <p aria-live="polite" className={`${TEXTYTA} w-full text-ink`}>{bekraftelse.text}</p>
+          {bekraftelse.mer ? (
+            <button
+              type="button"
+              data-talk-hela-svaret=""
+              onClick={rost.onHelaSvaret ?? onAvbryt}
+              className="inline-flex min-h-11 cursor-pointer items-center text-etikett font-medium text-accent underline underline-offset-2 hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {o("rostHelaSvaret")}
+            </button>
+          ) : null}
         </div>
       ) : null}
       {rost?.notis ? <p data-talk-rost-notis="" className="m-0 text-etikett text-ink-secondary">{rost.notis}</p> : null}
