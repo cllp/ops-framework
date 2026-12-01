@@ -151,6 +151,14 @@ fryst) är det enda stället där en betydelse får en bild, och appen ska rita 
 och om en fil i `src/components` eller `src/lib` importerar en ikon ur kartan direkt ur `lucide-react`.
 Gruppikonkatalogen är bilder användaren väljer åt sin grupp och hör inte hit.
 
+⛔ **Sensorernas mätvärden har en egen karta, `SENSORIKON_FOR`** (0.280.0, cllp/lifehub.app#1036), i en egen fil
+(`src/components/sensorikoner.js`): `temperatur` (`Thermometer`), `fukt` (`Droplets`), `effekt` (`PlugZap`, ström och
+effekt), `dorr` (`DoorOpen`), `rorelse` (`PersonStanding`), `batteri` (`BatteryMedium`) och `matvarde` (`Gauge`, ett
+mätvärde utan namn). Den står utanför `IKON_FOR` för att `IKON_FOR` används av appens skal före första vyn och tas med
+i sin helhet: i 0.279.0 lade de sju ikonerna 756 byte i lifehub.apps startbunt, fast bara StreamHubs lata sida ritar
+dem. En egen fil som bara den sidan importerar hamnar i sidans bit. `check-ikonlexikon` räknar båda kartorna, så en bild
+betyder fortfarande en sak.
+
 ### Hur en ändring sprider sig
 
 1. Något saknas i en app.
