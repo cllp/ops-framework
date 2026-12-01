@@ -187,8 +187,12 @@ describe("Datalagret: uppladdningen ger typen, och en ritning ersätts inte på 
 describe("Reglerna som genereras", () => {
   it("posten: en ritning är ett dokument med versioner, och typen står still i ett versionssteg", () => {
     const r = bibliotekregelfragment("bibliotek", { versioner: "bibliotekversioner" });
-    expect(r).toContain(`d.fil.mime in ["text/html", "${RITNING_MIME}"]`);
-    expect(r).toContain("&& efter.fil.mime == fore.fil.mime\n          && efter.get('version', null) != null");
+    // matches och inte in [...]: versionssteget ligger på Firestores tak på 1000 uttryck, och in kostade så mycket att skaparens eget steg nekades (mätt 2026-11-30).
+    expect(r).toContain("d.fil.mime.matches('^(text/html|application/vnd[.]skiss[+]json)$')");
+    expect(r).not.toContain("d.fil.mime in [");
+    // Typen står still: efter prövas mot före, inte en gång till mot listan.
+    expect(r).toContain("(opsBibliotekArHtml(fore)\n          && efter.fil.mime == fore.fil.mime\n          && efter.get('version', null) != null");
+    expect(r).not.toContain("opsBibliotekArHtml(efter)");
   });
   it("lagringen: ett ritningsobjekt skrivs aldrig över, och ritningen kräver ingen bilaga", () => {
     const r = lagringsregelfragment({ bibliotek: { gruppPrefix: "grupper", postPrefix: "bibliotek", samling: "bibliotek" } });
