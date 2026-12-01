@@ -53,6 +53,15 @@ anteckningar är en version ingen kan välja att hoppa över.
 - `src/__tests__/officefil.test.js` (13 prov) och `src/__tests__/bibliotek-officeforhandsvisning.test.jsx` (5 prov), med syntetiska filer som provet bygger (`src/__tests__/hjalp/officezip.js`). Röda med var och en av 15 mutationer: utan grenen i detaljen, deflate läst som lagrad, utan taket under uppackningen, utan delade strängar, formeln i stället för värdet, utan datumformatet, med borttagen text och textrutan, bilderna i filnamnens ordning, texten som HTML, DTD släppt igenom, utan djuptaket, utan OLE-provet, utan radtaket, utan raden om bildtaket i vyn och utan trimningen av en punkt.
 
 ---
+## 0.276.1
+
+**Ritningsvyn hämtar Lucides ikoner först när en ritning har några.** Inget brytande. Inga regler ändras.
+
+### Ändrat
+- **Ikonerna hämtas lat** (cllp/lifehub.app#989). 0.276.0 importerade `icons`, alla Lucides ikoner, i ritningsvyn. Mätt i lifehub.app 2026-12-01 blev vyn 195 kB gzip. Nu hämtas ikonkartan med `import("lucide-react")` först när en ritning nämner en ikon, och vyn är 100 kB gzip. `lucideKomponent` heter nu `lucideLaddare` och ger en hämtning. Ett namn som inte finns i Lucide avslås när det hämtas, och det och en ikon som inte gick att hämta står på raden under stilen, aldrig tyst.
+- **Prövat och förkastat: en fil per ikon** (`lucide-react/dynamicIconImports`). Den lade också appens egna ikoner i varsin fil, och appens startfiler växte med 5,3 kB.
+- **Startfilerna:** appen hämtar fortfarande cirka 900 byte mer före första vyn än med 0.275.0. Det är ingen ny kod. Uppdelningen lägger appens ikon `shield-check` i en egen fil (906 byte), och den finns kvar med alla varianter som har ikonkartan någonstans i appen. Appen höjer sitt tak med två mätta byggen.
+
 ## 0.276.0
 
 **Ritningens ikoner ritas, och versionsregeln från 0.275.0 får plats under Firestores tak igen.** Inget brytande. Firestore-regeln för Biblioteket ändras: appen deployar reglerna med den här versionen.
