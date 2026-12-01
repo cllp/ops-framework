@@ -246,8 +246,9 @@ describe("TALK läser medan agenten skriver", () => {
     await flush();
     expect(u.las).toHaveBeenCalledTimes(1);
     expect(u.las).toHaveBeenLastCalledWith("Du har tre möten i morgon.", { sprak: "sv-SE" });
-    // Texten i fältet växer med utkastet.
-    expect(screen.getByText("Du har tre möten i morgon. Det fö")).toBeTruthy();
+    // ⛔ (cllp/lifehub.app#945) Rutan visar bekräftelsen, första meningen, och inte utkastet som växer. Resten står i chatten.
+    expect(document.querySelector("[data-talk-rost-svar] p")?.textContent).toBe("Du har tre möten i morgon.");
+    expect(screen.getByRole("button", { name: "Hela svaret i chatten" })).toBeTruthy();
     act(() => utkast("Du har tre möten i morgon. Det första är klockan nio. Sedan"));
     await flush();
     // ⛔ En i taget: nästa mening väntar tills den första är uppläst.
