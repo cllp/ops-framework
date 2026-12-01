@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { icons as LUCIDE } from "lucide-react";
 import { avkodaTextfil, filadressFel } from "../lib/bibliotek.js";
 import { blobBytes } from "../lib/blobbytes.js";
 import { ordet } from "../lib/ord.js";
@@ -20,8 +21,11 @@ import { OpsVantar } from "./OpsVantar.jsx";
  *
  * STILEN BYTS BARA HÄR, aldrig i filen (CP 2026-11-30: "Det kan människan välja direkt i en dropdown så ändras det direkt"). Förvalet är stilen i specen.
  *
- * IKONER VISAS INTE ÄNNU. Skissramverket hämtar dem ur lucide-static i Node. Här blir en ikon en tom ruta, och raden under stilen säger vilka. Bilder visas
- * när de är data-adresser; en sökväg i repot finns inte här, och den blir ett fel i QA.
+ * IKONERNA ÄR LUCIDES, SOM I SKISSRAMVERKET (lifehub.app#989, steg 3c). Skissramverket läser dem ur lucide-static i Node, med namnen i kebabform
+ * ("house"). Här finns lucide-react, med samma ritningar under samma namn i PascalCase (`House`). Ritningen ritas först en gång för att samla
+ * vilka ikoner specen använder (`ikonnamn`), sedan ritas just de ikonerna dolt i sidan och läses av som SVG (`IkonKalla`), och sist ritas
+ * ritningen igen med dem. En ikon som inte finns i Lucide blir en tom ruta, och raden under stilen säger vilka. Bilder visas när de är
+ * data-adresser; en sökväg i repot finns inte här, och den blir ett fel i QA.
  *
  * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, skapadAv?: unknown, fonster?: string }} props
  */
@@ -57,23 +61,28 @@ export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster 
     };
   }, [sokvag]);
 
+  // De ikoner som är lästa som SVG, per namn i kebabform. Fylls av `IkonKalla`.
+  const [ikoner, setIkoner] = useState(/** @type {Record<string, string>} */ ({}));
   const ritad = useMemo(() => {
     if (lage.lage !== "klar" || !stil) return null;
     /** @type {Set<string>} */
-    const saknade = new Set();
+    const anvanda = new Set();
     try {
       const html = Skiss.html(medStil(lage.spec, stil), {
-        // EN TOM PLATS, INGEN RITAD IKON: skissramverket kräver en text och nekar en tom. Ett mellanslag lämnar ikonens ruta tom, och raden under stilen säger vilka som saknas.
+        // EN TOM PLATS FÖR EN IKON SOM INTE ÄR LÄST ÄNNU, ELLER SOM INTE FINNS I LUCIDE: skissramverket kräver en text och nekar en tom.
         ikon: (/** @type {string} */ n) => {
-          saknade.add(n);
-          return " ";
+          anvanda.add(n);
+          return ikoner[n] ?? " ";
         },
       });
-      return { html: html.replace("</body>", `${SKISS_QA_SKRIPT}</body>`), saknade: [...saknade], fel: "" };
+      return { html: html.replace("</body>", `${SKISS_QA_SKRIPT}</body>`), anvanda: [...anvanda], fel: "" };
     } catch (e) {
-      return { html: "", saknade: [...saknade], fel: e instanceof Error ? e.message : String(e) };
+      return { html: "", anvanda: [...anvanda], fel: e instanceof Error ? e.message : String(e) };
     }
-  }, [lage, stil]);
+  }, [lage, stil, ikoner]);
+  /** Namnen som ska läsas (finns i Lucide och är inte lästa än), och de som inte finns i Lucide. */
+  const attLasa = ritad ? ritad.anvanda.filter((n) => !(n in ikoner) && lucideKomponent(n)) : [];
+  const saknade = ritad ? ritad.anvanda.filter((n) => !lucideKomponent(n)) : [];
   // En ny stil ritar om dokumentet, och den gamla rapporten gäller inte längre.
   useEffect(() => setRapport(null), [ritad]);
 
@@ -96,7 +105,8 @@ export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster 
           {rapport ? (antalFel === 0 ? o("qaOk") : o("qaFel").replace("{antal}", String(antalFel))) : o("qaKor")}
         </p>
       </div>
-      {ritad && ritad.saknade.length > 0 ? <p data-ritning-ikoner="" className="m-0 text-hjalp text-ink-muted">{o("ikoner").replace("{namn}", ritad.saknade.join(", "))}</p> : null}
+      {saknade.length > 0 ? <p data-ritning-ikoner="" className="m-0 text-hjalp text-ink-muted">{o("ikoner").replace("{namn}", saknade.join(", "))}</p> : null}
+      {attLasa.length > 0 ? <IkonKalla namn={attLasa} onLast={(lasta) => setIkoner((nu) => ({ ...nu, ...lasta }))} /> : null}
       {rapport && antalFel > 0 ? (
         <ul data-ritning-qa-lista="" className="m-0 flex list-none flex-col gap-1 p-0 text-hjalp text-warning">
           {rapport.flatMap((r) => r.fel.map((f, i) => <li key={`${r.sida}-${i}`}>{o("qaRad").replace("{sida}", String(r.sida)).replace("{fel}", f)}</li>))}
@@ -120,6 +130,48 @@ export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster 
   );
 }
 
+/**
+ * Lucides komponent för ett namn i kebabform ("arrow-up-right" blir `ArrowUpRight`), eller `null` när ikonen inte finns.
+ * @param {string} namn
+ */
+export function lucideKomponent(namn) {
+  if (typeof namn !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(namn)) return null;
+  const pascal = namn.split("-").map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join("");
+  return Object.prototype.hasOwnProperty.call(LUCIDE, pascal) ? /** @type {any} */ (LUCIDE)[pascal] : null;
+}
+
+/**
+ * Ritar ikonerna dolt och lämnar dem som SVG-text, per namn. React ritar dem med Lucides egna attribut (width och height 24, stroke-width 2),
+ * samma som lucide-static, så att skissramverket skalar dem på samma sätt som i Node.
+ * @param {{ namn: string[], onLast: (lasta: Record<string, string>) => void }} props
+ */
+function IkonKalla({ namn, onLast }) {
+  const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const onLastRef = useRef(onLast);
+  onLastRef.current = onLast;
+  const nyckel = namn.join(",");
+  useLayoutEffect(() => {
+    const rot = ref.current;
+    if (!rot) return;
+    /** @type {Record<string, string>} */
+    const lasta = {};
+    for (const el of rot.querySelectorAll("[data-ikon]")) {
+      const n = el.getAttribute("data-ikon");
+      const svg = el.querySelector("svg");
+      if (n && svg) lasta[n] = svg.outerHTML;
+    }
+    onLastRef.current(lasta);
+  }, [nyckel]);
+  return (
+    <div ref={ref} aria-hidden="true" data-ritning-ikonkalla="" style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}>
+      {namn.map((n) => {
+        const K = lucideKomponent(n);
+        return K ? <span key={n} data-ikon={n}>{createElement(K)}</span> : null;
+      })}
+    </div>
+  );
+}
+
 /** @type {import("../lib/ord.js").Ordbok} */
 export const ORD_RITNING = {
   hamtar: { sv: "Hämtar ritningen.", en: "Fetching the drawing." },
@@ -135,6 +187,6 @@ export const ORD_RITNING = {
   qaOk: { sv: "Inga fel.", en: "No errors." },
   qaFel: { sv: "{antal} fel att rätta.", en: "{antal} errors to fix." },
   qaRad: { sv: "Sida {sida}: {fel}", en: "Page {sida}: {fel}" },
-  ikoner: { sv: "Ikonerna visas inte här ännu: {namn}.", en: "Icons are not shown here yet: {namn}." },
+  ikoner: { sv: "Ikonerna finns inte i Lucide och visas som tomma rutor: {namn}.", en: "These icons are not in Lucide and show as empty boxes: {namn}." },
   ritfel: { sv: "Ritningen gick inte att rita:", en: "The drawing could not be drawn:" },
 };

@@ -39,7 +39,7 @@ import { ID_FORM, KATALOGAVGRANSARE, KATEGORIFALT } from "./katalog.js";
 import { PROJEKTTAGGFORM } from "./gast.js";
 import { INSTALLNINGSVARDEFALT, MAX_INSTALLNINGSGRUPP, MAX_INSTALLNINGSID, MAX_INSTALLNINGSTEXT, MAX_MODULINSTALLNINGAR, MODULINSTALLNINGFALT, VISA_I_HUVUDMENYN } from "./modulinstallningar.js";
 import { MAX_TYPAVVIKELSER, MAX_TYPID, MAX_TYPNAMN, MODULTYPID_FORM, TYPAVVIKELSEFALT, TYPYTOR } from "./modultyper.js";
-import { ADRESSFORM, NALTAGG, ARENDEFORM, ARENDE_PREFIX, BIBLIOTEKFALT, BIBLIOTEKTYPER, BILDFORM, FILFALT, HANDELSEFORM, HANDELSE_PREFIX, HTML_DISPOSITIONSMONSTER, LJUD_STOLPAR, MITT_PREFIX, PLATSFORM, PLATSIDFORM, PLATS_PREFIX, MAX_BIBLIOTEKFILNAMN, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKSOKVAG, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, MAX_BIBLIOTEKUTSKRIFT, MAX_HTMLVERSION, MAX_LISTPOSTER, MAX_LJUD_MS, MAX_TAGGAR, POSTIDFORM, TAGGFORM, TOPPFORM, VERSIONERADMIME, bilagaContentTypeMonster, filContentTypeMonster, filMimeMonster, filtakRegel, versioneradContentTypeMonster } from "./bibliotek.js";
+import { ADRESSFORM, NALTAGG, ARENDEFORM, ARENDE_PREFIX, BIBLIOTEKFALT, BIBLIOTEKTYPER, BILDFORM, FILFALT, HANDELSEFORM, HANDELSE_PREFIX, HTML_DISPOSITIONSMONSTER, LJUD_STOLPAR, MITT_PREFIX, PLATSFORM, PLATSIDFORM, PLATS_PREFIX, MAX_BIBLIOTEKFILNAMN, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKSOKVAG, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, MAX_BIBLIOTEKUTSKRIFT, MAX_HTMLVERSION, MAX_LISTPOSTER, MAX_LJUD_MS, MAX_TAGGAR, POSTIDFORM, TAGGFORM, TOPPFORM, bilagaContentTypeMonster, versioneradMimeMonster, filContentTypeMonster, filMimeMonster, filtakRegel, versioneradContentTypeMonster } from "./bibliotek.js";
 import { LANKKALLOR, lankkallaForm } from "./lankkalla.js";
 import { MAX_MINNESID, MAX_MINNESTEXT, MINNESFALT, MINNESKALLAFALT, MINNESKALLOR } from "./minne.js";
 import { MAX_SKAPARKALLA, MAX_SKAPARNAMN, SKAPARFALT, VIA_FALTNAMN } from "./skapare.js";
@@ -2406,7 +2406,7 @@ ${handelseFunktioner}    function opsBibliotekPlatsMedlem(gid) {
     // ${versioner ?? "(ingen samling angiven: ett HTML-dokuments fil går inte att byta)"}. Version 1 har inget fält version.
     // EN RITNING HAR SAMMA VERSIONER (cllp/lifehub.app#989, steg 3). Funktionen heter som förut och säger nu "ett dokument med versioner": typerna står i VERSIONERADMIME i bibliotek.js.
     function opsBibliotekArHtml(d) {
-      return d.typ == "fil" && d.fil.mime in [${VERSIONERADMIME.map((m) => `"${m}"`).join(", ")}];
+      return d.typ == "fil" && d.fil.mime.matches('${versioneradMimeMonster()}');
     }
     function opsBibliotekVersionNr(d) {
       return d.get('version', null) == null ? 1 : d.version.nr;
@@ -2428,13 +2428,15 @@ ${handelseFunktioner}    function opsBibliotekPlatsMedlem(gid) {
     }
     // Ändringen av ett HTML-dokument, före och efter. Utan nytt version-fält står filen still. Med det: nästa nummer, av den som skriver, med postens nya andrad som tid, en annan fil, och versionsdokumentet för den ersatta
     // versionen finns efter skrivningen (existsAfter). Dokumentets INNEHÅLL prövar versionsdokumentets egen regel (versionsregelfragment), som kräver att det är exakt posten som den var.
-    // Typen står still i steget (cllp/lifehub.app#989, steg 3): ett HTML-dokument blir aldrig en ritning eller tvärtom genom en ny version.
+    // Typen står still i steget (cllp/lifehub.app#989, steg 3): ett HTML-dokument blir aldrig en ritning eller tvärtom genom en ny version. Steget prövar
+    // därför att efter har samma typ som före, i stället för att fråga om efter också har versioner: typ står redan still i postens update, och samma
+    // typ ger samma svar. HÅRD REGEL: regeln ligger på Firestores tak på 1000 uttryck (mätt 2026-11-30). Lägg inte till ett villkor här utan att köra
+    // appens regelprov för HTML-versioner, och mät vad det kostar.
     function opsBibliotekHtmlSteg(fore, efter, postId) {
       return (efter.get('version', null) == fore.get('version', null)
           && (!opsBibliotekArHtml(fore)
             || (efter.fil.sokvag == fore.fil.sokvag && efter.fil.byte == fore.fil.byte && efter.fil.mime == fore.fil.mime)))
         || ${versioner ? `(opsBibliotekArHtml(fore)
-          && opsBibliotekArHtml(efter)
           && efter.fil.mime == fore.fil.mime
           && efter.get('version', null) != null
           && efter.version.nr == opsBibliotekVersionNr(fore) + 1
