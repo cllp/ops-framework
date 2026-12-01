@@ -501,6 +501,7 @@ export { installningsSektioner } from "./components/installningsSektioner.jsx";
  * såg samma ikon betyda filter, Inställningar och en väljare på samma skärmar. Appen ritar sina betydelser ur samma karta.
  */
 export { IKON_FOR } from "./components/ikonlexikon.js";
+export { SENSORIKON_FOR } from "./components/sensorikoner.js";
 /*
  * ⛔ HELSKÄRMEN FÖR EN YTA SOM APPEN RITAR (0.249.0, cllp/lifehub.app#921). CP 2026-11-21 om Tavlan: "att den kan öppnas i helskärm, precis som html och pdf".
  * Samma krok som PDF-vyn, HTML-dokumentet och kartan: webbläsarens helskärm där den finns, annars ett fast lager (iPhone ger inte ett element helskärm).
