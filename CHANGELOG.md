@@ -9,6 +9,17 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.283.0
+
+**`OpsJobb` kan visa Av och På, och har en plats för appens del av raden** (cllp/lifehub.app#1049). Inget brytande, inga regler ändras: utan de nya propparna ritas raden som förut.
+
+### Tillagt
+- **`lagen`** (`readonly Jobblage[]`, förval `JOBBLAGEN`). CP 2026-12-01: "Det står av, sedan prov och sedan skarpt. Jag tycker att det kan bli otydligt för den som inte riktigt är så teknisk." Med `lagen={["av", "skarp"]}` är läget en växel "På" (`OpsSwitch`) som skriver `skarp` eller `av`, och texten utan `kanAndra` säger "På." eller "Av." (ny `ORD_JOBB.pa`, "På" / "On").
+  - **Kör nu syns bara när jobbet är på** när `lagen` är satt, i stället för att stå spärrad (CP i #1049). Utan `lagen` är knappen spärrad som förut.
+  - **Ett läge som inte står i listan visas som Av.** `JOBBLAGEN` behåller `prov`, eftersom gamla jobb kan bära det och schemaläggaren kör det, men ett jobb på `prov` visas med växeln av, utan Kör nu och med "Nästa körning: inte, jobbet är av". Ett schemabyte på det jobbet sparar `av`, det läge raden visar, och växeln skriver `skarp`.
+  - En lista vyn inte kan rita (färre än två lägen, utan `av`, dubbletter eller ett läge som inte finns) kastar med ett svenskt fel.
+- **`tillagg`** (`(jobb: Jobbrad) => ReactNode`): appens del av raden, ritad under senaste utfallet, också utan `kanAndra`. Ramverket känner inga jobbtyper, och Testa med sitt svar, raden om att testläget är borttaget och länken till verktyget är typens. Utan platsen hade appen fått kopiera hela raden (regel 2). Ger den `null` ritas inget omslag.
+
 ## 0.282.0
 
 **Verktyg, inte modul, i det användaren ser.** Inget brytande i API:t. Texterna ändras, och `check-utvecklarord` blir röd på modul i en användartext.
