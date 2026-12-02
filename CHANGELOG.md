@@ -21,6 +21,9 @@ anteckningar är en version ingen kan välja att hoppa över.
 - **Chatten ber om biten när vågikonen ritas** (`TalkfaltKontext.forberedRost`, `useTalk().forberedRost`): uppläsningen låses upp i trycket och behöver då biten redan. Chatten är själv en lat sida.
 - **`OpsInspelning` har en egen fil**, `OpsInspelning.jsx`. Den exporteras som förut ur `ops-framework`.
 
+### Mätt
+- **En app vars startfil bara importerar `OpsAppShell`** (Vite, minifierat, gzip nivå 9, React och andra paket externa, samma bygge som `check:delbarhet`): 91 239 byte före första vyn med 0.283.0, 85 064 med den här versionen, 6 175 byte mindre. Röstdelen är en egen bit på 48 005 byte ominifierat. Lifehub.apps eget tal (`check:jsstorlek`) är inte mätt här; appen bär redan en del av det som skalet drar in, så vinsten där kan vara en annan. Det mäts med ompinningen, två byggen, och taket sänks då.
+
 ### Vakter och prov
 - `check:delbarhet`: en startfil som importerar `OpsAppShell` får inte bära `OpsInspelning`, `OpsTalkYta`, `slutordSist`, `utanSlutord`, `arKlarfras`, `talkBekraftelse`, `upplasningsdel`, `webblasarensUpplasning` eller `lasIOrdning`, och någon bit utanför den ska göra det (golv).
 - `src/__tests__/talk-rostdel-677.test.jsx` (4 prov) börjar om modulerna och ser sidan innan någon tryckt: ingen hämtning före trycket, väntan på knappen och ytan, och felet med Försök igen och Avbryt.
