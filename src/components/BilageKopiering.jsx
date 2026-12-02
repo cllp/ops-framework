@@ -13,7 +13,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  *
  * ⛔ KNAPPEN FINNS BARA NÄR APPEN GER DEN ETT MÅL. Utan `OpsBilagekopiering` runt chatten ritas ingenting, och chatten ser ut som förut. Det är appen som vet vilka platser personen får skriva i och hur
  * filen läggs dit (`kopieraBilagaTillPlats` mot den platsens `createBibliotekskalla`), så komponenten skriver ingenting själv.
- * ⛔ KOPIERA, INTE FLYTTA: bilagan är en del av meddelandet. ⛔ EN TYP BIBLIOTEKET INTE TAR EMOT (till exempel text/csv) FÅR INGEN KNAPP (`bilagaKanKopieras`): en knapp som alltid svarar nej är värre än ingen.
+ * ⛔ KOPIERA, INTE FLYTTA: bilagan är en del av meddelandet. ⛔ EN TYP BIBLIOTEKET INTE TAR EMOT FÅR INGEN KNAPP (`bilagaKanKopieras`): en knapp som alltid svarar nej är värre än ingen.
  */
 
 /** @type {import("../lib/ord.js").Ordbok} */

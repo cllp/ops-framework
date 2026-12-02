@@ -197,3 +197,17 @@ describe("sammanstallningCsv", () => {
     expect(ramverket.sammanstallningCsv).toBe(sammanstallningCsv);
   });
 });
+
+/*
+ * Filen går att lägga i Biblioteket (0.288.0): `text/csv` står i `FILMIME`, `byggPost` tar emot den, och `.csv` ger typen. Röd före: `byggPost` sade
+ * "Formatet text/csv går inte att lägga in" (mätt av appens skiva 5).
+ */
+describe("CSV i Biblioteket", () => {
+  it("text/csv är en tillåten typ, och .csv ger den", async () => {
+    const b = await import("../lib/bibliotek.js");
+    expect(b.FILMIME).toContain("text/csv");
+    expect(b.CSV_MIME).toBe("text/csv");
+    expect(b.mimeUrFilnamn("deltagande-cirkeln-2026-09-01-till-2026-12-01.csv")).toBe("text/csv");
+    expect(new RegExp(b.filMimeMonster()).test("text/csv")).toBe(true);
+  });
+});
