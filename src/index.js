@@ -392,6 +392,8 @@ export {
 } from "./lib/kalenderdelning.js";
 export { KalenderDelning, ORD_KALENDERDELNINGSDIALOG } from "./components/KalenderDelning.jsx";
 export { OpsSvar, OpsSvarSummor, OpsSvarsknappar, OpsSvarsrad, ORD_OPSSVAR } from "./components/OpsSvar.jsx";
+export { OpsDeltagande, ORD_OPSDELTAGANDE } from "./components/OpsDeltagande.jsx";
+export { DELTAGANDEFALT, UTFALLSFALT, DELTAGARIDFORM, MAX_DELTAGARE, ORD_DELTAGANDE, giltigTidpunkt, minuterMellan, planeradTid, harSlutat, utfallFel, byggUtfall, byggDeltagande, forvalDeltagande, langdText, sammanstallDeltagande } from "./lib/deltagande.js";
 export { OpsKommentarer, OpsKommentarsrad, ORD_OPSKOMMENTARER, ORD_OPSKOMMENTARSRAD } from "./components/OpsKommentarer.jsx";
 /*
  * ⛔ HÄNDELSEPANELEN (0.40.0, #214): en händelse på en egen sida med Tillbaka, öppnad av en rad i Idag (`OpsEventList`) eller en post i kalenderns
@@ -412,7 +414,7 @@ export { HANDELSEPARAM, handelseHref } from "./lib/handelsepanel.js";
  */
 export { byggRadId, lasRadId } from "./lib/radkallor.js";
 export { OpsRadPanel } from "./components/OpsRadPanel.jsx";
-export { createKalenderkalla, createSvarskalla, createKommentarkalla } from "./data/kalenderkalla.js";
+export { createKalenderkalla, createSvarskalla, createKommentarkalla, createDeltagandekalla } from "./data/kalenderkalla.js";
 export { HANDELSEKONTRAKT, DATUM_EJ_SATT, SVARSVAL, SVARSFALT, handelsefel, handelsensKalenderId, handelsensDagar, byggSvar, sammanstallSvar, harPasserat, svarsrader, KOMMENTARFALT, MAX_HANDELSEKOMMENTAR, KOMMENTARBILAGA_TYPER, MAX_KOMMENTARBILAGA, MAX_BILAGENAMN, KOMMENTARBILAGAFALT, kommentarbilagaFel, LASMARKESFALT, byggKommentar, kommentarsrader } from "./lib/handelsemodell.js";
 
 /*

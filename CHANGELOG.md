@@ -9,6 +9,31 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.285.0
+
+**Vilka var med, och hur länge** (cllp/lifehub.app#1067, skiva 1 av epiken Studieförbund). Inget brytande: utan namnet `deltagande` till `handelseregelfragment` är regeltexten byte för byte den förra, och utan propen `deltagande` ritas `OpsHandelsePanel` som förut. Neutrala ord, så att samma sak bär träningsnärvaro, ett årsmöte och en personalliggare. I koden heter det deltagande, eftersom närvaro i lifehub.app redan är vem som är online (`groups/{gid}/narvaro`).
+
+### Tillagt
+- **Modellen, `lib/deltagande.js`.** En rad per person och händelse, `<händelser>/{händelse}/<deltagande>/{person}`, där person är medlemmens uid eller gästens `g_`-id, med exakt `deltog` (sant eller falskt). Raden skrivs också för den som inte var med, så att "7 av 9" läses ur raderna och inte ur gruppen som den ser ut i dag. Den faktiska tiden står på händelsen som `utfall: { start, slut, sattAv, satt }` (`start` och `slut` som `YYYY-MM-DDTHH:MM`, så att en kväll som går över midnatt är en jämförelse av två strängar). Genomförd är att utfallet finns, ingen flagga. `utfall` står i `HANDELSEKONTRAKT`.
+  - `planeradTid`, `harSlutat` (efter slutet samma kväll, inte dagen efter som `harPasserat`), `utfallFel`, `byggUtfall`, `byggDeltagande`, `forvalDeltagande` (de som svarat Kommer, eller det som redan sparats), `sammanstallDeltagande` ("Genomförd, 7 av 9, 2 tim", och utan utfall "Ingen har fyllt i vilka som var med än"), `langdText`, `minuterMellan`, `giltigTidpunkt`, `DELTAGANDEFALT`, `UTFALLSFALT`, `DELTAGARIDFORM`, `MAX_DELTAGARE`, `ORD_DELTAGANDE`.
+- **Regelfragmentet, `handelseregelfragment({ deltagande })`.** Medlemmar läser raderna. Gruppens admin (ägare eller admin) och den som skapade händelsen skriver dem, och bara som aktiv medlem (`opsFarRapportera`). Exakt `deltog` som bool, nyckeln ett uid eller ett `g_`-id, ingen radering. `opsHandelsefaltGiltiga` prövar `utfall` när det ändras (`opsUtfallGiltigt`): samma rätt, exakt fältlista, slutet efter början, `sattAv` den inloggade utan `via`, `satt` en ISO-tid. Ett oförändrat utfall släpps igenom, så att en vanlig medlem fortfarande kan rätta rubriken på en genomförd händelse.
+  - ⛔ Gäster läser ingenting här, samma mönster som svaren: en gäst har ingen inloggning mot databasen och når bara servern. Gästens rad finns (ledaren markerar hen som alla andra), men ingen gäståtgärd lämnar ut den än.
+  - ⛔ Regeln prövar inte att händelsen är slut. Det avgörs i appens väggklocka och zon (`harSlutat`), som regeln inte känner.
+- **Källan, `createDeltagandekalla({ kalla, handelser?, deltagande })`**: `lista`, `prenumerera` och `spara`, som skriver raderna och utfallet i en batch, allt eller inget. `deltagande` har inget förval.
+- **Panelen, `OpsDeltagande`** (`ORD_OPSDELTAGANDE`), och platsen `deltagande` i `OpsHandelsePanel`, efter svaren och före kommentarerna. Före slutet syns ingenting. Efter slutet får den som får rapportera knappen "Vilka var med?", som öppnar en dialog (inget formulär på sidan): de som svarat Kommer förvalda, ett tryck per person som avviker, den planerade tiden som en rad med Ändra tid bakom sig, och Spara som väntar med "Sparar…". Med utfall står "Genomförd, 7 av 9, 2 tim", och Ändra för den som får. Andra medlemmar ser sammanställningen, eller raden att ingen fyllt i än.
+
+### Att göra i appen (lifehub.app), efter ompinningen
+1. **Skicka in samlingarna.** `handelseregelfragment({ ...HANDELSENAMN, deltagande: "deltagande" })` i `scripts/samlingar.mjs` och regelvakten, generera om `firestore.rules`, och `createDeltagandekalla({ kalla, handelser: "handelser", deltagande: "deltagande" })`. Namnet får inte vara `narvaro`.
+2. **Släpp in `utfall` i appens eget händelseblock**: lägg `utfall` i `update`-listan (`affectedKeys().hasOnly([...])`) i `match /handelser/{id}`. `opsHandelsefaltGiltiga` anropas redan där och prövar resten. Vill appen att en händelse ska kunna skapas med utfall (agenten i skiva 3) behövs `utfall` också i `create`-listan.
+3. **Välj vilka händelsetyper som frågar** (som `TYPER_SOM_KRAVER_SVAR`), förslagsvis `sammankomst`, och rita `<OpsDeltagande>` som `deltagande` i händelsepanelen bara för dem.
+4. **Ge komponenten** `personer` (gruppens aktiva medlemmar som händelsen gäller, alltså `deltagare` när fältet finns, plus gruppens gäster med `gast: true`), `rader` ur källan (`null` medan de läses), `svar` ur svarskällan, `kanRapportera` (admin eller `skapadAv.uid`, samma som `farAndraHandelsen`) och `onSpara: (v) => kalla.spara(hid, { ...v, skapare })`.
+5. **Deploya reglerna före klienten.**
+
+### Vakter och prov
+- `rules/__tests__/deltagande.test.mjs` (21 prov, emulatorn): grönt med reglerna. Rött utan dem, mätt genom att ta bort ett villkor i taget ur de genererade provreglerna (16 varianter, varje variant rött i minst ett prov): utan blocket, alla medlemmar skriver, utan skaparen, utan aktivt medlemskap, läsning för alla inloggade, radering öppen, utan `deltog is bool`, utan fältlistan, utan nyckelformen, utan utfallsvillkoret, utfall utan rätt, utan `sattAv`-kravet, utan slut efter start, utan skydd mot `via`, utan ISO-kravet på `satt`, och ett orört utfall som prövas ändå.
+- `src/__tests__/deltagande-1067.test.jsx` (20 prov): modellen, källan (batchen, och att ett fel inte skriver något), fragmentets text (utan namnet inget block och inget utfallsvillkor), panelen (före slutet tomt, knappen och dialogen, förvalet, ett tryck, Spara med väntan och fel, öppna tidväljare utan Till, "Genomförd, 7 av 9, 2 tim") och platsen i `OpsHandelsePanel`. Rött utan fixen i nio varianter.
+- Byte för byte: `handelseregelfragment()` och `handelseregelfragment({ handelser, kommentarer, lasmarken })` utan `deltagande` jämförda mot 0.284.0:s text, lika.
+
 ## 0.284.0
 
 **TALK:s röstdel hämtas först när någon trycker på mikrofonen** (cllp/ops-framework#677). Inget brytande, inga regler ändras. Ramverket 0.281.0 gjorde lifehub.apps startbunt 856 byte större (gzip, mätt i appens PR 1057), eftersom skalet importerar `useTalk` och `OpsTalk.jsx` bar ytan och allt i `talkrost.js` statiskt.
