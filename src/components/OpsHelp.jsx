@@ -99,7 +99,11 @@ export function OpsHelp({ title, children, label = "Visa förklaring", href, onN
     <details className="group min-w-0">
       <summary
         className={cx(
-          "flex min-h-11 cursor-pointer list-none items-center gap-2",
+          // ⛔ `w-fit max-w-full` (CP 2026-12-02: "Ikoner som hoppar"). Utan den var raden lika bred som `details`, och `details` blir lika
+          // bred som förklaringen när den fälls ut. Rubriken har `flex-1` (`VYRUBRIK_KLASS`), så frågetecknet flyttade sig från rubriken
+          // till högerkanten vid varje tryck, och ringen runt raden blev en ram över halva vyn. Nu är raden lika bred som rubriken och
+          // tecknet, öppen eller stängd. `max-w-full` låter en lång rubrik kortas av som förut.
+          "flex w-fit max-w-full min-h-11 cursor-pointer list-none items-center gap-2",
           // Native marker bort, den ligger annars kvar bredvid frågetecknet.
           "[&::-webkit-details-marker]:hidden",
           "rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
