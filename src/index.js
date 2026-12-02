@@ -394,6 +394,7 @@ export { KalenderDelning, ORD_KALENDERDELNINGSDIALOG } from "./components/Kalend
 export { OpsSvar, OpsSvarSummor, OpsSvarsknappar, OpsSvarsrad, ORD_OPSSVAR } from "./components/OpsSvar.jsx";
 export { OpsDeltagande, ORD_OPSDELTAGANDE } from "./components/OpsDeltagande.jsx";
 export { DELTAGANDEFALT, UTFALLSFALT, DELTAGARIDFORM, MAX_DELTAGARE, ORD_DELTAGANDE, giltigTidpunkt, minuterMellan, planeradTid, harSlutat, utfallFel, byggUtfall, byggDeltagande, forvalDeltagande, langdText, sammanstallDeltagande, farRapportera, vantarPaDeltagande, vantarText } from "./lib/deltagande.js";
+export { SAMMANSTALLNINGSSTATUS, SAMMANSTALLNINGSKOLUMNER, ORD_SAMMANSTALLNING, CSV_AVGRANSARE, sammanstall, sammanstallningCsv, csvCell } from "./lib/sammanstallning.js";
 export { OpsKommentarer, OpsKommentarsrad, ORD_OPSKOMMENTARER, ORD_OPSKOMMENTARSRAD } from "./components/OpsKommentarer.jsx";
 /*
  * ⛔ HÄNDELSEPANELEN (0.40.0, #214): en händelse på en egen sida med Tillbaka, öppnad av en rad i Idag (`OpsEventList`) eller en post i kalenderns
