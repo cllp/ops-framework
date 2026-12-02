@@ -170,7 +170,7 @@ describe("OpsSkapa (#168: bara listan, popovern och modalen hör till OpsAppShel
 
   it("⛔ en tom lista visar en text, aldrig ett tomt plus", () => {
     render(<OpsSkapa registreringar={[]} lage="bolaget" />);
-    expect(screen.getByText(/Ingen av gruppens moduler kan skapa något än/)).toBeTruthy();
+    expect(screen.getByText(/Inget av gruppens verktyg kan skapa något än/)).toBeTruthy();
   });
 
   // ══ #164, korrigering D: platt lista, ikon + ord, ingen rubrik, inga

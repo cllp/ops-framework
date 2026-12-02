@@ -20,6 +20,23 @@ anteckningar är en version ingen kan välja att hoppa över.
   - En lista vyn inte kan rita (färre än två lägen, utan `av`, dubbletter eller ett läge som inte finns) kastar med ett svenskt fel.
 - **`tillagg`** (`(jobb: Jobbrad) => ReactNode`): appens del av raden, ritad under senaste utfallet, också utan `kanAndra`. Ramverket känner inga jobbtyper, och Testa med sitt svar, raden om att testläget är borttaget och länken till verktyget är typens. Utan platsen hade appen fått kopiera hela raden (regel 2). Ger den `null` ritas inget omslag.
 
+## 0.282.0
+
+**Verktyg, inte modul, i det användaren ser.** Inget brytande i API:t. Texterna ändras, och `check-utvecklarord` blir röd på modul i en användartext.
+
+CP 2026-12-01 22.55, med en skärmbild från telefonen där det stod "Hämtar gruppens moduler": "Vi har döpt det till verktyg. Viktigt att det är rätt benämningar överallt." Bottenraden har hetat Verktyg sedan 0.227.0, men tomtexter, rubriker och märken sade fortfarande modul. Koden heter modul som förut (`OpsModulTyper`, `modulerPa`), eftersom det är mekanik.
+
+### Ändrat
+- **Texterna:** `OpsHub` ("Det här verktyget har inga undersidor att visa."), `OpsModulHandelser` ("Inget verktyg lämnar händelser till den här gruppen."), `OpsModulKataloger` ("Inget verktyg i den här gruppen har egna kataloger.", "Används inte av något verktyg just nu."), `OpsModulTyper` (förvalet "Typer från verktyg", hjälptexten för eget namn, banderollen och tomraden) och `ORD_OPSSKAPA.tomText` ("Inget av gruppens verktyg kan skapa något än." / "None of the group's tools can create anything yet.").
+- **Märket för en typ vars verktyg är av eller borta** är «arkiverat verktyg» / «archived tool» i stället för «arkiverad modul» / «archived module» (`typmarke`, `typensUrsprung`). En app som provar mot den gamla texten behöver ändra provet när den pinnar om.
+
+### Tillagt
+- **`check-utvecklarord` fäller modul** i alla böjningar och engelskans module och modules, med CP:s ord i filhuvudet.
+- **Mönstret `textattribut`** läser `text="..."` på en tagg (`<OpsVantar text="..." />`). Skärmbildens rad stod just där, och `text` lästes inte alls. `text:` i ett objekt och en tilldelning med blanksteg runt `=` läses fortfarande inte. Golvet i ramverket är 3 (mätt 6).
+
+### Rättat
+- **`kallkod.mjs` läser `} />` som slutet på en tagg, inte som ett reguljärt uttryck.** I lifehub.apps `moduler.jsx` gjorde raden ``ikon: <X size={IKON} />, rutt: `/${ID}/lista` `` att två JSDoc-block lästes som text, och de fälldes när modul kom på listan. Mätt över appens `web/src` och `functions` och ramverkets `src` och `scripts` (2 725 filer): tre filer läses annorlunda, alla tre för att kommentarer nu tas bort. Provat i test-guards: rött med den gamla läsningen, grönt med den nya.
+
 ---
 
 ## 0.281.0

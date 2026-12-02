@@ -30,7 +30,7 @@ export function OpsModulHandelser({
   register,
   fraga,
   tomText = "Inget inplanerat.",
-  utanModulText = "Ingen modul lämnar händelser till den här gruppen.",
+  utanModulText = "Inget verktyg lämnar händelser till den här gruppen.",
   ariaLabel = "Händelser",
   laddarText = "Hämtar händelser",
 }) {

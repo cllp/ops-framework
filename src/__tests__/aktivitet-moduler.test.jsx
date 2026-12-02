@@ -30,10 +30,10 @@ describe("aktivitetsslag från moduler", () => {
     expect(typerForGrupp("aktivitet", ctx([])).map((t) => t.id)).toEqual(["import"]);
   });
 
-  it("⛔ märket härleds: «från Ekonomi» för modulens slag, inget för gruppens, «arkiverad modul» när modulen är av", () => {
+  it("⛔ märket härleds: «från Ekonomi» för modulens slag, inget för gruppens, «arkiverat verktyg» när modulen är av", () => {
     expect(typmarke(/** @type {any} */ (typenForRad("ekonomi:synk", "aktivitet", ctx(["ekonomi"]))))).toBe("från Ekonomi");
     expect(typmarke(/** @type {any} */ (typenForRad("import", "aktivitet", ctx(["ekonomi"]))))).toBeNull();
-    expect(typmarke(/** @type {any} */ (typenForRad("ekonomi:synk", "aktivitet", ctx([]))))).toBe("arkiverad modul");
+    expect(typmarke(/** @type {any} */ (typenForRad("ekonomi:synk", "aktivitet", ctx([]))))).toBe("arkiverat verktyg");
   });
 });
 

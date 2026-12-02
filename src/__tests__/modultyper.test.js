@@ -245,19 +245,19 @@ describe("typenForRad: en skriven rad tappas aldrig", () => {
     expect(t?.namn).toEqual({ sv: "Kvitto, utlägg" });
   });
 
-  it("⛔ MODULEN ÄR AV: raden försvinner inte, den blir en arkiverad modul med sitt riktiga namn", () => {
+  it("⛔ MODULEN ÄR AV: raden försvinner inte, den blir ett arkiverat verktyg med sitt riktiga namn", () => {
     const t = typenForRad("ekonomi:kvitto", "inkorg", ctx({ modulerPa: [] }));
     expect(t?.tillstand).toBe("modul-av");
     expect(t?.namn).toEqual({ sv: "Kvitto, utlägg" });
-    expect(typmarke(/** @type {any} */ (t))).toBe("arkiverad modul");
+    expect(typmarke(/** @type {any} */ (t))).toBe("arkiverat verktyg");
   });
 
-  it("⛔ MODULEN ELLER TYPEN FINNS INTE LÄNGRE: raden bär id-halvan som namn och märks arkiverad modul", () => {
+  it("⛔ MODULEN ELLER TYPEN FINNS INTE LÄNGRE: raden bär id-halvan som namn och märks arkiverat verktyg", () => {
     const utanModul = typenForRad("borttagen:kvitto", "inkorg", ctx());
     expect(utanModul?.tillstand).toBe("modul-okand");
     expect(utanModul?.namn).toEqual({ sv: "kvitto" });
     expect(utanModul?.kalla).toEqual({ modul: "borttagen" });
-    expect(typmarke(/** @type {any} */ (utanModul))).toBe("arkiverad modul");
+    expect(typmarke(/** @type {any} */ (utanModul))).toBe("arkiverat verktyg");
     const utanTyp = typenForRad("ekonomi:hittepa", "inkorg", ctx());
     expect(utanTyp?.tillstand).toBe("modul-okand");
   });

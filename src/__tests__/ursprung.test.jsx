@@ -50,8 +50,8 @@ describe("typensUrsprung: modulen ur typen, inget eget fält", () => {
   });
 
   it("⛔ en modul som är av, eller borta, nämns ändå och märks arkiverad", () => {
-    expect(typensUrsprung(typenForRad("ekonomi:bokslut", "handelser", ctx({ modulerPa: [] })))).toEqual({ modul: "Ekonomi, arkiverad modul" });
-    expect(typensUrsprung(typenForRad("borta:x", "handelser", ctx()))).toEqual({ modul: "borta, arkiverad modul" });
+    expect(typensUrsprung(typenForRad("ekonomi:bokslut", "handelser", ctx({ modulerPa: [] })))).toEqual({ modul: "Ekonomi, arkiverat verktyg" });
+    expect(typensUrsprung(typenForRad("borta:x", "handelser", ctx()))).toEqual({ modul: "borta, arkiverat verktyg" });
   });
 
   it("exporteras ur paketets ingång", () => {

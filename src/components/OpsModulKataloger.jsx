@@ -72,7 +72,7 @@ export function anvandsIModuler(allaRader, katalogId, modulNamn, sprak) {
  * @param {string} [props.sprak]
  * @param {string} [props.tomText]
  */
-export function OpsModulKataloger({ register, fraga, ikoner, onSpara, onArkivera, ikonRitare, kanAndra, sprak, tomText = "Ingen modul i den här gruppen har egna kataloger." }) {
+export function OpsModulKataloger({ register, fraga, ikoner, onSpara, onArkivera, ikonRitare, kanAndra, sprak, tomText = "Inget verktyg i den här gruppen har egna kataloger." }) {
   const { rader, laddar, fel } = useKallor(register, "kataloger", fraga);
 
   if (fel) {
@@ -129,7 +129,7 @@ function Modulsektion({ rad, rader, modulNamn, ikoner, ikonRitare, kanAndra, spr
       <p className="m-0 text-hjalp text-ink-muted">
         {/* ⛔ TOMHET ÄR ETT SVAR (arbetsreglernas punkt 5): en katalog utan en modul bakom sig skriver ut det, i stället för att
             raden bara försvinner. */}
-        {anvandsI.length > 0 ? `Används i: ${anvandsI.join(", ")}` : "Används inte av någon modul just nu."}
+        {anvandsI.length > 0 ? `Används i: ${anvandsI.join(", ")}` : "Används inte av något verktyg just nu."}
       </p>
       <UnderDel rubrik={egnaModulnamn} rubrikId={rubrikId} delen={delen}>
         <OpsKatalogInstallning

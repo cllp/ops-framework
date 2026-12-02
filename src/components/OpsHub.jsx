@@ -677,7 +677,7 @@ export function OpsHubModul({
   onNavigate,
   brodsmulaEtikett = "Var du är",
   tomRubrik = "Inga undersidor än",
-  tomText = "Den här modulen har inga undersidor att visa.",
+  tomText = "Det här verktyget har inga undersidor att visa.",
   badgeText = "nya",
   sprak: sprakProp,
   ingetNyttEtikett,
