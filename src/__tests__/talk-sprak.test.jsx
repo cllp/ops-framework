@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { OpsInspelning } from "../components/OpsTalk.jsx";
+import { OpsInspelning } from "../components/OpsInspelning.jsx";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
 import { TALK_INGET_LJUD, kanSpelaInIgen, webblasarensInspelare } from "../lib/talk.js";
 

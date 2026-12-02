@@ -50,6 +50,8 @@ export const ORD_TALKKNAPP = {
   sparat: { sv: "TALK, sparat", en: "TALK, saved" },
   hort: { sv: "TALK, välj vad som ska hända", en: "TALK, choose what happens" },
   rost: { sv: "TALK, agenten svarar", en: "TALK, the agent answers" },
+  // (cllp/ops-framework#677) Röstdelen hämtas efter trycket, och knappen säger det medan den kommer.
+  startar: { sv: "TALK, startar", en: "TALK, starting" },
 };
 
 /**
@@ -123,6 +125,8 @@ export const ORD_TALK = {
   felFaltetBorta: { sv: "Fältet finns inte längre, eller går inte att skriva i. Det du sa finns kvar här.", en: "The field is gone, or can't be written in. What you said is still here." },
   felFaltetFullt: { sv: "Fältet har inte plats för det du sa. Det finns kvar här.", en: "The field has no room for what you said. It is still here." },
   felSamtalet: { sv: "Det du sa kom inte fram till samtalet.", en: "What you said did not reach the conversation." },
+  // (cllp/ops-framework#677) Röstdelen (ytan, slutord och uppläsning) hämtas vid första trycket, och den hämtningen kan falla: nätet, eller en ny version där den gamla biten är borta.
+  felRostdel: { sv: "TALK gick inte att läsa in. Kontrollera nätet och försök igen.", en: "TALK could not be loaded. Check the connection and try again." },
   felIgenkanning: { sv: "Talet kunde inte skrivas ut medan du pratade. Spela in i stället, så skrivs det ut efteråt.", en: "Your speech could not be written out while you spoke. Record instead, and it is written out afterwards." },
   felAnteckning: { sv: "Anteckningen gick inte att spara.", en: "The note could not be saved." },
   felKopiera: { sv: "Texten gick inte att kopiera till urklipp.", en: "The text could not be copied to the clipboard." },
@@ -234,12 +238,13 @@ export const TALK_PRATA_IN = ORD_TALKKNAPP.prataIn.sv;
 
 /**
  * Huvudets mikrofonknapp och bottenradens mikrofon säger vilket läge inspelningen är i (#276), på språket som gäller.
- * @param {Talklage} lage
+ * (cllp/ops-framework#677) `startar` är inget läge i flödet: det är medan röstdelen hämtas efter trycket (`useTalk().laddar`).
+ * @param {Talklage | "startar"} lage
  * @param {string} [sprak] "sv" eller "en". Ett språk utan text ger svenska, som `ordet`.
  * @returns {string}
  */
 export function talkKnappNamn(lage, sprak = "sv") {
-  const nyckel = lage === "haller" || lage === "lyssnar" ? "lyssnar" : lage === "skickar" ? "sparar" : lage === "sparat" ? "sparat" : lage === "hort" ? "hort" : lage === "rost" ? "rost" : "prataIn";
+  const nyckel = lage === "startar" ? "startar" : lage === "haller" || lage === "lyssnar" ? "lyssnar" : lage === "skickar" ? "sparar" : lage === "sparat" ? "sparat" : lage === "hort" ? "hort" : lage === "rost" ? "rost" : "prataIn";
   return ordet(ORD_TALKKNAPP, nyckel, sprak);
 }
 

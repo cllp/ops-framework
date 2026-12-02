@@ -352,7 +352,8 @@ function OpsBottomNavRitad({
  * @property {string} label
  * @property {() => void} onClick
  * @property {import("react").ReactNode} [icon]
- * @property {{ lage: string, knapp?: Record<string, any> }} [talk] Läget syns på knappen (`data-talk-knapp`). Med `knapp` styr kroken trycket.
+ * @property {{ lage: string, laddar?: boolean, knapp?: Record<string, any> }} [talk] Läget syns på knappen (`data-talk-knapp`). Med `knapp` styr kroken trycket.
+ *   `laddar` (cllp/ops-framework#677): röstdelen hämtas efter trycket, och knappen bär `aria-busy` så länge. Snurran är `icon`, som skalet byter.
  * @property {() => void} [langtryck] (0.103.0) Vad ett långtryck öppnar. Gäller inte med `talk.knapp`, där långtrycket är TALK.
  *
  * ⛔ MIKROFONEN BÄR ETT PLUS NÄR SKAPA FINNS BAKOM DEN (0.103.0, #382). CP 2026-10-14: "Undra om man i den ikonen kan ha en stor
@@ -404,6 +405,7 @@ function Huvudatgard({ atgard, langtryckText }) {
         // ändrar ingenting för den som lyssnar; det enda det gör är att mikrofonen inte göms medan den går att trycka på. Mätt i check-skalyta avsnitt 67.
         aria-live={talk ? "off" : undefined}
         aria-label={haller ? TALK_ORD : skapaGenomLangtryck ? `${atgard.label}. ${langtryckText}` : atgard.label}
+        aria-busy={talk?.laddar || undefined}
         aria-haspopup={lang.aktiv ? "dialog" : undefined}
         aria-keyshortcuts={lang.kortkommando}
         className={cx(

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, render, renderHook, screen } from "@testing-library/react";
-import { OpsInspelning, useTalk } from "../components/OpsTalk.jsx";
+import { useTalk } from "../components/OpsTalk.jsx";
+import { OpsInspelning } from "../components/OpsInspelning.jsx";
 import { OMSTART_PAUS_MS, arWebKit, igenkanningensSprak, webblasarensIgenkanning } from "../lib/talk.js";
 
 /*
