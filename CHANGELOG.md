@@ -9,6 +9,23 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.286.0
+
+**`OpsGruppSida` har en plats för gruppens kugghjul bredvid pennan** (cllp/ops-framework#676). Inget brytande, inga regler ändras: utan den nya propen ritas sidan som förut.
+
+lifehub.app PR 1061 (cllp/lifehub.app#1053, skiva 1) gav gruppens sida ett kugghjul som öppnar gruppens inställningar (CP 2026-12-01). Sidan hade ingen plats för det, så appen ritade sidans övre rad själv (Tillbaka och kugghjulet) och kopierade ramverkets kolumnmått, märkt som tillfälligt i appens `GruppView.jsx`.
+
+### Tillagt
+- **`installningarHref`** (`string`): kugghjulet i rubrikraden, efter pennan, i samma behållare (`inline-flex items-center gap-1`, märkt `data-gruppsida-knappar`). Samma mönster som verktygens kugghjul (`ModulLageKnapp`): en länk med `KugghjulIkon` 22 px, `aria-label` och ingen synlig text, märkt `data-gruppsida-installningar`, och klicket går genom `onNavigate(href, event)` som agentlänken. ⛔ Alla roller ser det när appen ger adressen: en medlem har ingen penna och annars ingen väg till inställningarna, och vad hen ser där är appens beslut.
+- **`installningarEtikett`** (`string`): kugghjulets namn. Förval "Gruppens inställningar" / "Group settings", på `sprak` eller appens språk (`useOpsSprak`).
+- En tom `installningarHref` eller `installningarEtikett` kastar med ett svenskt fel.
+
+### För appen
+- lifehub.app kan ta bort sin egen övre rad i `GruppView.jsx` (`data-gruppsida-topp`, `OpsTillbakaKnapp` och kugghjulet som `OpsButton`) och i stället ge `OpsGruppSida` `onTillbaka`, `installningarHref={medInstallningslage(sidansAdress)}` och den `onNavigate` sidan redan har.
+
+### Prov
+- `src/__tests__/gruppsida-installningar-676.test.jsx` (8 prov): utan propen inget kugghjul och rubrikraden som förut (märket, namnet, pennan direkt i raden), med propen kugghjulet med rätt namn och adress i samma behållare som pennan och efter den, ikonen 22 px och dold, en medlem utan penna ser kugghjulet, klicket går genom `onNavigate`, engelska ur `sprak` och ur `OpsSprakProvider`, `installningarEtikett`, och felen. Mot den gamla komponenten: 6 röda av 8 (de två utan propen gröna). Med ändringen 8 av 8. Mutation där kugghjulet ritas också utan propen: provet för raden utan propen rött, 7 av 8.
+
 ## 0.285.0
 
 **Vilka var med, och hur länge** (cllp/lifehub.app#1067, skiva 1 av epiken Studieförbund). Inget brytande: utan namnet `deltagande` till `handelseregelfragment` är regeltexten byte för byte den förra, och utan propen `deltagande` ritas `OpsHandelsePanel` som förut. Neutrala ord, så att samma sak bär träningsnärvaro, ett årsmöte och en personalliggare. I koden heter det deltagande, eftersom närvaro i lifehub.app redan är vem som är online (`groups/{gid}/narvaro`).
