@@ -210,7 +210,7 @@ export const paminnelser = defineModule({
   /*
    * ⛔ `typer` (0.42.0, #217): typer modulen bidrar med till inkorgen, kalendern och händelserna. Har gruppen modulen på
    * läggs de till valen vid render och märks «från Påminnelser»; är modulen av försvinner de ur valen men raderna som
-   * redan bär dem visas som «arkiverad modul». Värdet en rad bär är `paminnelser:paminnelse` (modul:id), aldrig bara
+   * redan bär dem visas som «arkiverat verktyg». Värdet en rad bär är `paminnelser:paminnelse` (modul:id), aldrig bara
    * `paminnelse`. Valfritt, till skillnad från alla andra fält, och en modul utan bidrag utelämnar det.
    */
   typer: {

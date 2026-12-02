@@ -28,7 +28,7 @@ describe("OpsModulTyper", () => {
 
   it("⛔ tomhet är ett svar: en grupp utan bidrag får en rad som säger det", () => {
     rita({}, sammanhang({ modulerPa: [] }));
-    expect(screen.getByText(/Ingen modul i den här gruppen bidrar med typer/)).toBeTruthy();
+    expect(screen.getByText(/Inget verktyg i den här gruppen bidrar med typer/)).toBeTruthy();
     expect(screen.queryByRole("list")).toBeNull();
   });
 

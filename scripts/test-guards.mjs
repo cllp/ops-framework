@@ -2169,6 +2169,47 @@ const gruppmapp = fs.mkdtempSync(path.join(rot, ".ops-vaktprov-"));
   fs.writeFileSync(prov, 'export function OpsProvbanderoll({ tom }) {\n  return <p>{tom ? "Inga samlingar ännu" : "Klart"}</p>;\n}\n');
   kravRott("utvecklarord: \"samlingar\" i en ternär som barn", [ordvakt, path.join(ordmapp, "smutsig")], '"samlingar"');
 
+  // ⛔ VERKTYG, INTE MODUL (0.282.0). CP 2026-12-01 22.55, med en skärmbild där det stod "Hämtar gruppens moduler": "Vi har döpt det till verktyg."
+  // Det planterade fallet är skärmbildens rad, ordagrant, i `text=` på en tagg, som inte lästes alls före 0.282.0. Och engelskans modules i en ordbok.
+  fs.writeFileSync(prov, 'export function OpsProvvantan() {\n  return <OpsVantar text="Hämtar gruppens moduler" />;\n}\n');
+  kravRott("utvecklarord: \"moduler\" i text= på en tagg (skärmbilden 2026-12-01)", [ordvakt, path.join(ordmapp, "smutsig")], '"moduler"');
+  fs.writeFileSync(prov, "export const ORD_P = { tom: { sv: \"Inget att skapa\", en: \"None of the group's modules can create anything yet.\" } };\n");
+  kravRott("utvecklarord: \"modules\" i en ordboks en:", [ordvakt, path.join(ordmapp, "smutsig")], '"modules"');
+  // Grönt: koden får heta modul. Ett komponentnamn, ett fält, en tilldelning och en loggrads `text:` är mekanik, inte det som ritas.
+  fs.writeFileSync(
+    prov,
+    [
+      'import { OpsModulTyper } from "./OpsModulTyper.jsx";',
+      "export function OpsProvmoduler({ moduler, modulerPa }) {",
+      '  let text = "modulen laddades";',
+      '  logga({ niva: "info", text: "modulen laddades" });',
+      "  return <OpsModulTyper bidrag={moduler} yta=\"inkorg\" pa={modulerPa} rubrik=\"Typer från verktyg\" />;",
+      "}",
+      "",
+    ].join("\n"),
+  );
+  kravGront("utvecklarord: modul i kod, i en tilldelning och i en loggrads text: är inga brott", [ordvakt, path.join(ordmapp, "smutsig")]);
+
+  // ⛔ `} />` ÄR SLUTET PÅ EN TAGG (0.282.0, kallkod.mjs). Mätt i lifehub.apps moduler.jsx: raden nedan lästes som ett reguljärt uttryck från `/>`
+  // till mallens `/`, och mallens sista backtick öppnade en sträng som svalde kommentarerna under. Kommentaren ska vara osynlig för vakten.
+  fs.writeFileSync(
+    prov,
+    [
+      "export const DELAR = [",
+      '  { id: "lista", ikon: <Ikon size={IKON} />, rutt: `/${ID}/lista` },',
+      "];",
+      "",
+      "/**",
+      " * Dashboarden ligger på `/projekt/p/<tagg>`, under modulens adress (`validera`).",
+      " */",
+      "export function OpsProvdel() {",
+      "  return <p>Allt finns.</p>;",
+      "}",
+      "",
+    ].join("\n"),
+  );
+  kravGront("utvecklarord: en kommentar efter `size={IKON} />` och en mall är ingen text", [ordvakt, path.join(ordmapp, "smutsig")]);
+
   fs.writeFileSync(
     prov,
     [
@@ -2240,7 +2281,7 @@ const gruppmapp = fs.mkdtempSync(path.join(rot, ".ops-vaktprov-"));
     // Kopian utan avstängt mönster är grön: annars hade de röda utfallen nedan kunnat bero på flytten och inte på mönstret.
     fs.writeFileSync(ordkopia, flyttbar);
     kravGront("utvecklarord: kopian i en temporär katalog är grön med alla mönster", [ordkopia]);
-    for (const namn of ["attribut", "ordbok", "ternar", "barn", "jsxtext"]) {
+    for (const namn of ["attribut", "ordbok", "ternar", "barn", "jsxtext", "textattribut"]) {
       const avstangd = flyttbar.replace(new RegExp(`(namn: "${namn}",[\\s\\S]*?\\n    re: )[^\\n]*`), "$1/(?!)/g,");
       if (avstangd === flyttbar) throw new Error(`test-guards: mönstret ${namn} hittades inte i ${ordvakt}`);
       fs.writeFileSync(ordkopia, avstangd);
@@ -2249,6 +2290,11 @@ const gruppmapp = fs.mkdtempSync(path.join(rot, ".ops-vaktprov-"));
         // Det planterade {"..."}-fallet fångas BARA av barnmönstret: med det avstängt är samma fil grön.
         fs.writeFileSync(prov, 'export function OpsProvbanderoll() {\n  return <p>{"Kör seedningen först"}</p>;\n}\n');
         kravGront("utvecklarord: {\"...\"}-fallet släpps igenom utan barnmönstret", [ordkopia, path.join(ordmapp, "smutsig")]);
+      }
+      if (namn === "textattribut") {
+        // Skärmbildens rad fångas BARA av textattribut: med det avstängt är samma fil grön, som den var före 0.282.0.
+        fs.writeFileSync(prov, 'export function OpsProvvantan() {\n  return <OpsVantar text="Hämtar gruppens moduler" />;\n}\n');
+        kravGront("utvecklarord: text=-fallet släpps igenom utan textattribut", [ordkopia, path.join(ordmapp, "smutsig")]);
       }
     }
   } finally {

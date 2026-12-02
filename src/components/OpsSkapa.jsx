@@ -106,7 +106,7 @@ function OpsSkapaRitad({
 export const ORD_OPSSKAPA = {
   ariaLabel: { sv: "Skapa", en: "Create" },
   ingenGruppText: { sv: "Du är inte med i någon grupp än. Det som skapas hamnar i den aktiva gruppen, och utan grupp finns ingen att skriva i.", en: "You are not in any group yet. What you create goes into the active group, and without a group there is nowhere to write it." },
-  tomText: { sv: "Ingen av gruppens moduler kan skapa något än.", en: "None of the group's modules can create anything yet." },
+  tomText: { sv: "Inget av gruppens verktyg kan skapa något än.", en: "None of the group's tools can create anything yet." },
 };
 
 /**

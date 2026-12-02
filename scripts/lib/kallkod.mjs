@@ -78,8 +78,15 @@ export function utanKommentarer(text) {
       continue;
     }
 
-    // Reguljärt uttryck
-    if (c === "/" && FORE_REGEX.has(forra)) {
+    // Reguljärt uttryck.
+    //
+    // ⛔ `} />` ÄR SLUTET PÅ EN TAGG, INTE ETT REGULJÄRT UTTRYCK (0.282.0). Mätt i cllp/lifehub.app `web/src/app/moduler.jsx`
+    // 2026-12-01: raden `ikon: <IKON_FOR.bibliotek size={IKON} />, rutt: \`/${BIBLIOTEK_ID}/lista\` },` lästes som ett uttryck från
+    // `/>` till mallens första `/`, och mallens avslutande backtick öppnade då en sträng som slutade 200 rader längre ned. Allt
+    // däremellan, kommentarer också, lästes som kod och text: utvecklarordsvakten fällde två JSDoc-block. Ett `/` direkt följt av `>`
+    // efter ett `}` är alltid en självstängd tagg (`a={b} />`, `{...p} />`). Efter `(` är `/>/` fortfarande ett uttryck
+    // (`.replace(/>/g, "&gt;")`), och det fallet rörs inte.
+    if (c === "/" && FORE_REGEX.has(forra) && !(forra === "}" && nasta === ">")) {
       let j = i + 1;
       let iKlass = false;
       let slot = false;

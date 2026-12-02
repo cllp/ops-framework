@@ -38,8 +38,8 @@
  *   - `&&` (`{tom && "Samlingen är tom"}`), varken som barn eller i ett attribut. Mätt 0.71.1: ingen förekomst som barn i
  *     ramverkets src, så ett mönster hade inte kunnat få ett golv här;
  *   - strängar inuti `${}` i en mall (`${tom ? "a" : "b"}`): allt mellan `${` och `}` räknas som kod och tas bort före läsningen;
- *   - `text=` och `children=` som props (`<OpsBanner text="..." />`, `children="..."`). `text` är bortvalt med flit, se ovan;
- *     `children` som prop förekommer inte i ramverket;
+ *   - `text:` i ett objekt (`{ niva: "info", text: "..." }`), som är bortvalt med flit, se ovan, och `children=` som prop, som inte
+ *     förekommer i ramverket. ⛔ `text=` som JSX-attribut läses sedan 0.282.0, se "TEXT= PÅ EN TAGG" nedan;
  *   - text som byggs någon annanstans och skickas vidare i en variabel, och text som kommer ur en ordbok utan `sv:`/`en:`;
  *   - JSX-text som börjar med `;` direkt efter en tagg (`<b>Anna</b>; samlingen saknas`, eventuellt med `)` före): se "Kod efter ett JSX-uttryck" nedan. Det är priset för att kod inte ska läsas som text. Mätt i ramverkets src 2026-10-29: 96 av 483 JSX-läsningar började med `;`, och alla 96 var kod (`; return (`, `); const klass = ...`).
  *
@@ -55,12 +55,27 @@
  *
  * Ett nytt mönster läggs till när ett av fallen har hänt i en app, med ett prov i test-guards som är rött utan mönstret.
  *
+ * ══ ⛔ TEXT= PÅ EN TAGG ÄR ANVÄNDARTEXT (0.282.0) ════════════════════════════════════════════════
+ *
+ * CP 2026-12-01 22.55, med en skärmbild från telefonen: "Hämtar gruppens moduler". Texten stod i lifehub.apps `HubView.jsx` som
+ * `<OpsVantar text="Hämtar gruppens moduler" />`, och `text` lästes inte alls, så ett nytt ord på listan hade inte fångat den.
+ * Skälet att `text` var bortvalt gäller objekt (`{ niva: "info", text: "katalog: ..." }`), inte taggar: `text="..."` på en tagg ritas.
+ * Mönstret `textattribut` läser därför bara `text=` utan blanksteg runt `=`, som är hur ett JSX-attribut skrivs. En tilldelning
+ * (`const text = "..."`, `text = "..."`) har blanksteg och läses inte, och inte heller `text:`.
+ *
  * ══ ⛔ ORDEN ═══════════════════════════════════════════════════════════════
  *
  * seedad, seedade, seedning (och böjningar), samlingen, samlingens, samlingar, samlingarna, samlingarnas, standardvärden, standardvärdena, driftsättning (och
  * driftsätta, driftsätts), repots, Firestore, och ett kodnamn i versaler: ett ord som slutar på BETEENDEN eller RUTTER
  * (`SLAGBETEENDEN`, `SORTRUTTER`) eller två versalord ihop med understreck (`MODUL_TYPER`). Listan är kort med flit: varje ord
  * på den har stått i en app och lästs av en användare. Ett nytt ord läggs till när det har hänt, med sin händelse.
+ *
+ * ⛔ MODUL, MODULEN, MODULER (0.282.0). CP 2026-12-01 22.55, med en skärmbild från telefonen där det stod "Hämtar gruppens
+ * moduler": "Vi har döpt det till verktyg. Viktigt att det är rätt benämningar överallt." Bottenraden har hetat Verktyg sedan 0.227.0
+ * (CP 2026-11-14: "Kör på Verktyg"), men tomtexter, rubriker och väntetexter i ramverket och i appen sade fortfarande modul. Koden får
+ * heta modul, för det är mekanik (`OpsModulTyper`, `modulerPa`), men det användaren läser heter verktyg, på engelska tools.
+ * Därför står modul i alla böjningar och engelskans module och modules på listan. Ett sammansatt ord (`modulval`) fälls inte: `\b`
+ * kräver att ordet slutar där, och inget sådant ord har stått i en text.
  *
  * ══ ⛔ GOLV ═══════════════════════════════════════════════════════════════
  *
@@ -88,6 +103,9 @@ export const UTVECKLARORD = [
   /\bdriftsätt\p{L}*/iu,
   /\brepots\b/i,
   /\bFirestore\b/i,
+  // ⛔ Verktyg, inte modul (0.282.0, CP 2026-12-01: "Vi har döpt det till verktyg. Viktigt att det är rätt benämningar överallt."). Se filhuvudet.
+  /\bmodul(?:en|ens|er|erna|ernas)?\b/i,
+  /\bmodules?\b/i,
   /\b[A-ZÅÄÖ]{2,}(?:BETEENDEN|RUTTER)\b/,
   /\b[A-ZÅÄÖ]{2,}_[A-ZÅÄÖ_]{2,}\b/,
 ];
@@ -132,6 +150,13 @@ export const MONSTER = [
     // JSX-text mellan två taggar. ⛔ `>` måste sluta en tagg: direkt efter ett namn, ett citattecken, `}` eller `/`. Med
     // blanksteg före är det en jämförelse (`text.length > MAX_TEXT`), och efter `=` en pil.
     re: /(?<=[\p{L}\p{N}"'}\/])>([^<>{}]*\p{L}[^<>{}]*)(?=<|\{)/gu,
+  },
+  {
+    namn: "textattribut",
+    golv: 3,
+    // ⛔ <OpsVantar text="..." />, text={"..."}, text={`...`} (0.282.0, se "TEXT= PÅ EN TAGG" i filhuvudet). Inget blanksteg runt `=`:
+    // det skiljer ett attribut från en tilldelning. Mätt 2026-12-01: 6 i ramverkets src, golvet på hälften som de andra.
+    re: new RegExp(String.raw`(?<=\s)text=\{?\s*${LITTERAL}`, "g"),
   },
 ];
 
