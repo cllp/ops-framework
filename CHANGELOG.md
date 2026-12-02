@@ -11,7 +11,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ## 0.287.0
 
-**Grupper du leder först, och vad som väntar på dig** (cllp/lifehub.app#1067, skiva 4 av epiken Studieförbund, "Mina cirklar"). Inget brytande, inga regler och inga komponenter ändras: fyra nya rena funktioner och ett nytt ordpar i `ORD_DELTAGANDE`. `minaGrupper` och `aktivGrupp` är orörda, så en ny användare landar i samma grupp som förut.
+**Grupper du leder först, och vad som väntar på dig** (cllp/lifehub.app#1067, skiva 4 av epiken Studieförbund, "Mina cirklar"), **och tre komponenter som står i linje** (CP 2026-12-02). Inget brytande och inga regler: fyra nya rena funktioner, ett nytt ordpar i `ORD_DELTAGANDE` och tre rättade utseenden. `minaGrupper` och `aktivGrupp` är orörda, så en ny användare landar i samma grupp som förut.
+
+### Ändrat
+CP 2026-12-02, med två skärmbilder ur Ekonomi: "en sak som irriterat i månader", "Kolla vad fult" och "Ikoner som hoppar". Inget API ändras.
+- **`OpsAttributes`: värdena står i en kolumn.** Etiketten hade en minsta bredd (`min-w-32`), så en lång etikett ("Organisationsnummer", "Momsregistreringsnummer") knuffade sitt värde åt höger: mätt på Bolaget låg värdena 51 px isär. Nu är etiketten 12 rem på varje rad och värdet tar resten, och raden linjerar på baslinjen. Får värdet mindre än 12 rem går det under etiketten, som förut på telefon.
+- **`OpsHelp` (och därmed `OpsViewHeader`): frågetecknet står kvar.** Raden var lika bred som förklaringen när den fälldes ut, och rubriken har `flex-1`, så tecknet flyttade sig 652 px till högerkanten vid varje tryck och fokusringen blev en ram över halva vyn. Nu är raden lika bred som rubriken och tecknet (`w-fit max-w-full`).
+- **`OpsBanner`: en rubrik utan text står mitt för knappen.** Med bara `title` och `action` stod rubriken 12 px ovanför knappens mitt. Med en text under rubriken linjerar den mot knappens överkant som förut.
+- **Ny vakt `check:linjering`** (`scripts/check-linjering.mjs`, i `check.yml`, `publish.yml` och `check:all`): ritar de tre i Chromium på 1280 och 390 px och mäter. Mot 0.286.0 röd på alla tre (värdena 51 px isär, frågetecknet flyttar sig 652 px, banderollen 12 px), med ändringen grön.
 
 ### Tillagt
 - **`ledandeForst(rader)`** (`lib/grupplage.js`): grupperna personen leder först (ägare eller admin med aktivt medlemskap), sedan de andra. Inom varje del är ordningen den som kom in, ingen ny sortering. Raderna behöver bara `roll` och, när den finns, `status`, så både ramverkets medlemskap, `OpsGruppanel`-raderna och lifehub.apps grupprader fungerar. Utan roll, med rollen `gast` eller med en vilande roll (avslutad, avstängd) går gruppen inte först. För visningen och skild från `minaGrupper`, eftersom `aktivGrupp` tar den första där. Generiskt: det gäller alla hubbar, också My.

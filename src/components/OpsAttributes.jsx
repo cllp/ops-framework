@@ -75,9 +75,19 @@ export function OpsAttributes({ rows, ariaLabel }) {
         // sin etikett i stället för att pressa etiketten till tre tecken. Med
         // ett rutnät blev "Försäkringsgivare" till "Försäk..." så fort värdet
         // var en firmanamnsrad med organisationsnummer.
-        <div key={r.label} className="flex flex-wrap gap-x-3 py-1">
-          <dt className="min-w-32 text-etikett text-ink-secondary">{r.label}</dt>
-          <dd className="m-0 text-etikett text-ink">{r.value}</dd>
+        //
+        // ⛔ ETIKETTEN HAR EN FAST BREDD, INTE EN MINSTA (CP 2026-12-02, med en
+        // skärmbild av Ekonomi, Bolaget: "en sak som irriterat i månader").
+        // Med `min-w-32` tog en lång etikett ("Organisationsnummer",
+        // "Momsregistreringsnummer") mer plats än sina grannar, och varje värde
+        // började på en egen höjd, så att ingen kolumn höll. Nu är etiketten
+        // 12 rem på varje rad, och värdet tar resten (`flex-1`). Får värdet
+        // mindre än 12 rem går det ner under etiketten, som förut på en telefon.
+        // `items-baseline`: en rad med en knapp i värdet (Ändra) är högre än
+        // texten, och etiketten stod då ovanför värdets baslinje.
+        <div key={r.label} className="flex flex-wrap items-baseline gap-x-3 py-1">
+          <dt className="w-48 shrink-0 text-etikett text-ink-secondary">{r.label}</dt>
+          <dd className="m-0 min-w-0 flex-1 basis-48 text-etikett text-ink">{r.value}</dd>
         </div>
       ))}
     </dl>

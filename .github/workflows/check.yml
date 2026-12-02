@@ -159,6 +159,9 @@ jobs:
       # ⛔ Typografin RITAD (0.136.0, CP 2026-10-21: "tjockt och stort"): ramverkets komponenter mäts i Chromium mot det SessionStudio
       # ritar för samma element. Kräver en byggd `dist` (steget ovan) och kör sina egna röda bevis (`--bevisa`).
       - run: flock -w 3600 /tmp/boxen-tung.lock npm run check:typografimatning
+      # ⛔ Linjeringen RITAD (0.287.0, CP 2026-12-02: "Ikoner som hoppar"): värdena i OpsAttributes i en kolumn, frågetecknet i vyhuvudet
+      # kvar intill rubriken när förklaringen fälls ut, och banderollens rubrik mitt för knappen.
+      - run: flock -w 3600 /tmp/boxen-tung.lock npm run check:linjering
       # ⛔ Textstorleken RITAD (cllp/lifehub.app#873): Liten, Mellan och Stor skalar rollerna, radhöjden och body, och ett fält är minst
       # 16 px på en pekskärm i alla tre lägen. Kör sina egna röda bevis (`--bevisa`).
       - run: flock -w 3600 /tmp/boxen-tung.lock npm run check:textstorlek

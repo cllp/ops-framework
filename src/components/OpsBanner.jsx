@@ -37,7 +37,10 @@ export function OpsBanner({ tone = "info", title, children, action, onDismiss, d
     throw new Error(`OpsBanner: okänd tone "${tone}". Giltiga: ${Object.keys(TONER).join(", ")}.`);
   }
   return (
-    <div role={t.role} className={cx("flex items-start gap-3 rounded-md border p-3", t.yta)}>
+    // ⛔ MITTEN MOT MITTEN NÄR BANDEROLLEN BARA HAR EN RUBRIK (CP 2026-12-02, Viktiga datum: "Kolla vad fult"). Med `items-start` stod
+    // rubriken överst och knappen (44 px) hängde under den, så banderollen såg ut att ha en tom rad. Med en text under rubriken linjerar
+    // rubriken mot knappens överkant som förut.
+    <div role={t.role} className={cx("flex gap-3 rounded-md border p-3", children ? "items-start" : "items-center", t.yta)}>
       <div className="min-w-0 flex-1">
         <p className={cx("m-0 text-etikett font-medium", t.text)}>{title}</p>
         {children ? <div className="mt-1 text-meta text-ink-secondary">{children}</div> : null}
