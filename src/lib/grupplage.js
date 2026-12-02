@@ -32,6 +32,7 @@
 
 import { text } from "./sprak.js";
 import { medKarna } from "./karna.js";
+import { arLedare } from "./ledare.js";
 
 /**
  * Nyckeln under vilken den aktiva gruppen sparas, per person.
@@ -111,6 +112,26 @@ export function minaGrupper(medlemskap, grupper, sprak) {
   const aktiva = new Set((medlemskap ?? []).filter((m) => m.status === "aktiv").map((m) => m.groupId));
   const mina = (grupper ?? []).filter((g) => aktiva.has(g.id) && !g.arkiverad);
   return [...mina].sort((a, b) => text(a.namn, sprak).localeCompare(text(b.namn, sprak), "sv"));
+}
+
+/**
+ * Grupperna man leder först, sedan de andra (cllp/lifehub.app#1067 skiva 4, "Mina cirklar").
+ *
+ * FÖR VISNINGEN, OCH SKILD FRÅN `minaGrupper`. `aktivGrupp` tar den första av `minaGrupper`, så om den listan bytt ordning hade en ny
+ * användare landat i en annan grupp än i dag. Den här funktionen ändrar bara vad som står först där den anropas.
+ *
+ * INOM VARJE DEL ÄR ORDNINGEN DEN SOM KOM IN. Ingen ny sortering på namnet: appen har redan en ordning (namnet ur `minaGrupper`, och
+ * hemmet först i lifehub.app), och den ska stå kvar. Raden flyttas, inget annat.
+ *
+ * GENERISKT, OCH DET GÄLLER ALLA HUBBAR. Tränaren, ordföranden och cirkelledaren ser det de ansvarar för först. Ingen hubb väljer bort det.
+ *
+ * @template {{ roll?: unknown, status?: unknown }} T
+ * @param {ReadonlyArray<T> | null | undefined} rader Grupprader med personens `roll` (och `status` när den finns).
+ * @returns {T[]} En ny lista. Den som kom in ändras inte.
+ */
+export function ledandeForst(rader) {
+  const lista = rader ?? [];
+  return [...lista.filter((r) => arLedare(r)), ...lista.filter((r) => !arLedare(r))];
 }
 
 /**

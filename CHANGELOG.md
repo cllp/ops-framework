@@ -9,6 +9,27 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.287.0
+
+**Grupper du leder först, och vad som väntar på dig** (cllp/lifehub.app#1067, skiva 4 av epiken Studieförbund, "Mina cirklar"). Inget brytande, inga regler och inga komponenter ändras: fyra nya rena funktioner och ett nytt ordpar i `ORD_DELTAGANDE`. `minaGrupper` och `aktivGrupp` är orörda, så en ny användare landar i samma grupp som förut.
+
+### Tillagt
+- **`ledandeForst(rader)`** (`lib/grupplage.js`): grupperna personen leder först (ägare eller admin med aktivt medlemskap), sedan de andra. Inom varje del är ordningen den som kom in, ingen ny sortering. Raderna behöver bara `roll` och, när den finns, `status`, så både ramverkets medlemskap, `OpsGruppanel`-raderna och lifehub.apps grupprader fungerar. Utan roll, med rollen `gast` eller med en vilande roll (avslutad, avstängd) går gruppen inte först. För visningen och skild från `minaGrupper`, eftersom `aktivGrupp` tar den första där. Generiskt: det gäller alla hubbar, också My.
+- **`LEDARROLLER`, `arLedare(m)`** (`lib/ledare.js`, egen fil utan importer): vem som leder en grupp, ett hem för frågan som både ordningen och rätten att rapportera ställer. En saknad status läses som aktiv, som i `medlemsinfo`.
+- **`farRapportera(handelse, uid, medlemskap)`** (`lib/deltagande.js`): regeln `opsFarRapportera` i klientens språk. Gruppens ägare eller admin, eller den som skapade händelsen (`skapadAv` som karta med `uid`, som regeln läser den), alltid med ett aktivt medlemskap.
+- **`vantarPaDeltagande({ handelser, uid, medlemskap, nu, fragar, fran? })`**: händelserna i en grupp som väntar på att personen fyller i vilka som var med. De frågar (`fragar`, appens beslut, inget förval), de är slut (`harSlutat`), de har inget `utfall`, de är inte arkiverade och personen får rapportera dem. Äldst först. Härledd och inte skriven, som `svarsrader`: den läser bara händelsernas egna fält, så en app som redan listar gruppens händelser behöver ingen läsning till. `fran` (`YYYY-MM-DD`) är appens gräns bakåt, räknad på händelsens första dag; utan den räknas allt.
+- **`vantarText(antal, { sprak?, en?, flera? })`**: "2 händelser väntar på vilka som var med", eller med appens eget ord "2 sammankomster väntar på vilka som var med". Nya nycklar i `ORD_DELTAGANDE`: `handelse`, `handelser`, `vantar`.
+
+### Att göra i appen (lifehub.app), vid ompinningen
+Förutsätter skiva 1 i appen (lifehub.app PR 1080, `fragarDeltagande`), eftersom `fragar` är appens typval.
+1. **Ordningen.** I `GrupperFlik` (`web/src/app/views/StartView.jsx`): `const grupper = ledandeForst(alla.filter((g) => g.id !== hemId));`. Grupprad bär redan `roll`. Rör inte `useGrupplista` eller `minaGrupper`: växlaren och den förvalda gruppen ska stå kvar som i dag. Rubriken "Grupper" är oförändrad.
+2. **Raden i Min status.** I `web/src/data/startsida.js`: `lasGruppen` listar redan gruppens händelser. Ge `raknaGruppen` personens `roll` för gruppen (ur grupplistans rad, `{ status: "aktiv", roll }`) och nu som väggklocka i Stockholm, och räkna `vantarDeltagande: vantarPaDeltagande({ handelser, uid, medlemskap, nu, fragar: (h) => fragarDeltagande(h.typ), fran }).length` i `Gruppläge`, plus den äldstas id. Lägg slaget `deltagande` i `mittLage` (taket fyra rader rymmer det) med `href` till den äldsta väntande händelsen i gruppen som har flest, `/kalender?handelse=<id>`. Texten: `vantarText(n, { sprak, en: { sv: "sammankomst", en: "session" }, flera: { sv: "sammankomster", en: "sessions" } })`.
+3. **`fran`.** Förslag (bedömning): 30 dagar bakåt från i dag. Utan gräns blir varje sammankomst sedan gruppen startade en väntande rad den dag skiva 1 går ut, eftersom ingen kunnat rapportera dem tidigare.
+4. **Skärmbild** med Playwright mot en byggd app, 390 och 1280 px, i appens `docs/jamforelser/`.
+
+### Prov
+- `src/__tests__/ledare-forst-1067.test.js` (23 prov): ordningen (ägare och admin först, inom delen den ordning som kom in, också när den inte är bokstavsordning; utan roll, okänd roll, gäst och vilande roll inte först; listan som kom in orörd; `minaGrupper` och `aktivGrupp` oförändrade), `arLedare`, `farRapportera` (admin, ägare, skapare som karta men inte som sträng, aldrig utan aktivt medlemskap eller inloggning), `vantarPaDeltagande` (slut utan utfall, före och efter slutet, med utfall, typ som inte frågar, arkiverad, utan datum, vanlig medlem bara sina egna, `fran`, äldst först, felen) och `vantarText`. Mot 0.286.0 röda alla 23 (funktionerna finns inte). Mutationerna en i taget står i PR:en.
+
 ## 0.286.0
 
 **`OpsGruppSida` har en plats för gruppens kugghjul bredvid pennan** (cllp/ops-framework#676). Inget brytande, inga regler ändras: utan den nya propen ritas sidan som förut.

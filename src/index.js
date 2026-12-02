@@ -393,7 +393,7 @@ export {
 export { KalenderDelning, ORD_KALENDERDELNINGSDIALOG } from "./components/KalenderDelning.jsx";
 export { OpsSvar, OpsSvarSummor, OpsSvarsknappar, OpsSvarsrad, ORD_OPSSVAR } from "./components/OpsSvar.jsx";
 export { OpsDeltagande, ORD_OPSDELTAGANDE } from "./components/OpsDeltagande.jsx";
-export { DELTAGANDEFALT, UTFALLSFALT, DELTAGARIDFORM, MAX_DELTAGARE, ORD_DELTAGANDE, giltigTidpunkt, minuterMellan, planeradTid, harSlutat, utfallFel, byggUtfall, byggDeltagande, forvalDeltagande, langdText, sammanstallDeltagande } from "./lib/deltagande.js";
+export { DELTAGANDEFALT, UTFALLSFALT, DELTAGARIDFORM, MAX_DELTAGARE, ORD_DELTAGANDE, giltigTidpunkt, minuterMellan, planeradTid, harSlutat, utfallFel, byggUtfall, byggDeltagande, forvalDeltagande, langdText, sammanstallDeltagande, farRapportera, vantarPaDeltagande, vantarText } from "./lib/deltagande.js";
 export { OpsKommentarer, OpsKommentarsrad, ORD_OPSKOMMENTARER, ORD_OPSKOMMENTARSRAD } from "./components/OpsKommentarer.jsx";
 /*
  * ⛔ HÄNDELSEPANELEN (0.40.0, #214): en händelse på en egen sida med Tillbaka, öppnad av en rad i Idag (`OpsEventList`) eller en post i kalenderns
@@ -431,7 +431,8 @@ export { HANDELSEKONTRAKT, DATUM_EJ_SATT, SVARSVAL, SVARSFALT, handelsefel, hand
  * ⛔ `gruppLista` OCH `gruppSkapa` KRÄVER `groupId`, och det är ett typkrav som
  * `check-gruppfraga` bevisar genom att köra tsc mot en fråga utan grupp.
  */
-export { minaGrupper, aktivGrupp, navForGrupp, grupplagetsNyckel, lasAktivGrupp, sparaAktivGrupp } from "./lib/grupplage.js";
+export { minaGrupper, aktivGrupp, navForGrupp, grupplagetsNyckel, lasAktivGrupp, sparaAktivGrupp, ledandeForst } from "./lib/grupplage.js";
+export { LEDARROLLER, arLedare } from "./lib/ledare.js";
 export { gruppLista, gruppSkapa } from "./data/gruppkalla.js";
 export { medAktivGrupp } from "./data/aktivgrupp.js";
 export { OpsGruppvaljare } from "./components/OpsGruppvaljare.jsx";
