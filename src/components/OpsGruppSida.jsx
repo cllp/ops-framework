@@ -1,12 +1,19 @@
 import { cx } from "../lib/cx.js";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { text } from "../lib/sprak.js";
+import { ordet } from "../lib/ord.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsSwitch } from "./OpsToggle.jsx";
 import { usePersonnamn } from "./usePersonnamn.js";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
-import { AgentIkon, AndraIkon, MeddelandeIkon, PersonIkon, PlatsIkon } from "./icons.jsx";
+import { AgentIkon, AndraIkon, KugghjulIkon, MeddelandeIkon, PersonIkon, PlatsIkon } from "./icons.jsx";
+
+/** (0.285.0, cllp/ops-framework#676) Kugghjulets namn, förvalet när appen inte ger `installningarEtikett`. */
+const ORD_OPSGRUPPSIDA = {
+  installningar: { sv: "Gruppens inställningar", en: "Group settings" },
+};
 
 /**
  * Gruppens detaljsida: SessionStudios `GroupDetailView` (0.32.0, #180 G2).
@@ -36,6 +43,15 @@ import { AgentIkon, AndraIkon, MeddelandeIkon, PersonIkon, PlatsIkon } from "./i
  * (`onVaxlaAgent`), och bara ägaren ser strömbrytaren. Servern prövar ägarskapet igen (`createAgentService`). En aktiv
  * agent har knappen "Skriv till" (`onSkrivTillAgent`) för vem som helst i gruppen. En avstängd säger det, och går inte att skriva till.
  *
+ * ══ ⛔ KUGGHJULET STÅR BREDVID PENNAN (0.285.0, cllp/ops-framework#676) ══════════════════════════════════════════════════════════════
+ *
+ * lifehub.app PR 1061 (cllp/lifehub.app#1053, skiva 1) gav gruppens sida ett kugghjul till gruppens inställningar (CP 2026-12-01). Sidan hade ingen
+ * plats för det, så appen ritade sidans övre rad själv och kopierade ramverkets kolumnmått (`max-w-3xl`, `px-4 sm:px-5`, `pt-6`): två sanningar om
+ * samma mått (regel 2). Med `installningarHref` ritar sidan kugghjulet i rubrikraden, efter pennan, med verktygens mönster (`ModulLageKnapp` i
+ * `OpsModulRam`): en länk med `KugghjulIkon` 22 px, `aria-label` och ingen synlig text, och klicket går genom `onNavigate` som agentlänken.
+ * ⛔ ALLA MEDLEMMAR SER DET när appen ger adressen: vad en medlem ser i inställningarna är appens beslut, och en medlem utan penna har annars
+ * ingen väg dit. ⛔ Utan propen är raden som förut: märket, namnet och pennan direkt i raden, ingen behållare.
+ *
  * @param {object} props
  * @param {{ id: string, namn: import("../lib/sprak.js").Namn, beskrivning?: string, ort?: string, bild?: string, farg?: string, ikon?: string, roll?: "agare"|"admin"|"medlem" }} props.grupp
  * @param {ReadonlyArray<import("../lib/gruppmedlemmar.js").Gruppmedlem>} [props.medlemmar] Ur `medlemsinfo`.
@@ -47,7 +63,10 @@ import { AgentIkon, AndraIkon, MeddelandeIkon, PersonIkon, PlatsIkon } from "./i
  * @param {() => void} [props.onRedigera] Ritar Redigera-knappen, men bara för `roll` agare eller admin.
  * @param {(id: string) => void} [props.onVisaMedlem] Gör medlemsraden till en knapp. Utelämnad: raden är text.
  * @param {string} [props.agenterHref] (0.90.0) Länk till modulen Agenter. Med den ritas ingen strömbrytare: inställningarna bor i modulen.
- * @param {(href: string, event: any) => void} [props.onNavigate] Tar klicket på länken. Utan den följer webbläsaren adressen.
+ * @param {(href: string, event: any) => void} [props.onNavigate] Tar klicket på länkarna (agenterna och kugghjulet). Utan den följer webbläsaren adressen.
+ * @param {string} [props.installningarHref] (0.285.0, #676) Adressen till gruppens inställningar. Ritar kugghjulet i rubrikraden efter pennan, för
+ *   alla roller. Utelämnad: inget kugghjul och raden som förut. En tom sträng kastar.
+ * @param {string} [props.installningarEtikett] (0.285.0, #676) Kugghjulets namn för skärmläsaren. Förval "Gruppens inställningar" / "Group settings".
  * @param {string} [props.sprak]
  * @param {{ tillbaka?: string, redigera?: string, redigeraGrupp?: string, medlemmar?: string, inga?: string, agare?: string, admin?: string, ort?: string, ai?: string, avstangd?: string, agentPa?: string, agentPaHjalp?: string, skrivTill?: string, agenter?: string, online?: string }} [props.etiketter]
  * @param {import("react").ReactNode} [props.fore] (0.114.0) Ritas efter snabbvalen och FÖRE medlemslistan, så att appen kan visa gruppens läge överst.
@@ -67,13 +86,20 @@ import { AgentIkon, AndraIkon, MeddelandeIkon, PersonIkon, PlatsIkon } from "./i
  *   står kvar efter sektionen, för det som inte är medlemmar.
  * @param {import("react").ReactNode} [props.children] Appens egna sektioner under medlemmarna.
  */
-export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, medlemsAtgarder, medlemsknapp, underMedlemmar, children }) {
+export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, medlemsAtgarder, medlemsknapp, underMedlemmar, children }) {
   const personnamn = usePersonnamn();
+  const sprakKontext = useOpsSprak();
   if (!grupp || typeof grupp.id !== "string" || !grupp.id) {
     throw new Error("OpsGruppSida: grupp krävs, med id och namn. En detaljsida utan grupp är en tom sida.");
   }
   if (agenterHref !== undefined && (typeof agenterHref !== "string" || !agenterHref)) {
     throw new Error("OpsGruppSida: agenterHref ska vara modulens adress. En tom länk ser ut som att inställningarna finns kvar på sidan.");
+  }
+  if (installningarHref !== undefined && (typeof installningarHref !== "string" || !installningarHref.trim())) {
+    throw new Error("OpsGruppSida: installningarHref ska vara adressen till gruppens inställningar, eller utelämnas. Ett kugghjul med en tom länk leder ingenstans.");
+  }
+  if (installningarEtikett !== undefined && (typeof installningarEtikett !== "string" || !installningarEtikett.trim())) {
+    throw new Error("OpsGruppSida: installningarEtikett ska vara kugghjulets namn, eller utelämnas för förvalet. Ett kugghjul utan namn är en knapp skärmläsaren inte kan säga något om.");
   }
   if (online !== undefined && (!online || typeof online.has !== "function")) {
     throw new Error("OpsGruppSida: online ska vara en mängd av userId (Set), eller utelämnas. Utan has() går det inte att veta vem som är online, och en lista som låtsades sortera hade sett rätt ut.");
@@ -81,6 +107,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
   const t = { tillbaka: "Tillbaka", redigera: "Redigera", redigeraGrupp: "Redigera grupp", medlemmar: "Medlemmar", inga: "Inga medlemmar", agare: "Ägare", admin: "Admin", ort: "Ort", ai: "AI", avstangd: "Avstängd", agentPa: "Agenten är på", agentPaHjalp: "Avstängd svarar den inte, varken i gruppchatten eller privat.", skrivTill: "Skriv till", agenter: "Agenter", online: "online", ...(etiketter ?? {}) };
   const namn = text(grupp.namn, sprak);
   const kanRedigera = typeof onRedigera === "function" && (grupp.roll === "agare" || grupp.roll === "admin");
+  const installningarNamn = installningarEtikett ?? ordet(ORD_OPSGRUPPSIDA, "installningar", sprak ?? sprakKontext);
   const kanVaxlaAgent = !agenterHref && typeof onVaxlaAgent === "function" && grupp.roll === "agare";
   /**
    * ⛔ ORDNINGEN ÄNDRAS BARA MED `online` (0.114.0): online först, sedan ägare, admin, medlem, sedan namn. Utan propen är det `medlemmar` som den är.
@@ -93,6 +120,18 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
         .sort((a, b) => Number(b.ar) - Number(a.ar) || (ROLLORDNING[a.m.roll] ?? 2) - (ROLLORDNING[b.m.roll] ?? 2) || a.visat.localeCompare(b.visat, "sv"))
         .map((x) => x.m)
     : medlemmar;
+
+  const penna = kanRedigera ? (
+    <button
+      type="button"
+      onClick={onRedigera}
+      aria-label={t.redigeraGrupp}
+      className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border border-line px-3 py-1.5 text-etikett text-ink-secondary transition-colors hover:bg-raised hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <AndraIkon size={16} />
+      <span className="max-sm:hidden">{t.redigera}</span>
+    </button>
+  ) : null;
 
   return (
     <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col px-4 pt-6 pb-6 sm:px-5" data-gruppsida="">
@@ -113,17 +152,23 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
             </p>
           ) : null}
         </div>
-        {kanRedigera ? (
-          <button
-            type="button"
-            onClick={onRedigera}
-            aria-label={t.redigeraGrupp}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border border-line px-3 py-1.5 text-etikett text-ink-secondary transition-colors hover:bg-raised hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <AndraIkon size={16} />
-            <span className="max-sm:hidden">{t.redigera}</span>
-          </button>
-        ) : null}
+        {installningarHref ? (
+          // ⛔ #676: pennan och kugghjulet i en behållare, som verktygens huvud (`inline-flex items-center gap-1`). Bara med propen, så att raden utan den är som förut.
+          <span className="inline-flex shrink-0 items-center gap-1" data-gruppsida-knappar="">
+            {penna}
+            <a
+              href={installningarHref}
+              onClick={(e) => onNavigate?.(installningarHref, e)}
+              aria-label={installningarNamn}
+              data-gruppsida-installningar=""
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-base px-2 text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <KugghjulIkon size={22} />
+            </a>
+          </span>
+        ) : (
+          penna
+        )}
       </div>
 
       {snabbval.length > 0 ? (
