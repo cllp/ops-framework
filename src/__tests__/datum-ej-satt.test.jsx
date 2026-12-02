@@ -44,8 +44,8 @@ describe("handelsefel: Datum ej satt är ett val, inte ett nytt standardläge", 
     expect(handelsefel({ ...bas, datum: "2026-02-30" }, { datumEjSatt: true })).toEqual(["Datumet finns inte"]);
   });
 
-  it("kontraktets lista är oförändrad: datum står kvar i den, tolkningen är det som ändrats", () => {
-    expect(HANDELSEKONTRAKT).toEqual(["groupId", "kalenderId", "datum", "slutDatum", "tid", "slutTid", "heldag", "kravSvar"]);
+  it("datum står kvar i kontraktets lista, tolkningen är det som ändrats (utfall tillkom i 0.285.0, lifehub.app#1067)", () => {
+    expect(HANDELSEKONTRAKT).toEqual(["groupId", "kalenderId", "datum", "slutDatum", "tid", "slutTid", "heldag", "kravSvar", "utfall"]);
   });
 });
 

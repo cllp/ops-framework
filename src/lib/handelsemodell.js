@@ -20,6 +20,8 @@
  *   - `slutDatum`: sista dagen för en händelse över flera dagar, inklusive. Utelämnad för en endagshändelse, aldrig lika
  *     med `datum` (en form, inte två, arbetsreglernas punkt 5).
  *   - `kravSvar`: gruppens medlemmar ombeds svara Kommer, Kanske eller Kommer inte. Utelämnad eller `false`: ingen fråga.
+ *   - `utfall` (0.285.0, cllp/lifehub.app#1067): vad som hände, `{ start, slut, sattAv, satt }`. Finns det är händelsen genomförd. Modellen,
+ *     formen och vem som får skriva det står i `lib/deltagande.js`. Utelämnat: ingen har sagt vilka som var med.
  *
  * ⛔ UPPREPNING INGÅR INTE. CP har inte beslutat om veckovis upprepning som i SS eller ingen alls (#179 avsnitt 6).
  *
@@ -61,7 +63,7 @@ import { DATUMFORM, forvaldKalender, giltigtDatum } from "./kalendrar.js";
 import { byggSkapare, laesSkapare } from "./skapare.js";
 
 /** Fälten ramverket läser på en av appens händelser. Appens egna fält (`rubrik`, `typ`, ...) står inte här. */
-export const HANDELSEKONTRAKT = /** @type {const} */ (["groupId", "kalenderId", "datum", "slutDatum", "tid", "slutTid", "heldag", "kravSvar"]);
+export const HANDELSEKONTRAKT = /** @type {const} */ (["groupId", "kalenderId", "datum", "slutDatum", "tid", "slutTid", "heldag", "kravSvar", "utfall"]);
 
 /**
  * Orden för läget "Datum ej satt" (0.127.0), på ETT ställe: panelen (`ORD_OPSHANDELSEPANEL`) och kalendern (en preliminär post) läser båda härifrån,

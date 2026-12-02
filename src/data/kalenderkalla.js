@@ -1,6 +1,7 @@
 import { gruppensRader, katalognyckel } from "../lib/katalog.js";
 import { byggGruppkalender, byggKalenderpost, byggMinKalender, efterOrdning, lasKalenderpost, lasMinKalender, lasMinaKalendrar, validateGruppkalendrar } from "../lib/kalendrar.js";
 import { byggKommentar, byggSvar } from "../lib/handelsemodell.js";
+import { DELTAGARIDFORM, MAX_DELTAGARE, byggDeltagande, byggUtfall } from "../lib/deltagande.js";
 import { byggKalenderdelning, lasKalenderdelningar } from "../lib/kalenderdelning.js";
 
 /**
@@ -382,6 +383,96 @@ export function createKommentarkalla(konfig) {
     async markeraLast(hid, uid, tid = new Date().toISOString()) {
       if (!uid) throw new Error("createKommentarkalla.markeraLast: uid krävs. Läsmärket är en persons.");
       await kalla.create(marken(hid), { id: uid, lastTill: tid });
+    },
+  });
+}
+
+/**
+ * Deltagandekällan: vilka som var med på en händelse, och utfallet på händelsen (0.285.0, cllp/lifehub.app#1067 skiva 1). Modellen står i
+ * `lib/deltagande.js`, regeln i `handelseregelfragment({ deltagande })`.
+ *
+ * ⛔ SÖKVÄGEN ÄR `<händelser>/{händelse}/<deltagande>/{person}`, och båda namnen är appens. `deltagande` har inget förval, som i regelfragmentet:
+ * en app som inte bett om deltagandet har inga regler för det, och en källa med ett gissat namn hade skrivit där regeln nekar allt.
+ *
+ * ⛔ `spara` ÄR EN BATCH, ALLT ELLER INGET. Raderna och utfallet skrivs i samma steg. Utan `batch` i källan kastar den (kontraktets regel 6):
+ * en slinga över enskilda skrivningar hade kunnat lämna en händelse som ser genomförd ut med halva listan, eller en lista utan utfall.
+ *
+ * @param {object} konfig
+ * @param {import("./contract.js").DataSource<any>} konfig.kalla
+ * @param {string} [konfig.handelser] APPENS samling med händelser. Förval `"handelser"`.
+ * @param {string} konfig.deltagande Undersamlingens namn, samma som till `handelseregelfragment({ deltagande })`. Krävs.
+ */
+export function createDeltagandekalla(konfig) {
+  const { kalla, handelser = "handelser", deltagande } = konfig ?? /** @type {any} */ ({});
+  if (!kalla || typeof kalla.list !== "function" || typeof kalla.read !== "function") {
+    throw new Error("createDeltagandekalla: kalla krävs, en datakälla (createFirestoreSource, createMemorySource).");
+  }
+  if (deltagande === undefined) throw new Error("createDeltagandekalla: deltagande krävs, samma namn som till handelseregelfragment({ deltagande }). Ramverket gissar inte appens samlingsnamn.");
+  for (const [falt, v] of Object.entries({ handelser, deltagande })) {
+    if (typeof v !== "string" || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(v)) throw new Error(`createDeltagandekalla: ${falt} "${v}" är inte ett samlingsnamn.`);
+  }
+  /** @param {string} hid */
+  const vag = (hid) => {
+    if (typeof hid !== "string" || !hid || hid.includes("/")) throw new Error(`createDeltagandekalla: händelsens id "${hid}" är inte ett id.`);
+    return `${handelser}/${hid}/${deltagande}`;
+  };
+  /** @param {ReadonlyArray<{ id: string, deltog: unknown }>} rader */
+  const las = (rader) => rader.map((r) => ({ id: r.id, ...byggDeltagande(r.deltog) })).sort((a, b) => a.id.localeCompare(b.id));
+
+  return Object.freeze({
+    /**
+     * Alla rader på en händelse: `[{ id: person, deltog }]`.
+     * @param {string} hid @returns {Promise<Array<{ id: string, deltog: boolean }>>}
+     */
+    async lista(hid) {
+      return las(await kalla.list(vag(hid)));
+    },
+
+    /**
+     * Raderna live på den öppna händelsen. Utan `subscribe` i källan kastar den: då är `lista` vägen.
+     * @param {string} hid
+     * @param {{ onData: (rader: Array<{ id: string, deltog: boolean }>) => void, onError: (fel: Error) => void }} lyssnare
+     * @returns {() => void}
+     */
+    prenumerera(hid, lyssnare) {
+      if (!lyssnare || typeof lyssnare.onData !== "function" || typeof lyssnare.onError !== "function") {
+        throw new Error("createDeltagandekalla.prenumerera: lyssnare krävs, { onData, onError }. Utan onError hade ett fel i strömmen försvunnit tyst.");
+      }
+      if (typeof kalla.subscribe !== "function") throw new Error("createDeltagandekalla.prenumerera: källan har ingen subscribe. Använd lista().");
+      return kalla.subscribe(vag(hid), undefined, {
+        onData: (rader) => {
+          try {
+            lyssnare.onData(las(rader));
+          } catch (e) {
+            lyssnare.onError(e instanceof Error ? e : new Error(String(e)));
+          }
+        },
+        onError: (e) => lyssnare.onError(e instanceof Error ? e : new Error(String(e))),
+      });
+    },
+
+    /**
+     * Sparar vilka som var med och utfallet, i en batch. Samma rader skrivs om när ledaren ändrar sig.
+     *
+     * @param {string} hid
+     * @param {{ deltog: ReadonlyMap<string, boolean> | Record<string, boolean>, start: string, slut: string, skapare: { uid?: string | null, namn?: string, typ?: string, kalla?: string }, nu?: () => string }} arg
+     * @returns {Promise<{ start: string, slut: string, sattAv: import("../lib/skapare.js").Skapare, satt: string }>} Utfallet som skrevs.
+     */
+    async spara(hid, arg) {
+      if (typeof kalla.batch !== "function") throw new Error("createDeltagandekalla.spara: källan har ingen batch. Raderna och utfallet skrivs allt eller inget, aldrig en i taget.");
+      const { deltog, start, slut, skapare, nu } = arg ?? /** @type {any} */ ({});
+      const par = deltog instanceof Map ? [...deltog.entries()] : Object.entries(deltog ?? {});
+      if (par.length === 0) throw new Error("createDeltagandekalla.spara: listan är tom. Utan personer går det inte att säga vilka som var med.");
+      if (par.length > MAX_DELTAGARE) throw new Error(`createDeltagandekalla.spara: ${par.length} personer, taket är ${MAX_DELTAGARE}.`);
+      for (const [id] of par) if (!DELTAGARIDFORM.test(id)) throw new Error(`createDeltagandekalla.spara: "${id}" är inte ett uid eller ett gäst-id.`);
+      const utfall = byggUtfall({ start, slut, skapare, nu });
+      if (!utfall.sattAv.uid) throw new Error("createDeltagandekalla.spara: skapare.uid krävs. Regeln släpper bara in utfallet i den inloggades namn.");
+      const kat = vag(hid);
+      await kalla.batch([
+        ...par.map(([id, d]) => (/** @type {const} */ ({ op: "create", collection: kat, data: { id, ...byggDeltagande(d) } }))),
+        { op: "update", collection: handelser, id: hid, data: { utfall } },
+      ]);
+      return utfall;
     },
   });
 }

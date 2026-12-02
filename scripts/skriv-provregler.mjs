@@ -55,6 +55,10 @@ const ut = path.join(rot, "rules", "provregler.rules");
  * `handelser/{hid}/svar/{uid}`. `kalhandelser` är en påhittad APP-samling vars block är skrivet som en app skriver sitt:
  * handskrivet, med ramverkets `opsHandelsefaltGiltiga` anropad. Det är den funktionen provet mäter, inte blocket runt den.
  *
+ * ⛔ DELTAGANDET (0.285.0, cllp/lifehub.app#1067): `handelseregelfragment({ deltagande: "deltagande" })`. Namnet är påhittat, som hos en app. Med det
+ *   får fragmentet blocket `handelser/{hid}/deltagande/{pid}` och `opsHandelsefaltGiltiga` prövar `utfall`; utan det är texten byte för byte den förra
+ *   (mätt i `src/__tests__/deltagande-1067.test.jsx`). `rules/__tests__/deltagande.test.mjs` mäter blocket och utfallet i `kalhandelser`.
+ *
  * ⛔ MEJLKÖN (0.76.0, #101): `mejlregelfragment("mejlko")`. Namnet är påhittat här, precis som hos en app.
  *   Catch-all nekar också, så provet läser att just det här blocket finns i den genererade texten.
  *
@@ -100,7 +104,7 @@ ${konfigloggregelfragment("konfiglogg")}
 ${samtalsregelfragment(SAMTALSVAL)}
 ${kalenderregelfragment({ kalenderdelningar: "kalenderdelningar" })}
 ${kalendervalsregelfragment("kalenderval")}
-${handelseregelfragment()}
+${handelseregelfragment({ deltagande: "deltagande" })}
 ${mejlregelfragment("mejlko")}
 ${bibliotekregelfragment("bibliotek", { handelser: "handelser", arenden: "inkorg", platser: true, versioner: "bibliotekversioner" })}
 ${versionsregelfragment("bibliotekversioner", { bibliotek: "bibliotek" })}
