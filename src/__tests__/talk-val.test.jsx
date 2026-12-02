@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { OpsAppShell } from "../components/OpsAppShell.jsx";
-import { OpsInspelning } from "../components/OpsTalk.jsx";
+import { OpsInspelning } from "../components/OpsInspelning.jsx";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
 import { TALK_RUBRIK_MAX, talkForifyllt, talkNasta, talkUnderlag } from "../lib/talk.js";
 

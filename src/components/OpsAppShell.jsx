@@ -14,6 +14,7 @@ import { entryActive, validateNav } from "../lib/nav.js";
 import { Counter } from "./counter.jsx";
 import { ArendePlusIkon, ChevronNedIkon, HandelsePlusIkon, HusIkon, KryssIkon, MeddelandeIkon, MenuIcon, MikrofonIkon, PlusIkon, GruppIkon } from "./icons.jsx";
 import { OpsTalk, useTalk } from "./OpsTalk.jsx";
+import { OpsSpinner } from "./OpsSpinner.jsx";
 import { AppNavigeringKontext } from "./appNavigering.js";
 import { TalkfaltDiktering, TalkfaltKontext } from "./useTalkfalt.js";
 import { OpsTooltip } from "./OpsTooltip.jsx";
@@ -2209,6 +2210,8 @@ function OpsAppShellRitad({
             slapp: (/** @type {Element} */ el) => setIFaltetEl((nu) => (nu === el ? null : nu)),
             upptagen: talkStyr.upptagen,
             rostSamtal: (/** @type {import("../lib/talkrost.js").Talkrost["vidare"]} */ v) => rostSamtalRef.current(v),
+            // (cllp/ops-framework#677) Chatten ber om röstdelen när vågikonen ritas: uppläsningen låses upp i trycket och behöver den då.
+            forberedRost: talkStyr.forberedRost,
           }
         : null,
     [talkStyr.medAgent, talkStyr.upptagen],
@@ -2447,11 +2450,12 @@ function OpsAppShellRitad({
     const bas = harFasta ? (visaSkapaKnapp ? { label: skapaLabel, onClick: oppnaSkapaLista } : undefined) : primaryAction;
     if (!bas || !talk) return bas;
     const langtryck = harFasta ? (skapaListaUtomTalk ? oppnaSkapaLista : undefined) : bas.onClick;
+    // ⛔ (cllp/ops-framework#677) Medan röstdelen hämtas efter trycket visar mikrofonen väntan: snurran, `aria-busy` (`talk.laddar`) och namnet.
     return {
-      label: talkKnappNamn(talkStyr.lage, sprak),
+      label: talkKnappNamn(talkStyr.laddar ? "startar" : talkStyr.lage, sprak),
       onClick: () => oppnaSkapa(TALK_FORM),
-      icon: <MikrofonIkon size={31} />,
-      talk: { lage: talkStyr.lage },
+      icon: talkStyr.laddar ? <OpsSpinner size="lg" decorative /> : <MikrofonIkon size={31} />,
+      talk: { lage: talkStyr.lage, laddar: talkStyr.laddar },
       ...(langtryck ? { langtryck } : {}),
     };
   })();
@@ -3043,7 +3047,7 @@ function OpsAppShellRitad({
                 ⛔ LÄGET SYNS: tänd (`aktiv`) medan den lyssnar eller skickar, och namnet säger samma sak för den som
                 lyssnar (`talkKnappNamn`). Utan `talk` ritas ingen knapp: en mikrofon utan mottagare hade tappat det man sade. */}
             {talk && !iOversikt ? (
-              <OpsTooltip content={talkKnappNamn(talkStyr.lage, sprak)} side="bottom">
+              <OpsTooltip content={talkKnappNamn(talkStyr.laddar ? "startar" : talkStyr.lage, sprak)} side="bottom">
                 {/* ⛔ 0.231.0: KNAPPEN STÅR OVANFÖR EN ÖPPEN PANEL (cllp/ops-framework#602, CP 2026-11-15 "Snyggt kör på skissen"). En modal panel
                     (`PanelDialog`) börjar under huvudet, och tre saker låter knappen fungera medan den är öppen: `OVANFOR_PANEL` (ett tryck här stänger
                     inte panelen), `pointer-events-auto` (Radix sätter `none` på <body> medan en modal är öppen) och `aria-live="off"` (Radix döljer allt
@@ -3054,7 +3058,9 @@ function OpsAppShellRitad({
                   data-talk-huvud={talkStyr.lage}
                   {...{ [OVANFOR_PANEL]: "" }}
                   aria-live="off"
-                  aria-label={talkKnappNamn(talkStyr.lage, sprak)}
+                  aria-label={talkKnappNamn(talkStyr.laddar ? "startar" : talkStyr.lage, sprak)}
+                  // ⛔ (cllp/ops-framework#677) Röstdelen hämtas efter trycket. Så länge den kommer väntar knappen: snurran, `aria-busy` och "TALK, startar".
+                  aria-busy={talkStyr.laddar || undefined}
                   onClick={() => oppnaSkapa(TALK_FORM)}
                   className={cx(
                     huvudTalkKlass({
@@ -3063,7 +3069,7 @@ function OpsAppShellRitad({
                     "pointer-events-auto",
                   )}
                 >
-                  <MikrofonIkon size={24} />
+                  {talkStyr.laddar ? <OpsSpinner size="md" decorative /> : <MikrofonIkon size={24} />}
                 </button>
               </OpsTooltip>
             ) : null}

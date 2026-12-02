@@ -3015,6 +3015,15 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
           );
         }
       : undefined;
+  /*
+   * (cllp/ops-framework#677) VÅGIKONEN SYNS: be skalet hämta TALK:s röstdel nu. Ett tryck på den låser upp uppläsningen i gesten, och det kräver
+   * röstdelen i samma ögonblick. Chatten är själv en lat sida, så startbunten bär inte röstdelen för det här.
+   */
+  const vagikon = Boolean(onRostSamtal);
+  const forberedRost = talkKontext?.forberedRost;
+  useEffect(() => {
+    if (vagikon) forberedRost?.();
+  }, [vagikon, forberedRost]);
   const privatRad = samtal.slag === "grupp" ? t.gruppRad : samtal.slag === "projekt" ? t.projektRad : agent ? t.agentRad : t.privatRad;
   const agentId = agent && onVisaAgent ? agentDeltagare(samtal, uid, medlemmar) : "";
 

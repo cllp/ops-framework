@@ -38,7 +38,7 @@ describe("#538 skalets val göms under kvittot", () => {
 });
 
 import { fireEvent } from "@testing-library/react";
-import { OpsInspelning } from "../components/OpsTalk.jsx";
+import { OpsInspelning } from "../components/OpsInspelning.jsx";
 
 describe("#540 frågan Kasta? stängs när vyn byts", () => {
   it("byter vy, frågan försvinner och inspelningen står kvar", () => {

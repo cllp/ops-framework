@@ -9,6 +9,23 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.284.0
+
+**TALK:s röstdel hämtas först när någon trycker på mikrofonen** (cllp/ops-framework#677). Inget brytande, inga regler ändras. Ramverket 0.281.0 gjorde lifehub.apps startbunt 856 byte större (gzip, mätt i appens PR 1057), eftersom skalet importerar `useTalk` och `OpsTalk.jsx` bar ytan och allt i `talkrost.js` statiskt.
+
+### Ändrat
+- **Ytan och slutorden ligger i en egen bit, `OpsTalkRostdel.jsx`**, som `OpsTalk.jsx` hämtar med `import()` (`laddaRostdelen`). Den bär `OpsTalkYta` (Radix-lagret med `OpsInspelning`) och det kroken behöver ur `talkrost.js`: slutorden, bekräftelsen, uppläsningen och tiderna i ett röstsamtal. Hämtningen börjar i trycket (`ner` och `direkt`, alltså också fältens mikrofon, "Tillåt mikrofon" och vågikonen i chatten).
+- ⛔ **Inspelningen väntar inte på den.** Mikrofonen och igenkänningen (`talk.js`) öppnas i trycket som förut, eftersom WebKit bara släpper dem i en gest. Det som väntar är ytan, slutorden (de hörs när biten kommit) och ett svar som ska läsas upp (`iRostdelen`). Ett svar utan röst väntar inte alls.
+- **Medan biten kommer väntar knappen**: huvudets och bottenradens mikrofon visar `OpsSpinner`, bär `aria-busy` och heter "TALK, startar" (`useTalk().laddar`, ny nyckel `startar` i `ORD_TALKKNAPP`). Där ytan ska stå står `OpsVantar` med samma ord.
+- **Faller hämtningen visas det, aldrig tyst**: där ytan skulle ha stått står "TALK gick inte att läsa in. Kontrollera nätet och försök igen." (`ORD_TALK.felRostdel`, `role="alert"`) med Försök igen och Avbryt, och felet rapporteras (`steg: "rostdel"`). Försök igen hämtar på nytt. Avbryt kastar inspelningen, så att ingen mikrofon står kvar utan yta. Med valen (`onAgent`) går det sagda ändå till menyn, oförändrat.
+- **Chatten ber om biten när vågikonen ritas** (`TalkfaltKontext.forberedRost`, `useTalk().forberedRost`): uppläsningen låses upp i trycket och behöver då biten redan. Chatten är själv en lat sida.
+- **`OpsInspelning` har en egen fil**, `OpsInspelning.jsx`. Den exporteras som förut ur `ops-framework`.
+
+### Vakter och prov
+- `check:delbarhet`: en startfil som importerar `OpsAppShell` får inte bära `OpsInspelning`, `OpsTalkYta`, `slutordSist`, `utanSlutord`, `arKlarfras`, `talkBekraftelse`, `upplasningsdel`, `webblasarensUpplasning` eller `lasIOrdning`, och någon bit utanför den ska göra det (golv).
+- `src/__tests__/talk-rostdel-677.test.jsx` (4 prov) börjar om modulerna och ser sidan innan någon tryckt: ingen hämtning före trycket, väntan på knappen och ytan, och felet med Försök igen och Avbryt.
+- `src/__tests__/setup.js` hämtar röstdelen före varje provfil, så att ytans prov kan trycka och läsa i samma varv som förut.
+
 ## 0.283.0
 
 **`OpsJobb` kan visa Av och På, och har en plats för appens del av raden** (cllp/lifehub.app#1049). Inget brytande, inga regler ändras: utan de nya propparna ritas raden som förut.

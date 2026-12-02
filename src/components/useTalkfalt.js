@@ -15,9 +15,11 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  * (`vidareISamtal` i `src/lib/talkrost.js`), och svaret läses upp. Samma villkor som `tala`: bara när TALK har valen.
  * (0.252.0, cllp/lifehub.app#915) `tala(el, { iFaltet: true })` ber skalet visa omgången i fältet (`TalkfaltDiktering`), och `slapp(el)` säger att
  * fältet avmonterats, så att skalets yta tar över.
- * @type {import("react").Context<{ tala: (el: Element, val?: { iFaltet?: boolean }) => boolean, slapp?: (el: Element) => void, upptagen: boolean, rostSamtal?: (vidare: import("../lib/talkrost.js").Talkrost["vidare"]) => boolean } | null>}
+ * (cllp/ops-framework#677) `forberedRost()` börjar hämta TALK:s röstdel utan att vänta. Chatten anropar den när vågikonen ritas, så att
+ * uppläsningen kan låsas upp i trycket (`OpsTalk.jsx`, `laddaRostdelen`).
+ * @type {import("react").Context<{ tala: (el: Element, val?: { iFaltet?: boolean }) => boolean, slapp?: (el: Element) => void, upptagen: boolean, rostSamtal?: (vidare: import("../lib/talkrost.js").Talkrost["vidare"]) => boolean, forberedRost?: () => void } | null>}
  */
-export const TalkfaltKontext = createContext(/** @type {{ tala: (el: Element, val?: { iFaltet?: boolean }) => boolean, slapp?: (el: Element) => void, upptagen: boolean, rostSamtal?: (vidare: import("../lib/talkrost.js").Talkrost["vidare"]) => boolean } | null} */ (null));
+export const TalkfaltKontext = createContext(/** @type {{ tala: (el: Element, val?: { iFaltet?: boolean }) => boolean, slapp?: (el: Element) => void, upptagen: boolean, rostSamtal?: (vidare: import("../lib/talkrost.js").Talkrost["vidare"]) => boolean, forberedRost?: () => void } | null} */ (null));
 
 /**
  * ⛔ DET SAGDA I FÄLTET, INTE PÅ TALK:S YTA (0.252.0, cllp/lifehub.app#915). CP 2026-11-20 i telefonen: "Via Fråga agenten gick det inte att

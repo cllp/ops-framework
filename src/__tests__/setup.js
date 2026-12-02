@@ -83,3 +83,18 @@ Element.prototype.matches = function matches(selector) {
   if (UNSUPPORTED_SELECTORS.has(selector)) return false;
   return riktigMatches.call(this, selector);
 };
+
+/*
+ * ══ ⛔ TALK:S RÖSTDEL ÄR HÄMTAD NÄR PROVEN BÖRJAR (cllp/ops-framework#677) ═══════════════════════════════════
+ *
+ * I en app hämtas TALK:s yta och det kroken behöver ur `talkrost.js` med `import()` vid första trycket (`laddaRostdelen` i `OpsTalk.jsx`).
+ * Proven för ytans beteende trycker och läser ytan i samma varv, som de gjort sedan 0.57.0. Pågick hämtningen hade vart och ett av dem
+ * behövt vänta på något det inte mäter, och ett prov som glömde det hade blivit rött av en annan orsak än den det handlar om.
+ *
+ * ⛔ HÄMTNINGEN SJÄLV ÄR INTE OPROVAD: `talk-rostdel-677.test.jsx` börjar om modulerna (`vi.resetModules`) och ser sidan som den är innan
+ * någon tryckt: att ingenting hämtats före trycket, att knappen och ytan väntar medan hämtningen pågår, och att ett fel visas.
+ */
+{
+  const { laddaRostdelen } = await import("../components/OpsTalk.jsx");
+  await laddaRostdelen();
+}

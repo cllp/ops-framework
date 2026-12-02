@@ -104,6 +104,10 @@ const SKALEN = [
   { skal: "OpsGruppmarkeValjare", lata: ["OpsFargval", "hallbarLjushet"], via: "OpsFargvalLat" },
   // 0.242.0 (#624): (i)-panelerna på sidan Verktyg låg i `OpsHub` från 0.240.0, och lifehub.app:s startfil växte med 1 961 byte gzip. Sidan Verktyg är `OpsGruppHubb`, och panelerna ritas först efter ett tryck på (i).
   { skal: "OpsGruppHubb", lata: ["VerktygPanel", "ValbarPanel"], via: "VerktygPanelerLat" },
+  // 0.284.0 (#677): TALK:s yta och det kroken behöver ur `talkrost.js` hämtas vid trycket. Ramverket 0.281.0 gjorde lifehub.apps startbunt 856 byte större
+  // (gzip), mätt i appens PR 1057, eftersom skalet importerar `useTalk` och `OpsTalk.jsx` bar ytan och slutorden statiskt. Mikrofonen och igenkänningen
+  // (`talk.js`) står kvar i startfilen: de öppnas i trycket, och WebKit släpper dem bara i en gest.
+  { skal: "OpsAppShell", lata: ["OpsInspelning", "OpsTalkYta", "slutordSist", "utanSlutord", "arKlarfras", "talkBekraftelse", "upplasningsdel", "webblasarensUpplasning", "lasIOrdning"], via: "OpsTalkRostdel (laddaRostdelen i OpsTalk.jsx)" },
 ];
 
 /** En import av paketet (statisk eller dynamisk) i en bit. Ett namn i en kommentar eller en text räknas inte. @param {string} kod @param {string} paket */
