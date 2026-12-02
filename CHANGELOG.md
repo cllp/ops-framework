@@ -32,6 +32,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 ### Vakter och prov
 - `rules/__tests__/deltagande.test.mjs` (21 prov, emulatorn): grönt med reglerna. Rött utan dem, mätt genom att ta bort ett villkor i taget ur de genererade provreglerna (16 varianter, varje variant rött i minst ett prov): utan blocket, alla medlemmar skriver, utan skaparen, utan aktivt medlemskap, läsning för alla inloggade, radering öppen, utan `deltog is bool`, utan fältlistan, utan nyckelformen, utan utfallsvillkoret, utfall utan rätt, utan `sattAv`-kravet, utan slut efter start, utan skydd mot `via`, utan ISO-kravet på `satt`, och ett orört utfall som prövas ändå.
 - `src/__tests__/deltagande-1067.test.jsx` (20 prov): modellen, källan (batchen, och att ett fel inte skriver något), fragmentets text (utan namnet inget block och inget utfallsvillkor), panelen (före slutet tomt, knappen och dialogen, förvalet, ett tryck, Spara med väntan och fel, öppna tidväljare utan Till, "Genomförd, 7 av 9, 2 tim") och platsen i `OpsHandelsePanel`. Rött utan fixen i nio varianter.
+- `scripts/deltagande-montage.mjs` (ytan `scripts/lib/deltagande-yta.jsx`) tar skärmbilderna i `docs/jamforelser/deltagande-1067/` med Playwright mot dist: knappen, dialogen och "Genomförd", på 390 och 1280 px, ljust och mörkt.
 - Byte för byte: `handelseregelfragment()` och `handelseregelfragment({ handelser, kommentarer, lasmarken })` utan `deltagande` jämförda mot 0.284.0:s text, lika.
 
 ## 0.284.0

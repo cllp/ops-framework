@@ -126,11 +126,15 @@ export function OpsDeltagande({ handelse, personer, rader, svar = [], kanRapport
     );
   }
 
+  // ⛔ KNAPPEN ÄR RUBRIKEN NÄR DEN STÅR ENSAM. En rubrik "Vilka var med?" över en knapp med samma ord säger samma sak två gånger (skillen, avsnitt 2).
+  const baraKnapp = rader !== null && !utfall && kanRapportera;
   return (
-    <section aria-labelledby={rubrikId} data-ops-deltagande="" className="flex flex-col gap-2">
-      <span id={rubrikId} className="text-rubrik text-ink">
-        {ord.rubrik}
-      </span>
+    <section aria-labelledby={baraKnapp ? undefined : rubrikId} aria-label={baraKnapp ? ord.rubrik : undefined} data-ops-deltagande="" className="flex flex-col items-start gap-2">
+      {baraKnapp ? null : (
+        <span id={rubrikId} className="text-rubrik text-ink">
+          {ord.rubrik}
+        </span>
+      )}
       {innehall}
       {kanRapportera && oppen && rader !== null && onSpara ? (
         <DeltagandeDialog handelse={handelse} personer={personer} rader={rader} svar={svar} onSpara={onSpara} onStang={() => setOppen(false)} ord={ord} sprak={sprak} />
@@ -269,6 +273,7 @@ function DeltagandeDialog({ handelse, personer, rader, svar, onSpara, onStang, o
                     <OpsIdentity name={visat} seed={p.id} size="avatar" />
                     <span className="min-w-0 flex-1 truncate text-etikett font-medium text-ink" data-namn-saknas={saknas ? "" : undefined}>
                       {visat}
+                      {p.gast && p.namn ? <span data-gast-markning="" className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-meta font-medium text-ink-secondary">{ord.gast}</span> : null}
                     </span>
                     <span className={cx("inline-flex shrink-0 items-center gap-1 text-meta", med ? "text-ink" : "text-ink-muted")}>
                       {med ? <BockIkon size={14} /> : null}

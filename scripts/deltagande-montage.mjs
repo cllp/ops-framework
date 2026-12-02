@@ -23,8 +23,8 @@ try {
       for (const lage of ["knapp", "dialog", "genomford"]) {
         const context = await browser.newContext({ viewport: { width: bredd, height: bredd < 768 ? 844 : 800 }, deviceScaleFactor: 2, colorScheme: tema });
         const page = await context.newPage();
-        await page.addInitScript((l) => { /** @type {any} */ (window).__deltagandeLage = l === "genomford" ? "genomford" : "knapp"; }, lage);
-        await page.setContent(sida, { waitUntil: "load" });
+        // Läget skrivs in i sidan före ytans skript: `setContent` är ingen navigering, så ett init-skript hade inte körts.
+        await page.setContent(sida.replace('<div id="root">', `<script>window.__deltagandeLage = "${lage === "genomford" ? "genomford" : "knapp"}";</script><div id="root">`), { waitUntil: "load" });
         await page.locator("[data-ops-deltagande]").waitFor();
         if (lage === "dialog") {
           await page.getByRole("button", { name: "Vilka var med?" }).click();
