@@ -313,3 +313,12 @@ export { foreVillkor } from "../data/contract.js";
  */
 export { tilldelaJobb, slutforJobb, korJobbNu, korForfallnaJobb, vitlistaUtfall, JOBB_TIDSGRANS_MS } from "./jobb.js";
 export { JOBBSTEG, JOBBLAGEN, JOBBUTFALL, JOBBKODFORM, validateJobbschema, nastaKorning, jobbKorningsId, jobbTidpunkt } from "../lib/jobb.js";
+
+/*
+ * ⛔ DELTAGANDET OCH SAMMANSTÄLLNINGEN PÅ SERVERN (0.288.0, cllp/lifehub.app#1067 skiva 3 och 5). Agentens verktyg rapporterar efter en träff, och API:et och
+ * agenten tar fram sammanställningen för en grupp och period. Båda måste räkna exakt som panelen: samma rätt (`farRapportera`), samma planerade tid, samma
+ * längd i text och samma sammanställning. Förut fanns bara webbens ingång, och appen hade kopior på servern som hölls ihop av jämförande prov (regel 2).
+ * Modulerna importerar ingen React.
+ */
+export { farRapportera, harSlutat, langdText, minuterMellan, planeradTid, vantarPaDeltagande, ORD_DELTAGANDE } from "../lib/deltagande.js";
+export { sammanstall, sammanstallningCsv, csvCell, CSV_AVGRANSARE, ORD_SAMMANSTALLNING, SAMMANSTALLNINGSKOLUMNER, SAMMANSTALLNINGSSTATUS } from "../lib/sammanstallning.js";

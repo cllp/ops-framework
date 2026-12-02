@@ -13,6 +13,8 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 **Sammanställningen och filen** (cllp/lifehub.app#1067, skiva 5 av epiken Studieförbund). Inget brytande och inga regler: två nya rena funktioner i en ny fil, `lib/sammanstallning.js`, som inte rör Firebase och inte lagrar något. Appen läser händelserna, raderna och namnen och skickar in dem.
 
+**Och på nodsidan** (`ops-framework/node`): `sammanstall`, `sammanstallningCsv` och resten av sammanställningen, och deltagandets `farRapportera`, `harSlutat`, `planeradTid`, `minuterMellan`, `langdText`, `vantarPaDeltagande` och `ORD_DELTAGANDE`. Appens server räknar då exakt som panelen, och appens kopior (skiva 3, `functions/agentdeltagande.js`) kan tas bort vid ompinningen. Provet `deltagande-node-1067.test.js` kräver att nodsidans namn är samma funktioner som webbens.
+
 ### Tillagt
 - **`sammanstall({ handelser, rader, personer, fran, till, nu, fragar })`**: för EN grupp och en period, en rad per händelse som frågar vilka som var med. Varje rad har `id`, `datum`, `rubrik`, `typ`, `status`, `planeradeMinuter` (ur Från och Till, `null` för en heldag eller utan Till), `faktiskaMinuter` och `faktisk` (ur utfallet), `antalMed`, `antalUtan`, `med` och `utan` (`{ id, namn, gast }`). Äldst först. `summa`: händelser, rapporterade, ej rapporterade, ej slut, unika deltagare, deltagartillfällen och faktiska minuter. `deltagare` (de som var med minst en gång, med `tillfallen`) och `personer` (alla på någon rapporterad lista, filens personblock).
   - ⛔ **Ej rapporterad är inte noll.** En händelse som är slut men saknar utfall har status `ejRapporterad` och `null` i antal och faktisk tid, och räknas inte in i minuterna.
