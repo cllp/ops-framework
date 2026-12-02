@@ -93,6 +93,8 @@ import { Knapprad } from "./Knapprad.jsx";
  * @param {boolean} [props.laddar] Appen läser händelsen ännu. Visar en väntan i stället för "finns inte".
  * @param {() => void} props.onTillbaka
  * @param {import("react").ReactNode} [props.svar] Svaren. Ritas bara när `handelse.kravSvar` är sant.
+ * @param {import("react").ReactNode} [props.deltagande] (0.285.0, cllp/lifehub.app#1067) Vilka som var med och hur länge, normalt appens `<OpsDeltagande>` med sin källa, för de
+ *   händelsetyper appen låter fråga. Ritas efter svaren och före kommentarerna. Komponenten avgör själv när den syns (efter slutet, eller med ett utfall), så panelen lägger ingen rubrik och inget villkor.
  * @param {import("react").ReactNode} [props.kommentarer] (0.48.0, #232) Tråden, normalt appens `<OpsKommentarer>` med sin källa. Ritas sist,
  *   under svaren, för varje händelse som får den. Ramverket vet inte var kommentarerna ligger.
  * @param {import("react").ReactNode} [props.filer] (0.121.0, cllp/lifehub.app#366) Händelsens filer, normalt appens `<OpsHandelsefiler>` med sin källa. Ritas efter bilagan och före svaren, för varje
@@ -168,6 +170,7 @@ function OpsHandelsePanelRitad({
   laddar = false,
   onTillbaka,
   svar,
+  deltagande,
   kommentarer,
   filer,
   atgarder,
@@ -504,6 +507,12 @@ function OpsHandelsePanelRitad({
       {handelse.kravSvar === true ? (
         <div data-handelsesvar="" className="mt-6">
           {svar}
+        </div>
+      ) : null}
+
+      {deltagande ? (
+        <div data-handelsedeltagande="" className="mt-6">
+          {deltagande}
         </div>
       ) : null}
 

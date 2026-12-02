@@ -4,7 +4,7 @@ import { OpsGruppSida } from "../components/OpsGruppSida.jsx";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
 
 /*
- * Gruppens kugghjul bredvid pennan (0.285.0, cllp/ops-framework#676).
+ * Gruppens kugghjul bredvid pennan (0.286.0, cllp/ops-framework#676).
  *
  * lifehub.app PR 1061 (cllp/lifehub.app#1053, skiva 1) gav gruppens sida ett kugghjul till gruppens inställningar. `OpsGruppSida` hade ingen plats
  * för det, så appen ritade sidans övre rad själv och kopierade ramverkets kolumnmått. Med `installningarHref` ritar sidan kugghjulet i

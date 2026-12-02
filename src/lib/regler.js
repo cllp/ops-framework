@@ -51,6 +51,7 @@ import { KALENDERVALFALT, KALENDERVALNYCKEL_FORM, KALENDERVISNINGAR, MAX_KALENDE
 import { DELNINGSUID_FORM, KALENDERDELNINGFALT, KALENDERDELNING_AVGRANSARE, KALENDERDELNING_GRUPP, KALENDERDELNING_PERSON, MAX_DELNINGSGRUPP } from "./kalenderdelning.js";
 import { GRUPPKULOR_FORM } from "./gruppfarg.js";
 import { AVVECKLADE_KALENDERFALT, DATUMFORM, KALENDERFALT, KALENDERFARGER, KALENDERPOSTFALT, MAX_KALENDERID, MAX_KALENDERIKON, MAX_KALENDERNAMN, MAX_POSTBESKRIVNING, MAX_POSTPLATS, MAX_POSTTITEL, MINKALENDERFALT, TIDPUNKTSFORM } from "./kalendrar.js";
+import { DELTAGANDEFALT, DELTAGARIDFORM, UTFALLSFALT } from "./deltagande.js";
 import { KOMMENTARBILAGAFALT, KOMMENTARBILAGA_TYPER, KOMMENTARFALT, LASMARKESFALT, MAX_BILAGENAMN, MAX_HANDELSEKOMMENTAR, MAX_KOMMENTARBILAGA, SVARSFALT, SVARSVAL } from "./handelsemodell.js";
 import { AMNESFALT, DIREKTSAMTAL, AMNES_REGEL, BILAGA_TRADSKILJE, BILAGEMARKEFALT, FASTFALT, MAX_ALTERNATIVTEXT, MAX_AMNESRUBRIK, MAX_FRAGA, GRUPPSAMTAL, LASTFALT, MAX_MEDDELANDE, MAX_NAMNER, MAX_TRADNAMN, MAX_UIDLANGD, MEDDELANDEFALT, NAMNERFALT, NAMNER_ALLA, OMROSTNINGFALT, OMROSTNINGSROSTFALT, OMROSTNINGSVALFALT, OMROSTNINGSVAL_REGEL, REAKTIONSFALT, SVARPAFALT, REAKTIONSKODER, SAMTALSAVGRANSARE, SAMTALSFALT, TRADFALT, PROJEKTSAMTAL, undersamlingskrock } from "./samtal.js";
 
@@ -1997,7 +1998,22 @@ ${
  *   - LÄSMÄRKEN (`<händelser>/{hid}/<läsmärken>/{uid}`): bara personen själv läser och skriver sitt, bara som aktiv medlem,
  *     exakt fältet `lastTill` som ISO-tid. Ingen radering: märket flyttas, det tas inte bort.
  *
- * @param {{ handelser?: string, svar?: string, gruppkalendrar?: string, kommentarer?: string, lasmarken?: string }} [namn]
+ *   - ⛔ DELTAGANDET (0.285.0, cllp/lifehub.app#1067 skiva 1), BARA MED `deltagande`. Appen skickar undersamlingens namn; utan det är texten byte för byte
+ *     den förra, och ingen klient når en sådan rad (appens catch-all nekar). Modellen står i `lib/deltagande.js`.
+ *       - RADERNA (`<händelser>/{hid}/<deltagande>/{person}`), LÄSA: aktiv medlem i händelsens grupp, som svaren. En gäst läser inget här: hen har
+ *         ingen inloggning mot databasen och når bara servern (`lib/gast.js`), samma mönster som svaren.
+ *       - RADERNA, SKRIVA OCH ÄNDRA: gruppens admin (ägare eller admin), eller den som skapade händelsen (`skapadAv.uid`), och bara som aktiv medlem
+ *         (`opsFarRapportera`). Exakt fältet `deltog` som bool, och nyckeln är ett uid eller en gästs `g_`-id (`DELTAGARIDFORM`). En vanlig medlem
+ *         markerar inte sig själv: deltagandet är ledarens markering, svaret är personens eget.
+ *       - RADERNA, RADERA: aldrig. Den som inte var med är en rad med `deltog: false`, och "7 av 9" läses ur raderna. En radering hade ändrat nämnaren.
+ *       - UTFALLET på händelsen prövas i `opsHandelsefaltGiltiga` (`opsUtfallGiltigt`), som appen redan anropar: bara när det ÄNDRAS, och då bara av den
+ *         som får rapportera, med exakt `UTFALLSFALT`, `start` och `slut` som `YYYY-MM-DDTHH:MM` med slutet efter början, `sattAv` den inloggade utan
+ *         `via` och `satt` en ISO-tid. Ett oförändrat utfall släpps igenom, så att en annan ändring av en genomförd händelse inte kräver rätten.
+ *         Att ta bort utfallet är samma rätt som att sätta det.
+ *       - ⛔ TIDEN PRÖVAS INTE I REGELN. Att händelsen är slut avgörs i appens väggklocka och zon (`harSlutat`), som regeln inte känner. En rad som skrivs
+ *         för tidigt skrivs av en som ändå får rätta den.
+ *
+ * @param {{ handelser?: string, svar?: string, gruppkalendrar?: string, kommentarer?: string, lasmarken?: string, deltagande?: string }} [namn]
  * @returns {string}
  */
 export function handelseregelfragment(namn = {}) {
@@ -2007,6 +2023,12 @@ export function handelseregelfragment(namn = {}) {
   const lasmarken = kontrolleraNamn(namn.lasmarken ?? "lasmarken", "lasmarken");
   if (new Set([svar, kommentarer, lasmarken]).size !== 3) {
     throw new Error(`handelseregelfragment: svar, kommentarer och lasmarken måste ha olika namn (fick "${svar}", "${kommentarer}", "${lasmarken}"). Två undersamlingar med samma namn är samma samling, och då gäller den ena regeln för den andras rader.`);
+  }
+  // ⛔ INGET FÖRVAL FÖR `deltagande` (0.285.0): utan namnet är fragmentet byte för byte det förra, så en app som pinnar om utan att ha bett om
+  // deltagandet får inga nya regler och inget nytt villkor på sina händelser.
+  const deltagande = namn.deltagande === undefined ? null : kontrolleraNamn(namn.deltagande, "deltagande");
+  if (deltagande && [svar, kommentarer, lasmarken].includes(deltagande)) {
+    throw new Error(`handelseregelfragment: deltagande "${deltagande}" har samma namn som en annan undersamling under händelsen. Två undersamlingar med samma namn är samma samling, och då gäller den ena regeln för den andras rader.`);
   }
   const isotid = "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z";
   const gruppkalendrar = kontrolleraNamn(namn.gruppkalendrar ?? "gruppkalendrar", "gruppkalendrar");
@@ -2032,9 +2054,9 @@ export function handelseregelfragment(namn = {}) {
         && (!('kravSvar' in d) || d.kravSvar is bool)
         && (!('slutDatum' in d)
           || (d.slutDatum is string && d.slutDatum.matches('${datum}') && d.datum is string && d.slutDatum > d.datum))
-        && opsStampelUtanNyttVia(d, 'skapadAv', fore);
+        && opsStampelUtanNyttVia(d, 'skapadAv', fore)${deltagande ? "\n        && opsUtfallGiltigt(d, fore)" : ""};
     }
-
+${deltagande ? deltagandeRegelfunktioner(isotid) : ""}
     function opsHandelsen(hid) {
       return /databases/$(database)/documents/${handelser}/$(hid);
     }
@@ -2075,7 +2097,7 @@ ${bilagaRegelfunktion("opsKommentarbilagaGiltig")}
       allow delete: if opsInloggad() && resource.data.skapadAv.get('uid', null) == request.auth.uid;
     }
 
-    match /${handelser}/{hid}/${lasmarken}/{uid} {
+${deltagande ? deltagandeblock(handelser, deltagande) : ""}    match /${handelser}/{hid}/${lasmarken}/{uid} {
       allow read: if opsInloggad() && request.auth.uid == uid;
       allow create, update: if opsInloggad() && request.auth.uid == uid
         && exists(opsHandelsen(hid))
@@ -2085,6 +2107,67 @@ ${bilagaRegelfunktion("opsKommentarbilagaGiltig")}
         && request.resource.data.lastTill.matches('${isotid}');
       allow delete: if false;
     }
+`;
+}
+
+/**
+ * Funktionerna för deltagandet (0.285.0, cllp/lifehub.app#1067): vem som får rapportera, och utfallets form. Se `handelseregelfragment`.
+ * @param {string} isotid Regeluttrycket för en ISO-tid, samma som kommentarernas `skapad`.
+ * @returns {string}
+ */
+function deltagandeRegelfunktioner(isotid) {
+  const lista = (/** @type {readonly string[]} */ f) => f.map((x) => `"${x}"`).join(", ");
+  const tidpunkt = regeluttryck(TIDPUNKTSFORM);
+  return `
+    // Vem som säger vad som hände (0.285.0, lifehub.app#1067): gruppens admin, eller den som skapade händelsen, som aktiv medlem.
+    //   gid      händelsens grupp
+    //   skapare  händelsens skapadAv (en karta), eller {} när den saknas
+    function opsFarRapportera(gid, skapare) {
+      return opsArMedlem(gid)
+        && (opsArAdmin(gid) || (skapare is map && skapare.get('uid', null) == request.auth.uid));
+    }
+
+    // Utfallet på händelsen (lib/deltagande.js). Prövas bara när det ändras: en ny rubrik på en genomförd händelse kräver inte rätten att rapportera.
+    // Skaparen läses ur raden som finns, och vid create ur den nya (fore är då {}).
+    function opsUtfallGiltigt(d, fore) {
+      return fore.get('utfall', null) == d.get('utfall', null)
+        || (opsFarRapportera(d.groupId, fore.get('skapadAv', d.get('skapadAv', {})))
+          && (!('utfall' in d)
+            || (d.utfall is map
+              && d.utfall.keys().hasOnly([${lista(UTFALLSFALT)}])
+              && d.utfall.keys().hasAll([${lista(UTFALLSFALT)}])
+              && d.utfall.start is string
+              && d.utfall.start.matches('${tidpunkt}')
+              && d.utfall.slut is string
+              && d.utfall.slut.matches('${tidpunkt}')
+              && d.utfall.slut > d.utfall.start
+              && d.utfall.sattAv is map
+              && d.utfall.sattAv.keys().hasOnly([${lista(SKAPARFALT)}])
+              && d.utfall.sattAv.get('uid', null) == request.auth.uid
+              && d.utfall.satt is string
+              && d.utfall.satt.matches('${isotid}'))));
+    }
+`;
+}
+
+/**
+ * Blocket för deltagarraderna (0.285.0, cllp/lifehub.app#1067). Se `handelseregelfragment`.
+ * @param {string} handelser @param {string} deltagande
+ * @returns {string}
+ */
+function deltagandeblock(handelser, deltagande) {
+  return `    // Vilka som var med (0.285.0, lifehub.app#1067): medlemmar läser, admin och den som skapade händelsen skriver. Ingen radering.
+    match /${handelser}/{hid}/${deltagande}/{pid} {
+      allow read: if opsInloggad() && exists(opsHandelsen(hid))
+        && opsArMedlem(get(opsHandelsen(hid)).data.groupId);
+      allow create, update: if opsInloggad() && exists(opsHandelsen(hid))
+        && opsFarRapportera(get(opsHandelsen(hid)).data.groupId, get(opsHandelsen(hid)).data.get('skapadAv', {}))
+        && pid.matches('${regeluttryck(DELTAGARIDFORM)}')
+        && request.resource.data.keys().hasOnly([${DELTAGANDEFALT.map((f) => `"${f}"`).join(", ")}])
+        && request.resource.data.deltog is bool;
+      allow delete: if false;
+    }
+
 `;
 }
 

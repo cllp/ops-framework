@@ -10,7 +10,7 @@ import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { AgentIkon, AndraIkon, KugghjulIkon, MeddelandeIkon, PersonIkon, PlatsIkon } from "./icons.jsx";
 
-/** (0.285.0, cllp/ops-framework#676) Kugghjulets namn, förvalet när appen inte ger `installningarEtikett`. */
+/** (0.286.0, cllp/ops-framework#676) Kugghjulets namn, förvalet när appen inte ger `installningarEtikett`. */
 const ORD_OPSGRUPPSIDA = {
   installningar: { sv: "Gruppens inställningar", en: "Group settings" },
 };
@@ -43,7 +43,7 @@ const ORD_OPSGRUPPSIDA = {
  * (`onVaxlaAgent`), och bara ägaren ser strömbrytaren. Servern prövar ägarskapet igen (`createAgentService`). En aktiv
  * agent har knappen "Skriv till" (`onSkrivTillAgent`) för vem som helst i gruppen. En avstängd säger det, och går inte att skriva till.
  *
- * ══ ⛔ KUGGHJULET STÅR BREDVID PENNAN (0.285.0, cllp/ops-framework#676) ══════════════════════════════════════════════════════════════
+ * ══ ⛔ KUGGHJULET STÅR BREDVID PENNAN (0.286.0, cllp/ops-framework#676) ══════════════════════════════════════════════════════════════
  *
  * lifehub.app PR 1061 (cllp/lifehub.app#1053, skiva 1) gav gruppens sida ett kugghjul till gruppens inställningar (CP 2026-12-01). Sidan hade ingen
  * plats för det, så appen ritade sidans övre rad själv och kopierade ramverkets kolumnmått (`max-w-3xl`, `px-4 sm:px-5`, `pt-6`): två sanningar om
@@ -64,9 +64,9 @@ const ORD_OPSGRUPPSIDA = {
  * @param {(id: string) => void} [props.onVisaMedlem] Gör medlemsraden till en knapp. Utelämnad: raden är text.
  * @param {string} [props.agenterHref] (0.90.0) Länk till modulen Agenter. Med den ritas ingen strömbrytare: inställningarna bor i modulen.
  * @param {(href: string, event: any) => void} [props.onNavigate] Tar klicket på länkarna (agenterna och kugghjulet). Utan den följer webbläsaren adressen.
- * @param {string} [props.installningarHref] (0.285.0, #676) Adressen till gruppens inställningar. Ritar kugghjulet i rubrikraden efter pennan, för
+ * @param {string} [props.installningarHref] (0.286.0, #676) Adressen till gruppens inställningar. Ritar kugghjulet i rubrikraden efter pennan, för
  *   alla roller. Utelämnad: inget kugghjul och raden som förut. En tom sträng kastar.
- * @param {string} [props.installningarEtikett] (0.285.0, #676) Kugghjulets namn för skärmläsaren. Förval "Gruppens inställningar" / "Group settings".
+ * @param {string} [props.installningarEtikett] (0.286.0, #676) Kugghjulets namn för skärmläsaren. Förval "Gruppens inställningar" / "Group settings".
  * @param {string} [props.sprak]
  * @param {{ tillbaka?: string, redigera?: string, redigeraGrupp?: string, medlemmar?: string, inga?: string, agare?: string, admin?: string, ort?: string, ai?: string, avstangd?: string, agentPa?: string, agentPaHjalp?: string, skrivTill?: string, agenter?: string, online?: string }} [props.etiketter]
  * @param {import("react").ReactNode} [props.fore] (0.114.0) Ritas efter snabbvalen och FÖRE medlemslistan, så att appen kan visa gruppens läge överst.
