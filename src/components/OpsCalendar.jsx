@@ -2200,10 +2200,14 @@ export function OpsCalendar({
           // ⛔ MARGINALEN UNDER 640 PX RYMMER ALLTID BRICKANS ÖVERHÄNG (0.61.0, #259). Hörnbrickorna sticker ut över rutnätets kant, och
           // rullytan klipper det som går utanför; förebild 7 visar brickan hel. Överhänget växer när rutan blir smalare, och rutan blir
           // smalare när marginalen växer, så marginalen räknas ur samma tal som brickan (`kantluft`). Från 640 px finns inga brickor.
-          className={cx("relative bg-canvas px-(--ops-kantluft) sm:px-1", FULL_HEIGHT_CLASSES)}
+          // ⛔ MARGINALEN LIGGER PÅ BARNEN, INTE PÅ RULLYTAN (lifehub.app#1055, CP 2026-12-01 på iPhone). Med marginalen här låg den
+          // klistrade veckodagsraden innanför den, och rullytan klipper först vid sin egen kant: den valda rutan (`scale-[1.05]`) och
+          // hörnbrickorna syntes i remsan bredvid raden, där radens bakgrund inte når. Nu täcker raden hela bredden med sin `bg-canvas`,
+          // och procenten i `kantluft` räknas mot samma bredd som förut (rullytan utan marginal är lika bred som sin förälder).
+          className={cx("relative bg-canvas", FULL_HEIGHT_CLASSES)}
         >
           {/* ⛔ Klistrad veckodagsrad, med veckonumrets kolumn när den är på (SS `CalView.jsx:124-138`). */}
-          <div ref={huvudRef} className={cx("sticky top-0 z-(--z-sticky) grid gap-1 bg-canvas pt-1 pb-2 sm:gap-1.5", gridKlass)}>
+          <div ref={huvudRef} className={cx("sticky top-0 z-(--z-sticky) grid gap-1 bg-canvas px-(--ops-kantluft) pt-1 pb-2 sm:gap-1.5 sm:px-1", gridKlass)}>
             {veckonummer ? <span className="py-1 text-center text-liten font-semibold text-ink-muted">v</span> : null}
             {weekdayNames(locale).map((d) => (
               <span key={d} className="py-1 text-center text-liten font-medium uppercase tracking-widest text-ink-muted sm:text-hjalp">
@@ -2212,9 +2216,9 @@ export function OpsCalendar({
             ))}
           </div>
 
-          {!harPoster && emptyText ? <p className="m-0 pb-3 text-etikett text-ink-muted">{emptyText}</p> : null}
+          {!harPoster && emptyText ? <p className="m-0 px-(--ops-kantluft) pb-3 text-etikett text-ink-muted sm:px-1">{emptyText}</p> : null}
 
-          <div className="flex flex-col gap-8 pb-6">
+          <div className="flex flex-col gap-8 px-(--ops-kantluft) pb-6 sm:px-1">
             {list.map(({ ar, month }) => {
               const isCurrentMonth = `${ar}-${String(month + 1).padStart(2, "0")}` === idagManad;
               const rows = monthGrid(ar, month);

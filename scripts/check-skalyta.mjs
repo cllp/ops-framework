@@ -5225,6 +5225,7 @@ await chattensNattskiva();
 //       den kommer); en vald kalender ändrar
 //       rutnätet, och snabbtitten (högerklick, eller långtryck på telefon) visar det dolda märkt "Dold".
 //   (j) Sök tonar ned dagar utan träff och skriver ut antalet.
+//   (l) Veckodagsraden når rullytans kanter, så att inget syns bredvid den när man rullat (lifehub.app#1055).
 //   (k) Plats för F6 (0.37.0): den 14 oktober har en ton och två hörnmärken, ritade inom rutan (hörnmärkena högst 6 px utanför,
 //       som SS `top: -6, right: -6`), och märkenas ord står i rutans namn.
 // Ingen horisontell överflödning. Golv: minst 25 månader, 4 synliga verktyg, 3 bandbitar (dator) eller 8 streck (telefon), 4 märken
@@ -5253,6 +5254,20 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       krav(man.rubriker.length >= 25 && man.rubriker[0] === "september 2025" && man.rubriker[24] === "september 2027", `${namn}: månaderna är ${man.rubriker.length} (${man.rubriker[0]} till ${man.rubriker[man.rubriker.length - 1]}), väntat 25, september 2025 till september 2027 (SS monthsBefore = 12, monthsToShow = 12).`);
       krav(man.idagTopp !== null && man.idagTopp >= -1 && man.idagTopp <= 24, `${namn}: september 2026 står ${man.idagTopp} px under veckodagsraden vid öppning, väntat 0 till 24 (rullad till innevarande månad).`);
       krav(man.veckodagar.length === 7 && /^mån/i.test(man.veckodagar[0]), `${namn}: veckodagsraden är ${JSON.stringify(man.veckodagar)}, väntat sju dagar med måndag först.`);
+      // ⛔ (l) VECKODAGSRADEN NÅR RULLYTANS KANTER (lifehub.app#1055, CP 2026-12-01 på iPhone). Rullytan klipper vid sin egen kant.
+      // Med sidmarginalen på rullytan låg den klistrade raden 4 px innanför, och den valda rutan och hörnbrickorna syntes i remsan
+      // bredvid raden när man rullat. Mät glappet mellan radens kanter och rullytans: 0 px på båda sidor.
+      const kant = await page.evaluate(() => {
+        const rulle = /** @type {HTMLElement} */ (document.querySelector("[data-kalender-rulle]"));
+        const huvud = /** @type {HTMLElement} */ (rulle.firstElementChild);
+        const r = rulle.getBoundingClientRect();
+        const h = huvud.getBoundingClientRect();
+        const stil = getComputedStyle(huvud);
+        return { vanster: h.left - r.left, hoger: r.right - h.right, klistrad: stil.position, bredd: h.width };
+      });
+      matt.push(`${namn}: veckodagsraden ${kant.vanster.toFixed(1)} px från rullytans vänstra kant och ${kant.hoger.toFixed(1)} px från den högra (${kant.klistrad})`);
+      krav(kant.klistrad === "sticky" && kant.bredd > 0, `${namn} (l): veckodagsraden är inte klistrad (${kant.klistrad}) eller har ingen bredd.`);
+      krav(Math.abs(kant.vanster) <= 0.5 && Math.abs(kant.hoger) <= 0.5, `${namn} (l): veckodagsraden står ${kant.vanster.toFixed(1)} px från rullytans vänstra kant och ${kant.hoger.toFixed(1)} px från den högra, väntat 0. I remsan syns rutorna som rullar under raden (lifehub.app#1055).`);
 
     } catch (e) {
       krav(false, `${namn} (a): delen avbröts (${String(/** @type {Error} */ (e).message).split("\n")[0]}).`);
