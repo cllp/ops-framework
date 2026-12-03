@@ -10,6 +10,8 @@ import { OpsBrand } from "./OpsBrand.jsx";
 import { OpsBottomNav, ORD_OPSBOTTOMNAV } from "./OpsBottomNav.jsx";
 import { OpsApparArk, ORD_OPSAPPARARK } from "./OpsApparArk.jsx";
 import { OpsGruppanel, OpsGruppvaxlare, ORD_OPSOVERSIKT } from "./OpsGruppanel.jsx";
+import { gruppkolumnMojlig, OpsGruppkolumn, ORD_OPSGRUPPKOLUMN } from "./OpsGruppkolumn.jsx";
+import { useKantsvep } from "./useGruppkolumnGester.js";
 import { entryActive, validateNav } from "../lib/nav.js";
 import { Counter } from "./counter.jsx";
 import { ArendePlusIkon, ChevronNedIkon, HandelsePlusIkon, HusIkon, KryssIkon, MeddelandeIkon, MenuIcon, MikrofonIkon, PlusIkon, GruppIkon } from "./icons.jsx";
@@ -2121,6 +2123,14 @@ function OpsAppShellRitad({
   const [skapaBottenOppen, setSkapaBottenOppen] = useState(false);
   const [skapaMeny, setSkapaMeny] = useState(false);
   const [apparMeny, setApparMeny] = useState(false);
+  // ⛔ GRUPPKOLUMNEN (cllp/ops-framework#685). CP 2026-12-04 00.30, beslutet: "Ja svep till höger nånstans, men inte kanten", "långpress på
+  // meny kan öppna också", och från 00.10 att dra gruppikonen uppe till vänster står kvar som en extra väg. Tre vägar in till EN kolumn, och
+  // därför ett läge här i skalet och inte ett per väg. Kolumnen finns bara med tre grupper eller fler (`gruppkolumnMojlig`): under det gör
+  // ingen av vägarna något, och Meny går inte att hålla in. Se `OpsGruppkolumn.jsx` och `useGruppkolumnGester.js`.
+  const [kolumnOppen, setKolumnOppen] = useState(false);
+  const kolumnFinns = Boolean(grupper) && gruppkolumnMojlig(grupper?.lista);
+  const oppnaKolumn = kolumnFinns ? () => setKolumnOppen(true) : undefined;
+  useKantsvep({ pa: kolumnFinns && !kolumnOppen, onSvep: () => setKolumnOppen(true) });
   // ⛔ EN FUNKTION FÖR ATT ÖPPNA SKAPA-LISTAN PÅ TELEFON (0.176.0, cllp/lifehub.app#582). Mikrofonens långtryck, bottenradens plus utan `talk`
   // och den flytande Skapa-knappen går alla hit. Tre kopior hade kunnat glida isär i vad de öppnar.
   // ⛔ 0.184.0: MED `snabbmenyer` ÖPPNAR SAMMA FUNKTION SNABBMENYN, INTE ARKET.
@@ -2896,6 +2906,7 @@ function OpsAppShellRitad({
                   nuEtikett={grupper.nuEtikett}
                   hubbar={hubbar}
                   onRedigera={grupperOnRedigera}
+                  onDraHoger={oppnaKolumn}
                 />
               </GenvagRam>
             ) : null}
@@ -3291,6 +3302,8 @@ function OpsAppShellRitad({
         // ⛔ #382: skalets `sprak` når inte bottenradens ordbok via kontexten, så texten läses ur den här, ur samma tabell.
         langtryckText={forvalda(ORD_OPSBOTTOMNAV, sprak).langtryckText}
         menuExtras={menuExtras}
+        // ⛔ #685: långtrycket på Meny öppnar gruppkolumnen, med ett namn som skärmläsaren får som en egen knapp.
+        menyLangtryck={oppnaKolumn ? { etikett: ordet(ORD_OPSGRUPPKOLUMN, "langtryck", grupper?.sprak ?? sprak), onLangtryck: oppnaKolumn } : undefined}
         meny={meny ? { sprak, ...meny, app: [...flyttadeRader, ...(meny.app ?? [])] } : meny}
         ark={apparArk && apparHref ? {
           href: apparHref,
@@ -3300,6 +3313,10 @@ function OpsAppShellRitad({
         } : undefined}
       />
       )}
+      {/* ⛔ #685: GRUPPKOLUMNEN, samma lista, ordning och `onValj` som arket Byt grupp. Ritas bara med tre grupper eller fler. */}
+      {kolumnFinns && grupper ? (
+        <OpsGruppkolumn oppen={kolumnOppen} onOppen={setKolumnOppen} grupper={grupper.lista} aktiv={grupper.aktiv} onValj={grupper.onValj} sprak={grupper.sprak} />
+      ) : null}
       {flytandeMojlig ? (
         <OpsFlytandeSkapa
           mojlig

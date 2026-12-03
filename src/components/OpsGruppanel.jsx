@@ -12,6 +12,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { fargTillKulor } from "../lib/gruppfarg.js";
 import { OpsHubblista, aktivHubbNamn } from "./OpsHubbar.jsx";
+import { useDraHoger } from "./useGruppkolumnGester.js";
 
 /**
  * Grupp-panelen: SessionStudios arbetsytor, MÄTTA ur källan (#161).
@@ -709,6 +710,8 @@ export function OpsGruppanel({
  * @param {{ aktiv: boolean, onValj: () => void, etikett?: string }} [props.oversikt] (0.112.0, cllp/lifehub.app#319) Raden Översikt
  *   överst, med hemikon. Att välja den anropar `onValj`, och appen går ur gruppen. Med `aktiv` är knappen hemikonen och namnet
  *   "Översikt", och ingen grupprad är vald. Utelämnad: växlaren som förut.
+ * @param {() => void} [props.onDraHoger] (cllp/ops-framework#685) Knappen dras åt höger: skalet öppnar gruppkolumnen. Ett vanligt tryck
+ *   öppnar arket som förut (CP 2026-12-04 00.10: "Byta grupp är bra som idag"). Utelämnad: knappen går inte att dra.
  */
 export function OpsGruppvaxlare({
   grupper,
@@ -726,7 +729,9 @@ export function OpsGruppvaxlare({
   onRedigera,
   redigeraEtikett,
   oversikt,
+  onDraHoger,
 }) {
+  const drag = useDraHoger(onDraHoger);
   if (typeof onValj !== "function") {
     throw new Error("OpsGruppvaxlare: onValj krävs. En växlare som inte kan välja är en lista som ser ut som en kontroll.");
   }
@@ -764,10 +769,13 @@ export function OpsGruppvaxlare({
         // (`AppHeaderMobileToolbar.jsx`: tema, sök, plus, avatar).
         <button
           type="button"
+          {...drag.handelser}
+          data-gruppvaxlare-drag={drag.aktiv ? "" : undefined}
           aria-label={`${etikett}, ${nuEtikett}: ${aktivtNamn}`}
           // ⛔ 0.138.0 till 0.143.0 var den här knappen hemikonen i översikten (`aria-current="page"`, `data-hemikon`). Sedan 0.144.0 är hemikonen
           // alltid skalets `HemKnapp`, markerad i översikten, och den här knappen är bara växlaren: ett hus i huvudet, aldrig två.
-          className="flex size-11 shrink-0 items-center justify-center rounded-md text-etikett font-medium text-ink md:size-auto md:min-h-11 md:max-w-40 md:justify-start md:gap-2 md:px-2 md:hover:bg-sunken"
+          // ⛔ #685: `touch-none` bara när knappen går att dra. Annars tar webbläsaren det vågräta draget som en panorering och skickar `pointercancel`.
+          className={cx("flex size-11 shrink-0 items-center justify-center rounded-md text-etikett font-medium text-ink md:size-auto md:min-h-11 md:max-w-40 md:justify-start md:gap-2 md:px-2 md:hover:bg-sunken", drag.aktiv && "touch-none")}
         >
           {/* ⛔ 0.31.1: UNDER `md` ÄR KNAPPEN GRUPPMÄRKET OCH INGET ANNAT, på loggans plats längst till vänster (CP 2026-09-29 18:40:
               "VI behöver en bra Grupp-väljare-ikon i mobil istället för logga"). Samma ruta som remsan (`gruppRutaKlass`, 40 px) med

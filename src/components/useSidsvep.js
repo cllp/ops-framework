@@ -34,7 +34,10 @@ import { useRef } from "react";
  * @param {(() => void) | null} [val.onNasta] Fingret rör sig åt vänster: det som kommer efter.
  * @param {number} [val.minX] Minsta vågräta rörelse i px. Förval 48.
  * @param {boolean} [val.inaktiv] Sant: inga svep räknas och ytan får ingen `touchAction`.
- * @returns {{ onPointerDown: (e: any) => void, onPointerUp: (e: any) => void, onPointerCancel: () => void, onClickCapture: (e: any) => void, style?: import("react").CSSProperties }}
+ * @returns {{ onPointerDown: (e: any) => void, onPointerUp: (e: any) => void, onPointerCancel: () => void, onClickCapture: (e: any) => void, style?: import("react").CSSProperties, "data-ops-sidsvep"?: string }}
+ *
+ * ⛔ `data-ops-sidsvep` (cllp/ops-framework#685): YTAN SÄGER ATT DEN ÄGER DET VÅGRÄTA SVEPET. Skalets svep åt höger öppnar gruppkolumnen,
+ * och Dagen byter dag med samma rörelse. Utan märket hade ett svep i Dagens nedre tredjedel gjort båda. Med det låter skalet ytan behålla gesten.
  */
 export function useSidsvep({ onForra, onNasta, minX = SIDSVEP_MIN_X, inaktiv = false }) {
   /** Fingret som följs: var det började, och vilken pekare det var. `null` när ingen gest pågår. */
@@ -94,6 +97,7 @@ export function useSidsvep({ onForra, onNasta, minX = SIDSVEP_MIN_X, inaktiv = f
       e.stopPropagation();
     },
     style: { touchAction: "pan-y pinch-zoom" },
+    "data-ops-sidsvep": "",
   };
 }
 
@@ -118,9 +122,11 @@ const UNDANTAG = 'input, textarea, select, [contenteditable=""], [contenteditabl
 
 /**
  * Börjar svepet på något som äger gesten? Går uppåt från målet till ytan själv (ytan räknas inte) och stannar vid första träffen.
+ * ⛔ Exporterad (cllp/ops-framework#685): skalets svep till gruppkolumnen frågar samma sak, med samma lista. Två listor över vad som äger
+ * ett vågrätt svep hade glidit isär, och då hade en chipsrad rullat och öppnat kolumnen i samma rörelse.
  * @param {Element} mal @param {Element | null} yta @returns {boolean}
  */
-function arUndantaget(mal, yta) {
+export function arUndantaget(mal, yta) {
   for (let el = /** @type {Element | null} */ (mal); el && el !== yta; el = el.parentElement) {
     if (el.matches(UNDANTAG)) return true;
     // Ett element som rullar i sidled äger det vågräta draget. jsdom mäter ingen layout (0 mot 0), så där träffar det aldrig.
