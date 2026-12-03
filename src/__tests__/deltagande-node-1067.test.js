@@ -9,12 +9,12 @@ import * as webb from "../index.js";
  * appens server ska räkna exakt som panelen. Röd före ändringen: `ops-framework/node` exporterade varken `sammanstall` eller `farRapportera`.
  */
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const NAMN = ["farRapportera", "harSlutat", "langdText", "minuterMellan", "planeradTid", "vantarPaDeltagande", "ORD_DELTAGANDE", "sammanstall", "sammanstallningCsv", "csvCell", "CSV_AVGRANSARE", "ORD_SAMMANSTALLNING", "SAMMANSTALLNINGSKOLUMNER", "SAMMANSTALLNINGSSTATUS"];
+const NAMN = ["farRapportera", "harSlutat", "langdText", "minuterMellan", "planeradTid", "vantarPaDeltagande", "ORD_DELTAGANDE", "sammanstall", "sammanstallningCsv", "csvCell", "CSV_AVGRANSARE", "ORD_SAMMANSTALLNING", "SAMMANSTALLNINGSKOLUMNER", "SAMMANSTALLNINGSSTATUS", "CSV_MIME"];
 
 describe("deltagandet på nodsidan (#1067)", () => {
   it("varje namn finns och är samma som webbens", async () => {
     const nod = await import(pathToFileURL(path.join(rot, "src/node/index.js")).href);
-    expect(NAMN.length).toBeGreaterThanOrEqual(14);
+    expect(NAMN.length).toBeGreaterThanOrEqual(15);
     for (const n of NAMN) {
       expect(nod[n], n).toBeDefined();
       expect(nod[n], n).toBe(/** @type {any} */ (webb)[n]);
