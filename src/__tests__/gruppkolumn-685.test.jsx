@@ -13,7 +13,7 @@ import { LANGTRYCK_MS } from "../lib/apparark.js";
  * kanten", "långpress på meny kan öppna också", och "alla ikoner får långpress actions. Även idag skall ha en långpress action."
  *
  * Proven mäter beteendet, inte att namnen finns i källan: varje prov trycker, sveper eller drar och läser vad som öppnades.
- * Mått och höjd (topp till botten, en ikon bred) mäts i webbläsaren, i check-skalyta avsnitt 70 (jsdom kör ingen CSS).
+ * Mått och höjd (topp till botten, en ikon bred) mäts i webbläsaren, i check-skalyta avsnitt 68 (jsdom kör ingen CSS).
  */
 
 const fasta = { idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/hub" } };

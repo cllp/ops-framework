@@ -1788,6 +1788,14 @@ const g2Lista = [
  * 0.35.0 (#190): "ingen" är scenen där personen inte är med i någon grupp, det enda tillståndet utan aktiv grupp. Läget
  * "Alla mina grupper" finns inte längre, och en scen med grupper har alltid en aktiv.
  */
+/** cllp/ops-framework#685: fem påhittade grupper för gruppkolumnen (avsnitt 68). Korta namn, så att märkena går att läsa i filmen. */
+const kolumnGrupper = [
+  { id: "g1", namn: { sv: "Alfa AB" }, roll: "agare", farg: "kulor:24" },
+  { id: "g2", namn: { sv: "Bandet" }, roll: "medlem", farg: "kulor:200" },
+  { id: "g3", namn: { sv: "Familjen" }, roll: "admin", farg: "kulor:120" },
+  { id: "g4", namn: { sv: "Föreningen" }, roll: "medlem", farg: "kulor:280" },
+  { id: "g5", namn: { sv: "Studiecirkeln" }, roll: "medlem", farg: "kulor:330" },
+];
 /** 0.39.1 (#497): `window.__manga` lägger till så många grupper att panelen måste rulla. Utan det finns ingen botten att nå. */
 const manyaGrupper = (lista) => [...lista, ...Array.from({ length: window.__manga ?? 0 }, (_, i) => ({ id: `x${i}`, namn: { sv: `Extragrupp nummer ${i + 1}` }, medlemsantal: 2 }))];
 const utanGrupp = () => window.__aktiv === "ingen";
@@ -1816,7 +1824,7 @@ function Full({ children, aktivGrupp = undefined, utanMeny = false, skapa = { ha
       handelsepanel={handelsepanel}
       talk={talk}
       meny={utanMeny ? undefined : meny}
-      grupper={{ lista: utanGrupp() ? [] : window.__skal === "gruppkort" ? g2Lista : manyaGrupper(grupperLista), aktiv, onValj: setAktiv, infalld, onInfalld: setInfalld, onSkapa: () => {}, onInfo: () => {}, onRedigera: () => {} }}
+      grupper={{ lista: utanGrupp() ? [] : window.__skal === "gruppkort" ? g2Lista : window.__skal === "gruppkolumn" ? kolumnGrupper : manyaGrupper(grupperLista), aktiv, onValj: setAktiv, infalld, onInfalld: setInfalld, onSkapa: () => {}, onInfo: () => {}, onRedigera: () => {} }}
     >
       {children}
     </OpsAppShell>
@@ -3134,6 +3142,18 @@ function Scen() {
     return (
       <Full utanMeny extraActions={<OpsIconLink href="/paminnelser" icon={<Calendar size={IKON} />} label="Påminnelser" />}>
         <p className="px-4 text-brod">innehåll</p>
+      </Full>
+    );
+  }
+  // cllp/ops-framework#685: gruppkolumnen, fem grupper och en sida med innehåll bakom, så att kolumnen syns ovanpå något (avsnitt 68).
+  if (s === "gruppkolumn") {
+    return (
+      <Full>
+        <div className="flex flex-col gap-3 px-4 py-4" data-appvy="">
+          {["Styrelsemöte fredag 10.00", "Faktura till Adavo AB", "Repetition i Visby", "Kallelse till årsmöte", "Ny medlem: Cecilia", "Bokning av lokal i juli", "Inköp av kaffe"].map((t) => (
+            <div key={t} className="rounded-base border border-line bg-surface px-4 py-3 text-etikett text-ink">{t}</div>
+          ))}
+        </div>
       </Full>
     );
   }

@@ -273,7 +273,7 @@ function OpsBottomNavRitad({
               {...menyLang.handelser}
               data-langtryck={menyLang.aktiv ? "" : undefined}
               aria-keyshortcuts={menyLang.kortkommando}
-              className={cx(platsKlass(false), menyLang.aktiv && LANGTRYCK_KLASS)}
+              className={cx(platsKlass(false), menyLang.aktiv && cx(LANGTRYCK_KLASS, LANGTRYCK_SYNS))}
             >
               <span className="inline-flex [&_svg]:size-6">
                 <MenuIcon size={24} />
@@ -343,6 +343,13 @@ function OpsBottomNavRitad({
     </>
   );
 }
+
+/**
+ * ⛔ #685: ETT FINGER SOM HÅLLER SER ATT DET HÅLLER. Vibrationen (`haptik`) finns bara på Android: Safari har ingen `navigator.vibrate`, och i
+ * iPhone syntes ingenting medan tummen låg kvar. Ikonen dämpas medan den trycks, så att den som håller ser att trycket tagits emot innan det som
+ * långtrycket öppnar dyker upp. Bara på ikoner med ett eget långtryck (Meny och appens `langtryck`): de andra beter sig som förut.
+ */
+const LANGTRYCK_SYNS = "active:opacity-60";
 
 /**
  * Långtrycken i bottenraden som egna knappar, för den som inte kan hålla in (cllp/ops-framework#685).
@@ -593,7 +600,7 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText }) {
   });
   const lang = egen || (arArk && ark?.snabbmeny) ? tillSidan : genvag;
   /** Samma form som `useSkapaGenvag` ger, så att länken nedan inte behöver veta vilket långtryck den bär. */
-  const langLank = egen ? { aktiv: tillSidan.aktiv, namn: egen.etikett, handelser: tillSidan.handelser, kortkommando: tillSidan.kortkommando, klass: LANGTRYCK_KLASS, tryckt: () => {} } : genvag;
+  const langLank = egen ? { aktiv: tillSidan.aktiv, namn: egen.etikett, handelser: tillSidan.handelser, kortkommando: tillSidan.kortkommando, klass: cx(LANGTRYCK_KLASS, LANGTRYCK_SYNS), tryckt: () => {} } : genvag;
   if (arArk && ark) {
     return (
       <button
@@ -611,7 +618,7 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText }) {
           if (!ark.snabbmeny && !egen) genvag.tryckt();
           ark.onOppen(!ark.oppen);
         }}
-        className={cx(platsKlass(active), lang.aktiv ? LANGTRYCK_KLASS : "")}
+        className={cx(platsKlass(active), lang.aktiv ? LANGTRYCK_KLASS : "", egen && LANGTRYCK_SYNS)}
       >
         <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active)}>
           {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
