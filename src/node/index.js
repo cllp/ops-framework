@@ -73,7 +73,7 @@ export { RITNING_ANDELSE, RITNING_BYTE, RITNINGSSTILAR, SKISS_QA_MEDDELANDE, arR
  * Modellen och de rena funktionerna är desamma som klientens och exporteras även här, så att en nodfunktion inte behöver dra in React för dem.
  */
 export { createHtmlDokumentService, HTMLDOKUMENTFELKODER } from "./htmldokument.js";
-export { HTML_MIME, RITNING_MIME, VERSIONERADMIME, arVersioneratMime, HTML_DISPOSITIONSMONSTER, ZIP_MIME, BILAGAMIME, MAX_HTMLVERSION, HTMLVERSIONSFALT, arHtmlMime, lagringsContentDisposition, lagringsContentType, htmlVersionFel } from "../lib/bibliotek.js";
+export { CSV_MIME, HTML_MIME, RITNING_MIME, VERSIONERADMIME, arVersioneratMime, HTML_DISPOSITIONSMONSTER, ZIP_MIME, BILAGAMIME, MAX_HTMLVERSION, HTMLVERSIONSFALT, arHtmlMime, lagringsContentDisposition, lagringsContentType, htmlVersionFel } from "../lib/bibliotek.js";
 export { HTML_SANDBOX, arHtmlDokument, arVersioneratDokument, htmlText, htmlBytes, VERSIONSFALT, VERSIONSAVGRANSARE, versionsnyckel, nuvarandeVersion, nastaVersionssokvag, byggNyVersion, versionFel, versionslista, byggAterstallning } from "../lib/htmldokument.js";
 export { handelseBibliotek, handelsedelar, arHandelseBibliotek, arendeBibliotek, arendedelar, arArendeBibliotek, arObjektbibliotek, gruppForPlats, platsBibliotek, platsdelar, arPlatsBibliotek } from "../lib/bibliotek.js";
 export { PLATSFALT_FORVALTAD, FORVALTNINGSFALT, platsnyckel, platsnamnFel, byggForvaltadPlats, uppdateraForvaltadPlats, platsFranRad, arForvaltad } from "../lib/platser.js";
@@ -313,3 +313,12 @@ export { foreVillkor } from "../data/contract.js";
  */
 export { tilldelaJobb, slutforJobb, korJobbNu, korForfallnaJobb, vitlistaUtfall, JOBB_TIDSGRANS_MS } from "./jobb.js";
 export { JOBBSTEG, JOBBLAGEN, JOBBUTFALL, JOBBKODFORM, validateJobbschema, nastaKorning, jobbKorningsId, jobbTidpunkt } from "../lib/jobb.js";
+
+/*
+ * ⛔ DELTAGANDET OCH SAMMANSTÄLLNINGEN PÅ SERVERN (0.288.0, cllp/lifehub.app#1067 skiva 3 och 5). Agentens verktyg rapporterar efter en träff, och API:et och
+ * agenten tar fram sammanställningen för en grupp och period. Båda måste räkna exakt som panelen: samma rätt (`farRapportera`), samma planerade tid, samma
+ * längd i text och samma sammanställning. Förut fanns bara webbens ingång, och appen hade kopior på servern som hölls ihop av jämförande prov (regel 2).
+ * Modulerna importerar ingen React.
+ */
+export { farRapportera, harSlutat, langdText, minuterMellan, planeradTid, vantarPaDeltagande, ORD_DELTAGANDE } from "../lib/deltagande.js";
+export { sammanstall, sammanstallningCsv, csvCell, CSV_AVGRANSARE, ORD_SAMMANSTALLNING, SAMMANSTALLNINGSKOLUMNER, SAMMANSTALLNINGSSTATUS } from "../lib/sammanstallning.js";

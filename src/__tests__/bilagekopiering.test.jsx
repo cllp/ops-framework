@@ -7,6 +7,7 @@ import { bilagaKanKopieras, createBibliotekskalla, kopieraBilagaTillPlats } from
 import { createSamtalskalla } from "../data/samtalskalla.js";
 import { bilagaTillBlob } from "../lib/file.js";
 import { arendeBibliotek, handelseBibliotek, platsBibliotek } from "../lib/bibliotek.js";
+import { KOMMENTARBILAGA_TYPER } from "../lib/handelsemodell.js";
 
 /**
  * Kopiera en chattbilaga till en plats (0.155.0, cllp/ops-framework#469): funktionen, och knappen under bilagan i chatten.
@@ -78,13 +79,25 @@ describe("kopieraBilagaTillPlats", () => {
     expect((await k.las()).poster.map((p) => p.id)).toContain(post.id);
   });
 
-  it("⛔ en typ Biblioteket inte tar emot (text/csv) kastar med skälet, och ingenting skrivs", async () => {
+  it("⛔ varje typ chatten tar emot går att kopiera (0.288.0: text/csv var den sista), och en typ utanför kastar med skälet utan att något skrivs", async () => {
+    // Golv: listan är inte tom, så provet kan inte bli grönt av att ingenting lästes.
+    expect(KOMMENTARBILAGA_TYPER.length).toBeGreaterThanOrEqual(14);
+    for (const typ of KOMMENTARBILAGA_TYPER) {
+      const d = `data:${typ};base64,YTpi`;
+      expect(bilagaKanKopieras({ dataUrl: d, namn: "fil", typ, tecken: d.length }), typ).toBe(true);
+    }
     const { k, uppladdat } = kalla();
-    expect(bilagaKanKopieras(csv())).toBe(false);
-    expect(bilagaKanKopieras(bild())).toBe(true);
-    await expect(kopieraBilagaTillPlats({ bilaga: csv(), till: k })).rejects.toThrow(/text\/csv/);
-    expect(uppladdat).toHaveLength(0);
-    expect((await k.las()).poster).toHaveLength(0);
+    const post = await kopieraBilagaTillPlats({ bilaga: csv(), till: k });
+    expect(post.fil?.mime ?? post.mime).toBe("text/csv");
+    expect(uppladdat).toHaveLength(1);
+
+    const exe = "data:application/x-msdownload;base64,YTpi";
+    const fel = { dataUrl: exe, namn: "program.exe", typ: "application/x-msdownload", tecken: exe.length };
+    const tom = kalla();
+    expect(bilagaKanKopieras(fel)).toBe(false);
+    await expect(kopieraBilagaTillPlats({ bilaga: fel, till: tom.k })).rejects.toThrow(/går inte att kopiera/);
+    expect(tom.uppladdat).toHaveLength(0);
+    expect((await tom.k.las()).poster).toHaveLength(0);
   });
 
   it("⛔ en händelses och ett ärendes plats tar inte emot kopian, och en bilaga som inte klarar chattens prövning kopieras inte", async () => {
@@ -119,23 +132,14 @@ describe("knappen under bilagan i chatten", () => {
     expect(screen.queryByRole("button", { name: /Kopiera till en plats/ })).toBeNull();
   });
 
-  it("⛔ för text/csv ritas ingen knapp, och för en bild ritas den", async () => {
-    const a = await samtalMedBilaga(csv());
-    const { unmount } = render(
+  it("⛔ för text/csv ritas knappen (0.288.0, Biblioteket tar emot CSV), som för en bild", async () => {
+    const { s, p } = await samtalMedBilaga(csv());
+    render(
       <OpsBilagekopiering platser={PLATSER} onKopiera={vi.fn()}>
-        <OpsSamtal kalla={a.s} uid="anna" samtal={a.p} rubrik="Bo" namnFor={namnFor} medlemmar={MEDLEMMAR} />
+        <OpsSamtal kalla={s} uid="anna" samtal={p} rubrik="Bo" namnFor={namnFor} medlemmar={MEDLEMMAR} />
       </OpsBilagekopiering>,
     );
     await screen.findByText("Se här");
-    await waitFor(() => expect(document.querySelector("[data-meddelande-bilaga]")).not.toBeNull());
-    expect(screen.queryByRole("button", { name: /Kopiera till en plats/ })).toBeNull();
-    unmount();
-    const b = await samtalMedBilaga(bild());
-    render(
-      <OpsBilagekopiering platser={PLATSER} onKopiera={vi.fn()}>
-        <OpsSamtal kalla={b.s} uid="anna" samtal={b.p} rubrik="Bo" namnFor={namnFor} medlemmar={MEDLEMMAR} />
-      </OpsBilagekopiering>,
-    );
     expect(await screen.findByRole("button", { name: /Kopiera till en plats/ })).toBeInTheDocument();
   });
 

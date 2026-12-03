@@ -424,6 +424,9 @@ export function gruppForPlats(plats) {
 /** Zip-arkivets MIME (0.234.0). Ett hem för strängen: `FILMIME`, `MIMEALIAS`, `mimeUrFilnamn`, `lagringsContentDisposition` och Storage-regeln läser den. */
 export const ZIP_MIME = "application/zip";
 
+/** CSV-filens MIME (0.288.0, cllp/lifehub.app#1067 skiva 5). Ett hem för strängen: `FILMIME`, `mimeUrFilnamn` och sammanställningens fil läser den. */
+export const CSV_MIME = "text/csv";
+
 /** GeoJSON-filens MIME (0.222.0, #763). Ett hem för strängen (0.228.0): `FILMIME`, `mimeUrFilnamn`, `mimeForFil` och `arKartfil` läser den. */
 export const GEOJSON_MIME = "application/geo+json";
 
@@ -449,6 +452,10 @@ export const FILMIME = /** @type {const} */ ([
   // ⛔ MARKDOWN (0.209.0, cllp/lifehub.app#706). En .md läggs in som en anteckning (`markdownSomAnteckning`), och bara en text över `MAX_BIBLIOTEKTEXT` läggs in som fil i stället. Den visas som markdown i detaljen
   // (`TextForhandsvisning` med `markdown`), läses men redigeras inte. Samma tak som text/plain (`filTak`: ingen egen familj). Listan är regelns och Storage-regelns, så formatet nås först när reglerna är deployade.
   "text/markdown",
+  // ⛔ CSV (0.288.0, cllp/lifehub.app#1067 skiva 5). Sammanställningen av vilka som var med läggs som en CSV-fil i gruppens bibliotek (`sammanstallningCsv`), och utan typen här nekade
+  // `byggPost` den ("Formatet text/csv går inte att lägga in"). Samma tak som text/plain. En webbläsare kör aldrig CSV, så ingen tvingad nedladdning som för HTML. Listan är regelns och
+  // Storage-regelns, så formatet nås först när reglerna är deployade.
+  CSV_MIME,
   // ⛔ HTML-DOKUMENT (0.156.0, cllp/ops-framework#472). En HTML-fil kan köra kod, och får därför bara ritas i en avspärrad ruta (`HTML_SANDBOX` i `htmldokument.js`), aldrig som en sida i appens ursprung.
   // Samma tak som text. Lagringen sparar den som `text/html; charset=utf-8` med `Content-Disposition: attachment`, så att en direktlänk laddar ned filen och aldrig ritar den.
   "text/html",
@@ -1040,7 +1047,7 @@ export function mimeUrFilnamn(namn) {
   const m = /\.([a-z0-9]+)$/i.exec(str(namn));
   const andelse = m ? m[1].toLowerCase() : "";
   // (0.133.0) m4a, mp3, aac och ogg: Safari och Android ger ofta tom typ för dem, och utan namnet blev en vald ljudfil "Formatet (tom) går inte att lägga in".
-  return ({ html: "text/html", htm: "text/html", md: "text/markdown", markdown: "text/markdown", wav: "audio/wav", wave: "audio/wav", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", json: "application/json", geojson: GEOJSON_MIME, docx: DOCX_MIME, xlsx: XLSX_MIME, pptx: PPTX_MIME, zip: ZIP_MIME, ics: KALENDERFIL_MIME, ical: KALENDERFIL_MIME, vcf: KONTAKTFIL_MIME, vcard: KONTAKTFIL_MIME, eml: MEJLFIL_MIME, xml: XML_MIME, ...Object.fromEntries(SIE_ANDELSER.map((a) => [a, SIE_MIME])) })[andelse] ?? "";
+  return ({ html: "text/html", htm: "text/html", md: "text/markdown", markdown: "text/markdown", wav: "audio/wav", wave: "audio/wav", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", json: "application/json", geojson: GEOJSON_MIME, csv: CSV_MIME, docx: DOCX_MIME, xlsx: XLSX_MIME, pptx: PPTX_MIME, zip: ZIP_MIME, ics: KALENDERFIL_MIME, ical: KALENDERFIL_MIME, vcf: KONTAKTFIL_MIME, vcard: KONTAKTFIL_MIME, eml: MEJLFIL_MIME, xml: XML_MIME, ...Object.fromEntries(SIE_ANDELSER.map((a) => [a, SIE_MIME])) })[andelse] ?? "";
 }
 
 /**

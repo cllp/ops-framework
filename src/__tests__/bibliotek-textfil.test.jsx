@@ -40,8 +40,9 @@ describe("innehållstypen i lagringen", () => {
     expect(sluten.test("text/plain; charset=utf-8")).toBe(true);
     expect(sluten.test("text/plain; charset=iso-8859-1")).toBe(false);
     expect(sluten.test("image/png; charset=utf-8")).toBe(false);
-    // text/html blev ett format i 0.156.0 (HTML-dokument, htmldokument.test.jsx): ett annat text-format än text/plain och text/html släpps fortfarande inte in.
-    expect(sluten.test("text/csv")).toBe(false);
+    // text/html blev ett format i 0.156.0 (HTML-dokument, htmldokument.test.jsx) och text/csv i 0.288.0 (lifehub.app#1067): ett text-format utanför listan släpps fortfarande inte in.
+    expect(sluten.test("text/rtf")).toBe(false);
+    expect(sluten.test("text/csv")).toBe(true);
     expect(sluten.test("text/html")).toBe(true);
     for (const m of FILMIME) expect(sluten.test(m), m).toBe(true);
     // Postens `fil.mime` bär aldrig en kodning: Firestore-regelns uttryck är det gamla.

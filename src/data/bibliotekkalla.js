@@ -591,7 +591,8 @@ export async function flyttaBibliotekspost(inmatning) {
 
 /**
  * Kan en chattbilaga läggas i Biblioteket? Typen ska vara en som Biblioteket tar emot (`FILMIME`, efter `mimeForFil`, så `audio/webm;codecs=opus` är `audio/webm` och en `.geojson` som sades vara `application/json` är GeoJSON) och bilagan ska klara samma prövning som i chatten.
- * Chattens `text/csv` är den enda typ bilagan får som Biblioteket inte tar emot; den går inte att kopiera dit, och åtgärden ritas inte för den.
+ * Sedan 0.288.0 tar Biblioteket emot varje typ chatten tar emot (`text/csv` var den sista, lifehub.app#1067), och provet i bilagekopiering.test.jsx blir rött om en ny chattyp läggs till utan att Biblioteket tar emot den.
+ * En typ utanför `FILMIME` går ändå inte att kopiera, och åtgärden ritas inte för den.
  *
  * @param {unknown} bilaga
  * @returns {boolean}
@@ -614,7 +615,7 @@ export function bilagaKanKopieras(bilaga) {
  *
  * ⛔ KOPIERA, ALDRIG FLYTTA. Bilagan är en del av meddelandet, och ett meddelande som tappar sin bilaga är ett annat meddelande. Samtalet rörs inte.
  * ⛔ BARA TILL GRUPPENS PLATS, EN EGEN PLATS ELLER MITT BIBLIOTEK. Kastar för en händelses och ett ärendes plats, som för `flyttaBibliotekspost`: filerna där hör till objektet.
- * ⛔ KASTAR HELLRE ÄN GER EN TOM FIL: en typ Biblioteket inte tar emot (`text/csv`), en bilaga utan innehåll och en som inte klarar chattens egen prövning ger ett fel med skälet, och ingenting skrivs.
+ * ⛔ KASTAR HELLRE ÄN GER EN TOM FIL: en typ Biblioteket inte tar emot, en bilaga utan innehåll och en som inte klarar chattens egen prövning ger ett fel med skälet, och ingenting skrivs.
  *
  * ══ ⛔ STEGEN, MÄTTA I KODEN (0.213.0, cllp/lifehub.app#752) ═══════════════════════════════════════════════════════════════════════════
  *
