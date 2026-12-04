@@ -1,5 +1,5 @@
 import { HubIkon, IdagIkon, KalenderIkon } from "./icons.jsx";
-import { validateNav, validateSkapaNyckel } from "../lib/nav.js";
+import { validateLangtryck, validateNav, validateSkapaNyckel } from "../lib/nav.js";
 import { text } from "../lib/sprak.js";
 
 /**
@@ -47,10 +47,22 @@ export const FASTA_ORDNING = /** @type {const} */ (["idag", "kalender", "hub"]);
 export const FASTA_SKAPA = /** @type {const} */ ({ idag: null, kalender: "handelse", hub: null });
 
 /**
+ * ⛔ `langtryck` PÅ EN FAST POST (cllp/ops-framework#685). CP 2026-12-04 00.30: "alla ikoner får långpress actions. Även idag skall ha en
+ * långpress action." Förslaget i ärendet, som gäller tills CP säger annat:
+ *
+ *   | Ikon     | Långtryck                                   | Vem äger det                                             |
+ *   | Idag     | Snabbval: Idag, Kommande och Dagen          | Appen: `fasta.idag.langtryck`                            |
+ *   | Kalender | Ny händelse                                 | Ramverket, sedan 0.103.0 (`FASTA_SKAPA.kalender`)         |
+ *   | Verktyg  | De tre senast använda verktygen             | Appen: `fasta.hub.langtryck` (bara appen vet vad som använts) |
+ *   | Meny     | Gruppkolumnen                               | Ramverket (`OpsAppShell`, med tre grupper eller fler)    |
+ *   | Mikrofon | Som i dag (skapa-listan)                    | Ramverket                                                |
+ *
+ * `langtryck` ersätter `skapa` på posten: med `langtryck` på Kalender gäller inte förvalet Ny händelse. Båda utskrivna kastar (`validateLangtryck`).
+ *
  * @typedef {object} FastaKonfiguration
- * @property {{ href: string, skapa?: string | null }} idag
- * @property {{ href: string, skapa?: string | null }} kalender `skapa` förval "handelse" (`FASTA_SKAPA`).
- * @property {{ href: string, skapa?: string | null }} hub
+ * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} idag
+ * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} kalender `skapa` förval "handelse" (`FASTA_SKAPA`).
+ * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} hub
  */
 
 /**
@@ -66,6 +78,7 @@ export function validateFasta(fasta, vem) {
       throw new Error(`${vem}: fasta.${nyckel}.href saknas. De tre fasta posterna är Idag, Kalender och Hub, och alla tre måste veta vart de leder. Ordning, namn och ikon äger ramverket.`);
     }
     validateSkapaNyckel(fasta[nyckel].skapa, vem, `fasta.${nyckel}`);
+    validateLangtryck({ ...fasta[nyckel], label: `fasta.${nyckel}` }, vem);
   }
 }
 
@@ -80,6 +93,8 @@ export function byggFasta(fasta, moduler, sprak) {
   validateNav(moduler, "OpsAppShell: moduler");
   /** @param {"idag" | "kalender" | "hub"} n */
   const skapa = (n) => {
+    // ⛔ #685: ett eget långtryck tar förvalets plats. Annars hade Kalender burit både Ny händelse och appens långtryck.
+    if (fasta[n].langtryck) return { langtryck: fasta[n].langtryck };
     const s = fasta[n].skapa === undefined ? FASTA_SKAPA[n] : fasta[n].skapa;
     return s ? { skapa: s } : {};
   };

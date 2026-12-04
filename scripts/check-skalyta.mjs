@@ -49,6 +49,8 @@
  *       node scripts/check-skalyta.mjs --bara-talkval    bara avsnitt 46, valen efter talet och förslagen i chatten (0.105.0)
  *       node scripts/check-skalyta.mjs --bara-sidled     bara avsnitt 63, chatten rullar aldrig i sidled vid 390 och 375 px (0.212.1, cllp/lifehub.app#734), i scripts/lib/skalyta734.mjs
  *       node scripts/check-skalyta.mjs --bara-vantar     bara avsnitt 65 och 66, väntraden (OpsVantar) rör sig vid 390 px och står still men syns med reducerad rörelse, och profilens Life Hub-konto vid 390 och 1280 px (0.229.0), i scripts/lib/skalytaVantar.mjs
+ *       node scripts/check-skalyta.mjs --bara-gruppkolumn  bara avsnitt 68, gruppkolumnen vid 390 px: formen, ordningen nerifrån och upp, långtryck på Meny, svepet, draget och trycket utanför (cllp/ops-framework#685), i scripts/lib/skalytaGruppkolumn.mjs
+ *       node scripts/check-skalyta.mjs --film <mapp>     spelar in avsnitt 68 som video i mappen (bara det avsnittet spelas in)
  *       node scripts/check-skalyta.mjs --bara-hubbar     bara avsnitt 69, hubbarna i profilen och inte i Byt grupp eller vid märket, två hubbar vid 390 och 1280 px och en hubb vid 390 px (0.289.0, cllp/lifehub.native#30), i scripts/lib/skalytaHubbar.mjs
  *       node scripts/check-skalyta.mjs --bara-talkpaneler  bara avsnitt 67, TALK ovanpå panelerna: skapa-panelen och ärendet i detalj vid 390 och 1280 px (0.231.0, cllp/ops-framework#602), i scripts/lib/skalytaTalkPaneler.mjs
  *       node scripts/check-skalyta.mjs --bara-alternativ  bara avsnitt 64, fältet Nytt alternativ i omröstningskortet tar raden vid 390 och 375 px (cllp/lifehub.app#742), i scripts/lib/skalyta734.mjs
@@ -81,6 +83,7 @@ import { kravPaMittknappen, matMittknappen } from "./lib/mittknappMatt.mjs";
 import { chattepiken0106, FALSKT_VV } from "./lib/skalyta0106.mjs";
 import { chattISidled, nyttAlternativFalt } from "./lib/skalyta734.mjs";
 import { profilKonto, vantraden } from "./lib/skalytaVantar.mjs";
+import { gruppkolumnen } from "./lib/skalytaGruppkolumn.mjs";
 import { talkPaneler } from "./lib/skalytaTalkPaneler.mjs";
 import { hubbarnasPlats } from "./lib/skalytaHubbar.mjs";
 import { fokusKort } from "./lib/fokusKort.mjs";
@@ -101,6 +104,10 @@ const standardtema = temaI >= 0 && argv[temaI + 1] === "dark" ? "dark" : "light"
 const bildI = argv.indexOf("--bilder");
 const bildmapp = bildI >= 0 ? path.resolve(argv[bildI + 1]) : null;
 if (bildmapp) fs.mkdirSync(bildmapp, { recursive: true });
+// `--film <mapp>` (cllp/ops-framework#685): avsnitt 68 spelas in, så att CP kan se gesterna i handen innan något går ut.
+const filmI = argv.indexOf("--film");
+const filmmapp = filmI >= 0 ? path.resolve(argv[filmI + 1]) : null;
+if (filmmapp) fs.mkdirSync(filmmapp, { recursive: true });
 // `--chattbredder 390,1024`: andra bredder för 29g (0.75.0, lane 7 bad om 390 och 1024 px). Förval 390 och 1280.
 // ⛔ Saknas värdet, eller är en bredd inget positivt heltal, stannar skriptet med ett fel som säger det (granskningen av PR 290):
 // förut kraschade det på `argv[i + 1].split`, och ett tal som inte gick att läsa hade gett en mätning i bredden NaN.
@@ -1192,6 +1199,14 @@ if (argv.includes("--bara-sidled")) {
 if (argv.includes("--bara-vantar")) {
   await vantraden(verktyg0106);
   await profilKonto(verktyg0106);
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
+// `--bara-gruppkolumn`: bara avsnitt 68, gruppkolumnen (cllp/ops-framework#685). Hela körningen kör det också.
+if (argv.includes("--bara-gruppkolumn")) {
+  await gruppkolumnen({ ...verktyg0106, film: filmmapp });
   await browser.close();
   avsluta();
   process.exit(0);
@@ -10001,6 +10016,7 @@ await vantraden(verktyg0106);
 await profilKonto(verktyg0106);
 await hubbarnasPlats(verktyg0106);
 await talkPaneler(verktyg0106);
+await gruppkolumnen({ ...verktyg0106, film: filmmapp });
 await kalenderEtiketter();
 await kalenderBandkontrast();
 await kalenderPreliminar();

@@ -27,7 +27,43 @@ import { ID_FORM } from "./katalog.js";
  *   ("handelse", "arende", "grupp", "meddelande" eller en moduls registrerings id). Skalet öppnar den med sin `oppnaSkapa`.
  *   Har nyckeln ingen mottagare i skalet just nu händer inget, och ikonen går inte att hålla in. `null` eller utelämnad: ingen genväg.
  *   Bara på en post i raden, inte på ett barn: barnen ritas som rader i en meny, och där finns ingen ikon att hålla in.
+ * @property {Langtrycket | null} [langtryck] (cllp/ops-framework#685) Ett eget långtryck på ikonen i bottenraden, som appen äger: `etikett` och
+ *   `onLangtryck`. Se `Langtrycket` nedan. Inte tillsammans med `skapa`: en ikon har ett långtryck, inte två.
  */
+
+/**
+ * Ett långtryck som appen äger (cllp/ops-framework#685).
+ *
+ * ⛔ HÄNDELSEN: CP 2026-12-04 00.30: "Vidare eftersom det är web inom skalet så är det bra att alla ikoner får långpress actions. Även idag
+ * skall ha en långpress action." Före det fanns bara `skapa`, en nyckel som skalet självt öppnar (Kalender ger Ny händelse). Det CP föreslog
+ * för Idag (Idag, Kommande och Dagen) och Verktyg (de tre senast använda verktygen) är APPENS: ramverket känner varken appens adresser eller
+ * vilka verktyg någon använt (arbetsreglerna, "Ramverket känner aldrig projekt-id eller samlingsnamn"). Därför tar en post en funktion och ett
+ * namn, och ramverket ritar bara gesten.
+ *
+ * ⛔ `etikett` KRÄVS. CP samma natt: "En skärmläsare får samma val som en egen åtgärd." Bottenraden ritar därför en egen knapp med det
+ * namnet för den som inte kan hålla in (se `OpsBottomNav`), och en knapp utan namn är en knapp ingen kan använda.
+ *
+ * @typedef {object} Langtrycket
+ * @property {string} etikett Vad långtrycket gör, som en skärmläsare säger det ("Snabbval för Idag").
+ * @property {() => void} onLangtryck Det som händer.
+ */
+
+/**
+ * `langtryck` är `{ etikett, onLangtryck }`, `null` eller utelämnad. ⛔ Fel form kastar: en ikon som ser ut att gå att hålla in och inte gör
+ * något är värre än ingen genväg (samma skäl som `validateSkapaNyckel`). Och den får inte stå bredvid `skapa`: två genvägar på samma tryck.
+ * @param {any} entry
+ * @param {string} component
+ */
+export function validateLangtryck(entry, component) {
+  const l = entry?.langtryck;
+  if (l === undefined || l === null) return;
+  if (typeof l !== "object" || typeof l.etikett !== "string" || l.etikett.trim() === "" || typeof l.onLangtryck !== "function") {
+    throw new Error(`${component}: langtryck på "${entry.label}" måste vara { etikett, onLangtryck } med en icke-tom etikett. Etiketten är skärmläsarens enda väg till samma val.`);
+  }
+  if (entry.skapa !== undefined && entry.skapa !== null) {
+    throw new Error(`${component}: "${entry.label}" har både skapa och langtryck. En ikon har ett långtryck: välj det ena, eller sätt skapa till null.`);
+  }
+}
 
 
 /**
@@ -82,6 +118,7 @@ export function validateNav(nav, component) {
     }
     validateInfo(entry.info, component, entry.label);
     validateSkapaNyckel(entry.skapa, component, entry.label);
+    validateLangtryck(entry, component);
     if (entry.children === undefined) continue;
     if (!Array.isArray(entry.children)) {
       throw new Error(`${component}: nav-postens children måste vara en lista av { href, label }.`);
@@ -93,6 +130,9 @@ export function validateNav(nav, component) {
       validateInfo(children.info, component, children.label);
       if (children.skapa !== undefined && children.skapa !== null) {
         throw new Error(`${component}: barnet "${children.label}" har skapa. En genväg är ett långtryck på en ikon i raden, och ett barn ritas som en rad i en meny utan ikon att hålla in. Lägg skapa på föräldern.`);
+      }
+      if (children.langtryck !== undefined && children.langtryck !== null) {
+        throw new Error(`${component}: barnet "${children.label}" har langtryck. Ett barn ritas som en rad i en meny utan ikon att hålla in. Lägg langtryck på föräldern.`);
       }
       if (children.children !== undefined) {
         throw new Error(

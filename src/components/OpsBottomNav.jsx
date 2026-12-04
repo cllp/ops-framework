@@ -8,6 +8,7 @@ import { TALK_ORD } from "../lib/talk.js";
 import { avdelningsBreddklass, entryActive, validateNav } from "../lib/nav.js";
 import { OpsCountBadge } from "./counter.jsx";
 import { ARKRAD_IKON, radBehallare, radKlass } from "../lib/radKlass.js";
+import { validateLangtryck } from "../lib/nav.js";
 import { kordarePafunktion, MenyAvdelningar, menyAppAvdelning, menyFot, menySektioner, MenyTillbakaKnapp, validateMeny } from "./OpsMeny.jsx";
 import { useSkapaGenvag } from "./OpsSkapaGenvag.jsx";
 import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
@@ -94,6 +95,9 @@ const MAX_IN_ROW_WITH_ACTION = 3;
  * @param {boolean} [props.utanMeny] (0.190.0, cllp/lifehub.app#658 del B) Ingen Meny-plats och inget ark: raden är bara flikarna. För gästens telefonvy, där Chatt, Kalender och
  *   Bibliotek är allt som finns och en Meny hade öppnat ett tomt ark. ⛔ KASTAR OM NÅGOT HADE HAMNAT I ARKET (fler poster än raden rymmer, `moreNav`, `meny`, `menuExtras`): en post utan
  *   plats hade varit en sida ingen kan nå.
+ * @param {import("../lib/nav.js").Langtrycket} [props.menyLangtryck] (cllp/ops-framework#685) Vad ett långtryck på Meny gör. Skalet ger gruppkolumnen här
+ *   (CP 2026-12-04 00.30: "långpress på meny kan öppna också"), och bara med tre grupper eller fler. Ett vanligt tryck öppnar arket som förut.
+ *   Utelämnad: Meny går inte att hålla in.
  * @param {{ href: string, oppen: boolean, onOppen: (oppen: boolean) => void, snabbmeny?: boolean, onTillSidan?: () => void }} [props.ark] (0.89.0) Fliken med det här href öppnar app-arket i stället för att navigera. Medan arket är öppet är den fliken den aktiva. `snabbmeny` (0.184.0): ett tryck öppnar snabbmenyn (`onOppen`), ett långtryck går till sidan (`onTillSidan`) i stället för Skapa app.
  */
 function OpsBottomNavRitad({
@@ -112,8 +116,12 @@ function OpsBottomNavRitad({
   meny,
   ark,
   utanMeny = false,
+  menyLangtryck,
 }) {
   validateNav(nav, "OpsBottomNav");
+  if (menyLangtryck !== undefined) validateLangtryck({ label: menuLabel, langtryck: menyLangtryck }, "OpsBottomNav: menyLangtryck");
+  // ⛔ #685: MENYS LÅNGTRYCK GÅR GENOM SAMMA KROK SOM ALLA ANDRA I RADEN, med samma hålltid (`LANGTRYCK_MS`). CP 00.30: "Samma tid överallt."
+  const menyLang = useLangtryck({ onLangtryck: menyLangtryck && !utanMeny ? menyLangtryck.onLangtryck : null, haptik: true });
   if (meny) validateMeny(meny, "OpsBottomNav");
   const tangentbordUppe = useTangentbordUppe();
   // ⛔ 0.231.0 (cllp/ops-framework#602): MEDAN EN PANEL ÄR ÖPPEN ÄR FLIKARNA DÄMPADE OCH `inert`, OCH BARA TALK GÅR ATT TRYCKA PÅ. Se `Dampad`.
@@ -190,13 +198,21 @@ function OpsBottomNavRitad({
   if (menuExtras) avdelningar.push({ key: "extras", innehall: <div className="flex items-center gap-0.5 px-1 py-0.5">{menuExtras}</div> });
   if (meny) avdelningar.push(...menyFot({ onLoggaUt: meny.onLoggaUt, loggaUtEtikett: meny.loggaUtEtikett, loggarUtEtikett: meny.loggarUtEtikett, appVersion: meny.appVersion, kor, ark: true }));
 
+  // ⛔ #685: LÅNGTRYCKEN SOM EGNA KNAPPAR FÖR SKÄRMLÄSAREN. Se `LangtryckKnappar`.
+  /** @type {import("../lib/nav.js").Langtrycket[]} */
+  const langtryckForSkarmlasare = [
+    ...inRow.flatMap((p) => (p.langtryck ? [p.langtryck] : [])),
+    ...(menyLangtryck && !utanMeny ? [menyLangtryck] : []),
+  ];
+
   return (
-    // `pb-(--safe-bottom)`: utan säker yta hamnar knapparna under hemindikatorn
-    // på en iPhone, och det syns bara på riktig hårdvara.
-    // `data-ops-bottenrad`: `useFullHeight` mäter radens övre kant här (0.32.1), och ett attribut är stabilare än ett aria-namn appen kan byta.
-    // ⛔ 0.231.0: `OVANFOR_PANEL` OCH `pointer-events-auto` (cllp/ops-framework#602). Raden står kvar ovanför en öppen panel, och en modal
-    // Radix-panel sätter `pointer-events: none` på <body> och stänger sig på ett tryck utanför sig. Attributet säger till panelen att ett tryck här
-    // inte är ett tryck utanför (`skyddaOvanforPanel`), och `auto` gör att trycket når raden alls. Det dämpade i raden är `inert` (se `Dampad`).
+    <>
+    {/* `pb-(--safe-bottom)`: utan säker yta hamnar knapparna under hemindikatorn
+        på en iPhone, och det syns bara på riktig hårdvara.
+        `data-ops-bottenrad`: `useFullHeight` mäter radens övre kant här (0.32.1), och ett attribut är stabilare än ett aria-namn appen kan byta.
+        ⛔ 0.231.0: `OVANFOR_PANEL` OCH `pointer-events-auto` (cllp/ops-framework#602). Raden står kvar ovanför en öppen panel, och en modal
+        Radix-panel sätter `pointer-events: none` på <body> och stänger sig på ett tryck utanför sig. Attributet säger till panelen att ett tryck här
+        inte är ett tryck utanför (`skyddaOvanforPanel`), och `auto` gör att trycket når raden alls. Det dämpade i raden är `inert` (se `Dampad`). */}
     <nav
       aria-label={navLabel}
       data-ops-bottenrad=""
@@ -252,7 +268,13 @@ function OpsBottomNavRitad({
         <Dampad pa={panelOppen}>
         <Dialog.Root open={oppen} onOpenChange={stangArket}>
           <Dialog.Trigger asChild>
-            <button type="button" className={platsKlass(false)}>
+            <button
+              type="button"
+              {...menyLang.handelser}
+              data-langtryck={menyLang.aktiv ? "" : undefined}
+              aria-keyshortcuts={menyLang.kortkommando}
+              className={cx(platsKlass(false), menyLang.aktiv && cx(LANGTRYCK_KLASS, LANGTRYCK_SYNS))}
+            >
               <span className="inline-flex [&_svg]:size-6">
                 <MenuIcon size={24} />
               </span>
@@ -317,6 +339,53 @@ function OpsBottomNavRitad({
         )}
       </div>
     </nav>
+    <LangtryckKnappar langtryck={langtryckForSkarmlasare} dold={tangentbordUppe} dampad={panelOppen} />
+    </>
+  );
+}
+
+/**
+ * ⛔ #685: ETT FINGER SOM HÅLLER SER ATT DET HÅLLER. Vibrationen (`haptik`) finns bara på Android: Safari har ingen `navigator.vibrate`, och i
+ * iPhone syntes ingenting medan tummen låg kvar. Ikonen dämpas medan den trycks, så att den som håller ser att trycket tagits emot innan det som
+ * långtrycket öppnar dyker upp. Bara på ikoner med ett eget långtryck (Meny och appens `langtryck`): de andra beter sig som förut.
+ */
+const LANGTRYCK_SYNS = "active:opacity-60";
+
+/**
+ * Långtrycken i bottenraden som egna knappar, för den som inte kan hålla in (cllp/ops-framework#685).
+ *
+ * ⛔ CP 2026-12-04 00.30, kravet på långtrycket: "En skärmläsare får samma val som en egen åtgärd." Webben har inga egna åtgärder på ett
+ * element (iOS `accessibilityCustomActions` finns inte i ARIA), och VoiceOvers dubbeltryck-och-håll når bara den som redan vet att gesten
+ * finns. Därför ritar raden en knapp per långtryck, med långtryckets namn: skärmläsaren hittar den efter raden, och Tab når den.
+ *
+ * ⛔ UTANFÖR `<nav>` OCH OSYNLIG TILLS DEN HAR FOKUS. I raden hade en knapp på 1 px fällt tryckytevakten (44 px per kontroll i bottenraden)
+ * och fått flikarna att flytta sig. Med fokus från tangentbordet står den som en tydlig knapp ovanför raden, så att den som tabbar ser var
+ * fokus är (en osynlig fokuserad knapp är en fälla). Medan en panel är öppen är den `inert`, som raden (`Dampad`).
+ *
+ * @param {{ langtryck: import("../lib/nav.js").Langtrycket[], dold: boolean, dampad: boolean }} props
+ */
+function LangtryckKnappar({ langtryck, dold, dampad }) {
+  if (langtryck.length === 0 || dold) return null;
+  return (
+    <Dampad pa={dampad}>
+      <div data-ops-langtryck-knappar="" className="md:hidden">
+        {langtryck.map((l) => (
+          <button
+            key={l.etikett}
+            type="button"
+            onClick={() => l.onLangtryck()}
+            className={cx(
+              "sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:inset-x-4 focus-visible:z-(--z-chrome) focus-visible:mx-auto focus-visible:max-w-md",
+              "focus-visible:bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--bottom-nav-overhang)+0.5rem)]",
+              "focus-visible:min-h-11 focus-visible:rounded-base focus-visible:bg-surface focus-visible:px-4 focus-visible:text-etikett focus-visible:font-medium focus-visible:text-ink focus-visible:shadow-lg",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            )}
+          >
+            {l.etikett}
+          </button>
+        ))}
+      </div>
+    </Dampad>
   );
 }
 
@@ -521,12 +590,17 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText }) {
   // ⛔ 0.103.0: ETT LÅNGTRYCK PÅ IKONEN SKAPAR I MODULEN (`entry.skapa`), se `OpsSkapaGenvag.jsx`. Ett vanligt tryck gör det det
   // alltid gjort. Kroken anropas före grenarna, så att både arkets knapp och länken får den (krokarnas regel).
   // ⛔ 0.184.0: MED SNABBMENY ÄR LÅNGTRYCKET SIDAN, INTE SKAPA APP. Nyckeln skickas inte till genvägen, så inget tips om Skapa app.
-  const genvag = useSkapaGenvag(arArk && ark?.snabbmeny ? undefined : entry.skapa, entry.label);
+  // ⛔ #685: APPENS EGET LÅNGTRYCK (`entry.langtryck`) GÅR FÖRE BÅDE `skapa` OCH SNABBMENYNS "TILL SIDAN". CP 00.30: "alla ikoner får
+  // långpress actions", och för Verktyg föreslog ärendet de tre senast använda verktygen. Sidan nås ändå med ett tryck i snabbmenyn (Alla verktyg).
+  const egen = entry.langtryck ?? null;
+  const genvag = useSkapaGenvag(egen || (arArk && ark?.snabbmeny) ? undefined : entry.skapa, entry.label);
   const tillSidan = useLangtryck({
-    onLangtryck: arArk && ark?.snabbmeny && typeof ark.onTillSidan === "function" ? () => ark.onTillSidan?.() : null,
+    onLangtryck: egen ? egen.onLangtryck : arArk && ark?.snabbmeny && typeof ark.onTillSidan === "function" ? () => ark.onTillSidan?.() : null,
     haptik: true,
   });
-  const lang = arArk && ark?.snabbmeny ? tillSidan : genvag;
+  const lang = egen || (arArk && ark?.snabbmeny) ? tillSidan : genvag;
+  /** Samma form som `useSkapaGenvag` ger, så att länken nedan inte behöver veta vilket långtryck den bär. */
+  const langLank = egen ? { aktiv: tillSidan.aktiv, namn: egen.etikett, handelser: tillSidan.handelser, kortkommando: tillSidan.kortkommando, klass: cx(LANGTRYCK_KLASS, LANGTRYCK_SYNS), tryckt: () => {} } : genvag;
   if (arArk && ark) {
     return (
       <button
@@ -537,13 +611,14 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText }) {
         aria-controls={ark.snabbmeny ? "ops-snabbmeny-appar" : "ops-appar-ark"}
         aria-current={active ? "page" : undefined}
         {...lang.handelser}
-        data-skapa-genvag={!ark.snabbmeny && genvag.aktiv ? entry.skapa : undefined}
+        data-skapa-genvag={!ark.snabbmeny && !egen && genvag.aktiv ? entry.skapa : undefined}
+        data-langtryck={egen ? "" : undefined}
         aria-keyshortcuts={lang.kortkommando}
         onClick={() => {
-          if (!ark.snabbmeny) genvag.tryckt();
+          if (!ark.snabbmeny && !egen) genvag.tryckt();
           ark.onOppen(!ark.oppen);
         }}
-        className={cx(platsKlass(active), lang.aktiv ? LANGTRYCK_KLASS : "")}
+        className={cx(platsKlass(active), lang.aktiv ? LANGTRYCK_KLASS : "", egen && LANGTRYCK_SYNS)}
       >
         <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active)}>
           {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
@@ -553,7 +628,7 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText }) {
       </button>
     );
   }
-  return <BottomLank entry={entry} active={active} onClick={onClick} badgeText={badgeText} genvag={genvag} />;
+  return <BottomLank entry={entry} active={active} onClick={onClick} badgeText={badgeText} genvag={langLank} />;
 }
 
 /**
@@ -564,7 +639,8 @@ function BottomLank({ entry, active, onClick, badgeText, genvag }) {
     <a
       href={entry.href}
       {...genvag.handelser}
-      data-skapa-genvag={genvag.aktiv ? entry.skapa : undefined}
+      data-skapa-genvag={genvag.aktiv && entry.skapa ? entry.skapa : undefined}
+      data-langtryck={entry.langtryck ? "" : undefined}
       aria-keyshortcuts={genvag.kortkommando}
       onClick={(e) => {
         genvag.tryckt();
