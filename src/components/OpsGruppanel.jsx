@@ -11,7 +11,6 @@ import { forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { fargTillKulor } from "../lib/gruppfarg.js";
-import { OpsHubblista, aktivHubbNamn } from "./OpsHubbar.jsx";
 
 /**
  * Grupp-panelen: SessionStudios arbetsytor, MÄTTA ur källan (#161).
@@ -701,9 +700,9 @@ export function OpsGruppanel({
  * @param {Record<string, string>} [props.rollNamn]
  * @param {string} [props.etikett] Skärmläsarnamn på hela växlaren/arket.
  * @param {string} [props.nuEtikett] (0.31.1) Ordet före det aktiva namnet i knappens skärmläsarnamn: "Byt grupp, nu: Alfa AB". Förval "nu".
- * @param {import("./OpsHubbar.jsx").OpsHubbarna} [props.hubbar] (0.52.0, cllp/lifehub.app#27) Hubbarna personen får öppna. Given: arket
- *   börjar med hubbarna, och grupperna står under rubriken "Grupper i <hubb>" (`gruppRubrik`). Utelämnad: arket som förut.
- * @param {string} [props.gruppRubrik] (0.52.0) Rubriken över grupperna när `hubbar` är given. Förval "Grupper i <aktiv hubb>".
+ * @param {import("./OpsHubbar.jsx").OpsHubbarna} [props.hubbar] (0.52.0, cllp/lifehub.app#27) Utan verkan sedan 0.289.0: arket visar
+ *   bara grupper, och hubbarna står i profilen (se `OpsHubbar.jsx`). Tas emot så att en app som skickar den inte går sönder.
+ * @param {string} [props.gruppRubrik] (0.52.0) Utan verkan sedan 0.289.0, av samma skäl: utan hubbar i arket finns ingen rubrik "Grupper i <hubb>".
  * @param {(id: string) => void} [props.onRedigera] (0.58.0) Pennan bredvid raden, bara för `roll` `agare` eller `admin`. Samma callback som `OpsGruppanel`.
  * @param {string} [props.redigeraEtikett] Förval "Redigera grupp".
  * @param {{ aktiv: boolean, onValj: () => void, etikett?: string }} [props.oversikt] (0.112.0, cllp/lifehub.app#319) Raden Översikt
@@ -721,8 +720,6 @@ export function OpsGruppvaxlare({
   rollNamn = { agare: "Ägare", admin: "Admin", medlem: "Medlem", gast: "Gäst" },
   etikett = "Byt grupp",
   nuEtikett = "nu",
-  hubbar,
-  gruppRubrik,
   onRedigera,
   redigeraEtikett,
   oversikt,
@@ -802,26 +799,15 @@ export function OpsGruppvaxlare({
             redigeraEtikett={redigeraEtikett}
           />
         );
-        const rader = oversikt ? (
+        // ⛔ 0.289.0: ARKET ÄR BARA GRUPPER. Hubbarna stod här (0.52.0) och flyttade till profilen: CP 2026-12-04 (cllp/lifehub.native#30),
+        // "Byta grupp gör man ofta. Byta hubb sällan, om alls." Med en hubb bar arket dessutom rubriken HUBBAR, ett chip, "Alla hubbar"
+        // och "GRUPPER I MY HUB" ovanför en enda grupp. Se `OpsHubbar.jsx`.
+        return oversikt ? (
           <div className="flex flex-col gap-1.5">
             <OversiktRad namn={oversiktNamn} vald={iOversikt} onValj={() => { oversikt.onValj(); setOppet(false); }} />
             {gruppRader}
           </div>
         ) : gruppRader;
-        if (!hubbar) return rader;
-        // ⛔ 0.52.0: HUBBARNA ÖVERST, GRUPPERNA UNDER EN RUBRIK SOM NÄMNER HUBBEN. Se `OpsHubbar.jsx`. Samma ark och samma knapp
-        // som förut, eftersom mobilen bara har en plats (CP 2026-10-04): hubben ligger en rad högre upp, inte på en egen knapp.
-        return (
-          <div className="flex flex-col gap-4">
-            <OpsHubblista hubbar={hubbar} />
-            <section aria-label={gruppRubrik ?? `Grupper i ${aktivHubbNamn(hubbar)}`}>
-              <h2 className="m-0 mb-2 text-meta font-semibold uppercase tracking-wide text-ink-secondary">
-                {gruppRubrik ?? `Grupper i ${aktivHubbNamn(hubbar)}`}
-              </h2>
-              {rader}
-            </section>
-          </div>
-        );
       }}
     </OpsPanel>
   );

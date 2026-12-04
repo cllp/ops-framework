@@ -1,17 +1,30 @@
+import { createContext, useContext } from "react";
 import { cx } from "../lib/cx.js";
 import { text } from "../lib/sprak.js";
 import { BockIkon, ChevronHogerIkon } from "./icons.jsx";
 
 /**
- * Hubbarna: instanserna personen får öppna, ovanför grupperna (0.52.0, cllp/lifehub.app#27).
+ * Hubbarna: instanserna personen får öppna (0.52.0, cllp/lifehub.app#27). Sedan 0.289.0 i profilen, inte i Byt grupp.
  *
- * ══ ⛔ TVÅ NIVÅER SOM SKA SYNAS SOM TVÅ ═══════════════════════════════════════
+ * ══ ⛔ EN HUBB ÄR INTE EN GRUPP ═══════════════════════════════════════════════
  *
- * CP 2026-10-04: "Var går jag ut och väljer fler hubbar", och om mobilen: "där är det precis på samma plats som man
- * switchar grupper, inte hubbar." En hubb är en egen instans med egen data (MY HUB, MUSIC HUB); en grupp är ett
- * sammanhang inne i en hubb. Listan står därför ÖVERST, med sin egen rubrik, och grupperna under en rubrik som säger
- * vilken hubb de hör till. Ett ark där båda såg ut som rader i samma lista hade låtit en grupp i My se ut att ligga i
- * Music.
+ * En hubb är en egen instans med egen data (MY HUB, MUSIC HUB); en grupp är ett sammanhang inne i en hubb. CP 2026-10-04:
+ * "Var går jag ut och väljer fler hubbar".
+ *
+ * ══ ⛔ 0.289.0: HUBBARNA STÅR I PROFILEN, OCH BARA NÄR DET FINNS FLER ÄN EN ════════════════════════════════════════
+ *
+ * Förut (0.52.0 till 0.288.0) stod listan överst i arket Byt grupp (under `lg`) och i en meny bakom en chevron vid märket
+ * (från `lg`). CP 2026-12-04 (cllp/lifehub.native#30, kommentaren "Var hubbväxlaren står"): "Byta grupp gör man ofta. Byta
+ * hubb sällan, om alls. ... byta hubb under sin profil?" Det man gör ofta ska inte dela yta med det man nästan aldrig gör.
+ *
+ * Mätt före ändringen, med EN hubb: arket bar rubriken HUBBAR, ett chip "MY HUB ✓", raden "Alla hubbar" och rubriken
+ * "GRUPPER I MY HUB" ovanför en enda grupp, och på bred skärm stod en naken chevron vid märket. Villkoret frågade bara om
+ * listan fanns, aldrig hur lång den var. Därför:
+ *
+ * - ⛔ **Under två hubbar ritas ingenting om hubbar, någonstans** (`visaHubbar`). Ett val med ett alternativ är inget val,
+ *   och en rubrik över det läses som att något saknas. Märket heter fortfarande den aktiva hubben (`OpsAppShell`).
+ * - ⛔ **Platsen är profilen** (`OpsProfil`, avsnittet "Dina hubbar"). Skalet ger listan vidare genom `HubbarKontext`,
+ *   så appen skickar `hubbar` en gång, till `OpsAppShell`, och inte en andra gång till profilen (regel 2).
  *
  * ⛔ EN ANNAN HUBB ÄR EN LÄNK, INTE EN KNAPP MED EN FUNKTION. Att byta hubb är att gå till en annan instans, och det
  * går via Identity (`href` är appens, ofta `<identity>/?open=<id>`). Ramverket vet inte vart, och ska inte veta det:
@@ -29,13 +42,13 @@ import { BockIkon, ChevronHogerIkon } from "./icons.jsx";
  * @property {string} aktiv Den hubb appen ÄR. Måste finnas i `lista`.
  * @property {ReadonlyArray<OpsHubb>} lista
  * @property {string} [allaHref] Vart "Alla hubbar" leder, till exempel Identitys startsida. Utelämnad: ingen rad.
- * @property {string} [rubrik] Förval "Hubbar".
- * @property {string} [allaEtikett] Förval "Alla hubbar".
+ * @property {string} [rubrik] Rubriken i `OpsHubblista`. Förval "Hubbar". Profilen har sin egen (`OpsProfil hubbarEtikett`).
+ * @property {string} [allaEtikett] Förval "Alla hubbar" (i profilen på profilens språk).
  * @property {string} [sprak]
  */
 
 /**
- * Prövar formen och kastar med skälet. Samma prövning för arket och menyn, så de inte kan säga olika saker.
+ * Prövar formen och kastar med skälet. Den enda prövningen: skalet, profilen och `OpsHubblista` går alla hit.
  *
  * @param {OpsHubbarna} hubbar
  */
@@ -58,6 +71,29 @@ export function aktivHubbNamn(hubbar) {
   return h ? text(h.namn, hubbar.sprak) : "";
 }
 
+/**
+ * Ska något om hubbar ritas? Bara med två hubbar eller fler (0.289.0). Se filhuvudet: med en hubb är listan ett val utan
+ * alternativ. Prövar formen först, så en felaktig lista stoppas också när den är kort.
+ *
+ * @param {OpsHubbarna | null | undefined} hubbar
+ * @returns {hubbar is OpsHubbarna}
+ */
+export function visaHubbar(hubbar) {
+  if (!hubbar) return false;
+  provaHubbar(hubbar);
+  return hubbar.lista.length >= 2;
+}
+
+/**
+ * Skalets `hubbar`, för profilen (0.289.0). `OpsAppShell` sätter den, `OpsProfil` läser den. Utan skal: `null`.
+ */
+export const HubbarKontext = createContext(/** @type {OpsHubbarna | null} */ (null));
+
+/** @returns {OpsHubbarna | null} */
+export function useSkaletsHubbar() {
+  return useContext(HubbarKontext);
+}
+
 const RAD = cx(
   "inline-flex min-h-11 items-center gap-2 rounded-base border px-3 py-2 text-etikett font-medium",
   "transition-colors duration-(--duration-fast) ease-standard",
@@ -65,45 +101,57 @@ const RAD = cx(
 );
 
 /**
- * Listan: en rubrik och hubbarna på en rad som bryts, och "Alla hubbar" sist.
+ * Raderna: hubbarna på en rad som bryts, och "Alla hubbar" sist. Delas av `OpsHubblista` och profilen, så en hubb ser
+ * likadan ut var den än står. Prövar inte själv: den som ritar har redan gått genom `provaHubbar` eller `visaHubbar`.
+ *
+ * @param {{ hubbar: OpsHubbarna, allaEtikett: string, sprak?: string, etikett?: string }} props
+ */
+export function HubbRader({ hubbar, allaEtikett, sprak, etikett }) {
+  const sprakNu = hubbar.sprak ?? sprak;
+  return (
+    <ul aria-label={etikett} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+      {hubbar.lista.map((h) => {
+        const namn = text(h.namn, sprakNu);
+        const vald = h.id === hubbar.aktiv;
+        return (
+          <li key={h.id}>
+            {vald ? (
+              <span aria-current="true" className={cx(RAD, "border-accent bg-accent/10 text-ink")}>
+                {namn}
+                <BockIkon size={14} />
+              </span>
+            ) : (
+              <a href={h.href} className={cx(RAD, "border-line text-ink hover:bg-sunken")}>
+                {namn}
+              </a>
+            )}
+          </li>
+        );
+      })}
+      {hubbar.allaHref ? (
+        <li>
+          <a href={hubbar.allaHref} className={cx(RAD, "border-transparent text-accent hover:bg-sunken")}>
+            {hubbar.allaEtikett ?? allaEtikett}
+            <ChevronHogerIkon size={14} />
+          </a>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+/**
+ * Listan med rubrik, för en app som vill rita den någon annanstans än profilen. Ramverket ritar den inte själv sedan 0.289.0.
  *
  * @param {{ hubbar: OpsHubbarna }} props
  */
 export function OpsHubblista({ hubbar }) {
   provaHubbar(hubbar);
   const rubrik = hubbar.rubrik ?? "Hubbar";
-  const alla = hubbar.allaEtikett ?? "Alla hubbar";
   return (
     <section aria-label={rubrik} data-hubbar="">
       <h2 className="m-0 mb-2 text-meta font-semibold uppercase tracking-wide text-ink-secondary">{rubrik}</h2>
-      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-        {hubbar.lista.map((h) => {
-          const namn = text(h.namn, hubbar.sprak);
-          const vald = h.id === hubbar.aktiv;
-          return (
-            <li key={h.id}>
-              {vald ? (
-                <span aria-current="true" className={cx(RAD, "border-accent bg-accent/10 text-ink")}>
-                  {namn}
-                  <BockIkon size={14} />
-                </span>
-              ) : (
-                <a href={h.href} className={cx(RAD, "border-line text-ink hover:bg-sunken")}>
-                  {namn}
-                </a>
-              )}
-            </li>
-          );
-        })}
-        {hubbar.allaHref ? (
-          <li>
-            <a href={hubbar.allaHref} className={cx(RAD, "border-transparent text-accent hover:bg-sunken")}>
-              {alla}
-              <ChevronHogerIkon size={14} />
-            </a>
-          </li>
-        ) : null}
-      </ul>
+      <HubbRader hubbar={hubbar} allaEtikett="Alla hubbar" />
     </section>
   );
 }

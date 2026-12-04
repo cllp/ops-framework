@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { readFileSync } from "node:fs";
 import { OpsGruppanel } from "../components/OpsGruppanel.jsx";
 import { OpsThemeToggle } from "../components/OpsThemeToggle.jsx";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
@@ -31,9 +30,6 @@ describe("#580 förval på engelska", () => {
     );
     expect(screen.getByRole("button", { name: /^Appearance: / })).toBeTruthy();
   });
-  it("hubbväxlarens aria säger current på engelska", () => {
-    const kalla = readFileSync("src/components/OpsAppShell.jsx", "utf8");
-    expect(kalla).toMatch(/hubbNu: \{ sv: "nu", en: "current" \}/);
-    expect(kalla).not.toMatch(/, nu: \$\{aktivHubbNamn/);
-  });
+  // ⛔ 0.289.0: provet "hubbväxlarens aria säger current på engelska" är borta. Chevronen vid märket, som bar ordet, finns inte
+  // längre (hubbarna står i profilen, cllp/lifehub.native#30), och ordet `hubbNu` togs bort med den. Profilens engelska mäts i hubbar.test.jsx.
 });

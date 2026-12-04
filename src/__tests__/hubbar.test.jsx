@@ -1,17 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OpsGruppvaxlare } from "../components/OpsGruppanel.jsx";
 import { OpsAppShell } from "../components/OpsAppShell.jsx";
 import { OpsHubblista } from "../components/OpsHubbar.jsx";
+import { OpsProfil } from "../components/OpsProfil.jsx";
+import { OpsSprakProvider } from "../components/OpsSprak.jsx";
 
 /**
- * Hubbarna ovanför grupperna (0.52.0, cllp/lifehub.app#27).
+ * Hubbarna (0.52.0, cllp/lifehub.app#27), och var de står sedan 0.289.0 (cllp/lifehub.native#30).
  *
- * CP 2026-10-04 om mobilen: "där är det precis på samma plats som man switchar grupper, inte hubbar." Det som mäts:
- * att arket börjar med hubbarna och att grupperna står under en rubrik som nämner hubben, att den aktiva hubben inte
- * är en länk och de andra är det, att "Alla hubbar" leder dit appen sagt, att märket heter hubben, att chevronen vid
- * märket öppnar samma lista, och att en lista som säger fel om var man är stoppas med skälet.
+ * CP 2026-12-04: "Byta grupp gör man ofta. Byta hubb sällan, om alls. ... byta hubb under sin profil?" Mätt före ändringen
+ * stod hubbarna överst i Byt grupp och bakom en chevron vid märket, också med EN hubb: rubriken HUBBAR, ett chip "MY HUB",
+ * "Alla hubbar" och "GRUPPER I MY HUB" ovanför en enda grupp. Det som mäts: att arket bara är grupper och att märket inte är
+ * en meny, också med två hubbar; att profilen visar "Dina hubbar" med två men inte med en; att den aktiva hubben inte är en
+ * länk och de andra är det; att "Alla hubbar" bara står med `allaHref`; och att en lista som säger fel om var man är stoppas.
  */
 
 const NAV = [{ href: "/", label: "Hem" }];
@@ -27,6 +30,29 @@ const HUBBAR = {
   ],
   allaHref: "https://id.example/",
 };
+const EN_HUBB = { aktiv: "my", lista: [{ id: "my", namn: "MY HUB" }], allaHref: "https://id.example/" };
+const ANV = {
+  id: "uid-1",
+  namn: "Claes Philip",
+  epost: "cp@example.se",
+  bild: "",
+  sprak: "sv",
+  tema: /** @type {const} */ ("system"),
+  telefon: "",
+  stad: "",
+  presentation: "",
+  lankar: /** @type {{ plattform: string, url: string }[]} */ ([]),
+  bildSokvag: "",
+};
+
+/** Profilen inne i skalet, som en app ritar den: `hubbar` ges bara till skalet. @param {any} hubbar */
+function profilISkalet(hubbar, profilProps = {}) {
+  return render(
+    <OpsAppShell nav={NAV} activeHref="/" hubbar={hubbar} grupper={{ lista: GRUPPER, aktiv: "phst", onValj: () => {} }}>
+      <OpsProfil anvandare={ANV} onSpara={vi.fn(async () => {})} {...profilProps} />
+    </OpsAppShell>,
+  );
+}
 
 describe("OpsHubblista", () => {
   it("den aktiva hubben är markerad och ingen länk, en annan är en länk till sin href", () => {
@@ -39,50 +65,114 @@ describe("OpsHubblista", () => {
   });
 
   it("⛔ en lista utan den aktiva hubben, en tom lista och en hubb utan href stoppas med skälet", () => {
-    expect(() => render(<OpsHubblista hubbar={{ ...HUBBAR, aktiv: "annan" }} />)).toThrow(/står inte i listan/);
-    expect(() => render(<OpsHubblista hubbar={{ aktiv: "my", lista: [] }} />)).toThrow(/lista är tom/);
-    expect(() => render(<OpsHubblista hubbar={{ aktiv: "my", lista: [{ id: "my", namn: "MY HUB" }, { id: "x", namn: "X" }] }} />)).toThrow(/saknar href/);
+    const tyst = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(() => render(<OpsHubblista hubbar={{ ...HUBBAR, aktiv: "annan" }} />)).toThrow(/står inte i listan/);
+      expect(() => render(<OpsHubblista hubbar={{ aktiv: "my", lista: [] }} />)).toThrow(/lista är tom/);
+      expect(() => render(<OpsHubblista hubbar={{ aktiv: "my", lista: [{ id: "my", namn: "MY HUB" }, { id: "x", namn: "X" }] }} />)).toThrow(/saknar href/);
+    } finally {
+      tyst.mockRestore();
+    }
   });
 });
 
-describe("⛔ gruppväxlarens ark: hubbarna överst, grupperna under sin hubb", () => {
-  it("arket börjar med hubbarna och grupperna står under Grupper i MY HUB", async () => {
+describe("⛔ 0.289.0: Byt grupp är bara grupper, också med två hubbar", () => {
+  it("växlaren direkt: inga hubbar och ingen rubrik Grupper i, fast `hubbar` har två", async () => {
     render(<OpsGruppvaxlare grupper={GRUPPER} aktiv="phst" onValj={() => {}} hubbar={HUBBAR} />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Byt grupp, nu: PHST" }));
-    const hubbar = screen.getByRole("region", { name: "Hubbar" });
-    const grupper = screen.getByRole("region", { name: "Grupper i MY HUB" });
-    expect(within(hubbar).getByRole("link", { name: "MUSIC HUB" })).toBeInTheDocument();
-    expect(within(grupper).getByRole("button", { name: "Mitt projekt" })).toBeInTheDocument();
-    // Ordningen: hubbarna före grupperna i dokumentet.
-    expect(hubbar.compareDocumentPosition(grupper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("utan hubbar är arket som förut, utan hubbrubrik", async () => {
-    render(<OpsGruppvaxlare grupper={GRUPPER} aktiv="phst" onValj={() => {}} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Byt grupp, nu: PHST" }));
-    expect(screen.queryByRole("region", { name: "Hubbar" })).toBeNull();
     expect(screen.getByRole("button", { name: "Mitt projekt" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Hubbar" })).toBeNull();
+    expect(screen.queryByRole("region", { name: /Grupper i/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "MUSIC HUB" })).toBeNull();
+    expect(screen.queryByText(/Alla hubbar/)).toBeNull();
   });
-});
 
-describe("OpsAppShell med hubbar", () => {
-  it("märket heter den aktiva hubben, och chevronen vid märket öppnar samma lista", async () => {
-    render(
-      <OpsAppShell nav={NAV} activeHref="/" hubbar={HUBBAR} grupper={{ lista: GRUPPER, aktiv: "phst", onValj: () => {} }}>
-        <p>innehåll</p>
-      </OpsAppShell>,
-    );
+  it("i skalet: arket har inga hubbar, och märket är ingen meny", async () => {
+    profilISkalet(HUBBAR);
+    // Märket heter fortfarande den aktiva hubben.
     expect(screen.getAllByText("MY").length).toBeGreaterThan(0);
-    await userEvent.setup().click(screen.getByRole("button", { name: "Byt hubb, nu: MY HUB" }));
-    expect(screen.getByRole("link", { name: "MUSIC HUB" })).toHaveAttribute("href", "https://id.example/?open=music");
+    expect(screen.queryByRole("button", { name: /Byt hubb/ })).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Byt grupp, nu: PHST" }));
+    const ark = screen.getByRole("dialog", { name: "Byt grupp" });
+    expect(within(ark).getByRole("button", { name: "Mitt projekt" })).toBeInTheDocument();
+    expect(within(ark).queryByRole("link", { name: "MUSIC HUB" })).toBeNull();
+    expect(within(ark).queryByText(/Grupper i/)).toBeNull();
   });
 
-  it("utan hubbar finns ingen chevron och märket är som förut", () => {
+  it("utan grupper stod menyn vid märket på alla bredder: nu finns den inte där heller", () => {
     render(
-      <OpsAppShell nav={NAV} activeHref="/" grupper={{ lista: GRUPPER, aktiv: "phst", onValj: () => {} }}>
+      <OpsAppShell nav={NAV} activeHref="/" hubbar={HUBBAR}>
         <p>innehåll</p>
       </OpsAppShell>,
     );
     expect(screen.queryByRole("button", { name: /Byt hubb/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "MUSIC HUB" })).toBeNull();
+  });
+});
+
+describe("⛔ 0.289.0: Dina hubbar står i profilen, och bara med två eller fler", () => {
+  it("två hubbar: avsnittet står, den aktiva är markerad och ingen länk, den andra och Alla hubbar är länkar", () => {
+    profilISkalet(HUBBAR);
+    const avsnitt = screen.getByRole("region", { name: "Dina hubbar" });
+    const aktiv = within(avsnitt).getByText("MY HUB").closest("[aria-current]");
+    expect(aktiv).not.toBeNull();
+    expect(within(avsnitt).queryByRole("link", { name: "MY HUB" })).toBeNull();
+    expect(within(avsnitt).getByRole("link", { name: "MUSIC HUB" })).toHaveAttribute("href", "https://id.example/?open=music");
+    const alla = within(avsnitt).getByRole("link", { name: /Alla hubbar/ });
+    expect(alla).toHaveAttribute("href", "https://id.example/");
+    // Alla hubbar sist.
+    const lankar = within(avsnitt).getAllByRole("link");
+    expect(lankar[lankar.length - 1]).toBe(alla);
+  });
+
+  it("en hubb: inget om hubbar i profilen, varken rubrik, chip eller Alla hubbar", () => {
+    profilISkalet(EN_HUBB);
+    expect(screen.queryByRole("region", { name: "Dina hubbar" })).toBeNull();
+    expect(screen.queryByText("Dina hubbar")).toBeNull();
+    expect(screen.queryByText(/Alla hubbar/)).toBeNull();
+  });
+
+  it("utan allaHref: ingen rad Alla hubbar", () => {
+    const { allaHref: _bort, ...utanAlla } = HUBBAR;
+    profilISkalet(utanAlla);
+    const avsnitt = screen.getByRole("region", { name: "Dina hubbar" });
+    expect(within(avsnitt).queryByText(/Alla hubbar/)).toBeNull();
+    expect(within(avsnitt).getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("utan skal och utan hubbar: profilen som förut", () => {
+    render(<OpsProfil anvandare={ANV} onSpara={vi.fn(async () => {})} />);
+    expect(screen.queryByRole("region", { name: "Dina hubbar" })).toBeNull();
+  });
+
+  it("utan skal tar profilen `hubbar` själv", () => {
+    render(<OpsProfil anvandare={ANV} onSpara={vi.fn(async () => {})} hubbar={HUBBAR} />);
+    expect(within(screen.getByRole("region", { name: "Dina hubbar" })).getByRole("link", { name: "MUSIC HUB" })).toBeInTheDocument();
+  });
+
+  it("kontoläget (lifehub.app): avsnittet står före I den här hubben", () => {
+    profilISkalet(HUBBAR, { falt: ["sprak"], kontoUrl: "https://konto.example/konto", raderaKontoUrl: "https://konto.example/konto#radera" });
+    const avsnitt = screen.getByRole("region", { name: "Dina hubbar" });
+    const grupper = screen.getByText("I den här hubben");
+    expect(avsnitt.compareDocumentPosition(grupper) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("på engelska: Your hubs och All hubs", () => {
+    render(
+      <OpsSprakProvider sprak="en">
+        <OpsProfil anvandare={ANV} onSpara={vi.fn(async () => {})} hubbar={HUBBAR} />
+      </OpsSprakProvider>,
+    );
+    const avsnitt = screen.getByRole("region", { name: "Your hubs" });
+    expect(within(avsnitt).getByRole("link", { name: /All hubs/ })).toBeInTheDocument();
+  });
+
+  it("⛔ en lista som säger fel om var man är stoppas också i profilen, och också när den är kort", () => {
+    const tyst = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(() => render(<OpsProfil anvandare={ANV} onSpara={vi.fn(async () => {})} hubbar={{ aktiv: "annan", lista: [{ id: "my", namn: "MY HUB" }] }} />)).toThrow(/står inte i listan/);
+    } finally {
+      tyst.mockRestore();
+    }
   });
 });
