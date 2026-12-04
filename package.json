@@ -1,6 +1,6 @@
 {
   "name": "ops-framework",
-  "version": "0.291.0",
+  "version": "0.292.0",
   "type": "module",
   "description": "Tokens, primitiver, arbetsregler och vakter. Delas av alla ops-plattformar.",
   "license": "UNLICENSED",
@@ -156,7 +156,8 @@
   },
   "types": "./dist/types/index.d.ts",
   "bin": {
-    "ops-viewport": "./scripts/ops-viewport.mjs"
+    "ops-viewport": "./scripts/ops-viewport.mjs",
+    "ops-kanon-ci": "./scripts/kanon-ci.mjs"
   },
   "peerDependenciesMeta": {
     "playwright": {

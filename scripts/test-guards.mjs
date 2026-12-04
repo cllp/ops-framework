@@ -2136,6 +2136,84 @@ const gruppmapp = fs.mkdtempSync(path.join(rot, ".ops-vaktprov-"));
   kravGront("skills: ramverkets riktiga skills är i takt", [kvakt, `--rot=${verklig}`]);
 }
 
+// ── CI-skripten till konsumenterna (0.292.0, #617, lifehub.identity#210) ───────────────────────────────
+// ⛔ Två handskrivna kopior av emulatorn-ensam.sh hade glidit isär (mätt 2026-12-04). Kopian är nu GENERERAD och vaktad
+// (regel 2), och vakten ska ses falla åt alla håll: saknad, efter, ej körbar, föräldralös, handskriven med samma namn, tomt.
+{
+  const cvakt = "scripts/kanon-ci.mjs";
+  const cmapp = path.join(arbetsmapp, "kanonci");
+  const kalla = path.join(cmapp, "kalla");
+  fs.mkdirSync(kalla, { recursive: true });
+  fs.writeFileSync(path.join(kalla, "ett.sh"), "#!/usr/bin/env bash\necho ett\n");
+  fs.writeFileSync(path.join(kalla, "LASMIG.md"), "inte ett skript\n");
+  /** @param {string} namn @returns {string} */
+  const konsument = (namn) => {
+    const r = path.join(cmapp, namn);
+    fs.mkdirSync(r, { recursive: true });
+    return r;
+  };
+  const flaggor = (/** @type {string} */ r, /** @type {string[]} */ ...mer) => [cvakt, `--rot=${r}`, `--kalla=${kalla}`, ...mer];
+
+  const ny = konsument("ny");
+  const ci = path.join(ny, "scripts", "ci");
+  kravRott("ci-skript: kopian saknas hos konsumenten", flaggor(ny), "saknas");
+  kravGront("ci-skript: --skriv skriver kopian", flaggor(ny, "--skriv"));
+  kravGront("ci-skript: kopian i takt är grön", flaggor(ny));
+  const kopia = fs.existsSync(path.join(ci, "ett.sh")) ? fs.readFileSync(path.join(ci, "ett.sh"), "utf8").split("\n") : [];
+  resultat.push({
+    namn: "ci-skript: markören står direkt efter #!-raden, och bara .sh följer med",
+    vantat: "gront",
+    utfall:
+      kopia[0] === "#!/usr/bin/env bash" && kopia[1]?.includes("GENERERAD ur ops-framework scripts/ci/ett.sh") && !fs.existsSync(path.join(ci, "LASMIG.md"))
+        ? "ok"
+        : `kopian började med ${JSON.stringify(kopia.slice(0, 2))}`,
+  });
+  fs.appendFileSync(path.join(ci, "ett.sh"), "echo handredigerad\n");
+  kravRott("ci-skript: en handredigerad kopia ligger efter originalet", flaggor(ny), "ligger efter originalet");
+  kravGront("ci-skript: --skriv rättar den", flaggor(ny, "--skriv"));
+  fs.chmodSync(path.join(ci, "ett.sh"), 0o644);
+  kravRott("ci-skript: en kopia utan exekveringsbit", flaggor(ny), "går inte att köra");
+  kravGront("ci-skript: --skriv sätter biten", flaggor(ny, "--skriv"));
+  kravGront("ci-skript: efter rättningen är kopian grön", flaggor(ny));
+  fs.writeFileSync(path.join(ci, "gammalt.sh"), "#!/usr/bin/env bash\n# GENERERAD ur ops-framework scripts/ci/gammalt.sh.\n");
+  kravRott("ci-skript: en genererad kopia av ett skript ramverket tagit bort (föräldralös)", flaggor(ny), "inte längre har");
+  kravGront("ci-skript: --skriv tar bort den föräldralösa kopian", flaggor(ny, "--skriv"));
+  fs.writeFileSync(path.join(ci, "eget.sh"), "#!/usr/bin/env bash\necho mitt\n");
+  kravGront("ci-skript: ett eget skript bredvid är inget brott", flaggor(ny, "--skriv"));
+  resultat.push({
+    namn: "ci-skript: --skriv rör inte ett eget skript",
+    vantat: "gront",
+    utfall: fs.readFileSync(path.join(ci, "eget.sh"), "utf8") === "#!/usr/bin/env bash\necho mitt\n" ? "ok" : "det egna skriptet skrevs över",
+  });
+  // Ett handskrivet skript med ramverkets namn skrivs ALDRIG över: vakten säger ifrån och lämnar det.
+  const krock = konsument("krock");
+  fs.mkdirSync(path.join(krock, "scripts", "ci"), { recursive: true });
+  fs.writeFileSync(path.join(krock, "scripts", "ci", "ett.sh"), "#!/usr/bin/env bash\necho handskrivet\n");
+  kravRott("ci-skript: ett handskrivet skript med samma namn", flaggor(krock, "--skriv"), "handskrivet skript");
+  resultat.push({
+    namn: "ci-skript: det handskrivna skriptet med samma namn skrevs inte över",
+    vantat: "gront",
+    utfall: fs.readFileSync(path.join(krock, "scripts", "ci", "ett.sh"), "utf8") === "#!/usr/bin/env bash\necho handskrivet\n" ? "ok" : "det handskrivna skriptet skrevs över",
+  });
+  // Golv: inga skript är ett tomt underlag, inte ett grönt.
+  const tom = path.join(cmapp, "tomkalla");
+  fs.mkdirSync(tom, { recursive: true });
+  fs.writeFileSync(path.join(tom, "README.md"), "inget skript\n");
+  kravRott("ci-skript golv: inga skript i källan", [cvakt, `--rot=${konsument("tomrot")}`, `--kalla=${tom}`], "inget skript");
+  kravRott("ci-skript golv: fel sökväg till källan", [cvakt, `--rot=${ny}`, `--kalla=${path.join(cmapp, "finns-inte")}`], "finns inte");
+  // Ramverkets riktiga skript: de skrivs, är i takt, och den genererade las.sh tar och släpper låset (beteende, inte närvaro).
+  const verklig = konsument("verklig");
+  kravGront("ci-skript: ramverkets riktiga skript skrivs", [cvakt, `--rot=${verklig}`, "--skriv"]);
+  kravGront("ci-skript: ramverkets riktiga skript är i takt", [cvakt, `--rot=${verklig}`]);
+  const las = path.join(cmapp, "provlas");
+  const k = spawnSync("bash", [path.join(verklig, "scripts", "ci", "las.sh"), las, "10", "bash", "-c", `test -d "${las}.d" && echo inne`], { encoding: "utf8" });
+  resultat.push({
+    namn: "ci-skript: den genererade las.sh tar låset, kör kommandot och släpper låset",
+    vantat: "gront",
+    utfall: k.status === 0 && k.stdout.includes("inne") && !fs.existsSync(`${las}.d`) ? "ok" : `status ${k.status}, ut: ${(k.stdout + k.stderr).trim().split("\n").slice(-2).join(" | ")}`,
+  });
+}
+
 // ── Utvecklarord i användartext (0.69.0, #274) ─────────────────────────────
 //
 // ⛔ Det planterade fallet är CP:s skärmbild, ordagrant: en banderoll som säger att slagen inte är seedade och att samlingen är tom.
