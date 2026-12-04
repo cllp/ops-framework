@@ -22,19 +22,36 @@
 import { MAX_LISTPOSTER, POSTIDFORM } from "./bibliotek.js";
 
 /**
- * Orden på en lista som inte går att visa som en post. EN definition för medlemmens listvy, mottagarens publika lista och menyn (regel 2): CP 2026-10-20 sade att en delad lista ska
- * ritas som medlemmen ser den, så texterna får inte finnas i två kopior som glider isär.
+ * Orden på en lista som inte går att visa som en post, och på menyraderna som är avstängda för en lista, på svenska och engelska (0.128.0, 0.133.0; engelskan cllp/ops-framework#639).
+ *
+ * ⛔ EN DEFINITION för medlemmens listvy, mottagarens publika lista och menyn (regel 2): CP 2026-10-20 sade att en delad lista ska ritas som medlemmen ser den, så texterna får inte finnas
+ * i två kopior som glider isär. Före #639 stod bara svenskan här, och engelskan skrevs på två andra ställen (`deladord.js` och `OpsBibliotek.jsx`), medan medlemmens egen listvy
+ * (`BibliotekLista.jsx`) visade "Finns inte längre" också med engelska valt. Nu bor båda språken här, och de andra läser ordposterna härifrån.
+ * @type {import("./ord.js").Ordbok}
+ */
+export const ORD_LISTRAD = {
+  saknas: { sv: "Finns inte längre", en: "No longer exists" },
+  lista: { sv: "Listor kan inte ligga i en lista.", en: "A list cannot be inside a list." },
+  // Förklaringen på den avstängda raden "Lägg i lista" i menyn för en lista (0.133.0).
+  listaILista: { sv: "En lista kan inte ligga i en lista.", en: "A list cannot be inside a list." },
+  // Förklaringen på den avstängda raden "Flytta eller kopiera" i menyn för en lista (0.133.0).
+  listaFlytt: { sv: "En lista pekar på poster i den här gruppen och flyttas inte.", en: "A list points to items in this group and is not moved." },
+};
+
+/**
+ * Den svenska texten för en rad som inte går att visa. Står kvar för appar som läste den före #639: värdena är samma strängar som förut, nu hämtade ur `ORD_LISTRAD`.
+ * En vy som ritar raden läser `ORD_LISTRAD` på sitt språk.
  */
 export const LISTRADTEXT = /** @type {const} */ ({
-  saknas: "Finns inte längre",
-  lista: "Listor kan inte ligga i en lista.",
+  saknas: ORD_LISTRAD.saknas.sv,
+  lista: ORD_LISTRAD.lista.sv,
 });
 
-/** Förklaringen på den avstängda raden "Lägg i lista" i menyn för en lista (0.133.0). */
-export const LISTA_I_LISTA_TEXT = "En lista kan inte ligga i en lista.";
+/** Den svenska förklaringen på den avstängda raden "Lägg i lista" (0.133.0). Samma sträng som förut, ur `ORD_LISTRAD`. */
+export const LISTA_I_LISTA_TEXT = ORD_LISTRAD.listaILista.sv;
 
-/** Förklaringen på den avstängda raden "Flytta eller kopiera" i menyn för en lista (0.133.0). */
-export const LISTA_FLYTT_TEXT = "En lista pekar på poster i den här gruppen och flyttas inte.";
+/** Den svenska förklaringen på den avstängda raden "Flytta eller kopiera" (0.133.0). Samma sträng som förut, ur `ORD_LISTRAD`. */
+export const LISTA_FLYTT_TEXT = ORD_LISTRAD.listaFlytt.sv;
 
 /**
  * @typedef {object} Listrad

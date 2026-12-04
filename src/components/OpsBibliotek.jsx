@@ -44,7 +44,7 @@ import { formateraTid } from "../lib/ljudspelare.js";
 import { spelaBegard, utanSpela } from "../lib/spelalank.js";
 import { formatDateTime } from "../lib/format.js";
 import { lankKalla, lankKallnamn, lankRubrik } from "../lib/lankkalla.js";
-import { LISTA_FLYTT_TEXT, LISTA_I_LISTA_TEXT, listorAttLaggaI } from "../lib/biblioteklista.js";
+import { ORD_LISTRAD, listorAttLaggaI } from "../lib/biblioteklista.js";
 import { UTSKRIFT_VANTETID_MS, uppskattadUtskriftstid, utskriftLage, utskriftPagatText } from "../lib/utskrift.js";
 import { BibliotekKommentarerLat, forladdaBibliotekKommentarer } from "./BibliotekKommentarerLat.jsx";
 import { LankMark, TypIkon, filandelse, oppnasDirekt, plattKlass, postensKalla, typEtikett } from "./BibliotekPostvisning.jsx";
@@ -315,9 +315,9 @@ const ORD_BIBLIOTEKLISTA = {
   visaDetaljer: { sv: "Visa detaljer", en: "Show details" },
   kommentera: { sv: "Kommentera", en: "Comment" },
   laggILista: { sv: "Lägg i lista", en: "Add to list" },
-  // Svenskan är bibliotekslistans egen text (`biblioteklista.js`, exporterad), så att den står på ett ställe.
-  listaILista: { sv: LISTA_I_LISTA_TEXT, en: "A list cannot be inside a list." },
-  listaFlytt: { sv: LISTA_FLYTT_TEXT, en: "A list points to items in this group and is not moved." },
+  // Båda språken är bibliotekslistans egna ord (`ORD_LISTRAD` i `biblioteklista.js`, exporterad), så att de står på ett ställe (cllp/ops-framework#639).
+  listaILista: ORD_LISTRAD.listaILista,
+  listaFlytt: ORD_LISTRAD.listaFlytt,
   kopieraLank: { sv: "Kopiera länk", en: "Copy link" },
   flyttaEllerKopiera: { sv: "Flytta eller kopiera", en: "Move or copy" },
   flyttaEllerKopieraTill: { sv: "Flytta eller kopiera till", en: "Move or copy to" },
@@ -4555,7 +4555,8 @@ function DelaLankKontroll({ post, gruppnamn, gruppdelForslag, delningar, onDelaL
     );
   }
 
-  const till = ljudDatum(aktiv.giltigTill);
+  // ⛔ Datumet följer språket (cllp/ops-framework#639): utan `sprak` stod "Valid until" följt av en svensk månad.
+  const till = ljudDatum(aktiv.giltigTill, sprak);
   return (
     <div data-bibliotek-delalank={skapad ? "skapad" : "lever"} className="flex flex-col gap-4">
       {aktiv.url ? (

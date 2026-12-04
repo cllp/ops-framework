@@ -71,10 +71,13 @@
  * - (0.198.0, cllp/ops-framework#536) `hemskarm`: lägg till på hemskärmen (`SquarePlus`), raden i gästens översikt. Inte `skapa`: inget nytt skapas i gruppen.
  * - (0.198.0) `integritet`: integritet och dina uppgifter (`Shield`), raden i gästens översikt.
  * - (0.280.0, cllp/lifehub.app#1036) Sensorernas mätvärden står i en egen karta i en egen fil, `SENSORIKON_FOR` i `sensorikoner.js`, så att de inte hamnar i appens startbunt.
+ * - (0.291.0, cllp/ops-framework#682) `streamhub`: StreamHub, gruppens sensorer och enheter live (`Activity`, pulslinjen). CP 2026-12-02: "Activity". Förut lånade
+ *   appen `temaSystem` (`Monitor`), och då betydde skärmen både "följ systemet" och StreamHub. Inte `matvarde` (`Gauge`) i `SENSORIKON_FOR`: det är ett enskilt
+ *   mätvärde, StreamHub är platsen där alla syns.
  * - (0.249.0, cllp/lifehub.app#921) `oppna`: öppna detaljen (`ArrowUpRight`), ikonen på Tavlans kort. Inte `helskarm`: en annan vy, inte samma yta större.
  */
 
-import { ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed } from "lucide-react";
+import { Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed } from "lucide-react";
 
 /**
  * Betydelse till ikon. Fryst: en app som vill ha en annan bild för en betydelse ska ändra den här, inte skriva över den.
@@ -122,6 +125,7 @@ import { ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, Ci
  *   grepp: import("lucide-react").LucideIcon,
  *   oppna: import("lucide-react").LucideIcon,
  *   minPosition: import("lucide-react").LucideIcon,
+ *   streamhub: import("lucide-react").LucideIcon,
  * }>}
  */
 export const IKON_FOR = Object.freeze({
@@ -174,5 +178,7 @@ export const IKON_FOR = Object.freeze({
   // när platsen saknas: "Ser bara lite 90-tal buggigt ut." Kartan ritar nu knappen själv. En position som saknas är samma ikon, dämpad och med ett namn som
   // säger varför, aldrig en egen ikon med ett streck.
   minPosition: LocateFixed,
+  // ⛔ STREAMHUB (0.291.0, #682). CP 2026-12-02 20.14: "Activity". Appen ritade StreamHub med `temaSystem`, så samma skärm betydde två saker.
+  streamhub: Activity,
 });
 
