@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { arSvep, arUndantaget } from "./useSidsvep.js";
+import { arUndantaget } from "./useSidsvep.js";
 
 /**
  * De två gesterna som öppnar gruppkolumnen utan Meny: svepet åt höger nere på skärmen och draget på gruppikonen (cllp/ops-framework#685).
@@ -31,8 +31,41 @@ import { arSvep, arUndantaget } from "./useSidsvep.js";
 export const KANTSVEP_MARGINAL_PX = 24;
 /** Var på skärmen ett svep måste börja, som andel av höjden uppifrån: nedre tredjedelen. */
 export const KANTSVEP_NEDRE_ANDEL = 2 / 3;
-/** Så långt åt höger gruppikonen ska dras innan kolumnen öppnas. Kortare än ett svep: ikonen är redan en avsiktlig startpunkt. */
-export const DRAG_MIN_PX = 32;
+/*
+ * ══ ⛔ DEN FLADDRAR INTE UPP AV MISSTAG ═══════════════════════════════════════════════════════════════════════════════════════════════
+ *
+ * CP 2026-12-04 08.40, när kolumnen skulle byggas klart: "vi måste se till att den inte fladdrar upp för mkt av misstag." Prototypen öppnade
+ * mitt i rörelsen, så fort fingret gått 48 px åt höger (samma gräns som Dagens byte av dag). Med tummen på en lista som rullas räcker en
+ * sned rörelse på några centimeter, och då öppnades kolumnen innan fingret lyfts. Nu krävs alla fyra:
+ *   1. **Längre:** minst `KANTSVEP_MIN_PX` åt höger, en och en halv gång Dagens svep.
+ *   2. **Rakare:** vågrätt minst `KANTSVEP_RIKTNING` gånger det lodräta, och aldrig mer än `KANTSVEP_LODRAT_TOLERANS_PX` lodrätt på vägen.
+ *      Rullar sidan under tiden räknas det inte heller: då var rörelsen en rullning.
+ *   3. **Rappt och avslutat:** svepet räknas först när fingret lyfts, och bara om det tog högst `KANTSVEP_MAX_MS`. Ett långsamt drag över
+ *      skärmen är någon som läser eller markerar, inte ett svep.
+ *   4. **Inte direkt igen:** när kolumnen har stängts öppnar inget svep den förrän `KANTSVEP_SPARR_MS` har gått. Annars kunde svepet
+ *      åt vänster som stängde den, följt av handens väg tillbaka, öppna den igen.
+ * Långtrycket på Meny och draget på gruppikonen är redan avsiktliga startpunkter. Draget kräver ändå längre och rakare än förut.
+ */
+/** Så långt åt höger ett svep måste gå. Dagens byte av dag kräver 48 px (`SIDSVEP_MIN_X`), kolumnen mer. */
+export const KANTSVEP_MIN_PX = 72;
+/** Hur många gånger det vågräta måste vara det lodräta. Dagens svep kräver två gånger. */
+export const KANTSVEP_RIKTNING = 3;
+/** Så långt lodrätt fingret får gå på vägen innan rörelsen räknas som en rullning. */
+export const KANTSVEP_LODRAT_TOLERANS_PX = 24;
+/** Så länge ett svep får ta, från att fingret sätts ned tills det lyfts. */
+export const KANTSVEP_MAX_MS = 800;
+/** Så länge efter att kolumnen stängts som inget svep öppnar den igen. */
+export const KANTSVEP_SPARR_MS = 800;
+/** Så långt åt höger gruppikonen ska dras innan kolumnen öppnas. Kortare än svepet, eftersom ikonen redan är en avsiktlig startpunkt. */
+export const DRAG_MIN_PX = 48;
+
+/**
+ * Är rörelsen ett svep som öppnar kolumnen? Exporterad för proven.
+ * @param {{ dx: number, dy: number, ms: number }} r @returns {boolean}
+ */
+export function arKantsvep({ dx, dy, ms }) {
+  return dx >= KANTSVEP_MIN_PX && dx > KANTSVEP_RIKTNING * Math.abs(dy) && ms <= KANTSVEP_MAX_MS;
+}
 /** Hur länge efter ett drag klicket från samma tryck sväljs. */
 const DRAG_KLICK_MS = 600;
 /** Det som äger en tryckgest själv och aldrig ska bli början på ett svep: TALK-knappen håller och glider. */
@@ -68,18 +101,27 @@ export function kanBorjaKantsvep({ x, y, hojd, mal }) {
 export function useKantsvep({ pa, onSvep }) {
   const senaste = useRef(onSvep);
   senaste.current = onSvep;
+  /** Var `pa` falskt förra gången? Då har kolumnen varit öppen, och spärren börjar när den stängs. */
+  const varAv = useRef(false);
   useEffect(() => {
-    if (!pa || typeof document === "undefined") return undefined;
-    /** @type {null | { x: number, y: number }} */
+    if (!pa || typeof document === "undefined") {
+      varAv.current = true;
+      return undefined;
+    }
+    // ⛔ Spärren efter stängningen (punkt 4 ovan). Inte vid första monteringen: då har inget stängts.
+    const sparrTill = varAv.current ? Date.now() + KANTSVEP_SPARR_MS : 0;
+    varAv.current = false;
+    /** @type {null | { x: number, y: number, t: number, rull: number, sx: number, sy: number }} */
     let start = null;
     const ner = (/** @type {TouchEvent} */ e) => {
       start = null;
       if (e.touches.length !== 1 || bredSkarm()) return;
+      if (Date.now() < sparrTill) return;
       // ⛔ Ett ark, en panel eller kolumnen själv är redan öppen: svepet hör till den.
       if (document.querySelector('[role="dialog"]')) return;
       const t = e.touches[0];
       if (!kanBorjaKantsvep({ x: t.clientX, y: t.clientY, hojd: window.innerHeight, mal: e.target })) return;
-      start = { x: t.clientX, y: t.clientY };
+      start = { x: t.clientX, y: t.clientY, t: Date.now(), rull: window.scrollY, sx: t.clientX, sy: t.clientY };
     };
     const flytt = (/** @type {TouchEvent} */ e) => {
       if (!start) return;
@@ -88,30 +130,33 @@ export function useKantsvep({ pa, onSvep }) {
         return;
       }
       const t = e.touches[0];
-      const dx = t.clientX - start.x;
-      const dy = t.clientY - start.y;
-      // Tydligt lodrätt: det är en rullning, och den får inte bli ett svep längre fram i samma rörelse.
-      if (Math.abs(dy) > 16 && Math.abs(dy) > 2 * Math.abs(dx)) {
+      // Rullar sidan, eller går fingret för långt lodrätt, var det en rullning, och den blir inget svep längre fram i samma rörelse.
+      if (Math.abs(t.clientY - start.y) > KANTSVEP_LODRAT_TOLERANS_PX || window.scrollY !== start.rull) {
         start = null;
         return;
       }
-      if (dx > 0 && arSvep(dx, dy)) {
-        start = null;
-        senaste.current();
-      }
+      start.sx = t.clientX;
+      start.sy = t.clientY;
     };
+    // ⛔ Räknas när fingret lyfts, med senaste läget ur `touchmove` (`touchend` har inga `touches` kvar).
     const slapp = () => {
+      const s = start;
+      start = null;
+      if (!s) return;
+      if (arKantsvep({ dx: s.sx - s.x, dy: s.sy - s.y, ms: Date.now() - s.t })) senaste.current();
+    };
+    const avbryt = () => {
       start = null;
     };
     document.addEventListener("touchstart", ner, { passive: true });
     document.addEventListener("touchmove", flytt, { passive: true });
     document.addEventListener("touchend", slapp, { passive: true });
-    document.addEventListener("touchcancel", slapp, { passive: true });
+    document.addEventListener("touchcancel", avbryt, { passive: true });
     return () => {
       document.removeEventListener("touchstart", ner);
       document.removeEventListener("touchmove", flytt);
       document.removeEventListener("touchend", slapp);
-      document.removeEventListener("touchcancel", slapp);
+      document.removeEventListener("touchcancel", avbryt);
     };
   }, [pa]);
 }
@@ -140,7 +185,7 @@ export function useDraHoger(onDraHoger) {
         const flytt = (/** @type {PointerEvent} */ ev) => {
           const dx = ev.clientX - sx;
           const dy = ev.clientY - sy;
-          if (dx >= DRAG_MIN_PX && arSvep(dx, dy, DRAG_MIN_PX)) {
+          if (dx >= DRAG_MIN_PX && dx > KANTSVEP_RIKTNING * Math.abs(dy)) {
             dragit.current = Date.now();
             stada.current?.();
             senaste.current?.();

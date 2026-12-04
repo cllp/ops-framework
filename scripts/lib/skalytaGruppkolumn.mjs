@@ -136,6 +136,26 @@ export async function gruppkolumnen({ oppna, krav, matt, bildmapp, film }) {
       krav((k.ikoner[0]?.top ?? 0) >= (k.hojd * 2) / 3, `${namn} (4): första gruppen står vid y ${k.ikoner[0]?.top}, inte i nedre tredjedelen.`);
       krav(k.ikoner.filter((i) => i.aktiv).map((i) => i.namn).join() === "Bandet", `${namn} (4): den aktiva gruppen (Bandet) är inte den enda markerade.`);
     }
+    // (3b) Halvgenomskinlig panel (CP 2026-12-04 08.40: "lite transparent bakgrund ... själva panelen"), men täckande för den som valt
+    // mindre genomskinlighet i telefonen.
+    steg = "3b genomskinligheten";
+    const yta = () =>
+      page.evaluate(() => {
+        const el = document.querySelector("[data-gruppkolumn]");
+        if (!el) return null;
+        const st = getComputedStyle(el);
+        const m = st.backgroundColor.match(/[\d.]+/g) || [];
+        const alfa = st.backgroundColor.startsWith("rgba") || st.backgroundColor.includes("/") ? Number(m[m.length - 1]) : 1;
+        return { alfa, oskarpa: st.backdropFilter || st.webkitBackdropFilter || "", farg: st.backgroundColor };
+      });
+    const halv = await yta();
+    matt.push(`${namn}: panelen ${halv?.farg}, ${halv?.oskarpa || "ingen oskärpa"}`);
+    krav(Boolean(halv) && /** @type {any} */ (halv).alfa > 0.5 && /** @type {any} */ (halv).alfa < 1, `${namn} (3b): panelen är inte halvgenomskinlig (${halv?.farg}).`);
+    krav(/blur/.test(halv?.oskarpa ?? ""), `${namn} (3b): panelen har ingen oskärpa bakom sig (${halv?.oskarpa || "ingen"}).`);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+    const tackt = await yta();
+    krav(Boolean(tackt) && /** @type {any} */ (tackt).alfa === 1, `${namn} (3b): med mindre genomskinlighet vald är panelen inte täckande (${tackt?.farg}).`);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [] });
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, "gruppkolumn-390-oppen.png") });
     await vanta(700);
 
@@ -158,6 +178,13 @@ export async function gruppkolumnen({ oppna, krav, matt, bildmapp, film }) {
     await f.svep({ x: 60, y: 250 }, 160);
     await vanta(200);
     krav(!(await oppenNu(page)), `${namn} (6): ett svep högt upp (y 250) öppnade kolumnen. Bara nedre tredjedelen räknas.`);
+    // ⛔ Fladdrar inte upp av misstag (CP 08.40). Med ett riktigt finger: för kort, och för snett.
+    await f.svep({ x: 60, y: 700 }, 60);
+    await vanta(200);
+    krav(!(await oppenNu(page)), `${namn} (6): ett svep på 60 px öppnade kolumnen. Det krävs 72 px.`);
+    await f.svep({ x: 60, y: 700 }, 110, 40);
+    await vanta(200);
+    krav(!(await oppenNu(page)), `${namn} (6): ett snett svep (110 åt höger, 40 ned) öppnade kolumnen.`);
     await f.svep({ x: 60, y: 700 }, 160);
     await vanta(300);
     krav(await oppenNu(page), `${namn} (6): ett svep åt höger från x 60 i nedre tredjedelen öppnade inte kolumnen.`);
@@ -170,6 +197,11 @@ export async function gruppkolumnen({ oppna, krav, matt, bildmapp, film }) {
     krav(!(await oppenNu(page)), `${namn} (7): ett tryck utanför stängde inte kolumnen.`);
     const efterUtanfor = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"]')].length);
     krav(efterUtanfor === 0, `${namn} (7): trycket utanför öppnade något under (${efterUtanfor} dialoger).`);
+    // Spärren: ett svep direkt efter stängningen öppnar inte.
+    await f.svep({ x: 60, y: 700 }, 160);
+    await vanta(200);
+    krav(!(await oppenNu(page)), `${namn} (7): ett svep direkt efter stängningen öppnade kolumnen igen.`);
+    await vanta(900);
 
     // (8) Draget och trycket på gruppikonen.
     steg = "8 gruppikonen";

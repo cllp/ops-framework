@@ -9,6 +9,24 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.290.0
+
+**Gruppkolumnen för tummen** (cllp/ops-framework#685). CP 2026-12-04 08.40, när prototypen godkändes: "Ja, bygg klart gruppkolumnen. Fins om den är lite transparent bakgrund kanske, alltså själva panelen kanske? Och vi måste se till att den inte fladdrar upp för mkt av misstag." Inget brytande: kolumnen finns bara när `grupper.lista` har tre grupper eller fler, och appens långtryck är valfria.
+
+### Tillagt
+- **Gruppkolumnen** (`OpsGruppkolumn`, intern i skalet): en ikon bred, från skärmens topp till botten, med grupperna nerifrån och upp. Den är **halvgenomskinlig** (`bg-surface/80` med oskärpa bakom) och täckande med `prefers-reduced-transparency`. Tre vägar in under 1024 px: långtryck på Meny, ett svep åt höger i nedre tredjedelen en bit in från kanten, och ett drag åt höger på gruppikonen. Se README, avsnittet om gruppkolumnen.
+- **Appens egna långtryck** på bottenradens ikoner (`langtryck: { etikett, onLangtryck }` på en nav-post och på `fasta.idag`, `fasta.kalender` och `fasta.hub`), och för varje långtryck en egen knapp för skärmläsaren. `skapa` och `langtryck` på samma post kastar.
+
+### ⛔ Skyddet mot att den öppnas av misstag
+- Svepet räknas först när fingret lyfts, inte mitt i rörelsen som i prototypen.
+- Det krävs minst 72 px åt höger och tre gånger så vågrätt som lodrätt. Fingret får gå högst 24 px lodrätt på vägen, sidan får inte rulla, och svepet får ta högst 800 ms.
+- Inget svep öppnar kolumnen de första 800 ms efter att den stängts.
+- Draget på gruppikonen kräver 48 px, mot 32 i prototypen.
+
+### Prov
+- `src/__tests__/gruppkolumn-685.test.jsx`, 9 prov. Provet för skyddet är rött mot prototypens gester. Var och en av de fyra delarna fäller provet när den tas bort: kortare svep (48 px), snett och utan tolerans, utan tidsgräns, och utan spärr.
+- `check-skalyta` avsnitt 68 (`--bara-gruppkolumn`, `--film <mapp>`) mäter med ett riktigt finger och ger 29 kontroller och inga brott. Mot prototypen blev det 6 brott: panelen täckande och utan oskärpa, svepet på 60 px och det sneda svepet öppnade, och svepet direkt efter stängningen öppnade igen, med ett följdfel efter det.
+
 ## 0.289.0
 
 **Hubbarna står i profilen, inte i Byt grupp** (cllp/lifehub.native#30, kommentaren "Var hubbväxlaren står"). Inget brytande och inga regler: `hubbar` på `OpsAppShell` har samma form som förut, och appen skickar den på samma ställe.

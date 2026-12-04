@@ -29,6 +29,10 @@ import { useSidsvep } from "./useSidsvep.js";
  *   - ⛔ STÄNGS AV ETT TRYCK UTANFÖR ELLER ETT SVEP ÅT VÄNSTER. Trycket utanför är Radix (slöjan), svepet `useSidsvep`.
  *   - ⛔ BARA MED TRE GRUPPER ELLER FLER (`GRUPPKOLUMN_MIN_GRUPPER`). Ärendet: "Med en eller två grupper ger kolumnen inget som arket inte
  *     redan ger." Under taket ritas ingenting, och ingen av vägarna in gör något.
+ *   - ⛔ PANELEN ÄR HALVGENOMSKINLIG. CP 2026-12-04 08.40, när kolumnen skulle byggas klart: "om den är lite transparent bakgrund kanske,
+ *     alltså själva panelen". Ytan är `bg-surface/80` med `backdrop-blur-md`, så sidan anas bakom ikonerna och kolumnen känns som en snabbmeny
+ *     ovanpå, inte som en ny vy. Oskärpan håller ikonerna läsbara mot vad som helst under. ⛔ Den som valt mindre genomskinlighet i telefonen
+ *     (`prefers-reduced-transparency`) får en täckande yta.
  *   - ⛔ EN MODAL YTA FÖR SKÄRMLÄSAREN. Radix Dialog: fokus flyttas in (till den aktiva gruppen), Escape stänger, fokus går tillbaka dit det
  *     var. Rubriken "Byt grupp" läses men syns inte: kolumnen har ingen plats för ord, samma skäl som bottenradens runda knapp.
  *
@@ -97,7 +101,7 @@ export function OpsGruppkolumn({ oppen, onOppen, grupper, aktiv, onValj, sprak }
             retur.current = null;
           }}
           {...svep}
-          className="fixed inset-y-0 left-0 z-(--z-modal) flex w-14 flex-col border-r border-line bg-surface pt-(--safe-top) pb-(--safe-bottom) shadow-lg"
+          className="fixed inset-y-0 left-0 z-(--z-modal) flex w-14 flex-col border-r border-line bg-surface/80 pt-(--safe-top) pb-(--safe-bottom) shadow-lg backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:bg-surface"
         >
           <Dialog.Title className="sr-only">{ord.rubrik}</Dialog.Title>
           <ul aria-label={ord.listEtikett} className="flex min-h-0 flex-1 flex-col-reverse gap-1.5 overflow-y-auto px-2 py-3">

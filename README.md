@@ -2840,7 +2840,7 @@ nås med Kalender, Nytt ärende med Inkorgen, Ny grupp med gruppikonen och Nytt 
 står ändå kvar bakom ett långtryck på mikrofonen, utan TALK-raden, eftersom modulernas registreringar och platsen
 `handelse.atgard` inte har någon annan väg på telefon. På dator är huvudets plus med hela listan kvar, och mikrofonen bredvid.
 
-### Gruppkolumnen och appens egna långtryck (cllp/ops-framework#685, prototyp)
+### Gruppkolumnen och appens egna långtryck (cllp/ops-framework#685, 0.290.0)
 
 CP 2026-12-04 00.10: "fälla ut grupplista från väster som en snabbmeny på väster sida som liksom sticker ut lika bred som bredden
 på gruppikoner. Och om man trycker någon annan stans på skärmen så fälls den tillbaka." Beslutet 00.30: "Ja svep till höger
@@ -2853,10 +2853,17 @@ långpress action." Arket Byt grupp står kvar som i dag.
   anropar `grupper.onValj` och stänger. Ett tryck utanför, ett svep åt vänster eller Escape stänger. Fokus flyttas in till den
   aktiva gruppen och tillbaka när den stängs. ⛔ **Bara med tre grupper eller fler** (`GRUPPKOLUMN_MIN_GRUPPER`): under det ritas
   ingenting och ingen väg in gör något.
+- **Panelen är halvgenomskinlig** (CP 2026-12-04 08.40): `bg-surface/80` med oskärpa bakom, och täckande med
+  `prefers-reduced-transparency`.
 - **Tre vägar in, under 1024 px:** långtryck på Meny i bottenraden (samma `useLangtryck` och samma hålltid, `LANGTRYCK_MS`, som
   alla andra långtryck), ett svep åt höger som börjar minst 24 px in från vänsterkanten och i nedre tredjedelen
   (`KANTSVEP_MARGINAL_PX`, `KANTSVEP_NEDRE_ANDEL`; kanten är Androids och Safaris tillbaka), och ett drag åt höger på gruppikonen
-  uppe till vänster (`OpsGruppvaxlare onDraHoger`). Ett vanligt tryck på gruppikonen öppnar arket som förut. ⛔ Svepet ger vika för
+  uppe till vänster (`OpsGruppvaxlare onDraHoger`, minst `DRAG_MIN_PX` 48).
+- ⛔ **Den fladdrar inte upp av misstag** (CP 08.40: "vi måste se till att den inte fladdrar upp för mkt av misstag"). Svepet
+  räknas först när fingret lyfts, och bara om det är minst 72 px åt höger (`KANTSVEP_MIN_PX`) och tre gånger så vågrätt som
+  lodrätt (`KANTSVEP_RIKTNING`). Det får aldrig gå mer än 24 px lodrätt på vägen, och sidan får inte rulla under tiden
+  (`KANTSVEP_LODRAT_TOLERANS_PX`). Det måste ta högst 800 ms (`KANTSVEP_MAX_MS`). Inget svep öppnar kolumnen de första 800 ms
+  efter att den stängts (`KANTSVEP_SPARR_MS`). Ett vanligt tryck på gruppikonen öppnar arket som förut. ⛔ Svepet ger vika för
   det som själv äger ett vågrätt svep: samma lista som `useSidsvep` (fält, `OpsSvepRad`, rader som rullar i sidled,
   `data-ingen-sidsvep`), och ytor som bär `useSidsvep` (de märks nu med `data-ops-sidsvep`). I Dagen byter alltså ett svep åt
   höger dag, inte grupp.
