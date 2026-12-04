@@ -1801,7 +1801,7 @@ const manyaGrupper = (lista) => [...lista, ...Array.from({ length: window.__mang
 const utanGrupp = () => window.__aktiv === "ingen";
 const aktivIScenen = () => (utanGrupp() ? "" : window.__aktiv ?? "g1");
 
-function Full({ children, aktivGrupp = undefined, utanMeny = false, skapa = { handelse: <p>Formulär</p> }, extraActions = null, moduler: skaletsModuler = hubModuler, onNavigate = undefined, aktivHref = "/", handelsepanel = undefined, talk = undefined }) {
+function Full({ children, aktivGrupp = undefined, utanMeny = false, skapa = { handelse: <p>Formulär</p> }, extraActions = null, moduler: skaletsModuler = hubModuler, onNavigate = undefined, aktivHref = "/", handelsepanel = undefined, talk = undefined, hubbar = undefined }) {
   const [infalld, setInfalld] = useState(false);
   const [aktiv, setAktiv] = useState(aktivGrupp ?? aktivIScenen());
   return (
@@ -1825,6 +1825,7 @@ function Full({ children, aktivGrupp = undefined, utanMeny = false, skapa = { ha
       talk={talk}
       meny={utanMeny ? undefined : meny}
       grupper={{ lista: utanGrupp() ? [] : window.__skal === "gruppkort" ? g2Lista : window.__skal === "gruppkolumn" ? kolumnGrupper : manyaGrupper(grupperLista), aktiv, onValj: setAktiv, infalld, onInfalld: setInfalld, onSkapa: () => {}, onInfo: () => {}, onRedigera: () => {} }}
+      hubbar={hubbar}
     >
       {children}
     </OpsAppShell>
@@ -3490,6 +3491,30 @@ function Scen() {
   if (s === "profil-konto") {
     return (
       <Full>
+        <Ops.OpsProfil
+          anvandare={{ id: "u1", namn: "Claes Philip Staiger", epost: "claes-philip@staiger.se", bild: "", telefon: "", stad: "", presentation: "", lankar: [], sprak: "sv", tema: "system" }}
+          roll="Ägare"
+          grupper={[{ grupp: { id: "g1", namn: "Claes Philip Staiger AB" }, roll: "agare" }]}
+          onSpara={async () => {}}
+          falt={["sprak"]}
+          kontoUrl="https://konto.example/konto"
+          raderaKontoUrl="https://konto.example/konto#radera-konto"
+        />
+      </Full>
+    );
+  }
+  // Hubbarnas plats (0.289.0, avsnitt 68, cllp/lifehub.native#30): profilen i skalet som lifehub.app ritar den (kontoläget), med
+  // två hubbar (`hubbprofil`) och med en (`hubbprofil-en`). `hubbar` ges bara till skalet, som appen gör.
+  if (s === "hubbprofil" || s === "hubbprofil-en") {
+    const hubbar = {
+      aktiv: "my",
+      lista: s === "hubbprofil"
+        ? [{ id: "my", namn: "MY HUB" }, { id: "music", namn: "MUSIC HUB", href: "https://id.example/?open=music" }]
+        : [{ id: "my", namn: "MY HUB" }],
+      allaHref: "https://id.example/app",
+    };
+    return (
+      <Full hubbar={hubbar}>
         <Ops.OpsProfil
           anvandare={{ id: "u1", namn: "Claes Philip Staiger", epost: "claes-philip@staiger.se", bild: "", telefon: "", stad: "", presentation: "", lankar: [], sprak: "sv", tema: "system" }}
           roll="Ägare"

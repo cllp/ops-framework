@@ -51,6 +51,7 @@
  *       node scripts/check-skalyta.mjs --bara-vantar     bara avsnitt 65 och 66, väntraden (OpsVantar) rör sig vid 390 px och står still men syns med reducerad rörelse, och profilens Life Hub-konto vid 390 och 1280 px (0.229.0), i scripts/lib/skalytaVantar.mjs
  *       node scripts/check-skalyta.mjs --bara-gruppkolumn  bara avsnitt 68, gruppkolumnen vid 390 px: formen, ordningen nerifrån och upp, långtryck på Meny, svepet, draget och trycket utanför (cllp/ops-framework#685), i scripts/lib/skalytaGruppkolumn.mjs
  *       node scripts/check-skalyta.mjs --film <mapp>     spelar in avsnitt 68 som video i mappen (bara det avsnittet spelas in)
+ *       node scripts/check-skalyta.mjs --bara-hubbar     bara avsnitt 69, hubbarna i profilen och inte i Byt grupp eller vid märket, två hubbar vid 390 och 1280 px och en hubb vid 390 px (0.289.0, cllp/lifehub.native#30), i scripts/lib/skalytaHubbar.mjs
  *       node scripts/check-skalyta.mjs --bara-talkpaneler  bara avsnitt 67, TALK ovanpå panelerna: skapa-panelen och ärendet i detalj vid 390 och 1280 px (0.231.0, cllp/ops-framework#602), i scripts/lib/skalytaTalkPaneler.mjs
  *       node scripts/check-skalyta.mjs --bara-alternativ  bara avsnitt 64, fältet Nytt alternativ i omröstningskortet tar raden vid 390 och 375 px (cllp/lifehub.app#742), i scripts/lib/skalyta734.mjs
  *       node scripts/check-skalyta.mjs --bara-0106       bara avsnitt 47, chattepiken 0.106.0 (#386), i scripts/lib/skalyta0106.mjs
@@ -84,6 +85,7 @@ import { chattISidled, nyttAlternativFalt } from "./lib/skalyta734.mjs";
 import { profilKonto, vantraden } from "./lib/skalytaVantar.mjs";
 import { gruppkolumnen } from "./lib/skalytaGruppkolumn.mjs";
 import { talkPaneler } from "./lib/skalytaTalkPaneler.mjs";
+import { hubbarnasPlats } from "./lib/skalytaHubbar.mjs";
 import { fokusKort } from "./lib/fokusKort.mjs";
 import { distUtanKommentarer } from "./lib/dist-text.mjs";
 
@@ -1205,6 +1207,14 @@ if (argv.includes("--bara-vantar")) {
 // `--bara-gruppkolumn`: bara avsnitt 68, gruppkolumnen (cllp/ops-framework#685). Hela körningen kör det också.
 if (argv.includes("--bara-gruppkolumn")) {
   await gruppkolumnen({ ...verktyg0106, film: filmmapp });
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
+// `--bara-hubbar`: bara avsnitt 69, hubbarnas plats (0.289.0, cllp/lifehub.native#30). Hela körningen kör det också.
+if (argv.includes("--bara-hubbar")) {
+  await hubbarnasPlats(verktyg0106);
   await browser.close();
   avsluta();
   process.exit(0);
@@ -5240,6 +5250,7 @@ await chattensNattskiva();
 //       den kommer); en vald kalender ändrar
 //       rutnätet, och snabbtitten (högerklick, eller långtryck på telefon) visar det dolda märkt "Dold".
 //   (j) Sök tonar ned dagar utan träff och skriver ut antalet.
+//   (l) Veckodagsraden når rullytans kanter, så att inget syns bredvid den när man rullat (lifehub.app#1055).
 //   (k) Plats för F6 (0.37.0): den 14 oktober har en ton och två hörnmärken, ritade inom rutan (hörnmärkena högst 6 px utanför,
 //       som SS `top: -6, right: -6`), och märkenas ord står i rutans namn.
 // Ingen horisontell överflödning. Golv: minst 25 månader, 4 synliga verktyg, 3 bandbitar (dator) eller 8 streck (telefon), 4 märken
@@ -5268,6 +5279,20 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       krav(man.rubriker.length >= 25 && man.rubriker[0] === "september 2025" && man.rubriker[24] === "september 2027", `${namn}: månaderna är ${man.rubriker.length} (${man.rubriker[0]} till ${man.rubriker[man.rubriker.length - 1]}), väntat 25, september 2025 till september 2027 (SS monthsBefore = 12, monthsToShow = 12).`);
       krav(man.idagTopp !== null && man.idagTopp >= -1 && man.idagTopp <= 24, `${namn}: september 2026 står ${man.idagTopp} px under veckodagsraden vid öppning, väntat 0 till 24 (rullad till innevarande månad).`);
       krav(man.veckodagar.length === 7 && /^mån/i.test(man.veckodagar[0]), `${namn}: veckodagsraden är ${JSON.stringify(man.veckodagar)}, väntat sju dagar med måndag först.`);
+      // ⛔ (l) VECKODAGSRADEN NÅR RULLYTANS KANTER (lifehub.app#1055, CP 2026-12-01 på iPhone). Rullytan klipper vid sin egen kant.
+      // Med sidmarginalen på rullytan låg den klistrade raden 4 px innanför, och den valda rutan och hörnbrickorna syntes i remsan
+      // bredvid raden när man rullat. Mät glappet mellan radens kanter och rullytans: 0 px på båda sidor.
+      const kant = await page.evaluate(() => {
+        const rulle = /** @type {HTMLElement} */ (document.querySelector("[data-kalender-rulle]"));
+        const huvud = /** @type {HTMLElement} */ (rulle.firstElementChild);
+        const r = rulle.getBoundingClientRect();
+        const h = huvud.getBoundingClientRect();
+        const stil = getComputedStyle(huvud);
+        return { vanster: h.left - r.left, hoger: r.right - h.right, klistrad: stil.position, bredd: h.width };
+      });
+      matt.push(`${namn}: veckodagsraden ${kant.vanster.toFixed(1)} px från rullytans vänstra kant och ${kant.hoger.toFixed(1)} px från den högra (${kant.klistrad})`);
+      krav(kant.klistrad === "sticky" && kant.bredd > 0, `${namn} (l): veckodagsraden är inte klistrad (${kant.klistrad}) eller har ingen bredd.`);
+      krav(Math.abs(kant.vanster) <= 0.5 && Math.abs(kant.hoger) <= 0.5, `${namn} (l): veckodagsraden står ${kant.vanster.toFixed(1)} px från rullytans vänstra kant och ${kant.hoger.toFixed(1)} px från den högra, väntat 0. I remsan syns rutorna som rullar under raden (lifehub.app#1055).`);
 
     } catch (e) {
       krav(false, `${namn} (a): delen avbröts (${String(/** @type {Error} */ (e).message).split("\n")[0]}).`);
@@ -9989,6 +10014,7 @@ await chattISidled(verktyg0106);
 await nyttAlternativFalt(verktyg0106);
 await vantraden(verktyg0106);
 await profilKonto(verktyg0106);
+await hubbarnasPlats(verktyg0106);
 await talkPaneler(verktyg0106);
 await gruppkolumnen({ ...verktyg0106, film: filmmapp });
 await kalenderEtiketter();
