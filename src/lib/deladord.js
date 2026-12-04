@@ -1,11 +1,11 @@
-import { LISTRADTEXT } from "./biblioteklista.js";
+import { ORD_LISTRAD } from "./biblioteklista.js";
 
 /**
  * Orden på sidan för en delad post (fil, anteckning, länk, lista), på svenska och engelska (0.201.0, cllp/ops-framework#544).
  *
  * Före 0.201.0 var filens sida bara på svenska, medan händelsens sida och gästens sida hade svenska och engelska. Mottagaren av en delad länk är ofta inte medlem, och
  * kan lika gärna läsa engelska. Vyerna (`OpsDelad`, `DeladFil`, `DeladLista`) läser språket ur `useOpsSprak()`, som `OpsDeladSida` sätter.
- * Raderna i en lista som inte går att visa har medlemmens egna ord på svenska (`LISTRADTEXT`), en sanning (regel 2).
+ * Raderna i en lista som inte går att visa har medlemmens egna ord (`ORD_LISTRAD`), på båda språken, en sanning (regel 2, cllp/ops-framework#639).
  * @type {import("./ord.js").Ordbok}
  */
 export const ORD_OPSDELAD = {
@@ -42,6 +42,6 @@ export const ORD_OPSDELAD = {
   ejVisade: { sv: "{n} poster till visas inte här.", en: "{n} more items are not shown here." },
   spelasNu: { sv: "Spelas nu", en: "Playing now" },
   spelaUrListan: { sv: "Spela {namn} ur listan", en: "Play {namn} from the list" },
-  saknas: { sv: LISTRADTEXT.saknas, en: "No longer exists" },
-  listaILista: { sv: LISTRADTEXT.lista, en: "A list cannot be inside a list." },
+  saknas: ORD_LISTRAD.saknas,
+  listaILista: ORD_LISTRAD.lista,
 };

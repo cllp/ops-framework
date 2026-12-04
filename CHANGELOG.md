@@ -9,6 +9,33 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.291.0
+
+**StreamHub får en egen bild, och Biblioteket följer språket också i listorna** (cllp/ops-framework#682, #639).
+
+### Tillagt
+- **`IKON_FOR.streamhub`** (`Activity`, pulslinjen), StreamHubs egen bild. CP 2026-12-02: "Activity". Appen lånade förut `temaSystem` (`Monitor`), så samma skärm betydde både "följ systemet" och StreamHub (#682).
+- **`ORD_LISTRAD`** (exporterad): orden för en rad i en lista som inte går att visa (`saknas`, `lista`) och de två avstängda menyraderna för en lista (`listaILista`, `listaFlytt`), på svenska och engelska. Ett hem för dem: listvyn, den delade listan (`deladord.js`) och menyn i `OpsBibliotek` läser samma ordposter (#639).
+
+### Ändrat
+- **Listvyn (`BibliotekLista.jsx`) och dialogen Lägg i lista följer språket** (#639). Med engelska valt stod 34 texter på svenska i listvyn, bland dem "Lägg till", "Listan är tom." och "Finns inte längre". Nu läser de ordboken `ORD_LISTVY`. Ett tomt namn under Ny lista får också sitt fel på vyns språk.
+- **Datumet i Dela länk** ("Gäller till") skrivs på vyns språk (`ljudDatum(..., sprak)`).
+- `LISTRADTEXT`, `LISTA_I_LISTA_TEXT` och `LISTA_FLYTT_TEXT` står kvar med samma svenska strängar, nu hämtade ur `ORD_LISTRAD`.
+
+### Vakter
+- `check-bibliotek-text` läser nu tre filer: `OpsBibliotek.jsx`, `BibliotekLista.jsx` och `lib/biblioteklista.js`. Var och en har taket 0 och ett eget golv, så att en tom läsning blir röd.
+
+### Prov
+- `src/__tests__/ikonlexikon-682.test.js`: rött utan `streamhub` i lexikonet och grönt med.
+- `src/__tests__/bibliotek-sprak-639.test.jsx`: 13 prov. Med produktionsfilerna från 0.290.0 blir 9 röda och 4 gröna (de svenska). Med ändringen är alla 13 gröna. Datumprovet föll av rätt skäl: "15 juli 2026" i stället för "15 Jul 2026".
+- `src/__tests__/check-bibliotek-text.test.js`: 5 nya prov för de tre filerna, med golvet.
+
+### Kvar, och var
+- Fyra svenska texter når fortfarande användaren, men vakten räknar dem inte. De är egna ärenden:
+  - `laggTillPost` och `sparaOchVanta` kastar på svenska.
+  - `ljudRubrik` sätter ihop "Röstinspelning" med ett datum utan språk.
+  - `inmatningsfel` finns bara på svenska och används tre gånger i `OpsBibliotek`.
+
 ## 0.290.0
 
 **Gruppkolumnen för tummen** (cllp/ops-framework#685). CP 2026-12-04 08.40, när prototypen godkändes: "Ja, bygg klart gruppkolumnen. Fins om den är lite transparent bakgrund kanske, alltså själva panelen kanske? Och vi måste se till att den inte fladdrar upp för mkt av misstag." Inget brytande: kolumnen finns bara när `grupper.lista` har tre grupper eller fler, och appens långtryck är valfria.

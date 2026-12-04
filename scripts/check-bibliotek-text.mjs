@@ -11,6 +11,14 @@
  * Ordböckerna täckte det som någon råkat flytta, och resten följde aldrig språket. Det syntes inte i något prov, för proven letar efter
  * svensk text och det svenska utfallet var rätt.
  *
+ * ══ ⛔ GRANNFILERNA (cllp/ops-framework#639) ═════════════════════════════
+ *
+ * Vakten läste bara `OpsBibliotek.jsx`, och Biblioteket är fler filer än så. Med engelska valt stod listorna fortfarande på svenska: "Lägg till",
+ * "Listan är tom.", dialogen "Lägg i lista" och raden "Finns inte längre". Mätt med vaktens egen `rakna`: 34 texter i `BibliotekLista.jsx`
+ * och 4 i `lib/biblioteklista.js` (`LISTRADTEXT.saknas`, `LISTRADTEXT.lista`, `LISTA_I_LISTA_TEXT`, `LISTA_FLYTT_TEXT`). Dessutom skrev
+ * dialogen för en delad länk "Valid until" följt av en svensk månad, eftersom `ljudDatum` anropades utan språket. Taket var noll och vakten
+ * grön hela tiden, för den mätte inte filerna där texten stod. Nu läser den alla tre, med taket noll för var och en.
+ *
  * ══ ⛔ ETT TAK SOM BARA FÅR SJUNKA ═══════════════════════════════════════
  *
  * Arbetsreglernas punkt 4, samma form som `check-sprak.mjs`. 0.251.0 flyttade all synlig text till ordböcker, så taket är noll. Hamnar en
@@ -31,7 +39,9 @@
  * ⛔ VAKTEN SER INTE ALLT: ett ensamt ord utan å, ä eller ö som inte står i ordlistan (`SVENSKA_ORD`) släpps igenom. Hittar du ett sådant,
  * lägg ordet i listan och texten i en ordbok.
  *
- * GOLV: filen ska gå att läsa och ge minst 500 JSX-noder. En vakt som blir grön av att inget lästes mäter ingenting.
+ * GOLV: varje fil ska gå att läsa och ge ett underlag. `OpsBibliotek.jsx` och `BibliotekLista.jsx` ska ge minst så många JSX-noder som
+ * står i `FILER`, och `lib/biblioteklista.js`, som inte har någon JSX, minst så många strängar i ordposter (`sv` och `en`). En vakt som
+ * blir grön av att inget lästes mäter ingenting.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -39,12 +49,22 @@ import { fileURLToPath } from "node:url";
 import { parse } from "@babel/parser";
 
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const fil = path.join(rot, "src", "components", "OpsBibliotek.jsx");
 
-/** Taket. ⛔ FÅR BARA SJUNKA. */
+/** Taket för OpsBibliotek.jsx. ⛔ FÅR BARA SJUNKA. */
 export const TAK = 0;
-/** Golvet: minst så många JSX-noder (element, attribut, uttryck och text) ska filen ge. */
+/** Golvet för OpsBibliotek.jsx: minst så många JSX-noder (element, attribut, uttryck och text) ska filen ge. */
 export const GOLV_JSX = 500;
+
+/**
+ * Filerna vakten läser, med tak och golv per fil (cllp/ops-framework#639). `golvJsx` räknar JSX-noder, `golvOrd` strängar i ordposter.
+ * ⛔ TAKEN FÅR BARA SJUNKA, och de står på noll.
+ * @type {ReadonlyArray<{ fil: string, tak: number, golvJsx: number, golvOrd: number }>}
+ */
+export const FILER = [
+  { fil: "src/components/OpsBibliotek.jsx", tak: TAK, golvJsx: GOLV_JSX, golvOrd: 0 },
+  { fil: "src/components/BibliotekLista.jsx", tak: 0, golvJsx: 300, golvOrd: 0 },
+  { fil: "src/lib/biblioteklista.js", tak: 0, golvJsx: 0, golvOrd: 8 },
+];
 
 const SVENSKA_TECKEN = /[åäöÅÄÖ]/;
 /** Vanliga svenska ord som kan stå i en text utan å, ä eller ö. Gemener, jämförs mot orden i strängen. */
@@ -102,13 +122,18 @@ const HOPPA_OVER = new Set(["ImportDeclaration", "ExportAllDeclaration"]);
 /**
  * Räknar svensk text som visas utanför en ordbok.
  * @param {string} kod
- * @returns {{ traffar: Array<{ rad: number, text: string }>, jsxNoder: number }}
+ * @returns {{ traffar: Array<{ rad: number, text: string }>, jsxNoder: number, ordStrangar: number }}
  */
 export function rakna(kod) {
   const ast = parse(kod, { sourceType: "module", plugins: ["jsx"] });
   /** @type {Array<{ rad: number, text: string }>} */
   const traffar = [];
   let jsxNoder = 0;
+  let ordStrangar = 0;
+  /** Strängarna i en ordpost: underlaget för en fil utan JSX. @param {any} n */
+  const raknaOrdpost = (n) => {
+    for (const p of n.properties) if (p.value?.type === "StringLiteral" || p.value?.type === "TemplateLiteral") ordStrangar += 1;
+  };
   /** @param {any} n */
   const ga = (n) => {
     if (!n || typeof n !== "object") return;
@@ -117,7 +142,11 @@ export function rakna(kod) {
       return;
     }
     if (typeof n.type !== "string") return;
-    if (HOPPA_OVER.has(n.type) || arOrdpost(n) || arFelForUtvecklare(n) || arKonsol(n) || arDataAttribut(n)) return;
+    if (arOrdpost(n)) {
+      raknaOrdpost(n);
+      return;
+    }
+    if (HOPPA_OVER.has(n.type) || arFelForUtvecklare(n) || arKonsol(n) || arDataAttribut(n)) return;
     if (n.type === "ExportNamedDeclaration" && n.source) return;
     if (n.type.startsWith("JSX")) jsxNoder += 1;
     const rad = n.loc?.start.line ?? 0;
@@ -139,31 +168,47 @@ export function rakna(kod) {
     }
   };
   ga(ast.program);
-  return { traffar, jsxNoder };
+  return { traffar, jsxNoder, ordStrangar };
+}
+
+/**
+ * Mäter en fil mot sitt tak och sitt golv.
+ * @param {{ fil: string, tak: number, golvJsx: number, golvOrd: number }} f
+ * @param {string} kod
+ * @returns {{ rott: string[], rad: string, traffar: Array<{ rad: number, text: string }> }}
+ */
+export function provaFil(f, kod) {
+  const { traffar, jsxNoder, ordStrangar } = rakna(kod);
+  /** @type {string[]} */
+  const rott = [];
+  if (jsxNoder < f.golvJsx) rott.push(`Bara ${jsxNoder} JSX-noder lästes i ${f.fil}, golvet är ${f.golvJsx}. En vakt utan underlag mäter ingenting.`);
+  if (ordStrangar < f.golvOrd) rott.push(`Bara ${ordStrangar} strängar i ordposter lästes i ${f.fil}, golvet är ${f.golvOrd}. En vakt utan underlag mäter ingenting.`);
+  if (traffar.length > f.tak) rott.push(`${traffar.length} svenska texter direkt i koden i ${f.fil}, taket är ${f.tak}. Lägg texten i en ordbok med sv och en (mönstret ORD_BIBLIOTEKLISTA och ordet()) i stället för att höja taket.`);
+  if (traffar.length < f.tak) rott.push(`${f.fil} ligger ${f.tak - traffar.length} under taket: sänk taket till ${traffar.length} i samma PR.`);
+  return { rott, traffar, rad: `${f.fil}: ${jsxNoder} JSX-noder, ${ordStrangar} strängar i ordposter, ${traffar.length} svenska texter utanför en ordbok (tak ${f.tak})` };
 }
 
 function main() {
-  let kod;
-  try {
-    kod = fs.readFileSync(fil, "utf8");
-  } catch (e) {
-    console.error(`check-bibliotek-text: RÖTT. ${path.relative(rot, fil)} gick inte att läsa (${e instanceof Error ? e.message : e}). En vakt utan underlag mäter ingenting.`);
-    process.exit(1);
+  let rod = false;
+  for (const f of FILER) {
+    let kod;
+    try {
+      kod = fs.readFileSync(path.join(rot, f.fil), "utf8");
+    } catch (e) {
+      console.error(`check-bibliotek-text: RÖTT. ${f.fil} gick inte att läsa (${e instanceof Error ? e.message : e}). En vakt utan underlag mäter ingenting.`);
+      rod = true;
+      continue;
+    }
+    const { rott, traffar, rad } = provaFil(f, kod);
+    if (rott.length > 0) {
+      rod = true;
+      for (const r of rott) console.error(`check-bibliotek-text: RÖTT. ${r}`);
+      for (const t of traffar.slice(0, 20)) console.error(`  ${f.fil} rad ${t.rad}: ${JSON.stringify(t.text)}`);
+    } else {
+      console.log(`check-bibliotek-text: ${rad}.`);
+    }
   }
-  const { traffar, jsxNoder } = rakna(kod);
-  if (jsxNoder < GOLV_JSX) {
-    console.error(`check-bibliotek-text: RÖTT. Bara ${jsxNoder} JSX-noder lästes i ${path.relative(rot, fil)}, golvet är ${GOLV_JSX}. En vakt utan underlag mäter ingenting.`);
-    process.exit(1);
-  }
-  if (traffar.length > TAK) {
-    console.error(`check-bibliotek-text: RÖTT. ${traffar.length} svenska texter direkt i koden i OpsBibliotek.jsx, taket är ${TAK}.`);
-    console.error("  Lägg texten i en ordbok med sv och en (mönstret ORD_BIBLIOTEKLISTA och ordet()) i stället för att höja taket.");
-    for (const t of traffar.slice(0, 20)) console.error(`  rad ${t.rad}: ${JSON.stringify(t.text)}`);
-    process.exit(1);
-  }
-  const marginal = TAK - traffar.length;
-  console.log(`check-bibliotek-text: ${jsxNoder} JSX-noder lästa, ${traffar.length} svenska texter utanför en ordbok (tak ${TAK})${marginal > 0 ? `. ⛔ ${marginal} under taket: sänk TAK till ${traffar.length} i samma PR` : ""}.`);
-  if (marginal > 0) process.exit(1);
+  if (rod) process.exit(1);
 }
 
 /** Samma realpath-skäl som check-utvecklarord.mjs: temp-kopior på macOS. */

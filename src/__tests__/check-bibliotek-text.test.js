@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { GOLV_JSX, TAK, rakna } from "../../scripts/check-bibliotek-text.mjs";
+import { FILER, GOLV_JSX, TAK, provaFil, rakna } from "../../scripts/check-bibliotek-text.mjs";
 
 /*
  * 0.251.0, cllp/ops-framework#612. CP 2026-11-17, med engelska valt: "Har engelska i systemet men modulen Bibliotek är på svenska".
@@ -49,5 +49,43 @@ describe("check-bibliotek-text: rakna", () => {
     const { traffar, jsxNoder } = rakna(kod);
     expect(jsxNoder).toBeGreaterThanOrEqual(GOLV_JSX);
     expect(traffar.length).toBe(TAK);
+  });
+});
+
+/*
+ * cllp/ops-framework#639. Vakten läste bara OpsBibliotek.jsx, och listorna stod på svenska i två grannfiler: 34 texter i BibliotekLista.jsx och 4 i
+ * lib/biblioteklista.js. Nu läser den alla tre, med taket noll och ett golv per fil.
+ */
+describe("check-bibliotek-text: alla tre filerna (#639)", () => {
+  it("läser OpsBibliotek.jsx, BibliotekLista.jsx och lib/biblioteklista.js, med taket noll för var och en", () => {
+    expect(FILER.map((f) => f.fil)).toEqual(["src/components/OpsBibliotek.jsx", "src/components/BibliotekLista.jsx", "src/lib/biblioteklista.js"]);
+    for (const f of FILER) expect(f.tak).toBe(0);
+  });
+
+  it("varje fil är grön som den står i dag", () => {
+    for (const f of FILER) {
+      const kod = fs.readFileSync(path.resolve(__dirname, "../..", f.fil), "utf8");
+      expect(provaFil(f, kod).rott).toEqual([]);
+    }
+  });
+
+  it("en svensk text i listfilen är röd, och samma text i en ordpost är grön", () => {
+    const lista = /** @type {any} */ (FILER.find((f) => f.fil.endsWith("biblioteklista.js")));
+    const ordposter = Array.from({ length: 8 }, (_, i) => `k${i}: { sv: "Text ${i}", en: "Text ${i}" }`).join(", ");
+    expect(provaFil(lista, `export const ORD = { ${ordposter} };\nexport const T = "Finns inte längre";`).rott).toHaveLength(1);
+    expect(provaFil(lista, `export const ORD = { ${ordposter} };`).rott).toEqual([]);
+  });
+
+  it("en fil utan underlag är röd: en tom listfil, och en komponent utan JSX", () => {
+    const lista = /** @type {any} */ (FILER.find((f) => f.fil.endsWith("biblioteklista.js")));
+    const vy = /** @type {any} */ (FILER.find((f) => f.fil.endsWith("BibliotekLista.jsx")));
+    expect(provaFil(lista, "export {};").rott.join(" ")).toMatch(/golvet är/);
+    expect(provaFil(vy, "export {};").rott.join(" ")).toMatch(/golvet är/);
+  });
+
+  it("strängarna i en ordpost räknas som underlag, och räknas inte som träffar", () => {
+    const { traffar, ordStrangar } = rakna('const O = { a: { sv: "Lägg till", en: "Add" } };');
+    expect(traffar).toHaveLength(0);
+    expect(ordStrangar).toBe(2);
   });
 });
