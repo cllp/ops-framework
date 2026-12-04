@@ -20,6 +20,7 @@ import { OpsSelect } from "./OpsSelect.jsx";
 import { OpsByLifeHub } from "./OpsByLifeHub.jsx";
 import { OpsView, OpsViewHeader } from "./OpsView.jsx";
 import { KryssIkon } from "./icons.jsx";
+import { HubbRader, useSkaletsHubbar, visaHubbar } from "./OpsHubbar.jsx";
 
 /**
  * Profilvyn: vem du är, hur du vill ha det, och vilka grupper du är med i.
@@ -112,6 +113,14 @@ import { KryssIkon } from "./icons.jsx";
  * ⛔ Ramverket känner aldrig Identitys adresser. Appen skickar dem, och raden under knappen läser värdnamnet ur `kontoUrl`.
  * De andra lägena (utan `konto`, och `konto.href`) ritas som förut: bolag-ops och tam använder dem.
  *
+ * ══ ⛔ DINA HUBBAR STÅR HÄR, OCH BARA MED TVÅ ELLER FLER (0.289.0, cllp/lifehub.native#30) ═══════════════════════════════
+ *
+ * CP 2026-12-04: "Byta grupp gör man ofta. Byta hubb sällan, om alls. ... byta hubb under sin profil?" Hubbarna stod förut
+ * överst i Byt grupp och bakom en chevron vid märket. Nu står de här, före grupperna, i alla tre lägena. Listan kommer ur
+ * skalet (`OpsAppShell hubbar`, via `HubbarKontext`), så appen skickar den en gång; `props.hubbar` är för en profil utan skal.
+ * ⛔ Med en hubb ritas inget avsnitt: mätt med en hubb bar Byt grupp en rubrik, ett chip och "Alla hubbar" över ett val utan
+ * alternativ (`visaHubbar`, se `OpsHubbar.jsx`). Den aktiva hubben är ingen länk, de andra och "Alla hubbar" är det.
+ *
  * @param {object} props
  * @param {import("../lib/grupp.js").Anvandare} props.anvandare
  * @param {string} [props.roll] Personens EGEN roll, som en liten pill bredvid namnet (#164, korrigering C:
@@ -202,6 +211,10 @@ import { KryssIkon } from "./icons.jsx";
  * @param {string} [props.kontoKnappEtikett] Knappen till kontot. Förval "Ditt Life Hub-konto ↗".
  * @param {string} [props.kontoHanvisning] Den tonade raden under knappen. `{vard}` byts mot värdnamnet i `kontoUrl`.
  * @param {string} [props.hubbGrupperEtikett] Rubriken över grupperna i kontoläget. Förval "I den här hubben".
+ * @param {import("./OpsHubbar.jsx").OpsHubbarna | null} [props.hubbar] (0.289.0) Hubbarna, för en profil utanför `OpsAppShell`. Utelämnad:
+ *   skalets `hubbar`. Avsnittet "Dina hubbar" ritas bara med två hubbar eller fler.
+ * @param {string} [props.hubbarEtikett] (0.289.0) Rubriken över hubbarna. Förval "Dina hubbar".
+ * @param {string} [props.allaHubbarEtikett] (0.289.0) Raden till alla hubbar, när `hubbar.allaHref` finns och `hubbar.allaEtikett` inte gör det. Förval "Alla hubbar".
  * @param {string} [props.kontoText]
  * @param {string} [props.kontoLankEtikett]
  * @param {string} [props.kontoRaderaEtikett]
@@ -274,6 +287,9 @@ function OpsProfilRitad({
   kontoKnappEtikett = ORD_OPSPROFIL.kontoKnappEtikett.sv,
   kontoHanvisning = ORD_OPSPROFIL.kontoHanvisning.sv,
   hubbGrupperEtikett = ORD_OPSPROFIL.hubbGrupperEtikett.sv,
+  hubbar,
+  hubbarEtikett = ORD_OPSPROFIL.hubbarEtikett.sv,
+  allaHubbarEtikett = ORD_OPSPROFIL.allaHubbarEtikett.sv,
   children,
 }) {
   const markeId = useId();
@@ -547,6 +563,14 @@ function OpsProfilRitad({
 
   const obeskrivnaPlattformar = plattformar.filter((p) => !lankar.some((l) => l.plattform === p.id));
 
+  // ⛔ 0.289.0: hubbarna före grupperna, och inget alls under två hubbar. Se filhuvudet och `OpsHubbar.jsx`.
+  const hubbarna = visaHubbar(hubbar) ? (
+    <section aria-label={hubbarEtikett} className="flex flex-col gap-2" data-profil-hubbar="">
+      <OpsSectionLabel>{hubbarEtikett}</OpsSectionLabel>
+      <HubbRader hubbar={hubbar} allaEtikett={allaHubbarEtikett} sprak={sprak} etikett={hubbarEtikett} />
+    </section>
+  ) : null;
+
   const grupplistan = (
     <>
       {/* ⛔ TOMHET ÄR ETT SVAR. En person utan grupper ser en mening om det,
@@ -619,6 +643,7 @@ function OpsProfilRitad({
           </div>
         </OpsCard>
         {children}
+        {hubbarna}
         {grupplistan}
       </OpsView>
     );
@@ -902,6 +927,8 @@ function OpsProfilRitad({
 
         {children}
 
+        {hubbarna}
+
         <OpsSectionLabel>{hubbGrupperEtikett}</OpsSectionLabel>
         <OpsList ariaLabel={grupperEtikett}>
           {grupper.length === 0 ? (
@@ -962,6 +989,8 @@ function OpsProfilRitad({
         </OpsButton>
         {sparaFelRaden}
       </div>
+
+      {hubbarna}
 
       {grupplistan}
     </OpsView>
@@ -1035,6 +1064,9 @@ export const ORD_OPSPROFIL = {
     en: "Name, picture, sign-in and connections are changed in your Life Hub account at {vard}.",
   },
   hubbGrupperEtikett: { sv: "I den här hubben", en: "In this hub" },
+  // 0.289.0, cllp/lifehub.native#30: hubbarna står i profilen.
+  hubbarEtikett: { sv: "Dina hubbar", en: "Your hubs" },
+  allaHubbarEtikett: { sv: "Alla hubbar", en: "All hubs" },
 };
 
 /**
@@ -1043,8 +1075,10 @@ export const ORD_OPSPROFIL = {
  */
 export function OpsProfil(props) {
   const kontext = useOpsSprak();
+  // ⛔ 0.289.0: skalets hubbar, så appen inte skickar samma lista två gånger. En egen `props.hubbar` vinner (profil utan skal).
+  const skaletsHubbar = useSkaletsHubbar();
   const sprak = props.sprak ?? kontext;
   // ⛔ Språkens namn i väljaren följer också språket: "Engelska" i en engelsk profil är ett ord den som bytte inte kan läsa.
   const sprakNamn = props.sprakNamn ?? SPRAKNAMN[sprak === "en" ? "en" : "sv"];
-  return <OpsProfilRitad {...forvalda(ORD_OPSPROFIL, sprak)} {...definierade(props)} sprak={sprak} sprakNamn={sprakNamn} />;
+  return <OpsProfilRitad {...forvalda(ORD_OPSPROFIL, sprak)} {...definierade(props)} sprak={sprak} sprakNamn={sprakNamn} hubbar={props.hubbar ?? skaletsHubbar} />;
 }

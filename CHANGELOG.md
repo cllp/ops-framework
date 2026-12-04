@@ -9,6 +9,32 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.289.0
+
+**Hubbarna står i profilen, inte i Byt grupp** (cllp/lifehub.native#30, kommentaren "Var hubbväxlaren står"). Inget brytande och inga regler: `hubbar` på `OpsAppShell` har samma form som förut, och appen skickar den på samma ställe.
+
+CP 2026-12-04: "Byta grupp gör man ofta. Byta hubb sällan, om alls. ... byta hubb under sin profil?" Mätt före ändringen, med EN hubb: arket Byt grupp bar rubriken HUBBAR, ett chip "MY HUB ✓", raden "Alla hubbar" och rubriken "GRUPPER I MY HUB" ovanför en enda grupp, och på bred skärm stod en naken chevron vid märket. Villkoret frågade bara om listan fanns, aldrig hur lång den var.
+
+### Ändrat
+- **Byt grupp är bara grupper igen.** `OpsGruppvaxlare` ritar varken hubbar eller rubriken "Grupper i <hubb>". Propparna `hubbar` och `gruppRubrik` tas emot men gör ingenting, så en app som skickar dem inte går sönder.
+- **Märket är ingen meny.** Chevronen "Byt hubb" vid märket är borta på alla bredder, också utan `grupper`. Märket heter fortfarande den aktiva hubben (`markesnamn`) när appen inte satt `brand`. `hubbEtikett` tas emot men gör ingenting. Ordet `TEXT_SKAL.hubbNu` är borttaget.
+- ⛔ **Med färre än två hubbar ritas ingenting om hubbar, någonstans.** Ett val med ett alternativ är inget val.
+
+### Tillagt
+- **`OpsProfil`: avsnittet "Dina hubbar" / "Your hubs"**, före grupperna, i alla tre lägena (vanligt, `konto.href` och `kontoUrl`). Bara med två hubbar eller fler. Den aktiva hubben är markerad (`aria-current`, bock) och ingen länk; de andra är länkar till sin `href`, och "Alla hubbar" / "All hubs" står sist när `allaHref` finns. Raderna är samma som `OpsHubblista` (`HubbRader`), och `provaHubbar` är kvar som den enda prövningen: en lista utan den aktiva hubben kastar också i profilen, också när den är kort.
+- **Listan kommer ur skalet.** `OpsAppShell` ger `hubbar` vidare genom en kontext, så appen skickar listan en gång. `OpsProfil hubbar` finns för en profil utan skal och vinner över skalets. Nya ord: `hubbarEtikett` och `allaHubbarEtikett` i `ORD_OPSPROFIL`.
+- `OpsHubblista` finns kvar för en app som vill rita listan någon annanstans. Ramverket ritar den inte själv längre.
+
+### Att göra i appen (lifehub.app), vid ompinningen
+1. **Ingenting krävs.** `hubbar={hubbar}` på `OpsAppShell` står kvar, och profilen (`ProfileView`, inne i skalet) får avsnittet av sig själv.
+2. **Kommentaren i `App.jsx` vid `kanVaxlaHubb` blir inaktuell:** den säger att en lista med bara den egna hubben ritar avsnittet HUBBAR, chippet och "Alla hubbar" i arket. Det gör den inte längre. Att `hubbar` utelämnas där skalet inte kan växla hubb (`hubbvaxlingMojlig`) är fortfarande rätt: i ett skal som inte kan öppna en annan hubb ska profilen inte heller visa länkar dit.
+3. **Skärmbild** med Playwright mot en byggd app, profilen med två hubbar vid 390 och 1280 px.
+
+### Prov
+- `src/__tests__/hubbar.test.jsx` (13 prov, omskriven): arket utan hubbar fast `hubbar` har två (växlaren direkt och i skalet), ingen "Byt hubb" i skalet med och utan `grupper`, profilen i skalet med två hubbar (avsnittet, den aktiva utan länk, MUSIC HUB som länk, "Alla hubbar" sist), med en hubb (inget avsnitt, ingen "Alla hubbar"), utan `allaHref` (ingen rad), utan skal och utan hubbar, utan skal med `props.hubbar`, kontoläget (avsnittet före "I den här hubben"), engelska och en felaktig lista som kastar. Mot 0.288.0 rött: 9 av 13 röda. De fyra som är gröna där mäter det som inte ändrats (`OpsHubblista` två, profilen utan hubbar, och profilen med en hubb, som hade inga hubbar förut heller). Det sista bevisas med en mutation: `visaHubbar` med gränsen en hubb i stället för två ger 1 rött. Med ändringen 13 av 13.
+- `src/__tests__/forval-en-580.test.jsx`: provet "hubbväxlarens aria säger current på engelska" är borttaget, eftersom chevronen och ordet `hubbNu` är borta. Profilens engelska mäts i `hubbar.test.jsx`.
+- **`check-skalyta` avsnitt 69** (`--bara-hubbar`, `scripts/lib/skalytaHubbar.mjs`): profilen i skalet med `hubbar` given bara till skalet. 390 px med två hubbar: arket har grupprader men inga hubbar och ingen rubrik "Grupper i", profilen har avsnittet med MY HUB markerad och utan länk, MUSIC HUB och "Alla hubbar" sist, och rullar inte i sidled. 1280 px: ingen "Byt hubb". 390 px med en hubb: inget om hubbar i profilen eller arket. Golv: minst en grupprad och profilens rubrik. Mot 0.288.0 (cf5b119) 7 brott av 13, med ändringen 13 av 13.
+
 ## 0.288.0
 
 **Sammanställningen och filen** (cllp/lifehub.app#1067, skiva 5 av epiken Studieförbund). Inget brytande och inga regler: två nya rena funktioner i en ny fil, `lib/sammanstallning.js`, som inte rör Firebase och inte lagrar något. Appen läser händelserna, raderna och namnen och skickar in dem.

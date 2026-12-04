@@ -28,8 +28,8 @@ import { OpsHuvudmenyIkonVal } from "./OpsHuvudmenyIkonVal.jsx";
 import { huvudmenyFordelning, sattHuvudmeny } from "../lib/modulinstallningar.js";
 import { OpsHuvudmenyFler } from "./OpsHuvudmenyFler.jsx";
 import { useToppradRyms } from "./useToppradRyms.js";
-import { OpsPanel, OpsPanelRow } from "./OpsPanel.jsx";
-import { OpsHubblista, aktivHubbNamn, provaHubbar } from "./OpsHubbar.jsx";
+import { OpsPanelRow } from "./OpsPanel.jsx";
+import { HubbarKontext, aktivHubbNamn, provaHubbar } from "./OpsHubbar.jsx";
 import { OpsSkapaI } from "./OpsSkapaI.jsx";
 import { OpsSkapaPanel } from "./OpsSkapaPanel.jsx";
 import { OpsSkapa } from "./OpsSkapa.jsx";
@@ -1167,9 +1167,10 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
  * @param {string} [props.redigeraHandelseEtikett] (0.40.0, #214) Panelens rubrik när en händelse ändras (`useOppnaSkapa()("handelse", { id })`). Förval "Redigera händelse".
  * @param {string} [props.nyGruppEtikett] Ramverkets rad för `skapa.grupp`, och panelens rubrik. Förval "Ny grupp".
  * @param {import("./OpsHubbar.jsx").OpsHubbarna} [props.hubbar] (0.52.0, cllp/lifehub.app#27) Hubbarna (instanserna) personen får öppna.
- *   Given: märket heter den aktiva hubbens namn (om `brand` inte är satt), en chevron bredvid märket öppnar hubblistan (från `lg`,
- *   och på alla bredder när `grupper` saknas), och gruppväxlarens ark börjar med hubbarna (under `lg`). Utelämnad: skalet som förut. Se `OpsHubbar.jsx`.
- * @param {string} [props.hubbEtikett] (0.52.0) Skärmläsarnamnet på chevronen vid märket. Förval "Byt hubb".
+ *   Given: märket heter den aktiva hubbens namn (om `brand` inte är satt), och `OpsProfil` i skalet visar "Dina hubbar" när listan har
+ *   två hubbar eller fler. ⛔ 0.289.0: ingen chevron vid märket och inga hubbar i Byt grupp längre (CP 2026-12-04, cllp/lifehub.native#30:
+ *   "Byta grupp gör man ofta. Byta hubb sällan"). Samma form som förut. Utelämnad: skalet som förut. Se `OpsHubbar.jsx`.
+ * @param {string} [props.hubbEtikett] (0.52.0) Utan verkan sedan 0.289.0: chevronen den namngav finns inte. Tas emot så att en app som skickar den inte går sönder.
  * @param {{ moduler: ReadonlyArray<import("../lib/modul.js").Modul>, grupp: { moduler: ReadonlyArray<string>, huvudmeny?: ReadonlyArray<string> | null } | null, farAndra: boolean, onOrdning?: (moduler: string[]) => void | Promise<void>, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<void>, href?: string }} [props.apparArk] (0.89.0) Gör fliken Appar till ett ark i stället för en navigering. `href` är flikens adress, förval `fasta.hub.href`. Utelämnad: Appar navigerar som förut.
  *   `onSparaHuvudmeny` (0.177.0) är SAMMA callback som `ModulRam.onSparaHuvudmeny` (reglaget "Visa i huvudmenyn"). Med den, och när `farAndra` är sant, går en appikon i toppraden att hålla in: "Ta bort från huvudmenyn" skriver `groups.huvudmeny` utan appen. Utan den ritas inget långtryck på ikonerna. Ikonen hör ihop med appen genom adressen: `hubb.rutt` i `moduler`.
  * @param {string} [props.nyttMeddelandeEtikett] (0.34.0) Ramverkets rad för `skapa.nyttMeddelande`. Förval "Nytt meddelande".
@@ -1203,7 +1204,6 @@ function OpsAppShellRitad({
   menuExtras,
   grupper,
   hubbar,
-  hubbEtikett = ORD_OPSAPPSHELL.hubbEtikett.sv,
   apparArk,
   meny,
   skapa,
@@ -2765,6 +2765,7 @@ function OpsAppShellRitad({
   // bottenraden. Se OpsSpelare.jsx.
   return (
     <OpsSpelareProvider>
+    <HubbarKontext.Provider value={hubbar ?? null}>
     <AppNavigeringKontext.Provider value={onNavigate ? onActivate : null}>
     <TalkfaltKontext.Provider value={talkfaltVarde}>
     <TalkfaltDiktering.Provider value={dikteringVarde}>
@@ -2835,32 +2836,7 @@ function OpsAppShellRitad({
             ) : grupper?.oversikt ? (
               <HemKnapp etikett={oversiktEtikett} onValj={grupper.oversikt.onValj} markerad={iOversikt} />
             ) : null}
-            {/* ⛔ 0.52.0: HUBBMENYN VID MÄRKET, SAMMA BRYTPUNKT SOM GRUPPANELEN (`lg`). Under `lg` ligger hubbarna i gruppväxlarens ark
-                i stället, på samma knapp (CP 2026-10-04: mobilen har bara en plats). Två vägar på samma skärmbredd hade varit två
-                sanningar om var man byter. Utan `grupper` finns inget ark, och då står menyn kvar på alla bredder. */}
-            {hubbar ? (
-              <div className={grupper ? "hidden lg:block" : "block"}>
-                <OpsPanel
-                  label={hubbEtikett}
-                  align="start"
-                  trigger={
-                    <button
-                      type="button"
-                      aria-label={`${hubbEtikett}, ${ordet(TEXT_SKAL, "hubbNu", sprak)}: ${aktivHubbNamn(hubbar)}`}
-                      className="flex size-11 items-center justify-center rounded-md text-ink-secondary hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                      <ChevronNedIkon size={16} />
-                    </button>
-                  }
-                >
-                  {() => (
-                    <div className="p-3">
-                      <OpsHubblista hubbar={hubbar} />
-                    </div>
-                  )}
-                </OpsPanel>
-              </div>
-            ) : null}
+            {/* ⛔ 0.289.0: HÄR STOD HUBBMENYN (0.52.0), en chevron vid märket. Den står i profilen nu, se `OpsHubbar.jsx`. */}
             {/*
               ⛔ #161: GRUPPVÄXLAREN, UNDER 1024 PX. Från `lg` tar panelen över
               (kolumnen ovan), så knappen här döljs där i stället för att ge
@@ -2894,7 +2870,6 @@ function OpsAppShellRitad({
                   rollNamn={grupper.rollNamn}
                   etikett={grupper.etikett}
                   nuEtikett={grupper.nuEtikett}
-                  hubbar={hubbar}
                   onRedigera={grupperOnRedigera}
                 />
               </GenvagRam>
@@ -3464,6 +3439,7 @@ function OpsAppShellRitad({
     </TalkfaltDiktering.Provider>
     </TalkfaltKontext.Provider>
     </AppNavigeringKontext.Provider>
+    </HubbarKontext.Provider>
     </OpsSpelareProvider>
   );
 }
@@ -3487,7 +3463,6 @@ export const TEXT_SKAL = {
   blockerarHint: { sv: "Syns bara för dig. Gruppen ser att du är upptagen, inte vad du gör.", en: "Only visible to you. The group sees that you are busy, not what you are doing." },
   flerDestinationer: { sv: "fler destinationer", en: "more destinations" },
   flerAtgarder: { sv: "fler åtgärder", en: "more actions" },
-  hubbNu: { sv: "nu", en: "current" },
   // (0.227.0) Hemikonens namn när den går till gruppens start (`grupper.hem`).
   gruppensStart: { sv: "Gruppens start", en: "Group home" },
 };
