@@ -49,6 +49,7 @@
  *       node scripts/check-skalyta.mjs --bara-talkval    bara avsnitt 46, valen efter talet och förslagen i chatten (0.105.0)
  *       node scripts/check-skalyta.mjs --bara-sidled     bara avsnitt 63, chatten rullar aldrig i sidled vid 390 och 375 px (0.212.1, cllp/lifehub.app#734), i scripts/lib/skalyta734.mjs
  *       node scripts/check-skalyta.mjs --bara-vantar     bara avsnitt 65 och 66, väntraden (OpsVantar) rör sig vid 390 px och står still men syns med reducerad rörelse, och profilens Life Hub-konto vid 390 och 1280 px (0.229.0), i scripts/lib/skalytaVantar.mjs
+ *       node scripts/check-skalyta.mjs --bara-hubbar     bara avsnitt 69, hubbarna i profilen och inte i Byt grupp eller vid märket, två hubbar vid 390 och 1280 px och en hubb vid 390 px (0.289.0, cllp/lifehub.native#30), i scripts/lib/skalytaHubbar.mjs
  *       node scripts/check-skalyta.mjs --bara-talkpaneler  bara avsnitt 67, TALK ovanpå panelerna: skapa-panelen och ärendet i detalj vid 390 och 1280 px (0.231.0, cllp/ops-framework#602), i scripts/lib/skalytaTalkPaneler.mjs
  *       node scripts/check-skalyta.mjs --bara-alternativ  bara avsnitt 64, fältet Nytt alternativ i omröstningskortet tar raden vid 390 och 375 px (cllp/lifehub.app#742), i scripts/lib/skalyta734.mjs
  *       node scripts/check-skalyta.mjs --bara-0106       bara avsnitt 47, chattepiken 0.106.0 (#386), i scripts/lib/skalyta0106.mjs
@@ -81,6 +82,7 @@ import { chattepiken0106, FALSKT_VV } from "./lib/skalyta0106.mjs";
 import { chattISidled, nyttAlternativFalt } from "./lib/skalyta734.mjs";
 import { profilKonto, vantraden } from "./lib/skalytaVantar.mjs";
 import { talkPaneler } from "./lib/skalytaTalkPaneler.mjs";
+import { hubbarnasPlats } from "./lib/skalytaHubbar.mjs";
 import { fokusKort } from "./lib/fokusKort.mjs";
 import { distUtanKommentarer } from "./lib/dist-text.mjs";
 
@@ -1190,6 +1192,14 @@ if (argv.includes("--bara-sidled")) {
 if (argv.includes("--bara-vantar")) {
   await vantraden(verktyg0106);
   await profilKonto(verktyg0106);
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
+// `--bara-hubbar`: bara avsnitt 69, hubbarnas plats (0.289.0, cllp/lifehub.native#30). Hela körningen kör det också.
+if (argv.includes("--bara-hubbar")) {
+  await hubbarnasPlats(verktyg0106);
   await browser.close();
   avsluta();
   process.exit(0);
@@ -9974,6 +9984,7 @@ await chattISidled(verktyg0106);
 await nyttAlternativFalt(verktyg0106);
 await vantraden(verktyg0106);
 await profilKonto(verktyg0106);
+await hubbarnasPlats(verktyg0106);
 await talkPaneler(verktyg0106);
 await kalenderEtiketter();
 await kalenderBandkontrast();
