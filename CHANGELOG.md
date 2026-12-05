@@ -9,6 +9,13 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.294.0
+
+### Tillagt
+- Påminnelse i TALK:s val efter talet, med valfri mottagare genom `talk.onPaminnelse` och `TalkVidare.paminnelse` (cllp/lifehub.app#1118).
+- `OpsTalkPaminnelse`: en kort dialog med rubrik, dag, tid och Spara. Talets datum och tid tolkas lokalt på svenska och engelska i kalenderns tidszon. Appen ger den befintliga sparvägen och en synlig kalender. Sparandet visar väntan och behåller texten vid fel.
+- Prov för målval, datumtolkning, redigering, sparande, väntan och fel. Bilder och fulla utfall står i PR:en.
+
 ## 0.293.0
 
 **Dagsrutan i månadskalendern växer inte med antalet poster: högst två rader, sedan "+N"** (cllp/lifehub.app#1090).

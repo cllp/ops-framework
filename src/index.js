@@ -581,3 +581,6 @@ export { UTSKRIFT_FALT, UTSKRIFT_TAK_MS, UTSKRIFT_TIMEOUT_TEXT, UTSKRIFTJOBB_STA
  */
 export { JOBBSTEG, JOBBLAGEN, JOBBUTFALL, JOBBKODFORM, validateJobbschema, nastaKorning, jobbKorningsId, jobbTidpunkt } from "./lib/jobb.js";
 export { OpsJobb, ORD_JOBB, jobbschemaForSteg } from "./components/OpsJobb.jsx";
+
+/** Kort dialog efter TALK, rubrik, dag och tid. Appen ger onSpara och väljer en synlig kalender. */
+export { OpsTalkPaminnelse } from "./components/OpsTalkPaminnelse.jsx";

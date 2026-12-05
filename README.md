@@ -223,7 +223,7 @@ mörkt deklareras **en gång**; blocken som aktiverar den får bara peka.
 
 ### Komponenter
 
-**181 komponenter.** Alla har ett stängt API: ingen tar emot `className`, `style`
+**182 komponenter.** Alla har ett stängt API: ingen tar emot `className`, `style`
 eller `...rest`. Ett okänt värde kastar med läsbar text i stället för att rendera
 något godtyckligt.
 
@@ -4245,3 +4245,13 @@ Två nya valfria props, båda med `{ id, groupId }`: **`onSkrivUtIgen`** ("Skriv
 | `create-ops-app`, bevisad genom en riktig installation, mätt i Chromium vid 390 och 768 px | riktig telefon: mätningen ser layout, inte hur det känns i handen |
 | adoptionsplan för den första plattformen, mätt mot dess repo | själva adoptionen, som väntar på profilbeslutet |
 | skills: `css-and-components`, `web-app`, `testing`, `ci-and-guards` | skills: `firebase-data`, `auth-google-idp`, `observability`, `architecture-decisions` |
+
+
+### Kort påminnelse efter TALK
+
+`talk.onPaminnelse(underlag)` öppnar appens koppling till `OpsTalkPaminnelse`.
+Valet visas bara när mottagaren finns, i TALK:s befintliga läge efter talet.
+Dialogen tar `text`, `onStang`, `kanSpara` och `onSpara({ rubrik, datum, tid })`.
+`onSpara` ger ett löfte; Spara väntar och ett fel står kvar vid formuläret.
+Appen väljer en synlig kalender och skriver med sin vanliga händelseväg, med
+påminnelse när händelsen börjar. Ramverket skriver inga händelser.
