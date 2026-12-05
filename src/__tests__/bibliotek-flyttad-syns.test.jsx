@@ -71,7 +71,7 @@ describe("⛔ en flyttad post syns på platsen den flyttats till (samma id efter
     const g = taGreppet(raden());
     g.over(platsKnapp(BARN));
     g.slapp(platsKnapp(BARN));
-    expect(screen.queryByText("Testfil")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Testfil")).toBeNull());
     await waitFor(() => expect(document.querySelector("[data-bibliotek-flyttad]")?.textContent).toContain("Flyttad till Barnplan."));
     await act(async () => {
       fireEvent.click(platsKnapp(BARN));

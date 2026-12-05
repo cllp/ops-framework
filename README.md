@@ -4263,3 +4263,13 @@ läggs nästa dag. Tolkade datumord och tider tas bort från rubriken, liksom en
 inledande ”lägg till en påminnelse om att”. Övriga ord lämnas kvar.
 Vid nekat sparande står ett begripligt fel kvar och det tekniska felet går till
 ramverkets vanliga felrapportering.
+
+
+### Bibliotekets flytt väntar på svar
+
+Från 0.295.0 visar dragning och menyn väntan tills `onDela` har avgjorts.
+Dragningen behåller raden och antalet medan servern arbetar. Efter kvittensen
+visas flyttbeskedet och Ångra. Ett avslag behåller raden och visar felet.
+Valet att vänta undviker ett för tidigt besked och gör räknaren begriplig utan
+att blockera resten av biblioteket. Prova båda serversvaren i den byggda ytan
+med `node scripts/bibliotek-flytt-1090.mjs <bildmapp> [annan-distfil]`.

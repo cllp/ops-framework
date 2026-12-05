@@ -170,14 +170,50 @@ describe("⛔ dra och släpp flyttar inom gruppen (#988)", () => {
     expect(platsKnapp(BARN).title).toBe("Du får inte flytta den här posten hit.");
   });
 
-  it("släppt på en plats är raden borta direkt, servern flyttar i bakgrunden, och Ångra flyttar tillbaka", async () => {
+  it("väntar på servern med raden och rätt antal kvar, sedan flyttad och ångra", async () => {
+    let svara;
+    const onDela = vi.fn(() => new Promise(resolve => { svara = resolve; }));
+    const poster = [MIN, SAMS, post("p3", "Tre", KIM), post("p4", "Fyra", KIM), post("p5", "Fem", KIM)];
+    render(<Vy poster={poster} onDela={onDela} />);
+    taGreppet(rad("Min anteckning")).slapp(platsKnapp(BARN));
+    await waitFor(() => expect(onDela).toHaveBeenCalledOnce());
+    expect(screen.getByText("Min anteckning")).toBeTruthy();
+    expect(rad("Min anteckning").getAttribute("aria-busy")).toBe("true");
+    expect(rad("Min anteckning").querySelector("[data-bibliotek-grepp]")).toBeNull();
+    expect(screen.getByRole("tab", { name: /Allt/ }).textContent).toMatch(/Allt\s*5/);
+    expect(document.querySelectorAll("[data-bibliotek-kort]")).toHaveLength(5);
+    expect(document.querySelector("[data-bibliotek-flyttad]")).toBeNull();
+    expect(screen.getByText("Flyttar till Barnplan…")).toBeTruthy();
+    await act(async () => svara());
+    expect(screen.queryByText("Min anteckning")).toBeNull();
+    expect(screen.getByRole("tab", { name: /Allt/ }).textContent).toMatch(/Allt\s*4/);
+    expect(document.querySelectorAll("[data-bibliotek-kort]")).toHaveLength(4);
+    expect(document.querySelector("[data-bibliotek-flyttad]").textContent).toContain("Flyttad till Barnplan.");
+  });
+
+  it("ett avvisat svar behåller raden, antalet och ett synligt fel utan ett flyttbesked", async () => {
+    let neka;
+    const onDela = vi.fn(() => new Promise((_, reject) => { neka = reject; }));
+    render(<Vy onDela={onDela} />);
+    taGreppet(rad("Min anteckning")).slapp(platsKnapp(BARN));
+    await waitFor(() => expect(onDela).toHaveBeenCalledOnce());
+    expect(screen.getByText("Min anteckning")).toBeTruthy();
+    await act(async () => neka(new Error("Flytten nekades av servern")));
+    expect(screen.getByText("Flytten nekades av servern")).toBeTruthy();
+    expect(rad("Min anteckning").getAttribute("aria-busy")).not.toBe("true");
+    expect(document.querySelectorAll("[data-bibliotek-kort]")).toHaveLength(2);
+    expect(screen.getByRole("tab", { name: /Allt/ }).textContent).toMatch(/Allt\s*2/);
+    expect(document.querySelector("[data-bibliotek-flyttad]")).toBeNull();
+  });
+
+  it("efter serverns kvittens är raden borta och Ångra flyttar tillbaka", async () => {
     const onDela = vi.fn(async () => {});
     render(<Vy onDela={onDela} />);
     const g = taGreppet(rad("Min anteckning"));
     g.over(platsKnapp(BARN));
     g.slapp(platsKnapp(BARN));
-    // Raden är borta i samma varv som släppet, innan servern svarat.
-    expect(screen.queryByText("Min anteckning")).toBeNull();
+    // Raden tas bort först efter serverns kvittens.
+    await waitFor(() => expect(screen.queryByText("Min anteckning")).toBeNull());
     await waitFor(() => expect(onDela).toHaveBeenCalledWith({ id: "p1", groupId: BARN, satt: "flytta" }));
     const besked = /** @type {HTMLElement} */ (document.querySelector("[data-bibliotek-flyttad]"));
     expect(besked.textContent).toContain("Flyttad till Barnplan.");
