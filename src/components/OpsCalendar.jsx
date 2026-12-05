@@ -34,6 +34,8 @@ import {
   arPreliminar,
   preliminarFel,
   reserveradeFiler,
+  doldaBand,
+  RADER_I_RUTAN,
   isoVecka,
   datumOmfang,
   valjDag,
@@ -2130,6 +2132,7 @@ export function OpsCalendar({
               {(() => {
                 const bitar = bandIVecka(veckodagar, rutPoster);
                 const filerPerDag = reserveradeFiler(bitar);
+                const doldaPerDag = doldaBand(bitar);
                 const [fa, fm, fd] = veckodagar[0].split("-").map(Number);
                 return (
                   <>
@@ -2138,7 +2141,7 @@ export function OpsCalendar({
                         v{isoVecka(fa, fm - 1, fd)}
                       </span>
                     ) : null}
-                    <Band bitar={bitar} veckonummer={veckonummer} />
+                    <Band bitar={bitar.filter((b) => b.fil < RADER_I_RUTAN)} veckonummer={veckonummer} />
                     {veckodagar.map((dayKey, j) => {
                       const pa = byKey.get(dayKey) || [];
                       const paRuta = rutaPerDag.get(dayKey) || [];
@@ -2159,6 +2162,8 @@ export function OpsCalendar({
                           forhand={!!svep && svep.has(dayKey)}
                           sok={traffDagar ? (traffDagar.has(dayKey) ? "traff" : "miss") : ""}
                           bandhojd={bandplats(filerPerDag[j])}
+                          bandfiler={filerPerDag[j]}
+                          doldaBand={doldaPerDag[j]}
                           pekare={pekareFor(dayKey)}
                           dekor={ram && !(appDekor && appDekor.ram) ? { ...appDekor, ...ram.dekor } : appDekor}
                           sprak={String(locale).toLowerCase().startsWith("en") ? "en" : undefined}
@@ -2235,6 +2240,7 @@ export function OpsCalendar({
                       const bitar = bandIVecka(nycklar, rutPoster);
                       // ⛔ PLATS PER DAG, inte per vecka (0.106.0): bara en dag som ett band täcker reserverar plats under siffran.
                       const filerPerDag = reserveradeFiler(bitar);
+                const doldaPerDag = doldaBand(bitar);
                       const forsta = row.find((d) => d !== null);
                       const veckodagar = /** @type {string[]} */ (nycklar.filter(Boolean));
                       const helaVeckan = veckodagar.length > 0 && veckodagar.every((d) => chosen.includes(d));
@@ -2263,7 +2269,7 @@ export function OpsCalendar({
                               v{forsta ? isoVecka(ar, month, forsta) : ""}
                             </button>
                           ) : null}
-                          <Band bitar={bitar} veckonummer={veckonummer} />
+                          <Band bitar={bitar.filter((b) => b.fil < RADER_I_RUTAN)} veckonummer={veckonummer} />
                           {row.map((day, j) => {
                             if (day === null) return <div key={`tom-${i}-${j}`} aria-hidden="true" className="aspect-[1/1.1]" />;
                             const dayKey = dateKey(ar, month, day);
@@ -2286,6 +2292,8 @@ export function OpsCalendar({
                                 forhand={!!svep && svep.has(dayKey)}
                                 sok={traffDagar ? (traffDagar.has(dayKey) ? "traff" : "miss") : ""}
                                 bandhojd={bandplats(filerPerDag[j])}
+                          bandfiler={filerPerDag[j]}
+                          doldaBand={doldaPerDag[j]}
                                 pekare={pekareFor(dayKey)}
                                 dekor={ram && !(appDekor && appDekor.ram) ? { ...appDekor, ...ram.dekor } : appDekor}
                                 sprak={String(locale).toLowerCase().startsWith("en") ? "en" : undefined}

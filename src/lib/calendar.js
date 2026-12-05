@@ -572,15 +572,47 @@ export function bandIVecka(rad, entries) {
  * ⛔ EN FIL SOM STÅR ENSAM PÅ EN LÅG DAG RESERVERAR OCKSÅ FILERNA OVANFÖR: bandet ligger i sin fils rad, och raderna ovanför står tomma
  * på just den dagen men finns kvar, annars hamnar bandet på siffran.
  *
+ * ⛔ BARA BAND SOM RITAS (0.293.0): ett band i en fil från `RADER_I_RUTAN` och nedåt ritas inte och reserverar ingen plats. Det räknas
+ * i rutans "+N" (`doldaBand`).
+ *
  * @param {Bandbit[]} bitar Veckans band, ur `bandIVecka`.
  * @returns {number[]} Sju tal, ett per kolumn, 0 när inget band täcker dagen.
  */
 export function reserveradeFiler(bitar) {
   const filer = [0, 0, 0, 0, 0, 0, 0];
   for (const b of bitar) {
+    if (b.fil >= RADER_I_RUTAN) continue;
     for (let kol = b.startCol; kol < b.startCol + b.colSpan && kol < filer.length; kol += 1) filer[kol] = Math.max(filer[kol], b.fil + 1);
   }
   return filer;
+}
+
+/**
+ * Hur många rader en dagsruta ritar under siffran, band och piller tillsammans (0.293.0, cllp/lifehub.app#1090).
+ *
+ * ⛔ VARFÖR: CP 2026-12-05, med en bild där den 11 december hade sex heldagsband och hela veckoraden blivit dubbelt så hög: "Kan man
+ * undvika att cellerna blir såhär stora? Tänker att vi kan ha ett gäng, sedan ett +X som indikerar att vi har fler. Sedan får man klicka
+ * i cellen för att se vilka." Pillren hade redan ett tak (två, sedan "+N", som SS `MonthGrid.jsx:579`), men banden hade inget: varje
+ * överlappande heldagspost fick en egen fil, och rutan reserverade plats för alla.
+ *
+ * ⛔ ETT TAK FÖR HELA RUTAN, INTE ETT PER SORT. Två band och två piller hade gett fyra rader och samma höga ruta. Banden tar raderna först
+ * (de ligger i veckans överlägg och måste stå i samma fil i alla rutor de täcker), pillren får det som blir över, och "+N" räknar allt som
+ * inte ritades. Ett tryck på rutan väljer dagen, och dagpanelen visar alla poster: "+N" lovar bara att det finns fler.
+ */
+export const RADER_I_RUTAN = 2;
+
+/**
+ * Hur många band som täcker varje dag men ligger i en fil under taket och därför inte ritas (0.293.0). Räknas in i rutans "+N".
+ * @param {Bandbit[]} bitar Veckans band, ur `bandIVecka`.
+ * @returns {number[]} Sju tal, ett per kolumn.
+ */
+export function doldaBand(bitar) {
+  const dolda = [0, 0, 0, 0, 0, 0, 0];
+  for (const b of bitar) {
+    if (b.fil < RADER_I_RUTAN) continue;
+    for (let kol = b.startCol; kol < b.startCol + b.colSpan && kol < dolda.length; kol += 1) dolda[kol] += 1;
+  }
+  return dolda;
 }
 
 /**
