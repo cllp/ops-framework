@@ -7,6 +7,7 @@ import { OpsModal } from "./OpsModal.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 import { OpsTimePicker } from "./OpsTimePicker.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
+import { rapporteraFel } from "../lib/felrapport.js";
 import { ordet } from "../lib/ord.js";
 import { tolkaTalkPaminnelse } from "../lib/talkpaminnelse.js";
 
@@ -32,7 +33,7 @@ export function OpsTalkPaminnelse({ text, onStang, kanSpara, onSpara, nu, laddar
     if (!utkast.rubrik.trim() || !utkast.datum || !utkast.tid) { setFel(ordet(ORD, "falt", sprak)); return; }
     setSparar(true); setFel("");
     try { await onSpara(utkast); onStang(); }
-    catch (e) { setFel(e instanceof Error ? e.message : ordet(ORD, "misslyckades", sprak)); }
+    catch (e) { rapporteraFel(e, { yta: "OpsTalkPaminnelse", steg: "spara" }); setFel(ordet(ORD, "misslyckades", sprak)); }
     finally { setSparar(false); }
   };
   return <OpsModal open onOpenChange={open => { if (!open && !sparar) onStang(); }} title={ordet(ORD, "titel", sprak)} size="sm" footer={<><OpsButton variant="secondary" disabled={sparar} onClick={onStang}>{ordet(ORD, "avbryt", sprak)}</OpsButton><OpsButton variant="primary" disabled={!kanSpara} busy={sparar} busyLabel={ordet(ORD, "sparar", sprak)} onClick={spara}>{ordet(ORD, "spara", sprak)}</OpsButton></>}>

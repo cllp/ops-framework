@@ -4255,3 +4255,11 @@ Dialogen tar `text`, `onStang`, `kanSpara` och `onSpara({ rubrik, datum, tid })`
 `onSpara` ger ett löfte; Spara väntar och ett fel står kvar vid formuläret.
 Appen väljer en synlig kalender och skriver med sin vanliga händelseväg, med
 påminnelse när händelsen börjar. Ramverket skriver inga händelser.
+
+Dag utan klockslag behåller nästa hela timmes klockslag på den sagda dagen.
+Det ger ett konsekvent, redigerbart förval utan ett nytt godtyckligt klockslag.
+Både ”i morgon” och ”imorgon” förstås. Ett redan passerat klockslag utan dag
+läggs nästa dag. Tolkade datumord och tider tas bort från rubriken, liksom en
+inledande ”lägg till en påminnelse om att”. Övriga ord lämnas kvar.
+Vid nekat sparande står ett begripligt fel kvar och det tekniska felet går till
+ramverkets vanliga felrapportering.
