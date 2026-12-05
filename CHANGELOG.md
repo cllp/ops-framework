@@ -9,6 +9,32 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.293.0
+
+**Dagsrutan i månadskalendern växer inte med antalet poster: högst två rader, sedan "+N"** (cllp/lifehub.app#1090).
+
+CP 2026-12-05, med en bild där den 11 december hade sex heldagsband och veckoraden blivit dubbelt så hög: "Kan man undvika att cellerna blir såhär stora? Tänker att vi kan ha ett gäng, sedan ett +X som indikerar att vi har fler. Sedan får man klicka i cellen för att se vilka."
+
+### Ändrat
+- **Ett tak för hela rutan, `RADER_I_RUTAN` = 2, band och piller tillsammans.** Pillren hade redan taket två och sedan "+N" (SS `MonthGrid.jsx:579`), men banden (heldag och flerdag) hade inget: varje överlappande post fick en egen fil, och rutan reserverade plats för alla.
+  - Banden tar raderna först, eftersom ett band ligger i veckans överlägg och måste stå i samma fil i alla rutor det täcker. Pillren får de rader som blir över.
+  - "+N" räknar allt i rutan som inte ritades: både dolda band och piller utan plats.
+  - Ett tryck på rutan väljer dagen, som förut, och dagpanelen visar alla poster. Rutans knappnamn räknar fortfarande alla poster.
+- **`reserveradeFiler`** reserverar bara för band som ritas. Ett band i en fil från `RADER_I_RUTAN` och nedåt tar ingen plats.
+
+### Tillagt
+- **`RADER_I_RUTAN`** och **`doldaBand(bitar)`** i `lib/calendar.js`: taket, och per dag hur många band som ligger under det.
+
+### Prov
+- `kalender-tak-rader.test.jsx`, 5 prov. Med ändringen är 5 av 5 gröna. Utan den är 4 röda:
+  - taket i `reserveradeFiler` och `doldaBand`
+  - sex heldagsposter: två band, inga piller och +5, och alla sju i dagpanelen
+  - ett band och två tidsatta: ett piller och +1
+  - utan band: två piller och +1, som förut. Det sista är rött bara för att `data-kalender-fler` saknades, beteendet var detsamma.
+- `kalendrar.test.jsx` och `kalender-preliminar.test.jsx` är oförändrat gröna (54).
+
+---
+
 ## 0.292.0
 
 **CI-skripten har ett hem: låset och emulatorstädningen skrivs till varje repo som en genererad kopia med vakt** (cllp/ops-framework#617, cllp/lifehub.identity#210).

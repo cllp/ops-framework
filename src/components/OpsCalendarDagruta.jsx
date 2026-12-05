@@ -2,7 +2,7 @@ import { memo } from "react";
 import { forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
-import { arPreliminar, markorlayout } from "../lib/calendar.js";
+import { RADER_I_RUTAN, arPreliminar, markorlayout } from "../lib/calendar.js";
 import { KULORKLASS, postklasser, prickklass, prickstil } from "../lib/kalenderfarg.js";
 import { kulorStil } from "../lib/gruppfarg.js";
 import { MAX_KALENDERRAMAR, ramarEfterText } from "../lib/kalenderramar.js";
@@ -69,9 +69,9 @@ export const ORD_OPSCALENDARDAGRUTA = {
  * opak yta, kant i ikonens färg, räknaren inne i cirkeln), och en plats där varje app ritade sitt eget innehåll hade låtit
  * varje app göra om de fem varven SS behövde (#564-#570).
  *
- * @param {{ day: number, dayKey: string, entries: import("../lib/calendar.js").CalendarEntry[], markerade: import("../lib/calendar.js").CalendarEntry[], spann: import("../lib/calendar.js").CalendarEntry[], enkla: import("../lib/calendar.js").CalendarEntry[], isToday: boolean, forbi: boolean, chosen: boolean, forhand: boolean, sok: "" | "traff" | "miss", bandhojd: number, pekare: Record<string, any>, dekor?: Dagdekor, sprak?: string }} props
+ * @param {{ day: number, dayKey: string, entries: import("../lib/calendar.js").CalendarEntry[], markerade: import("../lib/calendar.js").CalendarEntry[], spann: import("../lib/calendar.js").CalendarEntry[], enkla: import("../lib/calendar.js").CalendarEntry[], isToday: boolean, forbi: boolean, chosen: boolean, forhand: boolean, sok: "" | "traff" | "miss", bandhojd: number, bandfiler?: number, doldaBand?: number, pekare: Record<string, any>, dekor?: Dagdekor, sprak?: string }} props
  */
-function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, forbi, chosen, forhand, sok, bandhojd, pekare, dekor, sprak }) {
+function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, forbi, chosen, forhand, sok, bandhojd, bandfiler = 0, doldaBand = 0, pekare, dekor, sprak }) {
   const sprakCtx = useOpsSprak();
   const o = /** @type {Record<keyof typeof ORD_OPSCALENDARDAGRUTA, string>} */ (forvalda(ORD_OPSCALENDARDAGRUTA, sprak || sprakCtx));
   const vald = chosen || forhand;
@@ -186,7 +186,7 @@ function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, 
           flerdagspost ett streck i varje ruta den täcker, som i SS-appen. */}
       {bandhojd > 0 ? <span aria-hidden="true" data-bandplats="" style={{ height: bandhojd }} className="hidden shrink-0 sm:block" /> : null}
       <Markorrad spann={spann} enkla={enkla} vald={vald} />
-      <Pillerrad markerade={markerade} vald={vald} />
+      <Pillerrad markerade={markerade} vald={vald} ryms={Math.max(0, RADER_I_RUTAN - bandfiler)} dolda={doldaBand} />
       {/* Under 640 px hörnbrickorna (SS-appen), från 640 px raden bredvid siffran (SS webb), se `Indikatorrad`. */}
       {borta > 0 || lager > 0 ? <Hornbrickor borta={borta} lager={lager} lagerText={lagerText} /> : null}
     </button>
@@ -217,6 +217,8 @@ function samma(a, b) {
     a.forhand === b.forhand &&
     a.sok === b.sok &&
     a.bandhojd === b.bandhojd &&
+    a.bandfiler === b.bandfiler &&
+    a.doldaBand === b.doldaBand &&
     a.sprak === b.sprak &&
     listorLika(a.entries, b.entries) &&
     listorLika(a.markerade, b.markerade) &&
@@ -441,17 +443,20 @@ function Markorrad({ spann, enkla, vald }) {
   );
 }
 
-/** ⛔ SS `MonthGrid.jsx:579` och `:700`: två piller, sedan "+N" för resten. */
-const PILLER = 2;
-
 /**
  * Pillren med titel från 640 px (SS webb). Vänsterkanten i postens färg, samma som prickens.
- * @param {{ markerade: import("../lib/calendar.js").CalendarEntry[], vald: boolean }} props
+ *
+ * ⛔ PILLREN FÅR DE RADER BANDEN LÄMNAR (0.293.0, cllp/lifehub.app#1090). SS ritar två piller och sedan "+N" (`MonthGrid.jsx:579` och
+ * `:700`), och det är taket för hela rutan, `RADER_I_RUTAN`: band och piller tillsammans. "+N" räknar både pillren som inte fick plats och
+ * banden som ligger under taket (`dolda`), så att talet är allt i rutan som inte syns. Skälet står vid `RADER_I_RUTAN`.
+ * @param {{ markerade: import("../lib/calendar.js").CalendarEntry[], vald: boolean, ryms: number, dolda: number }} props
  */
-function Pillerrad({ markerade, vald }) {
+function Pillerrad({ markerade, vald, ryms, dolda }) {
+  const fler = dolda + Math.max(0, markerade.length - ryms);
+  if (ryms === 0 && fler === 0) return null;
   return (
     <span aria-hidden="true" data-kalender-piller="" className="mt-1 hidden min-w-0 flex-col gap-0.5 sm:flex">
-      {markerade.slice(0, PILLER).map((p) => (
+      {markerade.slice(0, ryms).map((p) => (
         <span
           key={p.id}
           style={prickstil(p, vald)}
@@ -468,7 +473,11 @@ function Pillerrad({ markerade, vald }) {
           {p.title}
         </span>
       ))}
-      {markerade.length > PILLER ? <span className={cx("pl-1 text-liten tabular-nums", vald ? "text-ink" : "text-ink-muted")}>+{markerade.length - PILLER}</span> : null}
+      {fler > 0 ? (
+        <span data-kalender-fler="" className={cx("pl-1 text-liten tabular-nums", vald ? "text-ink" : "text-ink-muted")}>
+          +{fler}
+        </span>
+      ) : null}
     </span>
   );
 }
