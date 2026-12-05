@@ -1129,7 +1129,7 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
  *   Appar i bottenraden öppnar en snabbmeny rakt ovanför fliken, och ett långtryck på Appar går till Appar-sidan. Valen i Skapa är
  *   Ny händelse, Nytt ärende, Nytt meddelande och Ny grupp, bara de appen gett, och efter dem modulernas `skapa.rad` (0.234.0) i modulordning. Registreringar (Skapa app) ritas inte där.
  *   Apparna är `arkRader` ur `apparArk`: gruppens installerade kort, samma urval som Appar-vyn. Utan propen är skalet som förut.
- * @param {Omit<import("./OpsTalk.jsx").TalkVal, "onTalk"> & { mal?: ReadonlyArray<{ id: string, etikett: string }>, onMeddelande?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onAgent?: (text: string) => void | import("../lib/talkrost.js").Talkrost | Promise<void | import("../lib/talkrost.js").Talkrost>, onAnteckning?: (text: string) => void | import("../lib/talk.js").Talkanteckningslank | Promise<void | import("../lib/talk.js").Talkanteckningslank>, tillText?: (blob: Blob, meta: { mimeType: string, sekunder: number }) => Promise<string>, onTalk: (blob: Blob, meta: { mimeType: string, sekunder: number, rapportera: (andel: number) => void, mal?: { id: string }, text?: string }) => Promise<void | import("../lib/talk.js").Talkkvitto> | void | import("../lib/talk.js").Talkkvitto }} [props.talk] TALK (0.57.0, cllp/lifehub.app#2). ⛔ (0.103.0) Bottenradens mittknapp
+ * @param {Omit<import("./OpsTalk.jsx").TalkVal, "onTalk"> & { mal?: ReadonlyArray<{ id: string, etikett: string }>, onMeddelande?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onPaminnelse?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onAgent?: (text: string) => void | import("../lib/talkrost.js").Talkrost | Promise<void | import("../lib/talkrost.js").Talkrost>, onAnteckning?: (text: string) => void | import("../lib/talk.js").Talkanteckningslank | Promise<void | import("../lib/talk.js").Talkanteckningslank>, tillText?: (blob: Blob, meta: { mimeType: string, sekunder: number }) => Promise<string>, onTalk: (blob: Blob, meta: { mimeType: string, sekunder: number, rapportera: (andel: number) => void, mal?: { id: string }, text?: string }) => Promise<void | import("../lib/talk.js").Talkkvitto> | void | import("../lib/talk.js").Talkkvitto }} [props.talk] TALK (0.57.0, cllp/lifehub.app#2). ⛔ (0.103.0) Bottenradens mittknapp
  *   är då en mikrofon: ett vanligt tryck spelar in, och ett långtryck öppnar skapa-listan (utan TALK-raden) när den har något.
  *   Före 0.103.0 spelade ett långtryck på plusset in och ett tryck öppnade Skapa. Huvudets plus (bred skärm, och den gamla
  *   modellen på telefon) får raden "TALK, prata in" först där ingen mikrofon står bredvid. Ljudet lämnas till `talk.onTalk`. När ett mål är valt
@@ -1271,7 +1271,7 @@ function OpsAppShellRitad({
   // ⛔ (0.226.0, cllp/ops-framework#592) Samtalet prövas också vid uppstart: kroken får det bara för appens mål.
   if (talk) kontrolleraSamtalet(talk.samtalet, "OpsAppShell (talk.samtalet)");
   // ⛔ MOTTAGARNA PRÖVAS VID UPPSTART. Valen ritas först när någon pratat klart, och ett fel som syns först då är för sent.
-  for (const k of /** @type {const} */ (["onMeddelande", "onAgent", "onAnteckning", "tillText"])) {
+  for (const k of /** @type {const} */ (["onMeddelande", "onPaminnelse", "onAgent", "onAnteckning", "tillText"])) {
     if (talk && talk[k] !== undefined && typeof talk[k] !== "function") {
       throw new Error(`OpsAppShell: talk.${k} ska vara en funktion, fick ${talk[k] === null ? "null" : typeof talk[k]}. Valet lämnar det sagda dit, och utan en funktion att anropa hade det inte gjort något.`);
     }
@@ -2295,6 +2295,7 @@ function OpsAppShellRitad({
   /** @type {import("./OpsTalk.jsx").TalkVidare} */
   const talkVidare = {
     ...(typeof talk?.onMeddelande === "function" ? { meddelande: /** @type {NonNullable<typeof talk.onMeddelande>} */ (talk.onMeddelande) } : {}),
+    ...(typeof talk?.onPaminnelse === "function" ? { paminnelse: talk.onPaminnelse } : {}),
     ...(handelseSkapareFinns(skapa)
       ? {
           handelse: (/** @type {import("../lib/talk.js").Talkunderlag} */ u) => {

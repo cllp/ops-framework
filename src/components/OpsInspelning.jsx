@@ -3,7 +3,7 @@ import { AVBRYT_FRAGA_SEKUNDER, TALK_SKICKAR_TEXT, ORD_TALK, kanBeOmMikrofon, ka
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { formateraTid } from "../lib/ljudspelare.js";
 import { rapporteraFel } from "../lib/felrapport.js";
-import { AgentIkon, AnteckningIkon, ArendePlusIkon, BockIkon, HandelsePlusIkon, KopieraIkon, KryssIkon, KugghjulIkon, HogtalareAvIkon, HogtalareIkon, LjudvagIkon, MeddelandeIkon, MikrofonIkon, StoppIkon, TradIkon } from "./icons.jsx";
+import { AgentIkon, AnteckningIkon, ArendePlusIkon, BockIkon, HandelsePlusIkon, KopieraIkon, KryssIkon, KugghjulIkon, HogtalareAvIkon, HogtalareIkon, LjudvagIkon, KlockaIkon, MeddelandeIkon, MikrofonIkon, StoppIkon, TradIkon } from "./icons.jsx";
 import { OpsTooltip } from "./OpsTooltip.jsx";
 import { useKopiera } from "./useKopiera.js";
 import { talkBekraftelse } from "../lib/talkrost.js";
@@ -72,6 +72,7 @@ const VAL = "inline-flex min-h-12 min-w-0 cursor-pointer items-center justify-ce
 const VALEN = /** @type {const} */ ([
   { nyckel: "meddelande", ord: "valMeddelande" },
   { nyckel: "handelse", ord: "valHandelse" },
+  { nyckel: "paminnelse", ord: "valPaminnelse" },
   { nyckel: "arende", ord: "valArende" },
   { nyckel: "anteckning", ord: "valAnteckning" },
   { nyckel: "agent", ord: "valAgent" },
@@ -178,10 +179,10 @@ export function OpsInspelning(props) {
     throw new Error("OpsInspelning: rost ska vara { steg, onStoppa } ur useTalk().rost. Ett samtal fältet inte kan säga något om eller stoppa hade läst upp utan väg ut.");
   }
   if (vidare !== undefined) {
-    const nycklar = ["meddelande", "handelse", "arende"];
+    const nycklar = ["meddelande", "handelse", "paminnelse", "arende"];
     const felaktiga = vidare && typeof vidare === "object" ? Object.entries(vidare).filter(([k, v]) => !nycklar.includes(k) || typeof v !== "function").map(([k]) => k) : [typeof vidare];
     if (felaktiga.length > 0) {
-      throw new Error(`OpsInspelning: vidare ska vara { meddelande?, handelse?, arende? } med funktioner, fel i: ${felaktiga.join(", ")}. Ett val vars mottagare inte går att anropa hade inte gjort något.`);
+      throw new Error(`OpsInspelning: vidare ska vara { meddelande?, handelse?, paminnelse?, arende? } med funktioner, fel i: ${felaktiga.join(", ")}. Ett val vars mottagare inte går att anropa hade inte gjort något.`);
     }
   }
   if (onAgent !== undefined && typeof onAgent !== "function") {
@@ -317,7 +318,7 @@ export function OpsInspelning(props) {
    * Ett tryck på Meddelande, Händelse eller Ärende. ⛔ MOTTAGAREN FÖRST, STÄNGNINGEN SEDAN: kastar mottagaren (ett formulär som inte
    * finns, ett fel i appen) står felet i fältet och det sagda finns kvar. Stängt först hade det sagda försvunnit med felet. Ett löfte som
    * avvisas rapporteras, eftersom fältet då redan är stängt.
-   * @param {"meddelande" | "handelse" | "arende"} nyckel
+   * @param {"meddelande" | "handelse" | "paminnelse" | "arende"} nyckel
    */
   const lamnaVidare = (nyckel) => {
     const mottagare = vidare?.[nyckel];
@@ -335,7 +336,7 @@ export function OpsInspelning(props) {
     onAvbryt();
   };
 
-  /** Utför ett val när texten finns. @param {"meddelande" | "handelse" | "arende" | "anteckning" | "agent" | "samtalet"} nyckel */
+  /** Utför ett val när texten finns. @param {"meddelande" | "handelse" | "paminnelse" | "arende" | "anteckning" | "agent" | "samtalet"} nyckel */
   const utfor = (nyckel) => {
     if (nyckel === "samtalet") samtalet?.onValj();
     else if (nyckel === "agent") onAgent?.();
@@ -346,7 +347,7 @@ export function OpsInspelning(props) {
    * Ett tryck på ett val (0.114.0). ⛔ MED TEXT lämnas den direkt, som förut. UTAN TEXT händer ingenting med ljudet: valet väntar på
    * texten (`vantarVal`, och utskriften arbetar redan), eller, har utskriften fallit, försöker den igen och valet väntar på det. Finns
    * ingen utskrift alls står beskedet att ingen text kom fram. Valet lämnar aldrig en tom text.
-   * @param {"meddelande" | "handelse" | "arende" | "anteckning" | "agent" | "samtalet"} nyckel
+   * @param {"meddelande" | "handelse" | "paminnelse" | "arende" | "anteckning" | "agent" | "samtalet"} nyckel
    */
   const valj = (nyckel) => {
     if (underlag) {
@@ -368,7 +369,7 @@ export function OpsInspelning(props) {
   // Texten kom medan ett val väntade: lämna den nu. Valet glöms först, så att det aldrig lämnas två gånger.
   useEffect(() => {
     if (!vantarVal || !underlag) return;
-    const nyckel = /** @type {"meddelande" | "handelse" | "arende" | "anteckning" | "agent" | "samtalet"} */ (vantarVal);
+    const nyckel = /** @type {"meddelande" | "handelse" | "paminnelse" | "arende" | "anteckning" | "agent" | "samtalet"} */ (vantarVal);
     setVantarVal(null);
     utfor(nyckel);
     // `utfor` läser bara props och `underlag`, som är det som ändrades.
@@ -635,7 +636,7 @@ export function OpsInspelning(props) {
               </button>
             ) : null}
             {val.map((x, i) => {
-              const Ikon = x.nyckel === "meddelande" ? MeddelandeIkon : x.nyckel === "handelse" ? HandelsePlusIkon : x.nyckel === "arende" ? ArendePlusIkon : x.nyckel === "anteckning" ? AnteckningIkon : AgentIkon;
+              const Ikon = x.nyckel === "meddelande" ? MeddelandeIkon : x.nyckel === "handelse" ? HandelsePlusIkon : x.nyckel === "paminnelse" ? KlockaIkon : x.nyckel === "arende" ? ArendePlusIkon : x.nyckel === "anteckning" ? AnteckningIkon : AgentIkon;
               // ⛔ Ett udda antal val (fem med Anteckning) låter det sista ta hela raden, så att rutnätet inte lämnar ett hål.
               const ensam = i === val.length - 1 && val.length % 2 === 1;
               return (
