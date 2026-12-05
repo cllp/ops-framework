@@ -9,6 +9,29 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.292.0
+
+**CI-skripten har ett hem: låset och emulatorstädningen skrivs till varje repo som en genererad kopia med vakt** (cllp/ops-framework#617, cllp/lifehub.identity#210).
+
+### Tillagt
+- **`scripts/ci/las.sh`**: kör ett kommando ensam på maskinen. Det väntar på låset, kör och släpper. Låset är en katalog, eftersom macOS saknar `flock`, och en ägare som inte lever tas över. Skriptet flyttar hit från lifehub.app, där det var ett handskrivet original sedan 2026-11-18.
+- **`scripts/kanon-ci.mjs`** (bin `ops-kanon-ci`): skriver `scripts/ci/*.sh` till konsumentens `scripts/ci/` med en markör efter `#!`-raden och vaktar att kopian är i takt. Samma mönster som `kanon-skills.mjs`:
+  - Vakten fäller en kopia som saknas, som ligger efter, som saknar exekveringsbiten eller som är föräldralös.
+  - Ett handskrivet skript med samma namn skrivs aldrig över. Vakten säger ifrån i stället.
+  - Golvet är minst ett skript.
+
+### Ändrat
+- **`scripts/ci/emulatorn-ensam.sh` får rättelsen för macOS ur appens kopia**: `pgrep -f` och `ps` i stället för `pgrep -af`, som på macOS tar med processens förfäder och bara skriver ut id:t. Mätt 2026-12-04: ramverkets och appens kopia hade glidit isär, och det var appens som var rätt. Det är regel 2 i praktiken, och skälet till den här versionen.
+
+### Vakter
+- `test-guards.mjs`: 20 nya kontroller för `kanon-ci`. Varje fel vakten lovar att fånga ses rött, och rättningen ses grön.
+  - Ett beteendeprov kör den genererade `las.sh` och kräver att den tar låset, kör kommandot och släpper låset.
+  - Med vakten gjord blind (jämförelsen överhoppad) blev 3 av 392 kontroller röda med rätt namn, och med vakten återställd är alla 392 gröna.
+
+### Kvar, och var
+- **lifehub.app** byter sina två handskrivna original mot den genererade kopian vid ompinningen, och `deploy-alla.yml` bygger genom låset (lifehub.identity#210, punkt 3).
+- **lifehub.identity** står på ramverket 0.161.0. Dess `check.yml` får kopian och låset i ett eget steg (lifehub.identity#210, punkt 2).
+
 ## 0.291.0
 
 **StreamHub får en egen bild, och Biblioteket följer språket också i listorna** (cllp/ops-framework#682, #639).

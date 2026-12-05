@@ -3,7 +3,7 @@
 #
 # ⛔ KÖRS BARA INNANFÖR LÅSET /tmp/lifehub-firebase-emulator.lock (cllp/lifehub.app#880). Den som håller låset är ensam om
 # emulatorn på boxen, så en emulator som redan lyssnar är per definition kvar från ett jobb som dog. Utanför låset kunde den
-# stänga någon annans emulator, och därför anropas skriptet aldrig utan flock framför.
+# stänga någon annans emulator, och därför anropas skriptet aldrig utan låset framför (`las.sh`, eller `flock` där det finns).
 #
 # Händelsen: boxen för de egna runnerna är en virtuell maskin som fryses och återupptas. Då dör jobbets session mot GitHub,
 # men jobbets processer lever kvar. 2026-11-18 04.10 föll ramverkets regelprov på "Could not start Firestore Emulator, port
@@ -13,10 +13,12 @@
 set -euo pipefail
 
 monster='cloud-firestore-emulator|firebase[^ ]* emulators:(exec|start)'
-kvar=$(pgrep -af -- "$monster" || true)
+# ⛔ `pgrep -f` OCH `ps`, INTE `pgrep -af`: på Linux skriver `-a` ut kommandoraden, på macOS (2017-Macen sedan 2026-11-18) tar `-a`
+# med processens förfäder i sökningen och skriver bara id:t. Samma skript ska ge samma utskrift på båda.
+kvar=$(pgrep -f -- "$monster" || true)
 if [ -n "$kvar" ]; then
   echo "emulatorn-ensam: stänger emulator som blivit kvar från ett avbrutet jobb:"
-  echo "$kvar"
+  for pid in $kvar; do ps -o pid=,command= -p "$pid" || true; done
   pkill -f -- "$monster" || true
   for _ in $(seq 1 30); do
     pgrep -f -- "$monster" > /dev/null || break
