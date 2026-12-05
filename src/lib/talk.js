@@ -83,6 +83,7 @@ export const ORD_TALK = {
   valFragan: { sv: "Vad ska hända med det du sa?", en: "What should happen with what you said?" },
   valMeddelande: { sv: "Meddelande", en: "Message" },
   valHandelse: { sv: "Händelse", en: "Event" },
+  valPaminnelse: { sv: "Påminnelse", en: "Reminder" },
   valArende: { sv: "Ärende", en: "Case" },
   valAgent: { sv: "Agent", en: "Agent" },
   valAnteckning: { sv: "Anteckning", en: "Note" },
