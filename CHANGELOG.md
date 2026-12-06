@@ -11,12 +11,20 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ## 0.296.0
 
+### Tillagt
+- **Varje hubb med sin ikon** (cllp/lifehub.app#1101, steg 1). `OpsHubb` tar `ikon`, en bildadress som står före hubbens namn i profilens "Dina hubbar". Bara `https:` eller den egna webbplatsen (`/...`) ritas, och bilden är dekor (`alt=""`) eftersom namnet står bredvid. Utan `ikon` ritas raden som förut.
+- `hubbIkonAdress`: prövningen av adressen, en sanning för var en ikon får komma ifrån.
+- En ikon som inte går att ladda ritas inte. Då står namnet ensamt, i stället för webbläsarens trasiga bild.
+
+Inget brytande. "Alla hubbar" står fortfarande bara när appen skickar `allaHref`.
+
 ### Rättat
 - Mobilblad fyller skärmens bredd även när dialogen har storlek sm.
 - Profilens långa e-postadress visas i sin helhet. Språkvalet ligger kvar på namnraden och e-posten får en egen rad över textkolumnens hela bredd. Adressen får brytas vid punkt och snabel-a, utan att adressens text ändras (Del av cllp/lifehub.app#1090).
 - Tillbaka-länkens förval följer språket: Tools på engelska och Verktyg på svenska. Egna etiketter bevaras, och samma förval används av sidor och hubbdelar.
 - Bibliotekets GitHub-filer heter Filer på GitHub och Files on GitHub. Även fel och mappens förklaringar använder begripliga ord.
 - Den gemensamma textvakten fångar orden från testsvepet och läser också projektets hjälptext och korta textfunktion. Nya prov visar rött utan rättningen och grönt med den.
+- Profilen ritas också för ett konto utan e-postadress. Förut kastade raden för e-posten (granskningen av #696).
 
 ## 0.295.0
 
