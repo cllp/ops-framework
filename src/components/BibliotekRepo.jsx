@@ -22,12 +22,12 @@ export const REPO_LAGEN = Object.freeze(/** @type {const} */ (["last", "saknas",
  * @type {import("../lib/ord.js").Ordbok}
  */
 export const ORD_BIBLIOTEK_REPO = {
-  listaEtikett: { sv: "Filer och mappar i repot", en: "Files and folders in the repo" },
+  listaEtikett: { sv: "Filer och mappar på GitHub", en: "Files and folders on GitHub" },
   tillbaka: { sv: "Tillbaka", en: "Back" },
   tom: { sv: "Mappen är tom.", en: "The folder is empty." },
-  fler: { sv: "Visar de första {antal}. Fler finns i mappen i repot.", en: "Showing the first {antal}. There are more in the folder in the repo." },
-  saknas: { sv: "Mappen finns inte i repot.", en: "The folder does not exist in the repo." },
-  obehorig: { sv: "GitHub-kopplingen når inte mappen.", en: "The GitHub connection cannot reach the folder." },
+  fler: { sv: "Visar de första {antal}. Fler finns i mappen på GitHub.", en: "Showing the first {antal}. There are more in the folder on GitHub." },
+  saknas: { sv: "Mappen finns inte på GitHub.", en: "The folder does not exist on GitHub." },
+  obehorig: { sv: "Anslutningen till GitHub når inte mappen.", en: "The GitHub connection cannot reach the folder." },
   fel: { sv: "Det gick inte att läsa mappen just nu.", en: "The folder could not be read right now." },
   lagg: { sv: "Lägg i Biblioteket", en: "Add to the Library" },
   lagd: { sv: "Lagd i Biblioteket.", en: "Added to the Library." },
@@ -35,7 +35,7 @@ export const ORD_BIBLIOTEK_REPO = {
   // Samma ord som läslägets länk (`ORD_GITHUBDOKUMENT.oppna`). Det står här och inte som en import, eftersom läsläget är en egen lat bit som "I repot" inte ska dra in.
   oppnaGithub: { sv: "Öppna i GitHub", en: "Open in GitHub" },
   // 0.216.0 (cllp/lifehub.app#775 och #774 punkt 2): vilken mapp i repot projektet är kopplat till, när den lästes och Läs om.
-  kallaEtikett: { sv: "Mappen i repot", en: "Folder in the repo" },
+  kallaEtikett: { sv: "Mappen på GitHub", en: "Folder on GitHub" },
   helaRepot: { sv: "hela repot", en: "the whole repo" },
   hamtad: { sv: "Hämtad från GitHub {tid}", en: "Fetched from GitHub {tid}" },
   lasOm: { sv: "Läs om", en: "Reload" },
@@ -135,7 +135,7 @@ const githubAdress = (p) => (typeof p.url === "string" && p.url.startsWith("http
  *   "Lägg i Biblioteket" skapar den vanliga länkposten genom appens `onLagg` (lifehub.app kopplar den mot `planForGithubLank`), ingen ny posttyp och inga nya fält, och svaret står vid filen.
  *   "Öppna i GitHub" öppnar filens adress i en ny flik (`noopener`), bara när filen har en adress på github.com.
  * ⛔ TOMHET OCH FEL SÄGS (regel 5): väntan syns, en tom mapp har en rad, ett tak har en rad, och varje läge har sin mening.
- * ⛔ LÄS OM, OCH NÄR DET LÄSTES (0.216.0, cllp/lifehub.app#775, CP 2026-11-11: "Projekt filer i repot uppdateras inte, behöver reload knapp och ett datum för senaste sync"). Rotorsaken var vyn och inte appen: appens läsning är live, men
+ * ⛔ LÄS OM, OCH NÄR DET LÄSTES (0.216.0, cllp/lifehub.app#775, CP 2026-11-11: "Projekt filer på GitHub uppdateras inte, behöver reload knapp och ett datum för senaste sync"). Rotorsaken var vyn och inte appen: appens läsning är live, men
  *   varje mapp lästes EN gång, när den fälldes ut, och sedan aldrig igen så länge raden stod utfälld (också medan en fil var öppen, eftersom trädet står kvar dolt). En fil som lades till eller togs bort i repot syntes inte förrän man fällde
  *   ihop raden eller laddade om sidan, och ingenting sa hur gammal listan var. Nu står en rad överst: mappen i repot som projektet är kopplat till (appens `kalla`, #774 punkt 2), när projektets mapp hämtades (appens `hamtad`,
  *   annars när svaret kom fram) och knappen Läs om. Läs om läser projektets mapp och varje utfälld mapp igen, behåller utfällningen och raderna tills det nya svaret kommit, och knappen är upptagen tills projektets mapp svarat.

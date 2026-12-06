@@ -34,10 +34,12 @@ import { KryssIkon } from "./icons.jsx";
 
 // ⛔ 0.31.0: SS `ui/ModalShell.jsx:13-15`: `sm` max-w-md (448), `md` max-w-2xl (672), `lg` max-w-5xl (1024). Före 0.31.0 var det
 // 384, 512 och 768 px: samma tre namn, mindre rutor. Rundningen är SS `--radius` (`ModalShell.jsx:40`, 12 px), inte 16.
+// #1090: storlekstaket gäller datorrutan. På mobil ska bladet fylla bredden;
+// annars blir en sm-ruta 448 px bred och vänsterställd på en 500 px skärm.
 const STORLEKAR = {
-  sm: "max-w-md",
-  md: "max-w-2xl",
-  lg: "max-w-5xl",
+  sm: "md:max-w-md",
+  md: "md:max-w-2xl",
+  lg: "md:max-w-5xl",
 };
 
 /**
