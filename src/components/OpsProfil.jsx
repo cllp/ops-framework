@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { SPRAK, text } from "../lib/sprak.js";
@@ -612,9 +612,10 @@ function OpsProfilRitad({
               när appen skickar en, eftersom rollens ORD är appens (t.ex. "Studio Admin"). */}
           {roll ? <OpsPill tone="neutral">{roll}</OpsPill> : null}
         </div>
-        <p className="truncate text-etikett text-ink-secondary">
+        {/* #1090: adressen ska gå att läsa även vid smal bredd, inte döljas med ellips. */}
+        <p className="wrap-anywhere text-etikett text-ink-secondary">
           <span className="sr-only">{epostEtikett}: </span>
-          {anvandare.epost}
+          {anvandare.epost.split(/([.@])/).map((del, i) => <Fragment key={i}>{del}{del === "." || del === "@" ? <wbr /> : null}</Fragment>)}
         </p>
       </div>
     </div>
@@ -886,10 +887,10 @@ function OpsProfilRitad({
         <OpsViewHeader title={rubrik} />
 
         <OpsCard kant>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">{identitet}</div>
             {visas("sprak") ? (
-              <div className="shrink-0" data-profil-sprak="">
+              <div className="shrink-0 self-end sm:self-auto" data-profil-sprak="">
                 <OpsSegmented
                   ariaLabel={sprakEtikett}
                   options={SPRAK.map((x) => ({ value: x, label: x.toUpperCase() }))}

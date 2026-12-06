@@ -12,9 +12,9 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @type {import("../lib/ord.js").Ordbok}
  */
 export const ORD_BIBLIOTEK_REPO_LAT = {
-  rubrik: { sv: "I repot", en: "In the repo" },
+  rubrik: { sv: "Filer på GitHub", en: "Files on GitHub" },
   hamtar: { sv: "Hämtar mappen från GitHub.", en: "Fetching the folder from GitHub." },
-  lasfel: { sv: "Delen I repot gick inte att läsa in. Ladda om sidan.", en: "The In the repo part could not be loaded. Reload the page." },
+  lasfel: { sv: "Filerna på GitHub gick inte att läsa in. Ladda om sidan.", en: "The files on GitHub could not be loaded. Reload the page." },
 };
 
 /**

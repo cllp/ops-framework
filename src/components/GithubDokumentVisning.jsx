@@ -24,8 +24,8 @@ export const ORD_GITHUBDOKUMENT = {
   andradUtanAv: { sv: "Ändrad {datum}", en: "Changed {datum}" },
   laddaNed: { sv: "Ladda ned", en: "Download" },
   kanInteVisas: { sv: "Kan inte visas i appen.", en: "Cannot be shown in the app." },
-  saknas: { sv: "Filen finns inte längre i repot.", en: "The file no longer exists in the repo." },
-  obehorig: { sv: "GitHub-kopplingen når inte filen.", en: "The GitHub connection cannot reach the file." },
+  saknas: { sv: "Filen finns inte längre på GitHub.", en: "The file no longer exists on GitHub." },
+  obehorig: { sv: "Anslutningen till GitHub når inte filen.", en: "The GitHub connection cannot reach the file." },
   "inte-gruppens": { sv: "Filen ligger inte i gruppens kopplade repo.", en: "The file is not in the group's connected repo." },
   // ⛔ VILKET REPO GRUPPEN HAR OCH VILKET FILEN LIGGER I (0.205.0, CP 2026-11-08): utan de två namnen gick det inte att se varför en länk inte lästes. Filens repo tas ur adressen, gruppens ur läsarens `kopplat`.
   inteGruppensKopplat: { sv: "Filen ligger i {fil}, men gruppen är kopplad till {kopplat}.", en: "The file is in {fil}, but the group is connected to {kopplat}." },

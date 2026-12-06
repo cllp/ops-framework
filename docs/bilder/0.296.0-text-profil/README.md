@@ -1,0 +1,14 @@
+# Profil och ramverkstexter, del av lifehub.app 1090
+
+Playwright mot en byggd testapp med OpsProfil, OpsHubTillbaka och Bibliotekets byggda GitHub-del, ramverkets typsnitt och tokens. Adressen är påhittad. Inget konto, Firebase eller produktionsdata används.
+
+```
+npm run build
+node scripts/profil-text-1090.mjs /tmp/profil-text
+```
+
+Samma prov före rättningen gav tre fall och nio fel. Efter rättningen: tre fall och noll fel. Bredderna är 390, 480 och 1280 px. Provet kräver att den långa adressen finns och mäter dess verkliga innehållsbredd. Det kontrollerar också tillbaka-länkens engelska skärmläsarnamn och GitHub-delens rubrik.
+
+De nya beteende- och vaktproven gav 17 röda och tre gröna före rättningen, alla 20 gröna efter. Den verkliga textvakten släppte tidigare igenom en rubrik och en projektförklaring med de rapporterade orden, men fäller nu samma filer. De rättade filerna går gröna.
+
+Adressen får full bredd före språkvalet på smal skärm. Brytpunkter vid punkt och snabel-a ändrar inte den kopierbara texten. Ett uttryckligt namn på tillbaka-länkens mål bevaras. GitHub-delen läses fortfarande först när den öppnas.
