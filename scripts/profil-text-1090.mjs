@@ -20,6 +20,9 @@ try {
    await e.waitFor();
    const matt = await e.evaluate(el => ({client:el.clientWidth,scroll:el.scrollWidth}));
    if (matt.client < 80) throw new Error("Adressens yta saknas eller är orimligt smal");
+   const nr = await p.locator("p").filter({hasText:/^Provperson$/}).boundingBox();
+   const vr = await p.locator("[data-profil-sprak]").boundingBox();
+   if (!nr || !vr || vr.x < nr.x || vr.y >= nr.y + nr.height || vr.y + vr.height <= nr.y) fel.push(`${width}: språkvalet ligger inte till höger på namnraden`);
    if (matt.scroll > matt.client + 1) fel.push(`${width}: e-posten klipps, ${matt.client} px för ${matt.scroll} px text`);
    if (await p.getByRole("link",{name:"Back to Tools",exact:true}).count() !== 1) fel.push(`${width}: tillbaka-länken är inte helt engelsk`);
    if (await p.getByRole("heading",{name:"Files on GitHub",exact:true}).count() !== 1) fel.push(`${width}: GitHub-delens rubrik är inte begriplig`);
