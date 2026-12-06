@@ -9,6 +9,15 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.297.0
+
+### Rättat
+- **Profilbilden tar samma bildtyper som gruppbilden: JPEG, PNG, WEBP och GIF, aldrig SVG** (cllp/lifehub.app#1020, L3). Lagringsregeln för profilbilder tog `image/.*`, alltså också en SVG, som är en bild som bär skript. Gruppbildens regel tog redan bara de fyra.
+- `BILDTYPER` (ny export ur `lib/grupp.js`) är listan på ett ställe. Båda reglerna, väljarnas `accept` i profilen och gruppformuläret och profilens kontroll före uppladdningen läser den.
+- Profilens väljare erbjuder bara de fyra typerna, och en annan bild vägras före uppladdningen med "Bara bilder i JPEG, PNG, WEBP eller GIF går att ladda upp."
+
+Inget brytande i API:et. En profilbild som redan ligger i lagringen står kvar och ritas som förut: regeln gäller bara nya uppladdningar. Appen behöver skriva om `storage.rules` ur fragmentet och deploya reglerna.
+
 ## 0.296.0
 
 ### Tillagt

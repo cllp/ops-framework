@@ -740,8 +740,8 @@ describe("lagringsregelfragment: Storage, bara sin egen bild (#156)", () => {
     expect(lagringsregelfragment()).toContain("request.auth.uid == uid");
   });
 
-  it("bara bilder", () => {
-    expect(lagringsregelfragment()).toContain("request.resource.contentType.matches('image/.*')");
+  it("bara bilder, och bara de fyra typerna (#1020 L3)", () => {
+    expect(lagringsregelfragment()).toContain("request.resource.contentType.matches('image/(jpeg|png|webp|gif)')");
   });
 
   it("en storleksgräns på 2 MB", () => {
@@ -767,7 +767,7 @@ describe("lagringsregelfragment: Storage, bara sin egen bild (#156)", () => {
 
   it("⛔ granskningsrättelse: create/update skilt från delete, eftersom en radering inte har request.resource", () => {
     const text = lagringsregelfragment();
-    expect(text).toContain("allow create, update: if request.auth != null && request.auth.uid == uid\n        && request.resource.size < 2 * 1024 * 1024\n        && request.resource.contentType.matches('image/.*');");
+    expect(text).toContain("allow create, update: if request.auth != null && request.auth.uid == uid\n        && request.resource.size < 2 * 1024 * 1024\n        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');");
     expect(text).toContain("allow delete: if request.auth != null && request.auth.uid == uid;");
     expect(text).not.toMatch(/allow write:/);
   });

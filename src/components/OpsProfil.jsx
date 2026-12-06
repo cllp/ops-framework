@@ -2,7 +2,7 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { SPRAK, text } from "../lib/sprak.js";
-import { MAX_PRESENTATION } from "../lib/grupp.js";
+import { BILDTYPER, MAX_PRESENTATION } from "../lib/grupp.js";
 import { PROFILENS_FALT, andringen } from "../lib/profil.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsCard } from "./OpsCard.jsx";
@@ -450,8 +450,8 @@ function OpsProfilRitad({
    */
   async function ladda(fil) {
     setBildFel("");
-    if (!fil.type.startsWith("image/")) {
-      setBildFel("Bara bilder går att ladda upp.");
+    if (!BILDTYPER.includes(fil.type)) {
+      setBildFel("Bara bilder i JPEG, PNG, WEBP eller GIF går att ladda upp.");
       return;
     }
     if (fil.size >= 2 * 1024 * 1024) {
@@ -704,7 +704,7 @@ function OpsProfilRitad({
             <input
               ref={filValjare}
               type="file"
-              accept="image/*"
+              accept={BILDTYPER.join(",")}
               className="hidden"
               onChange={(e) => {
                 const fil = e.target.files?.[0];

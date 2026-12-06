@@ -33,8 +33,11 @@
 
 import {
   ADMINGRUPPFALT, AGARGRUPPFALT, ANVANDARFALT, EXTERNHEMLIGHET_FORM, EXTERNPOSTFALT, EXTERNREPO_FORM, EXTERNREPO_PUNKTNAMN,
-  EXTERNTOKEN_FORM, EXTERNTYPER, MAX_EXTERNA, MAX_EXTERNHEMLIGHET, MAX_EXTERNLABEL, MAX_EXTERNREPO, MEDLEMSKAPSAVGRANSARE,
+  BILDTYPER, EXTERNTOKEN_FORM, EXTERNTYPER, MAX_EXTERNA, MAX_EXTERNHEMLIGHET, MAX_EXTERNLABEL, MAX_EXTERNREPO, MEDLEMSKAPSAVGRANSARE,
 } from "./grupp.js";
+
+/** `BILDTYPER` som reglernas mönster, till exempel `image/(jpeg|png|webp|gif)`. */
+const BILDTYPSMONSTER = `image/(${BILDTYPER.map((t) => t.slice("image/".length)).join("|")})`;
 import { ID_FORM, KATALOGAVGRANSARE, KATEGORIFALT } from "./katalog.js";
 import { PROJEKTTAGGFORM } from "./gast.js";
 import { INSTALLNINGSVARDEFALT, MAX_INSTALLNINGSGRUPP, MAX_INSTALLNINGSID, MAX_INSTALLNINGSTEXT, MAX_MODULINSTALLNINGAR, MODULINSTALLNINGFALT, VISA_I_HUVUDMENYN } from "./modulinstallningar.js";
@@ -485,7 +488,7 @@ function gruppbildregel(k) {
   return `    // ══ Ramverkets gruppbilder. GENERERAD, ändra inte för hand ══
     //
     // ⛔ GRUPPENS AKTIVA MEDLEMMAR LÄSER, ÄGARE OCH ADMIN SKRIVER. Samma två roller som får ändra gruppens \`bild\`.
-    // ⛔ BARA JPEG, PNG, WEBP OCH GIF, ALDRIG SVG: en SVG är en bild som bär skript. Under 2 MB, som profilbilden.
+    // ⛔ BARA JPEG, PNG, WEBP OCH GIF, ALDRIG SVG: en SVG är en bild som bär skript. Under 2 MB. Samma typer och tak som profilbilden.
     // ⛔ create/update SKILT FRÅN delete, samma skäl som profilbilderna: en radering har inget \`request.resource\`.
     function opsGruppbildMedlemskap(gid) {
       return request.auth != null && firestore.exists(${vag})
@@ -499,7 +502,7 @@ function gruppbildregel(k) {
       allow read: if opsGruppbildMedlemskap(gid);
       allow create, update: if opsGruppbildAdmin(gid)
         && request.resource.size < 2 * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+        && request.resource.contentType.matches('${BILDTYPSMONSTER}');
       allow delete: if opsGruppbildAdmin(gid);
     }
 `;
@@ -570,7 +573,7 @@ export function lagringsregelfragment(konfig = {}) {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.size < 2 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('${BILDTYPSMONSTER}');
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 `;

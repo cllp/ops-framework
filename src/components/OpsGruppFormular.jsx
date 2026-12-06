@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
-import { MAX_GRUPPBESKRIVNING, MAX_GRUPPORT } from "../lib/grupp.js";
+import { BILDTYPER, MAX_GRUPPBESKRIVNING, MAX_GRUPPORT } from "../lib/grupp.js";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { EPOSTFORM } from "../lib/mejl.js";
 import { kulorTillFarg } from "../lib/gruppfarg.js";
@@ -567,7 +567,7 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
                       <span className="sr-only">{bild.url ? t.bytBild : t.laddaUpp}</span>
                       <input
                         type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        accept={BILDTYPER.join(",")}
                         disabled={bildArbete || upptagen}
                         className="peer absolute inset-0 size-full cursor-pointer opacity-0"
                         aria-label={bild.url ? t.bytBild : t.laddaUpp}
