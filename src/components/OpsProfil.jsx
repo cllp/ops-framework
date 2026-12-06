@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { SPRAK, text } from "../lib/sprak.js";
@@ -596,27 +596,33 @@ function OpsProfilRitad({
 
   // ⛔ MÄRKET RITAS UR UTKASTET: den som väljer en kulör ser den i huvudet innan Spara, inte först efteråt.
   const visadPerson = { ...anvandare, namn: namn || anvandare.namn, ikon: nu.ikon, farg: nu.farg, bild: visadBild };
-  const identitet = (
-    <div className="flex items-center gap-3">
-      <OpsIdentity
-        name={visadPerson.namn || visadPerson.epost}
-        seed={anvandare.id}
-        imageUrl={visadBild}
-        {...personmarkeProps(visadPerson)}
-        size="lg"
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
+  // #1090: en egen e-postrad ger plats utan att flytta språkvalet från namnraden.
+  /** @param {import("react").ReactNode} [sprakVal] */
+  const identitet = (sprakVal = null) => (
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3">
+      <div className="row-span-2">
+        <OpsIdentity
+          name={visadPerson.namn || visadPerson.epost}
+          seed={anvandare.id}
+          imageUrl={visadBild}
+          {...personmarkeProps(visadPerson)}
+          size="lg"
+        />
+      </div>
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <p className="truncate font-medium text-ink">{anvandare.namn || anvandare.epost}</p>
           {/* ⛔ #164, korrigering C: "rollen som en liten pill" bredvid namnet. Ritas bara
               när appen skickar en, eftersom rollens ORD är appens (t.ex. "Studio Admin"). */}
           {roll ? <OpsPill tone="neutral">{roll}</OpsPill> : null}
         </div>
-        <p className="truncate text-etikett text-ink-secondary">
-          <span className="sr-only">{epostEtikett}: </span>
-          {anvandare.epost}
-        </p>
+        {sprakVal}
       </div>
+      {/* #1090: adressen ska gå att läsa även vid smal bredd, inte döljas med ellips. */}
+      <p className="col-start-2 wrap-anywhere text-etikett text-ink-secondary">
+        <span className="sr-only">{epostEtikett}: </span>
+        {String(anvandare.epost ?? "").split(/([.@])/).map((del, i) => <Fragment key={i}>{del}{del === "." || del === "@" ? <wbr /> : null}</Fragment>)}
+      </p>
     </div>
   );
 
@@ -634,7 +640,7 @@ function OpsProfilRitad({
       <OpsView width="narrow">
         <OpsViewHeader title={rubrik} />
         <OpsCard kant>
-          {identitet}
+          {identitet()}
           <p className="mt-3 text-etikett text-ink-secondary">{kontoText}</p>
           <div className="mt-3">
             <OpsButton variant="secondary" href={/** @type {{ href: string }} */ (konto).href}>
@@ -886,19 +892,16 @@ function OpsProfilRitad({
         <OpsViewHeader title={rubrik} />
 
         <OpsCard kant>
-          <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1">{identitet}</div>
-            {visas("sprak") ? (
-              <div className="shrink-0" data-profil-sprak="">
-                <OpsSegmented
-                  ariaLabel={sprakEtikett}
-                  options={SPRAK.map((x) => ({ value: x, label: x.toUpperCase() }))}
-                  value={valtSprak}
-                  onChange={(v) => void sparaSprak(v)}
-                />
-              </div>
-            ) : null}
-          </div>
+          {identitet(visas("sprak") ? (
+            <div className="shrink-0" data-profil-sprak="">
+              <OpsSegmented
+                ariaLabel={sprakEtikett}
+                options={SPRAK.map((x) => ({ value: x, label: x.toUpperCase() }))}
+                value={valtSprak}
+                onChange={(v) => void sparaSprak(v)}
+              />
+            </div>
+          ) : null)}
           {sprakByter ? (
             <div className="mt-2" data-profil-sprakbyte="">
               <OpsVantar storlek="sm" text={sprakByterEtikett} />
@@ -957,7 +960,7 @@ function OpsProfilRitad({
           <div className="mb-3">
             <OpsSectionLabel>{profilbildEtikett}</OpsSectionLabel>
           </div>
-          {identitet}
+          {identitet()}
           {bildOchMarke}
         </OpsCard>
       </div>

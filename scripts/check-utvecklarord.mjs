@@ -27,6 +27,9 @@
  *
  * Kommentarer räknas bort (`utanKommentarer`), så ett filhuvud som berättar om seedningen får göra det.
  *
+ * Textfunktioner med ett direkt stränguttryck efter pilen läses också, till exempel taggBlir: (tagg) => en malltext.
+ * Projektets `taggBlir` och `infoTagg` är användartexter (#1090), inte kodmetadata. Block med `return` analyseras fortfarande inte.
+ *
  * ══ ⛔ VAD VAKTEN INTE LÄSER ════════════════════════════════════════════════
  *
  * Mönstren är reguljära uttryck, inte en parser. Följande ritas ändå för användaren men läses INTE, och ett utvecklarord där
@@ -97,6 +100,14 @@ const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Orden. ⛔ Ett nytt ord läggs till med sin händelse, se filhuvudet. */
 export const UTVECKLARORD = [
+  // #1090, CP:s testsvep: orden beskrev koden i stället för vad personen kan göra.
+  /\bProgramåtkomst\b/iu,
+  /\bGitHub-kopplingen\b/iu,
+  /\b(?:I repot|In the repo)\b/iu,
+  /\b(?:projektets adress|project's address)\b/iu,
+  /\bBack to Verktyg\b/iu,
+  /\b(?:hubbens drift|hub's operations)\b/iu,
+  /^["\x27\x60]?\s*(?:Event stream|Händelseström)\s*["\x27\x60]?$/iu,
   /\bseed(?:ad|ade|as|at|ning|ningen|ningar)?\b/i,
   /\bsamling(?:en|ens|ar|arna|arnas)\b/i,
   /\bstandardvärden(?:a)?\b/i,
@@ -110,7 +121,7 @@ export const UTVECKLARORD = [
   /\b[A-ZÅÄÖ]{2,}_[A-ZÅÄÖ_]{2,}\b/,
 ];
 
-const NYCKEL = String.raw`(?:title|description|label|placeholder|hint|aria-label|alt|rubrik|titel|beskrivning|hjalp|etikett|[A-Za-z]+(?:Text|Etikett|Label|Rubrik|Titel|Beskrivning|Hint))`;
+const NYCKEL = String.raw`(?:title|description|label|placeholder|hint|aria-label|alt|rubrik|titel|beskrivning|hjalp|etikett|taggBlir|infoTagg|[A-Za-z]+(?:Text|Etikett|Label|Rubrik|Titel|Beskrivning|Hint))`;
 const LITTERAL = String.raw`("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\x60(?:[^\x60\\]|\\.)*\x60)`;
 
 /**
@@ -124,7 +135,8 @@ export const MONSTER = [
     namn: "attribut",
     golv: 130,
     // title="...", title={"..."}, title={`...`}, rubrik: "...", hint="...".
-    re: new RegExp(String.raw`(?:^|[\s{(,])${NYCKEL}\s*(?:=\s*\{?\s*|:\s*)${LITTERAL}`, "g"),
+    // #1090: även en textfunktion som taggBlir: (tagg) => `...` är användartext.
+    re: new RegExp(String.raw`(?:^|[\s{(,])${NYCKEL}\s*(?:=\s*\{?\s*|:\s*(?:(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*)?)${LITTERAL}`, "g"),
   },
   {
     namn: "ordbok",

@@ -4273,3 +4273,10 @@ visas flyttbeskedet och Ångra. Ett avslag behåller raden och visar felet.
 Valet att vänta undviker ett för tidigt besked och gör räknaren begriplig utan
 att blockera resten av biblioteket. Prova båda serversvaren i den byggda ytan
 med `node scripts/bibliotek-flytt-1090.mjs <bildmapp> [annan-distfil]`.
+
+
+### Profil och begripliga ord från 0.296.0
+
+En lång e-postadress i `OpsProfil` klipps inte. På smal bredd får identiteten hela raden och språkvalet ligger under den. Adressen kan brytas vid punkt och snabel-a utan att dess kopierbara text ändras. Tillbaka-radens förval är Verktyg på svenska och Tools på engelska; en uttrycklig `hubEtikett` bevaras. GitHub-filerna i Biblioteket har rubriken Filer på GitHub eller Files on GitHub.
+
+Den gemensamma textvakten läser även projektets `infoTagg` och en kort uttrycksfunktion som `taggBlir`. Den läser fortfarande inte all kod i funktionsblock. Prova profilens bredd och texterna i den byggda testappen med `node scripts/profil-text-1090.mjs <bildmapp>`. Tre bredder, 390, 480 och 1280 px, ingår och varken ett konto eller Firebase behövs.

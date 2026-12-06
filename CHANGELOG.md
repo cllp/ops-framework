@@ -18,6 +18,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 Inget brytande. "Alla hubbar" står fortfarande bara när appen skickar `allaHref`.
 
+### Rättat
+- Mobilblad fyller skärmens bredd även när dialogen har storlek sm.
+- Profilens långa e-postadress visas i sin helhet. Språkvalet ligger kvar på namnraden och e-posten får en egen rad över textkolumnens hela bredd. Adressen får brytas vid punkt och snabel-a, utan att adressens text ändras (Del av cllp/lifehub.app#1090).
+- Tillbaka-länkens förval följer språket: Tools på engelska och Verktyg på svenska. Egna etiketter bevaras, och samma förval används av sidor och hubbdelar.
+- Bibliotekets GitHub-filer heter Filer på GitHub och Files on GitHub. Även fel och mappens förklaringar använder begripliga ord.
+- Den gemensamma textvakten fångar orden från testsvepet och läser också projektets hjälptext och korta textfunktion. Nya prov visar rött utan rättningen och grönt med den.
+- Profilen ritas också för ett konto utan e-postadress. Förut kastade raden för e-posten (granskningen av #696).
+
 ## 0.295.0
 
 ### Rättat
