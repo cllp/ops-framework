@@ -9,6 +9,13 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.295.0
+
+### Rättat
+- Dra och släpp i Biblioteket väntar på serverns kvittens som menyn redan gör. Raden visar väntan och kan inte dras igen medan flytten pågår. Vid nej ligger raden kvar med felet (Del av cllp/lifehub.app#1090).
+- Flikarnas antal, taggar och rader använder samma urval efter en kvitterad flytt. Allt 5 med fyra rader kan inte uppstå medan källans uppdatering väntar.
+- Ångra finns efter kvittensen och en post med samma id visas fortfarande på sin nya plats.
+
 ## 0.294.0
 
 ### Tillagt

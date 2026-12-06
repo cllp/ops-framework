@@ -342,6 +342,7 @@ const ORD_BIBLIOTEKLISTA = {
   arkiveras: { sv: "{namn} arkiveras.", en: "{namn} is archived." },
   tasFram: { sv: "{namn} tas fram ur arkivet.", en: "{namn} is restored from the archive." },
   tasBort: { sv: "{namn} tas bort.", en: "{namn} is deleted." },
+  vantarSvar: { sv: "Väntar på svar…", en: "Waiting for a response…" },
   flyttarTill: { sv: "Flyttar till {namn}…", en: "Moving to {namn}…" },
   kopierarTill: { sv: "Kopierar till {namn}…", en: "Copying to {namn}…" },
   flyttadTill: { sv: "Flyttad till {namn}.", en: "Moved to {namn}." },
@@ -752,14 +753,14 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   const [delarLank, setDelarLank] = useState(/** @type {null | (import("../lib/bibliotek.js").Bibliotekspost & { id: string })} */ (null));
   // ⛔ Lägg i lista (0.128.0, lifehub.app#378): posten som personen håller på att lägga i en lista.
   const [laggPost, setLaggPost] = useState(/** @type {null | (import("../lib/bibliotek.js").Bibliotekspost & { id: string })} */ (null));
-  // Poster som flyttas eller kopieras just nu, ur menyn. Deras flyttval visas inte förrän svaret kommit.
+  // Poster som flyttas eller kopieras just nu, via menyn eller dragning. Deras flyttval visas inte förrän svaret kommit.
   const [flyttar, setFlyttar] = useState(/** @type {string[]} */ ([]));
   // ══ ⛔ PANELEN MED PLATSERNA, DRA OCH SLÄPP (0.266.0, cllp/lifehub.app#988) ════════════════════════════════════════════════════════════════════
   // CP 2026-11-26: "en panel till höger som man kan fälla ut med de olika platserna ... precis som i chatt, där man fäller ut chattinfo", och "Kör, väljaren
   // försvinner om det framgår att man navigerar platser via panelen? och flytta inom gruppen." Panelen visar platserna och vilken man står i, och väljaren
-  // döljs från `lg` så länge panelen är öppen. Under `lg` finns ingen panel och väljaren är som förut. En rad som dras till en plats i panelen är flyttad
-  // direkt i listan, servern (`onDela`, samma flytt som Flytta till) arbetar i bakgrunden, och Ångra flyttar tillbaka. Säger servern nej kommer raden
-  // tillbaka med skälet. ⛔ SAMMA REGLER SOM MENYN: bara inom gruppen (`iSammaGrupp`), bara den som får flytta dit (`farFlyttaTill`), aldrig en lista.
+  // döljs från `lg` så länge panelen är öppen. Under `lg` finns ingen panel och väljaren är som förut. Ursprungligen doldes raden direkt medan servern arbetade.
+  // CP:s testsvep 2026-12-05 (#1090) fann att det gav ett flyttbesked före svaret och Allt 5 med bara fyra rader. Nu väntar raden som menyn gör:
+  // samma `onDela`, synlig väntan, flyttbesked och Ångra först efter kvittensen. Säger servern nej finns raden kvar med skälet. ⛔ SAMMA REGLER SOM MENYN: bara inom gruppen (`iSammaGrupp`), bara den som får flytta dit (`farFlyttaTill`), aldrig en lista.
   // ⛔ DRA BARA MED MUS ELLER STYRPLATTA (`pointer: fine`): på en pekskärm krockar det med att rulla och med långtrycket, som redan har Flytta till.
   const [panelOppen, setPanelOppen] = useState(() => lasPlatspanel());
   /*
@@ -781,8 +782,8 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   });
   const drar = drarId ? (poster.find((p) => p.id === drarId) ?? null) : null;
   /*
-   * ⛔ EN FLYTTAD POST DÖLJS BARA PÅ PLATSEN DEN FLYTTADES FRÅN (CP 2026-11-30: "filerna försvinner och dyker inte upp på rätt plats"). Raden tas bort direkt vid
-   * släppet, innan servern svarat, och listan kom förut ihåg bara postens id. Sedan lifehub.app#952 flyttar servern posten på plats, med SAMMA id, och id:t glömdes
+   * ⛔ EN FLYTTAD POST DÖLJS BARA PÅ PLATSEN DEN FLYTTADES FRÅN (CP 2026-11-30: "filerna försvinner och dyker inte upp på rätt plats"). Före #1090 togs raden bort direkt vid
+   * släppet, innan servern svarat, och listan kom ännu tidigare ihåg bara postens id. Sedan lifehub.app#952 flyttar servern posten på plats, med SAMMA id, och id:t glömdes
    * aldrig: på platsen posten flyttats till dolde listan den också, för resten av besöket. Därför bär varje rad platsen den flyttades från, och bara en post som
    * fortfarande ligger där döljs (`bibliotek-flyttad-syns.test.jsx`).
    */
@@ -1584,7 +1585,9 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
 
   // ⛔ GRUPPENS TAGGAR RÄKNAS UR POSTERNA (regel 2). Ett val på en tagg som inte längre finns (sista posten raderad eller omtaggad)
   // faller bort, annars hade listan stått tom med ett filter ingen kan se eller ta bort.
-  const egnaTaggar = allaTaggar(poster).filter((g) => g.tagg !== NALTAGG);
+  // Efter en kvitterad flytt kan den gamla källraden finnas kvar ett ögonblick. Rader, taggar och antal måste använda samma urval (#1090).
+  const posterHar = flyttadeBort.length > 0 ? poster.filter((p) => !flyttadeBort.some((f) => f.id === p.id && f.fran === p.groupId)) : poster;
+  const egnaTaggar = allaTaggar(posterHar).filter((g) => g.tagg !== NALTAGG);
   const extraGruppTaggar = Array.isArray(gruppTaggar)
     ? normaliseraTaggar(gruppTaggar)
         .filter((t) => t !== NALTAGG && !egnaTaggar.some((g) => g.tagg === t))
@@ -1601,12 +1604,12 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
     : flikarPaSprak;
   /** @param {Flik} f */
   const flikVal = (f) => (f === "stjarna" ? { flik: "alla", stjarnmarkta: /** @type {Set<string>} */ (stjarnMangd) } : { flik: f });
-  const antal = /** @type {Record<Flik, number>} */ (Object.fromEntries(flikLista.map((f) => [f.id, filtreraBibliotek(poster, flikVal(f.id)).length])));
+  const antal = /** @type {Record<Flik, number>} */ (Object.fromEntries(flikLista.map((f) => [f.id, filtreraBibliotek(posterHar, flikVal(f.id)).length])));
   // ⛔ EN TOM FLIK VISAS INTE, UTOM ALLT OCH LJUD (0.102.0, som SessionStudios `useMyLibraryTabs`). En flik som tömts medan den var
   // vald faller tillbaka till Allt, härlett här och inte i ett eget tillstånd: en flik som inte syns kan inte heller vara vald.
   const synligaFlikar = flikLista.filter((f) => ("alltid" in f && f.alltid) || antal[f.id] > 0);
   const aktivFlik = synligaFlikar.some((f) => f.id === flik) ? flik : "alla";
-  const synliga = filtreraBibliotek(flyttadeBort.length > 0 ? poster.filter((p) => !flyttadeBort.some((f) => f.id === p.id && f.fran === p.groupId)) : poster, { ...flikVal(aktivFlik), sok, taggar: valda });
+  const synliga = filtreraBibliotek(posterHar, { ...flikVal(aktivFlik), sok, taggar: valda });
   const installningar = Boolean(ram && modul && arInstallningslage(/** @type {string} */ (activeHref)));
   if (installningar && modul) {
     // ⛔ PLATSERNA UNDER KUGGHJULET (0.155.0): avsnittet Platser står först i "Egna inställningar", före appens egen slot. Utan `egnaPlatser` är `ram` som förut.
@@ -1678,17 +1681,20 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   const platsNamn = (/** @type {string} */ id) => platserIVaxlaren.find((p) => p.id === id)?.namn ?? id;
   function slappPa(/** @type {import("../lib/bibliotek.js").Bibliotekspost & { id: string }} */ post, /** @type {{ id: string, namn: string }} */ mal) {
     if (typeof onDela !== "function" || slappSkal(post, mal.id) !== null || flyttar.includes(post.id)) return;
-    setFlyttadeBort((d) => [...d.filter((f) => f.id !== post.id), { id: post.id, fran: post.groupId }]);
-    const text = listord("flyttadTill", sprak, { namn: mal.namn });
+    setFlyttar((f) => [...f, post.id]);
+    setAngraFlytt(null);
+    setStatus(listord("flyttarTill", sprak, { namn: mal.namn }));
     const klar = Promise.resolve().then(() => onDela({ id: post.id, groupId: mal.id, satt: "flytta" }));
-    setStatus("");
-    setAngraFlytt({ id: post.id, fran: post.groupId, franNamn: platsNamn(post.groupId), text, klar });
-    klar.catch((e) => {
-      setFlyttadeBort((d) => d.filter((f) => f.id !== post.id));
-      setAngraFlytt((a) => (a && a.id === post.id ? null : a));
-      setStatus(e instanceof Error && e.message ? e.message : String(e));
-    });
+    void klar.then(
+      () => {
+        setFlyttadeBort((d) => [...d.filter((f) => f.id !== post.id), { id: post.id, fran: post.groupId }]);
+        setStatus("");
+        setAngraFlytt({ id: post.id, fran: post.groupId, franNamn: platsNamn(post.groupId), text: listord("flyttadTill", sprak, { namn: mal.namn }), klar });
+      },
+      (e) => setStatus(e instanceof Error && e.message ? e.message : String(e)),
+    ).finally(() => setFlyttar((f) => f.filter((id) => id !== post.id)));
   }
+
   function angra() {
     const a = angraFlytt;
     if (!a || typeof onDela !== "function") return undefined;
@@ -1882,9 +1888,9 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
               ) : synliga.length === 0 ? (
                 <OpsEmpty
                   icon={inbaddad || sok || valda.length > 0 ? null : <IKON_FOR.bibliotek size={28} />}
-                  title={lord(inbaddad ? "ingaFiler" : sok || valda.length > 0 ? "ingaTraffar" : poster.length === 0 ? "biblioteketTomt" : "ingetHar")}
+                  title={lord(inbaddad ? "ingaFiler" : sok || valda.length > 0 ? "ingaTraffar" : posterHar.length === 0 ? "biblioteketTomt" : "ingetHar")}
                   description={inbaddad ? (tomText ?? lord("tomFilerForval")) : sok ? (valda.length > 0 ? listord("ingetMatcharMed", sprak, { sok, taggar: valda.join(lord("och")) }) : listord("ingetMatchar", sprak, { sok })) : valda.length > 0 ? listord("ingetHarTaggar", sprak, { taggar: valda.join(lord("och")) }) : lord("laggTillNagot")}
-                  action={kanLaddaUpp && poster.length === 0 && !sok && valda.length === 0 ? (
+                  action={kanLaddaUpp && posterHar.length === 0 && !sok && valda.length === 0 ? (
                     <OpsButton variant="primary" onClick={() => uppladdningsFalt.current?.click()}>
                       <IKON_FOR.laddaUpp size={16} aria-hidden="true" />
                       <span>{lord("laddaUpp")}</span>
@@ -1901,6 +1907,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
                       <BibliotekKort
                         key={post.id}
                         post={post}
+                        upptagen={flyttar.includes(post.id)}
                         nalad={arNalad(rad)}
                         nalOrd={mord("nalad")}
                         stjarna={stjarnFor(rad)}
@@ -2646,9 +2653,9 @@ export function kortTyp(post, sprak = "sv") {
  *
  * ⛔ NÅLEN OCH STJÄRNAN (0.187.0): en nålad post bär en liten nål före rubriken (ikonen har texten `nalOrd` för skärmläsaren), och med `stjarna` sitter stjärnknappen till höger, före spelknappen. Utan dem ritas kortet som förut.
  *
- * @param {{ onSpelaPaBegaran?: (post: any) => void, nalad?: boolean, nalOrd?: string, stjarna?: { pa: boolean, etikett: string, onVaxla: () => Promise<unknown> } | null, post: import("../lib/bibliotek.js").Bibliotekspost & { id: string }, lage: Adresslage, meny: import("./OpsAtgardsblad.jsx").Atgard[], svep: any[], onOppna: () => void, onMeta: (id: string, meta: { durationMs?: number, peaks?: string }) => void, taggrad: import("react").ReactNode, delad?: boolean, vy?: string, github?: boolean, agare?: string, dra?: Record<string, any> | null }} props
+ * @param {{ onSpelaPaBegaran?: (post: any) => void, nalad?: boolean, nalOrd?: string, stjarna?: { pa: boolean, etikett: string, onVaxla: () => Promise<unknown> } | null, post: import("../lib/bibliotek.js").Bibliotekspost & { id: string }, lage: Adresslage, meny: import("./OpsAtgardsblad.jsx").Atgard[], svep: any[], onOppna: () => void, onMeta: (id: string, meta: { durationMs?: number, peaks?: string }) => void, taggrad: import("react").ReactNode, delad?: boolean, vy?: string, github?: boolean, agare?: string, upptagen?: boolean, dra?: Record<string, any> | null }} props
  */
-function BibliotekKort({ post, lage, meny, svep, onOppna, onMeta, taggrad, delad = false, vy = "", github = false, nalad = false, nalOrd = "", stjarna = null, onSpelaPaBegaran, agare = "", dra = null }) {
+function BibliotekKort({ post, lage, meny, svep, onOppna, onMeta, taggrad, delad = false, vy = "", github = false, nalad = false, nalOrd = "", stjarna = null, onSpelaPaBegaran, agare = "", upptagen = false, dra = null }) {
   const spelare = useSpelare();
   const farLaddaNed = useContext(NedladdningKontext);
   const ljud = arLjudpost(post);
@@ -2670,11 +2677,12 @@ function BibliotekKort({ post, lage, meny, svep, onOppna, onMeta, taggrad, delad
       <OpsAtgardsblad kort namn={namn} poster={meny}>
         <div
           data-bibliotek-kort={ljud ? "ljud" : bild ? "bild" : post.typ === "fil" ? "dokument" : post.typ}
-          data-bibliotek-dragbar={dra ? "" : undefined}
+          data-bibliotek-dragbar={dra && !upptagen ? "" : undefined}
+          aria-busy={upptagen || undefined}
           // ⛔ DRA TILL EN PLATS I PANELEN (lifehub.app#988), FRÅN GREPPET SOM PÅ ÄRENDETAVLAN (CP 2026-11-30). `dra` är greppets egenskaper ur `useKortdragning`. Raden
           // är kortet som kopieras och följer pekaren, och den bleknar på sin plats medan den dras (`data-drag-kalla`). Kopian får kortets yta, eftersom ytan annars
           // sitter på svepraden runt omkring.
-          data-drag-kort={dra ? post.id : undefined}
+          data-drag-kort={dra && !upptagen ? post.id : undefined}
           className={cx(
             "relative flex min-w-0 flex-1 items-center gap-3",
             dra && "[&[data-drag-kalla]]:opacity-30 [&[data-drag-skugga]]:rounded-xl [&[data-drag-skugga]]:bg-raised [&[data-drag-skugga]]:p-3",
@@ -2683,7 +2691,7 @@ function BibliotekKort({ post, lage, meny, svep, onOppna, onMeta, taggrad, delad
           {dra ? (
             // ⛔ GREPPET ÄR INTE EN KNAPP (`useKortdragning`): tangentbord och skärmläsare flyttar med menyn (Flytta till). Det ligger ovanför radens osynliga öppna-knapp
             // (`z-10`, som radens andra knappar), annars tog knappen trycket och ingenting drogs (mätt i Chromium, inte i jsdom).
-            <span {...dra} data-bibliotek-grepp={post.id} className="relative z-10 -ml-1 flex w-5 shrink-0 cursor-grab items-center justify-center self-stretch text-ink-muted hover:text-ink active:cursor-grabbing">
+            <span {...(upptagen ? {} : dra)} data-bibliotek-grepp={upptagen ? undefined : post.id} className={cx("relative z-10 -ml-1 flex w-5 shrink-0 items-center justify-center self-stretch text-ink-muted", upptagen ? "cursor-wait" : "cursor-grab hover:text-ink active:cursor-grabbing")}>
               <IKON_FOR.grepp size={16} aria-hidden="true" />
             </span>
           ) : null}
@@ -2762,6 +2770,7 @@ function BibliotekKort({ post, lage, meny, svep, onOppna, onMeta, taggrad, delad
             ) : (
               <span className="block truncate text-etikett font-medium text-ink">{namn}</span>
             )}
+            {upptagen ? <OpsVantar storlek="sm" text={ordet(ORD_BIBLIOTEKLISTA, "vantarSvar", sprak)} /> : null}
             {taggrad}
             {forhands ? <span data-bibliotek-forhands-text="" className="line-clamp-1 text-meta text-ink-secondary wrap-anywhere">{forhands}</span> : null}
             <span data-bibliotek-metarad="" className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-meta text-ink-muted">
