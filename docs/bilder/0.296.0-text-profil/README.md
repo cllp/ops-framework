@@ -20,3 +20,5 @@ Samma byggda webbläsarprov före och efter vid 390, 500 och 1280 px. Före gav 
 CI fångade att den första rättningen flyttade språkvalet under namnraden vid 390 px. Samma prov är nu utökat med placeringen även för den långa adressen: den första rättningen gav två röda fall, den slutliga ger noll. Den gamla profilvakten behålls oförändrad.
 
 Profilprovet ingår tillsammans med modalprovet i ordinarie check:skalyta i CI. Utan bildargument använder det en unik tillfällig bildmapp som städas efter körningen.
+
+Modalprovet jämför med dokumentets verkliga ruta, samma referens som den befintliga skärmvakten. tokens.css reserverar scrollbar-gutter. I CI var rutan 10 px smalare än window.innerWidth; den tomma rullistytan är inte en del av bladets innehållsbredd. Toleransen är fortfarande 1 px. Samma slutliga prov mot officiella 0.295-komponenten ger 1 fel vid 500 px och mot rättad komponent 0 fel. Tredje argumentet kan ange en annan byggd dist/index.js för föreprovet.
