@@ -38,3 +38,12 @@ describe("gemensamma textvakten fångar de rapporterade orden, #1090", () => {
     expect(utvecklarord('const ORD = { rubrik: { sv: "Anslut andra program", en: "Files on GitHub" }, infoTagg: "Taggen kopplar innehållet till projektet." }; // Programåtkomst\nconst tekniskt = "In the repo"; throw new Error("GitHub-kopplingen");')).toHaveLength(0);
   });
 });
+
+describe("profilen utan e-post (granskningen av PR 696)", () => {
+  it("⛔ ett konto utan adress ritar profilen i stället för att kasta, och raden med namnet står", async () => {
+    const { OpsProfil } = await import("../components/OpsProfil.jsx");
+    const anv = { id: "u1", namn: "Utan adress", epost: undefined, bild: "", sprak: "sv", tema: "system", telefon: "", stad: "", presentation: "", lankar: [], bildSokvag: "" };
+    render(<OpsProfil anvandare={/** @type {any} */ (anv)} onSpara={vi.fn(async () => {})} />);
+    expect(screen.getAllByText("Utan adress").length).toBeGreaterThan(0);
+  });
+});

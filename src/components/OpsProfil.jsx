@@ -621,7 +621,7 @@ function OpsProfilRitad({
       {/* #1090: adressen ska gå att läsa även vid smal bredd, inte döljas med ellips. */}
       <p className="col-start-2 wrap-anywhere text-etikett text-ink-secondary">
         <span className="sr-only">{epostEtikett}: </span>
-        {anvandare.epost.split(/([.@])/).map((del, i) => <Fragment key={i}>{del}{del === "." || del === "@" ? <wbr /> : null}</Fragment>)}
+        {String(anvandare.epost ?? "").split(/([.@])/).map((del, i) => <Fragment key={i}>{del}{del === "." || del === "@" ? <wbr /> : null}</Fragment>)}
       </p>
     </div>
   );
