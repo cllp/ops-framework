@@ -1,3 +1,4 @@
+import { modulTillbaka } from "../lib/modulram.js";
 import { useId, useRef, useState } from "react";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
@@ -672,7 +673,7 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
 export function OpsHubModul({
   modul,
   hubHref,
-  hubEtikett = "Verktyg",
+  hubEtikett,
   activeHref = "",
   onNavigate,
   brodsmulaEtikett = "Var du är",
@@ -696,7 +697,7 @@ export function OpsHubModul({
   const barn = modul.children ?? [];
   const innehall = (
     <>
-      <OpsHubTillbaka hubHref={hubHref} hubEtikett={hubEtikett} etikett={modul.label} onNavigate={onNavigate} brodsmulaEtikett={brodsmulaEtikett} rubrik />
+      <OpsHubTillbaka {...modulTillbaka({ namn: modul.label, hubHref, hubEtikett, onNavigate, sprak })} brodsmulaEtikett={brodsmulaEtikett} />
       {barn.length === 0 ? (
         <OpsEmpty title={tomRubrik} description={tomText} />
       ) : (

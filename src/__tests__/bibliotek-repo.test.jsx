@@ -55,7 +55,7 @@ const sektion = (/** @type {HTMLElement} */ c) => /** @type {HTMLElement} */ (c.
 /** Fäller ut "I repot" med ett tryck på raden, om den inte redan är utfälld (utfällningen minns per plats). @param {HTMLElement} c */
 const fallUt = (c) => {
   if (sektion(c).querySelector("details")?.hasAttribute("open")) return;
-  fireEvent.click(within(sektion(c)).getByRole("heading", { name: /I repot|In the repo/ }));
+  fireEvent.click(within(sektion(c)).getByRole("heading", { name: /Filer på GitHub|Files on GitHub/ }));
 };
 /** Visar och fäller ut, och väntar på projektets mapp. @param {Record<string, any>} extra */
 async function visaUtfalld(extra) {
@@ -75,10 +75,10 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("utan repoLasare", () => {
-  it("har projektets plats ingen sektion I repot", () => {
+  it("har projektets plats ingen sektion Filer på GitHub", () => {
     const { container } = visa();
     expect(container.querySelector("[data-bibliotek-repo]")).toBeNull();
-    expect(screen.queryByText("I repot")).toBeNull();
+    expect(screen.queryByText("Filer på GitHub")).toBeNull();
   });
 
   it("kastar när repoLasare eller onLaggRepoFil inte är en funktion", () => {
@@ -90,11 +90,11 @@ describe("utan repoLasare", () => {
 });
 
 describe("infälld från början (0.209.0)", () => {
-  it("raden I repot står infälld och repot läses inte förrän den fälls ut", async () => {
+  it("raden Filer på GitHub står infälld och repot läses inte förrän den fälls ut", async () => {
     const lasare = vi.fn(repo);
     const { container } = visa({ repoLasare: lasare });
     const s = sektion(container);
-    expect(within(s).getByRole("heading", { name: "I repot" })).toBeTruthy();
+    expect(within(s).getByRole("heading", { name: "Filer på GitHub" })).toBeTruthy();
     expect(s.querySelector("details")?.hasAttribute("open")).toBe(false);
     // Ge en eventuell läsning tid att ske: ingen ska ske.
     await act(async () => {
@@ -145,7 +145,7 @@ describe("trädet", () => {
   });
 
   // ⛔ RÖTT UTAN 0.217.0 (cllp/lifehub.app#785): gruppens eget bibliotek fick ingen I repot fast appen skickade `repoLasare`, eftersom raden krävde en egen plats (`arPlatsBibliotek`).
-  it("0.217.0: gruppens eget bibliotek får I repot när appen skickar repoLasare, och läsaren frågas med gruppens id", async () => {
+  it("0.217.0: gruppens eget bibliotek får Filer på GitHub när appen skickar repoLasare, och läsaren frågas med gruppens id", async () => {
     const lasare = vi.fn(repo);
     const { container } = render(<OpsBibliotek poster={[]} jag={JAG} onOppna={() => {}} onStang={() => {}} onSpara={() => {}} hubHref="/hub" platser={PLATSER} plats="cps-ab" onPlats={() => {}} repoLasare={lasare} />);
     expect(container.querySelector("[data-bibliotek-repo]")).not.toBeNull();
@@ -205,8 +205,8 @@ describe("trädet", () => {
     const { container } = await visaUtfalld({ repoLasare: lasare });
     for (const namn of ["borta", "hemlig", "trasig"]) fireEvent.click(within(sektion(container)).getByRole("button", { name: namn }));
     await waitFor(() => expect(container.querySelector('[data-bibliotek-repo-mapp="trasig"]')?.getAttribute("data-bibliotek-repo-lage")).toBe("fel"));
-    expect(container.querySelector('[data-bibliotek-repo-mapp="borta"]')?.textContent).toBe("Mappen finns inte i repot.");
-    expect(container.querySelector('[data-bibliotek-repo-mapp="hemlig"]')?.textContent).toBe("GitHub-kopplingen når inte mappen.");
+    expect(container.querySelector('[data-bibliotek-repo-mapp="borta"]')?.textContent).toBe("Mappen finns inte på GitHub.");
+    expect(container.querySelector('[data-bibliotek-repo-mapp="hemlig"]')?.textContent).toBe("Anslutningen till GitHub når inte mappen.");
     expect(container.querySelector('[data-bibliotek-repo-mapp="trasig"]')?.textContent).toBe("Det gick inte att läsa mappen just nu.");
     expect(container.querySelector('[data-bibliotek-repo-mapp="trasig"]')?.getAttribute("role")).toBe("alert");
     expect(within(sektion(container)).getAllByRole("button", { name: /borta|hemlig|trasig/ }).length).toBe(3);
@@ -278,12 +278,12 @@ describe("trädet", () => {
     const b = visa({ repoLasare: async () => ({ lage: "last", poster: [{ namn: "a.md", sokvag: "a.md", sort: "fil", url: urlFor("a.md") }], fler: true }) });
     fallUt(b.container);
     await waitFor(() => expect(b.container.querySelector("[data-bibliotek-repo-fler]")).not.toBeNull());
-    expect(b.container.querySelector("[data-bibliotek-repo-fler]")?.textContent).toBe("Visar de första 1. Fler finns i mappen i repot.");
+    expect(b.container.querySelector("[data-bibliotek-repo-fler]")?.textContent).toBe("Visar de första 1. Fler finns i mappen på GitHub.");
   });
 
   it.each([
-    ["saknas", "Mappen finns inte i repot.", "status"],
-    ["obehorig", "GitHub-kopplingen når inte mappen.", "status"],
+    ["saknas", "Mappen finns inte på GitHub.", "status"],
+    ["obehorig", "Anslutningen till GitHub når inte mappen.", "status"],
     ["fel", "Det gick inte att läsa mappen just nu.", "alert"],
   ])("läget %s har sin mening", async (lage, text, roll) => {
     const { container } = visa({ repoLasare: async () => ({ lage }) });
@@ -310,7 +310,7 @@ describe("trädet", () => {
         <OpsBibliotek poster={[]} jag={JAG} onOppna={() => {}} onStang={() => {}} onSpara={() => {}} hubHref="/hub" platser={PLATSER} plats={PLATS} onPlats={() => {}} repoLasare={async () => ({ lage: "last", poster: [], fler: false })} />
       </OpsSprakProvider>,
     );
-    expect(within(sektion(container)).getByRole("heading", { name: "In the repo" })).toBeTruthy();
+    expect(within(sektion(container)).getByRole("heading", { name: "Files on GitHub" })).toBeTruthy();
     fallUt(container);
     await waitFor(() => expect(container.querySelector('[data-bibliotek-repo-lage="tom"]')).not.toBeNull());
     expect(container.querySelector('[data-bibliotek-repo-lage="tom"]')?.textContent).toBe("The folder is empty.");
@@ -484,11 +484,11 @@ describe("Läs om och när det lästes (0.216.0)", () => {
     expect(within(sektion(b2.container)).getByRole("button", { name: "Läs om mapparna från GitHub" })).toBeTruthy();
   });
 
-  it("mappen i repot står överst och länkar till mappen på github.com, och hela repot säger det", async () => {
+  it("mappen på GitHub står överst och länkar till mappen på github.com, och hela repot säger det", async () => {
     const { container, unmount } = await visaUtfalld({ repoLasare: vaxande() });
     await waitFor(() => expect(sektion(container).querySelector("[data-bibliotek-repo-kalla]")).not.toBeNull());
     const kalla = /** @type {HTMLElement} */ (sektion(container).querySelector("[data-bibliotek-repo-kalla]"));
-    expect(kalla.textContent).toBe("Mappen i repot: cllp/lifehub.app/projekt/lifehub");
+    expect(kalla.textContent).toBe("Mappen på GitHub: cllp/lifehub.app/projekt/lifehub");
     const a = /** @type {HTMLAnchorElement} */ (kalla.querySelector("a"));
     expect(a.getAttribute("href")).toBe("https://github.com/cllp/lifehub.app/tree/HEAD/projekt/lifehub");
     expect(a.getAttribute("target")).toBe("_blank");
@@ -497,7 +497,7 @@ describe("Läs om och när det lästes (0.216.0)", () => {
     const hela = await visaUtfalld({ repoLasare: async () => ({ lage: "last", poster: [{ namn: "x.md", sokvag: "x.md", sort: "fil" }], kalla: { repo: "cllp/tam", mapp: "" } }) });
     await waitFor(() => expect(sektion(hela.container).querySelector("[data-bibliotek-repo-kalla]")).not.toBeNull());
     const k2 = /** @type {HTMLElement} */ (sektion(hela.container).querySelector("[data-bibliotek-repo-kalla]"));
-    expect(k2.textContent).toBe("Mappen i repot: cllp/tam (hela repot)");
+    expect(k2.textContent).toBe("Mappen på GitHub: cllp/tam (hela repot)");
     expect(k2.querySelector("a")).toBeNull();
   });
 
@@ -521,7 +521,7 @@ describe("Läs om och när det lästes (0.216.0)", () => {
       const k = sektion(r.container).querySelector("[data-bibliotek-repo-kalla]");
       if (lank === null) expect(k, JSON.stringify(kalla)).toBeNull();
       else {
-        expect(k?.textContent).toBe("Mappen i repot: cllp/tam/a");
+        expect(k?.textContent).toBe("Mappen på GitHub: cllp/tam/a");
         expect(k?.querySelector("a")).toBeNull();
       }
       r.unmount();
@@ -542,7 +542,7 @@ describe("Läs om och när det lästes (0.216.0)", () => {
     fallUt(r.container);
     await waitFor(() => expect(sektion(r.container).querySelector("[data-bibliotek-repo-hamtad]")).not.toBeNull());
     expect(sektion(r.container).querySelector("[data-bibliotek-repo-hamtad]")?.textContent).toMatch(/^Fetched from GitHub \d{1,2} Nov \d\d:42$/);
-    expect(sektion(r.container).querySelector("[data-bibliotek-repo-kalla]")?.textContent).toBe("Folder in the repo: cllp/lifehub.app/projekt/lifehub");
+    expect(sektion(r.container).querySelector("[data-bibliotek-repo-kalla]")?.textContent).toBe("Folder on GitHub: cllp/lifehub.app/projekt/lifehub");
     expect(within(sektion(r.container)).getByRole("button", { name: "Reload the folders from GitHub" }).textContent).toContain("Reload");
   });
 });

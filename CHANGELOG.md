@@ -9,6 +9,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.296.0
+
+### Rättat
+- Profilens långa e-postadress visas i sin helhet. Språkvalet ligger under identiteten på smal skärm och adressen får brytas vid punkt och snabel-a, utan att adressens text ändras (Del av cllp/lifehub.app#1090).
+- Tillbaka-länkens förval följer språket: Tools på engelska och Verktyg på svenska. Egna etiketter bevaras, och samma förval används av sidor och hubbdelar.
+- Bibliotekets GitHub-filer heter Filer på GitHub och Files on GitHub. Även fel och mappens förklaringar använder begripliga ord.
+- Den gemensamma textvakten fångar orden från testsvepet och läser också projektets hjälptext och korta textfunktion. Nya prov visar rött utan rättningen och grönt med den.
+
 ## 0.295.0
 
 ### Rättat

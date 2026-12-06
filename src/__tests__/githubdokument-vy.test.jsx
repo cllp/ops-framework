@@ -192,8 +192,8 @@ describe("med githubLasare", () => {
 
 describe("lägena", () => {
   const ORD = /** @type {const} */ ({
-    saknas: "Filen finns inte längre i repot.",
-    obehorig: "GitHub-kopplingen når inte filen.",
+    saknas: "Filen finns inte längre på GitHub.",
+    obehorig: "Anslutningen till GitHub når inte filen.",
     "inte-gruppens": "Filen ligger inte i gruppens kopplade repo.",
     "for-stor": "Filen är för stor för att visas.",
     fel: "Det gick inte att läsa filen just nu.",

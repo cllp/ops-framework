@@ -44,7 +44,7 @@ import { OpsModulRam } from "./OpsModulRam.jsx";
  * @param {import("react").ReactNode} [props.atgard] (0.160.0) Modulens egen åtgärd i huvudet, före frågetecknet och kugghjulet, till exempel "Nytt projekt".
  * @param {import("react").ReactNode} props.children Den öppna delens vy.
  */
-export function OpsModulSida({ modul, activeHref, hubHref, onNavigate, sprak: sprakProp, navEtikett, hubEtikett = "Verktyg", ram = null, hjalpBas = "/hjalp", atgard = null, children }) {
+export function OpsModulSida({ modul, activeHref, hubHref, onNavigate, sprak: sprakProp, navEtikett, hubEtikett, ram = null, hjalpBas = "/hjalp", atgard = null, children }) {
   // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
