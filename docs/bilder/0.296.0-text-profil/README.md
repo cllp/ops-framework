@@ -12,3 +12,7 @@ Samma prov före rättningen gav tre fall och nio fel. Efter rättningen: tre fa
 De nya beteende- och vaktproven gav 17 röda och tre gröna före rättningen, alla 20 gröna efter. Den verkliga textvakten släppte tidigare igenom en rubrik och en projektförklaring med de rapporterade orden, men fäller nu samma filer. De rättade filerna går gröna.
 
 Adressen får full bredd före språkvalet på smal skärm. Brytpunkter vid punkt och snabel-a ändrar inte den kopierbara texten. Ett uttryckligt namn på tillbaka-länkens mål bevaras. GitHub-delen läses fortfarande först när den öppnas.
+
+## Mobilbladets bredd
+
+Samma byggda webbläsarprov före och efter vid 390, 500 och 1280 px. Före gav 500 px ett vänsterställt blad med bredd 448 px. Efter fyller bladet 500 px. Datorrutan behåller 448 px och centrering. Bilder i `modal/`.

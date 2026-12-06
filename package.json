@@ -71,7 +71,7 @@
     "check:ikonlexikon": "node scripts/check-ikonlexikon.mjs",
     "check:webblasarkontroller": "node scripts/check-webblasarkontroller.mjs",
     "check:typografi": "node scripts/check-typografi.mjs",
-    "check:skalyta": "node scripts/check-skalyta.mjs",
+    "check:skalyta": "node scripts/check-skalyta.mjs && node scripts/modal-bredd-1090.mjs",
     "check:flytande-skapa": "node scripts/flytande-skapa-montage.mjs",
     "check:kontrollyta": "node scripts/check-kontrollyta.mjs",
     "check:hemikon": "node scripts/hemikon-montage.mjs --bara-matt",
