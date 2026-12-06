@@ -19,7 +19,7 @@
       allow read: if request.auth != null;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.size < 2 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
     // ══ Ramverkets biblioteksfiler. GENERERAD, ändra inte för hand ══

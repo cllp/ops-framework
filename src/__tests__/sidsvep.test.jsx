@@ -251,7 +251,7 @@ describe("OpsDatePicker: svep byter månad", () => {
   it("pilarna går fortfarande, med ett valt datum, och går samma väg som svepet", () => {
     const onManadVisas = vi.fn();
     oppna({ onManadVisas });
-    fireEvent.click(screen.getByRole("button", { name: /next month/i }));
+    fireEvent.click(screen.getByRole("button", { name: /nästa månad/i }));
     expect(rubrik()).toMatch(/(november|november) 2026/i);
     expect(onManadVisas).toHaveBeenLastCalledWith("2026-11-01");
     svep(kalender(), 100, 250);
