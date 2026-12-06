@@ -37,6 +37,9 @@ import { BockIkon, ChevronHogerIkon } from "./icons.jsx";
  * @property {string} id Instansens id, till exempel `my`.
  * @property {string | { sv: string, en?: string }} namn Det som står i listan, till exempel "MY HUB".
  * @property {string} [href] Vart en annan hubb öppnas. Krävs för alla utom den aktiva.
+ * @property {string} [ikon] Hubbens ikon (0.296.0, cllp/lifehub.app#1101): en bild som står före namnet, så att hubbarna går att skilja
+ *   åt med en blick. En `https:`-adress eller en adress på den egna webbplatsen (`/...`). Något annat ritas inte, och då står bara namnet.
+ *   Bilden är dekor (`alt=""`), eftersom namnet bredvid säger vilken hubb det är.
  *
  * @typedef {object} OpsHubbarna
  * @property {string} aktiv Den hubb appen ÄR. Måste finnas i `lista`.
@@ -101,6 +104,25 @@ const RAD = cx(
 );
 
 /**
+ * Hubbens ikon, om adressen går att lita på. Bara `https:` eller den egna webbplatsen: en `javascript:`- eller `data:`-adress i katalogen ritas
+ * aldrig, och då står namnet ensamt.
+ *
+ * @param {unknown} ikon
+ */
+export function hubbIkonAdress(ikon) {
+  if (typeof ikon !== "string") return "";
+  const v = ikon.trim();
+  if (/^\/(?!\/)/.test(v)) return v;
+  return /^https:\/\/[^\s/]+/i.test(v) ? v : "";
+}
+
+/** @param {{ ikon?: string }} props */
+function HubbIkon({ ikon }) {
+  const src = hubbIkonAdress(ikon);
+  return src ? <img src={src} alt="" width={20} height={20} data-hubbikon="" className="size-5 shrink-0 rounded-sm object-cover" /> : null;
+}
+
+/**
  * Raderna: hubbarna på en rad som bryts, och "Alla hubbar" sist. Delas av `OpsHubblista` och profilen, så en hubb ser
  * likadan ut var den än står. Prövar inte själv: den som ritar har redan gått genom `provaHubbar` eller `visaHubbar`.
  *
@@ -117,11 +139,13 @@ export function HubbRader({ hubbar, allaEtikett, sprak, etikett }) {
           <li key={h.id}>
             {vald ? (
               <span aria-current="true" className={cx(RAD, "border-accent bg-accent/10 text-ink")}>
+                <HubbIkon ikon={h.ikon} />
                 {namn}
                 <BockIkon size={14} />
               </span>
             ) : (
               <a href={h.href} className={cx(RAD, "border-line text-ink hover:bg-sunken")}>
+                <HubbIkon ikon={h.ikon} />
                 {namn}
               </a>
             )}

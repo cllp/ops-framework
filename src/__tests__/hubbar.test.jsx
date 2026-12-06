@@ -176,3 +176,35 @@ describe("⛔ 0.289.0: Dina hubbar står i profilen, och bara med två eller fle
     }
   });
 });
+
+describe("⛔ 0.296.0: varje hubb med sin ikon (cllp/lifehub.app#1101)", () => {
+  const MED_IKON = {
+    aktiv: "my",
+    lista: [
+      { id: "my", namn: "MY HUB", ikon: "/favicon-192.png" },
+      { id: "music", namn: "MUSIC HUB", href: "https://id.example/?open=music", ikon: "https://music.example/favicon-192.png" },
+      { id: "demo", namn: "DEMO HUB", href: "https://id.example/?open=demo", ikon: "javascript:alert(1)" },
+    ],
+  };
+
+  it("ikonen står före namnet i profilen, för den aktiva och för en länk, och namnet är fortfarande länkens namn", () => {
+    const { container } = profilISkalet(MED_IKON);
+    const ikoner = container.querySelectorAll("[data-hubbikon]");
+    expect(ikoner).toHaveLength(2);
+    expect(ikoner[0]).toHaveAttribute("src", "/favicon-192.png");
+    expect(ikoner[0]).toHaveAttribute("alt", "");
+    expect(screen.getByRole("link", { name: "MUSIC HUB" }).querySelector("[data-hubbikon]")).toHaveAttribute("src", "https://music.example/favicon-192.png");
+    expect(screen.getByText("MY HUB").closest("[aria-current]")?.querySelector("[data-hubbikon]")).not.toBeNull();
+  });
+
+  it("⛔ en adress som inte är https eller den egna webbplatsen ritas inte, och namnet står ensamt", () => {
+    profilISkalet(MED_IKON);
+    expect(screen.getByRole("link", { name: "DEMO HUB" }).querySelector("img")).toBeNull();
+  });
+
+  it("utan ikon och utan allaHref: bara namnen, och ingen rad Alla hubbar", () => {
+    const { container } = profilISkalet({ aktiv: "my", lista: [{ id: "my", namn: "MY HUB" }, { id: "music", namn: "MUSIC HUB", href: "https://id.example/?open=music" }] });
+    expect(container.querySelectorAll("[data-hubbikon]")).toHaveLength(0);
+    expect(screen.queryByRole("link", { name: /Alla hubbar/ })).toBeNull();
+  });
+});
