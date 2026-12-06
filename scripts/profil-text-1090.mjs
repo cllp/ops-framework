@@ -1,12 +1,12 @@
 /** Byggd testapp för #1090. Inga konton, Firebase eller externa anrop. */
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { byggYta } from "./lib/byggYta.mjs";
 import { startaWebblasare } from "./lib/matVyport.mjs";
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const ut = process.argv[2];
-if (!ut) throw new Error("Ange bildmapp");
+const ut = process.argv[2] ?? fs.mkdtempSync(path.join(os.tmpdir(), "ops-profil-1090-"));
 fs.mkdirSync(ut, { recursive: true });
 const app = await byggYta({rot,yta:"scripts/lib/profil-text-1090-yta.jsx",namn:"profil-text-1090"});
 const { browser } = await startaWebblasare();
@@ -30,7 +30,7 @@ try {
   } catch (e) { fel.push(`${width}: ${e.message}`); }
   finally { await p.close(); }
  }
-} finally { await browser.close();app.stada(); }
+} finally { await browser.close();app.stada();if (!process.argv[2]) fs.rmSync(ut, {recursive:true,force:true}); }
 for (const f of fel) console.log(`RÖD ${f}`);
 console.log(`3 fall, ${fel.length} fel`);
 process.exitCode = fel.length ? 1 : 0;

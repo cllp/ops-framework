@@ -18,3 +18,5 @@ Adressen får en egen rad över textkolumnens hela bredd. Språkvalet står kvar
 Samma byggda webbläsarprov före och efter vid 390, 500 och 1280 px. Före gav 500 px ett vänsterställt blad med bredd 448 px. Efter fyller bladet 500 px. Datorrutan behåller 448 px och centrering. Bilder i `modal/`.
 
 CI fångade att den första rättningen flyttade språkvalet under namnraden vid 390 px. Samma prov är nu utökat med placeringen även för den långa adressen: den första rättningen gav två röda fall, den slutliga ger noll. Den gamla profilvakten behålls oförändrad.
+
+Profilprovet ingår tillsammans med modalprovet i ordinarie check:skalyta i CI. Utan bildargument använder det en unik tillfällig bildmapp som städas efter körningen.
