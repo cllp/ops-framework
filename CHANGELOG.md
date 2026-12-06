@@ -14,6 +14,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 ### Tillagt
 - **Varje hubb med sin ikon** (cllp/lifehub.app#1101, steg 1). `OpsHubb` tar `ikon`, en bildadress som står före hubbens namn i profilens "Dina hubbar". Bara `https:` eller den egna webbplatsen (`/...`) ritas, och bilden är dekor (`alt=""`) eftersom namnet står bredvid. Utan `ikon` ritas raden som förut.
 - `hubbIkonAdress`: prövningen av adressen, en sanning för var en ikon får komma ifrån.
+- En ikon som inte går att ladda ritas inte. Då står namnet ensamt, i stället för webbläsarens trasiga bild.
 
 Inget brytande. "Alla hubbar" står fortfarande bara när appen skickar `allaHref`.
 

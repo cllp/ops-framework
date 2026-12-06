@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OpsGruppvaxlare } from "../components/OpsGruppanel.jsx";
 import { OpsAppShell } from "../components/OpsAppShell.jsx";
@@ -200,6 +200,16 @@ describe("⛔ 0.296.0: varje hubb med sin ikon (cllp/lifehub.app#1101)", () => {
   it("⛔ en adress som inte är https eller den egna webbplatsen ritas inte, och namnet står ensamt", () => {
     profilISkalet(MED_IKON);
     expect(screen.getByRole("link", { name: "DEMO HUB" }).querySelector("img")).toBeNull();
+  });
+
+  it("⛔ en ikon som inte går att ladda försvinner, och namnet står kvar som länk", () => {
+    profilISkalet(MED_IKON);
+    const lank = screen.getByRole("link", { name: "MUSIC HUB" });
+    const bild = lank.querySelector("[data-hubbikon]");
+    expect(bild).not.toBeNull();
+    fireEvent.error(/** @type {Element} */ (bild));
+    expect(lank.querySelector("[data-hubbikon]")).toBeNull();
+    expect(screen.getByRole("link", { name: "MUSIC HUB" })).toBeInTheDocument();
   });
 
   it("utan ikon och utan allaHref: bara namnen, och ingen rad Alla hubbar", () => {

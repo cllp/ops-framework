@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import { cx } from "../lib/cx.js";
 import { text } from "../lib/sprak.js";
 import { BockIkon, ChevronHogerIkon } from "./icons.jsx";
@@ -116,10 +116,17 @@ export function hubbIkonAdress(ikon) {
   return /^https:\/\/[^\s/]+/i.test(v) ? v : "";
 }
 
-/** @param {{ ikon?: string }} props */
+/**
+ * ⛔ EN BILD SOM INTE GÅR ATT LADDA RITAS INTE. En hubb utan ikon på sin adress, eller ett nät som faller, hade annars gett webbläsarens
+ * trasiga bild bredvid namnet. Då står namnet ensamt, som utan `ikon`.
+ *
+ * @param {{ ikon?: string }} props
+ */
 function HubbIkon({ ikon }) {
   const src = hubbIkonAdress(ikon);
-  return src ? <img src={src} alt="" width={20} height={20} data-hubbikon="" className="size-5 shrink-0 rounded-sm object-cover" /> : null;
+  const [fel, setFel] = useState("");
+  if (!src || fel === src) return null;
+  return <img src={src} alt="" width={20} height={20} data-hubbikon="" onError={() => setFel(src)} className="size-5 shrink-0 rounded-sm object-cover" />;
 }
 
 /**
