@@ -529,9 +529,35 @@ Fem regler gör kontraktet värt något:
    tvingat varje adapter att ljuga: antingen med en pollingloop som låtsas vara
    en ström, eller med en metod som kastar och därmed inte går att anropa.
 
-⛔ **Ingen cache och ingen realtid som default, med avsikt.** Ett arbetsverktyg
+⛔ **Ingen realtid som default, med avsikt.** Ett arbetsverktyg
 behöver färsk data när man tittar på det, inte data som strömmar in medan man
 läser. `useCollection` hämtar en gång och om på `update()`.
+
+**Läscachen.** `useCollection` och `useDocument` läser genom en cache per källa
+(`src/data/readCache.js`, bolag-ops #256): en läsning per unik fråga, delad
+mellan hookar och behållen över ommontering, utan tidsgräns.
+
+⛔ **En skrivning glömmer det den ändrar (#699).** `createDataSource` lindar
+källans skrivningar (`create`, `update`, `remove`, `batch`, `updateIf`,
+`createNew`), och när en av dem är klar läses dokumentet och varje listning av
+samlingen från källan nästa gång, oavsett genom vilket omslag (`medAktivGrupp`,
+en routande källa) skrivningen eller läsningen går. Före det visade Bokföring
+"ingen bank vald" efter att valet sparats i Inställningar, tills sidan laddades
+om (cllp/lifehub.app#863).
+
+En skrivning som inte går genom en källa, som en callable i appens functions,
+ser ingen källa. Anropa då `glomLasningar(samling, id)` när anropet svarat:
+
+```js
+await sparaInstallning({ groupId, val }); // en callable, utanför källan
+glomLasningar("groups", groupId);             // nästa useDocument("groups", groupId) läser om
+```
+
+Utan `id` blir varje dokument i samlingen inaktuellt. ⛔ En vy som är monterad
+när skrivningen sker hämtar inte om av sig själv: glömskan gäller nästa läsning,
+alltså nästa montering eller `update()`. ⛔ En källa som inte byggts med
+`createDataSource` (eller en av adaptrarna) får ingen glömska, och en fryst
+adapter nekas av `createDataSource` i stället för att tyst sakna den.
 
 ⛔ **`useLiveCollection` är undantaget, och det är en egen hook och inte en flagga.**
 En inkorg är motsatsen till en rapport: den finns för att något ska dyka upp i
