@@ -187,9 +187,10 @@ export function createInvitationService(konfig) {
 /**
  * Själva fabriken, med namnet på den tjänst som byggs.
  *
- * ⛔ NAMNET STÅR I VARJE FEL (0.80.1, granskningen av PR 308, K4). `createGroupService` bygger den här
+ * ⛔ NAMNET STÅR I VARJE FEL (0.80.1, granskningen av PR 308, K4). `createGroupService` byggde den här
  * tjänsten inuti sig, och ett fel som sade `createInvitationService` pekade då på en fabrik appen aldrig
- * anropat. Felet ska namnge det appen faktiskt skrev.
+ * anropat. Felet ska namnge det appen faktiskt skrev. Sedan cllp/ops-framework#611 bjuder `createGroupService`
+ * in med appens `bjudIn` och bygger ingen egen tjänst, men namnet står kvar för den som bygger en.
  *
  * @param {any} konfig
  * @param {string} namn

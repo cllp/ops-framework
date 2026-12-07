@@ -63,9 +63,14 @@ describe("⛔ inbjudningarna räknar med appens klocka, inte väggklockan (#511)
     await expect(tjanst.accepteraInbjudningar({ uid: MEDLEM, epost: EPOST, epostVerifierad: true })).rejects.toThrow(/inte en tid i millisekunder/);
   });
 
-  it("createGroupService skickar klockan vidare: inbjudan som skapas med gruppen får giltigTill från klockan", async () => {
+  /*
+   * ⛔ KLOCKAN ÄR APPENS INBJUDANS SEDAN #611. `createGroupService` skriver inga inbjudningar själv längre, utan anropar appens
+   * `bjudIn`, och den bär klockan. Provet mäter att en inbjudan vid skapandet ändå räknas på appens klocka, inte på väggklockans.
+   */
+  it("en inbjudan som skapas med gruppen får giltigTill från klockan i appens bjudIn", async () => {
     const kalla = createMemorySource({ vitlista: [], memberships: [], groups: [], users: [], invitations: [] });
-    const tjanst = createGroupService({ kalla, nu: () => FORE, vitlistaKravs: false });
+    const { bjudIn } = createInvitationService({ kalla, nu: () => FORE });
+    const tjanst = createGroupService({ kalla, bjudIn, vitlistaKravs: false });
     const svar = await tjanst.skapaGrupp({ uid: AGARE, epost: "agare@x.se", grupp: { namn: "Klockan" }, inbjudningar: [{ epost: EPOST }] });
     expect(svar.inbjudna).toEqual([EPOST]);
     const rad = await kalla.read("invitations", inbjudningsId(svar.groupId, EPOST));

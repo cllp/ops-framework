@@ -9,6 +9,21 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## Unreleased
+
+**`createGroupService` bjuder in med appens `bjudIn`, så att varje inbjuden får sitt brev** (cllp/ops-framework#611, upptäckt i cllp/lifehub.app#865: fyra inbjudningar som skrevs när en grupp skapades stod på `antalSkickade: 0`, utan kod och utan mejlrad).
+
+### Tillagt
+- **`createGroupService({ bjudIn })`**: appens inbjudan, samma form som ramverkets (`{ avUid, groupId, epost, roll, skapadAv }` in, `{ resultat: "inbjudan" }` ut). Den anropas efter batchen, en gång per adress, i stället för den råa inbjudningstjänsten. Ett värde som inte är en funktion stoppar tjänsten när den byggs.
+
+### Ändrat
+- ⛔ **Brytande för en app som skickar `inbjudningar` till `skapaGrupp`:** utan `bjudIn` kastar anropet nu innan något skrivs ("inbjudningar kräver att appen ger createGroupService sin bjudIn"). Förut skrevs raderna utan kod och utan brev. En app som aldrig bjuder in vid skapandet påverkas inte.
+- `createGroupService` läser inte längre `nu` eller `samlingar.inbjudningar`, och kräver inte `createNew` och `updateIf` av källan: de hör till inbjudningstjänsten appens `bjudIn` bygger på.
+
+Inga regler att deploya. Appen ska ge sin `bjudIn` i samma omgång som den pinnar versionen (cllp/lifehub.app tar bort sitt omutskick efter skapandet då).
+
+Prov: `grupp-skapa.test.js` (varje adress går genom appens `bjudIn` efter att gruppen finns, inbjudningar utan `bjudIn` kastar och inget skrivs, ett felaktigt svar hamnar i `fel`, en `bjudIn` som inte är en funktion avvisas, källans krav ligger hos inbjudningstjänsten) och `inbjudan-klocka-511.test.js`. Röda utan ändringen: sju prov.
+
 ## 0.299.0
 
 **Gästtaket är hubbens inställning** (cllp/lifehub.app#1067 skiva 7, CP 2026-12-02 beslut 1: taket blir en inställning per hubb, 30 för studieförbundet).

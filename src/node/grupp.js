@@ -71,6 +71,24 @@
  * de kan skickas om. Bara INDATA som är fel före första skrivningen (en adress som inte är en adress,
  * rollen agare) kastar, för då finns inget att ha en halv grupp av.
  *
+ * ══ ⛔ INBJUDAN ÄR APPENS `bjudIn`, INTE RAMVERKETS RÅA (cllp/ops-framework#611) ════════════════
+ *
+ * Före #611 bjöd `skapaGrupp` in med ramverkets råa `bjudIn` (`createInvitationService`). Den skriver
+ * raden men sätter ingen kod (`tokenHash`) och köar inget brev, för brevet är appens: språket, länken,
+ * mejlkön och dygnstaken bor där. Mätt i cllp/lifehub.app#865: fyra inbjudningar i två hubbar stod på
+ * `antalSkickade: 0`, utan kod och utan mejlrad, alla skrivna när gruppen skapades. Personerna fick aldrig
+ * veta att de var inbjudna, och raden gick bara att acceptera vid en inloggning ingen hade skäl att göra.
+ * Appen lagade det på sin sida (lifehub.app PR 866) med ett omutskick efter varje skapande, alltså en
+ * andra väg att köa samma brev, och nästa app som skickade `inbjudningar` hade fått samma tysta rader.
+ *
+ * ⛔ DÄRFÖR TAR TJÄNSTEN APPENS `bjudIn` (`konfig.bjudIn`), samma funktion som appens knapp Bjud in. Den
+ * anropas efter batchen, en gång per adress. Valideringen före skrivningen ligger kvar här: adressen, rollen,
+ * skaparen och dubbletterna prövas innan gruppen finns, och då finns inget att ha en halv grupp av.
+ *
+ * ⛔ UTAN `bjudIn` KASTAR ETT ANROP MED INBJUDNINGAR, INNAN NÅGOT SKRIVS. Ett tyst fall tillbaka på den råa
+ * tjänsten vore precis raden ingen kan mejla, under ett nytt namn. En app som aldrig bjuder in vid skapandet
+ * (hemmet, en grupp utan formulärfält för det) behöver ingen `bjudIn`: kravet gäller bara när listan har en adress.
+ *
  * ══ ⛔ RAMVERKET KÄNNER INGEN DATABAS ═════════════════════════════════
  *
  * Datakällan skickas in, precis som `createInvitationService`. Det är också
@@ -81,7 +99,6 @@ import { agentMedlemskap, byggGrupp, byggMedlemskap, byggVitlisterad, medlemskap
 import { byggSkapare } from "../lib/skapare.js";
 import { EPOSTFORM } from "../lib/mejl.js";
 import { standardGruppkalender } from "../lib/kalendrar.js";
-import { inbjudningstjanst } from "./inbjudan.js";
 import { seedoperationer } from "../data/katalogkalla.js";
 import { somKatalogStandard } from "./katalog.js";
 
@@ -126,7 +143,6 @@ function grupp_id(namn) {
  * @property {string} [medlemskap] Förval `memberships`.
  * @property {string} [vitlista] Förval `vitlista`.
  * @property {string} [anvandare] Förval `users`.
- * @property {string} [inbjudningar] Förval `invitations`.
  * @property {string} [gruppkalendrar] Förval `gruppkalendrar`. Används bara med `standardkalender: true`.
  */
 
@@ -158,6 +174,18 @@ function grupp_id(namn) {
  */
 
 /**
+ * Appens inbjudan, som `createGroupService` anropar för varje adress efter att gruppen skrivits (#611).
+ *
+ * ⛔ SAMMA FORM SOM RAMVERKETS `bjudIn` (`createInvitationService`): samma argument, och svaret `{ resultat: "inbjudan" }`. Appen bygger
+ * normalt sin på den och lägger till koden och brevet, så att en inbjudan vid skapandet och en med knappen Bjud in är samma väg.
+ *
+ * @callback AppensBjudIn
+ * @param {{ avUid: string, groupId: string, epost: string, roll: "admin" | "medlem", skapadAv: any }} b
+ *   `avUid` är skaparen, som är gruppens ägare när funktionen anropas. `skapadAv` är samma skapare som gruppen bär.
+ * @returns {Promise<{ resultat: string } & Record<string, unknown>>}
+ */
+
+/**
  * Bygger `skapaGrupp`. En fabrik och inte en lös funktion, samma skäl som
  * `createInvitationService`: den behöver en datakälla och samlingsnamn, och
  * ett anrop som tar emot båda är ett ställe de kan skrivas olika.
@@ -165,7 +193,9 @@ function grupp_id(namn) {
  * @param {object} konfig
  * @param {import("../data/contract.js").DataSource<any>} konfig.kalla Måste ha `batch` (kontraktets regel 6).
  * @param {Samlingar} [konfig.samlingar]
- * @param {() => number} [konfig.nu] Klockan inbjudningarna räknar giltigheten med, i millisekunder. Förval `Date.now`. Går vidare till `createInvitationService` (0.183.1, #511).
+ * @param {AppensBjudIn} [konfig.bjudIn] Appens inbjudan, den som skriver raden OCH köar brevet (#611). Anropas efter batchen, en gång per
+ *   adress. Krävs när ett anrop har `inbjudningar`; utan dem används den aldrig. Före #611 tog tjänsten `nu` och `samlingar.inbjudningar`
+ *   för den råa inbjudningstjänsten, och båda hör nu till appens `bjudIn`.
  * @param {Record<string, ReadonlyArray<unknown> | import("./katalog.js").KatalogStandard>} [konfig.kataloger]
  *   Appens katalogstandardvärden, en nyckel per samling (#162). Anges de skrivs
  *   de som den nya gruppens kataloger I SAMMA BATCH som gruppen och ägarens
@@ -181,7 +211,7 @@ function grupp_id(namn) {
  * @returns {{ skapaGrupp: (b: { uid: string, epost: string, grupp: GruppUppgifter, inbjudningar?: ReadonlyArray<Inbjudningsrad>, skapadAv?: any, namn?: string }) => Promise<SkapaGruppSvar> }}
  */
 export function createGroupService(konfig) {
-  const { kalla, samlingar = {}, kataloger, moduler: forvaldaModuler, huvudmeny: forvaldHuvudmeny, forstaGruppenFri = false, vitlistaKravs = true, agent = false, standardkalender = false } = konfig ?? {};
+  const { kalla, samlingar = {}, kataloger, moduler: forvaldaModuler, huvudmeny: forvaldHuvudmeny, forstaGruppenFri = false, vitlistaKravs = true, agent = false, standardkalender = false, bjudIn: appensBjudIn } = konfig ?? {};
   if (!kalla || typeof kalla.read !== "function" || typeof kalla.list !== "function" || typeof kalla.create !== "function") {
     throw new Error("createGroupService: en datakälla med read, list och create krävs. Ramverket känner ingen databas.");
   }
@@ -216,6 +246,10 @@ export function createGroupService(konfig) {
   if (typeof standardkalender !== "boolean") {
     throw new Error("createGroupService: standardkalender måste vara true eller false. Ett värde som råkar vara sant ger varje ny grupp en kalender ingen valt.");
   }
+  // ⛔ PRÖVAS NÄR TJÄNSTEN BYGGS (#611): ett felstavat värde ska synas när functions startar, inte som inbjudningar som alla hamnar i `fel`.
+  if (appensBjudIn !== undefined && typeof appensBjudIn !== "function") {
+    throw new Error("createGroupService: bjudIn måste vara appens funktion för en inbjudan, den som skriver raden och köar brevet, eller utelämnas om appen aldrig bjuder in vid skapandet.");
+  }
   /*
    * ⛔ APPARNA PRÖVAS NÄR TJÄNSTEN BYGGS, med samma `byggGrupp` som skrivvägen, av samma skäl som katalogerna ovan:
    * ett felstavat modul-id i appens repo ska synas när functions startar, inte som en grupp ingen kan skapa.
@@ -240,18 +274,15 @@ export function createGroupService(konfig) {
   const MEDLEMSKAP = samlingar.medlemskap ?? "memberships";
   const VITLISTA = samlingar.vitlista ?? "vitlista";
   const ANVANDARE = samlingar.anvandare ?? "users";
-  const INBJUDNINGAR = samlingar.inbjudningar ?? "invitations";
   const GRUPPKALENDRAR = samlingar.gruppkalendrar ?? "gruppkalendrar";
 
   /*
-   * ⛔ INBJUDNINGARNA GÅR GENOM `bjudIn`, INTE EN EGEN KOPIA AV DEN. "Har personen redan ett konto blir
-   * det ett medlemskap direkt, annars en väntande inbjudan" är en regel, och `createGroupService` som
-   * skrev den en gång till hade gett två platser där den kan bli olika (arbetsreglernas punkt 2).
-   * `bjudIn` kontrollerar också att den som bjuder är ägare eller admin, och skaparen är ägare först
-   * när batchen har gått igenom, alltså är det rätt ordning att bjuda in efter commit.
+   * ⛔ INBJUDNINGARNA GÅR GENOM APPENS `bjudIn`, INTE EN EGEN KOPIA AV DEN OCH INTE RAMVERKETS RÅA (#611). Raden, koden och
+   * brevet är en regel med ett hem, appens inbjudningsflöde, och `createGroupService` som skrev raden en gång till hade gett
+   * två platser där den kan bli olika (arbetsreglernas punkt 2): det var så raderna utan brev uppstod. `bjudIn` kontrollerar
+   * också att den som bjuder är ägare eller admin, och skaparen är ägare först när batchen har gått igenom, alltså är det
+   * rätt ordning att bjuda in efter commit.
    */
-  // ⛔ Felen namnger createGroupService, det är den appen anropade (0.80.1, granskningen av PR 308, K4).
-  const inbjudan = inbjudningstjanst({ kalla, samlingar: { anvandare: ANVANDARE, medlemskap: MEDLEMSKAP, inbjudningar: INBJUDNINGAR }, nu: konfig?.nu }, "createGroupService");
 
   return {
     /**
@@ -319,6 +350,17 @@ export function createGroupService(konfig) {
         if (!vitlisterad) {
           throw new Error(`skapaGrupp: "${epost}" står inte på vitlistan. Bara vitlistade adresser får skapa en grupp.`);
         }
+      }
+
+      /*
+       * ⛔ INBJUDNINGAR UTAN APPENS `bjudIn` KASTAR HÄR, INNAN NÅGOT SKRIVS (#611). Efter vitlistan, så att den som inte får skapa
+       * grupper fortfarande får det beskedet först. Ett fall tillbaka på ramverkets råa inbjudan hade skrivit rader utan kod och
+       * utan brev, som i cllp/lifehub.app#865, och det felet syns inte förrän någon undrar varför ingen svarat.
+       */
+      if (att.length > 0 && !appensBjudIn) {
+        throw new Error(
+          "skapaGrupp: inbjudningar kräver att appen ger createGroupService sin bjudIn, den som skriver raden och köar brevet. Utan den blir varje rad en inbjudan ingen får veta om. Inget har skrivits.",
+        );
       }
 
       const id = grupp_id(namnSv);
@@ -416,10 +458,11 @@ export function createGroupService(konfig) {
       const fel = [];
       for (const rad of att) {
         try {
-          const svar = await inbjudan.bjudIn({ avUid: uid, groupId: id, epost: rad.epost, roll: rad.roll, skapadAv: skapare });
-          // ⛔ `bjudIn` svarar bara `inbjudan` sedan 0.82.0 (#313). Ett annat svar är ett fel i ramverket, och det syns som ett.
-          if (svar.resultat === "inbjudan") inbjudna.push(rad.epost);
-          else fel.push({ epost: rad.epost, fel: `oväntat svar från bjudIn: ${String(svar.resultat)}` });
+          // ⛔ Fabriken har prövat att `bjudIn` är en funktion, och kravet ovan att den finns när listan har en adress.
+          const svar = await /** @type {AppensBjudIn} */ (appensBjudIn)({ avUid: uid, groupId: id, epost: rad.epost, roll: rad.roll, skapadAv: skapare });
+          // ⛔ `bjudIn` svarar bara `inbjudan` sedan 0.82.0 (#313), och appens följer samma form. Ett annat svar är ett fel, och det syns som ett.
+          if (svar?.resultat === "inbjudan") inbjudna.push(rad.epost);
+          else fel.push({ epost: rad.epost, fel: `oväntat svar från bjudIn: ${String(svar?.resultat)}` });
         } catch (e) {
           fel.push({ epost: rad.epost, fel: e instanceof Error ? e.message : String(e) });
         }
