@@ -150,6 +150,8 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [oppnarGrupp] (0.68.0) Medan gruppchatten öppnas första gången. Förval "Öppnar gruppchatten…".
  * @property {string} [svaraITrad] (0.68.0) Förval "Svara i tråd".
  * @property {string} [lyftTillMinnet] (0.86.0) Förval "Lyft till minnet". Knappen ritas bara när `onLyftTillMinnet` skickas in.
+ * @property {string} [lyftTillMinnetForklaring] (lifehub.app#1156, B14) Vad "Lyft till minnet" gör, en mening. Knappens `title` på dator och raden under
+ *   etiketten i telefonens meny. Förval "Sparar raden i gruppens minne, så att agenten kan läsa den.".
  * @property {string} [minnet] (0.86.0) Länken till minnesvyn. Förval "Minnet". Ritas bara när `minneHref` skickas in.
  * @property {string} [lyftMisslyckades] (0.86.0) Rubriken när lyftet nekas. Förval "Raden lyftes inte".
  * @property {string} [svar] (0.68.0) Substantivet efter antalet i trådens märke. Förval "svar".
@@ -372,6 +374,7 @@ const ORD_MEDDELANDEN = {
   oppnarProjekt: { sv: "Öppnar projektets chatt…", en: "Opening the project chat…" },
   svaraITrad: { sv: "Svara i tråd", en: "Reply in thread" },
   lyftTillMinnet: { sv: "Lyft till minnet", en: "Save to memory" },
+  lyftTillMinnetForklaring: { sv: "Sparar raden i gruppens minne, så att agenten kan läsa den.", en: "Saves the line to the group's memory, so the agent can read it." },
   minnet: { sv: "Minnet", en: "Memory" },
   lyftMisslyckades: { sv: "Raden lyftes inte", en: "The line was not saved" },
   svar: { sv: "svar", en: "replies" },
@@ -3854,6 +3857,9 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
             data-lyft-minne={m.id}
             disabled={lyfter !== null}
             aria-busy={lyfter === m.id || undefined}
+            // ⛔ KNAPPEN SÄGER VAD DEN GÖR (lifehub.app#1156, B14). "Lyft till minnet" svarar inte på vart raden tar vägen eller vem som läser den.
+            // `title` visas vid hovring och blir knappens beskrivning för skärmläsaren; på telefon står samma mening under menyraden (`lyftMer`).
+            title={t.lyftTillMinnetForklaring}
             onClick={() => lyft(m)}
             className="-my-2 hidden min-h-11 max-w-full cursor-pointer items-center rounded-full px-2 text-liten text-accent transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent md:inline-flex"
           >
@@ -3876,7 +3882,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   const lyftMer =
     onLyftTillMinnet || onGorTillArende
       ? (/** @type {import("../lib/samtal.js").Meddelande & { id: string }} */ m) => [
-          ...(onLyftTillMinnet && typeof m.text === "string" && m.text.trim() ? [{ id: "minne", etikett: t.lyftTillMinnet, onValj: () => lyft(m) }] : []),
+          ...(onLyftTillMinnet && typeof m.text === "string" && m.text.trim() ? [{ id: "minne", etikett: t.lyftTillMinnet, beskrivning: t.lyftTillMinnetForklaring, onValj: () => lyft(m) }] : []),
           // ⛔ GÖR TILL ÄRENDE ÄVEN I EN TRÅD (lifehub.app#1000, punkt 4): roten står i gruppchatten (trad tom), svaren i tråden.
           ...(onGorTillArende
             ? [{ id: "arende", etikett: t.gorTillArende, ikon: <ArendePlusIkon size={16} />, onValj: () => onGorTillArende({ samtal: samtal.id, trad: m.id === rot?.id ? "" : tid, meddelande: m.id, text: typeof m.text === "string" ? m.text : "", av: typeof m.av === "string" ? m.av : "" }) }]

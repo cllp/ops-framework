@@ -41,6 +41,8 @@ export const ORD_OPSATGARDSBLAD = {
  * @property {import("react").ReactNode} [ikon]
  * @property {boolean} [avstangd] (0.133.0) Raden är avstängd: den syns, går att nå med tangentbordet och läses upp som avstängd (`aria-disabled`), men gör ingenting vid ett tryck och stänger inte menyn. Kräver `forklaring`.
  * @property {string} [forklaring] (0.133.0) Varför raden är avstängd, en kort mening som står under etiketten och som skärmläsaren läser med raden (`aria-describedby`). Krävs när `avstangd` är sant och är ett fel utan det.
+ * @property {string} [beskrivning] (lifehub.app#1156, B14) Vad raden gör, en kort mening under etiketten på en rad som GÅR att välja, uppläst med raden (`aria-describedby`).
+ *   För en åtgärd vars namn inte säger allt ("Lyft till minnet": vart, och vem läser det?). En avstängd rad har `forklaring` i stället, och båda på samma rad är ett fel.
  */
 
 /**
@@ -142,6 +144,10 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
     if (p.avstangd !== true && p.forklaring !== undefined) {
       throw new Error(`OpsAtgardsblad: raden "${p.etikett}" har en forklaring men är inte avstängd. Forklaringen hör till avstangd: true.`);
     }
+    // ⛔ TVÅ RADER UNDER ETIKETTEN ÄR EN FÖR MYCKET (lifehub.app#1156, B14). En avstängd rad säger varför den är avstängd, inte vad den hade gjort.
+    if (p.beskrivning !== undefined && (p.avstangd === true || typeof p.beskrivning !== "string" || p.beskrivning.trim() === "")) {
+      throw new Error(`OpsAtgardsblad: raden "${p.etikett}" har en beskrivning som inte går att visa. Beskrivningen är en mening på en rad som går att välja; en avstängd rad har forklaring.`);
+    }
   }
 
   const etikett = ordet(ORD_OPSATGARDSBLAD, "atgarder", sprak).replace("{namn}", namn);
@@ -208,6 +214,8 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
             type="button"
             role="menuitem"
             tabIndex={-1}
+            aria-labelledby={p.beskrivning ? `${forklaringsId}-${p.id}-etikett` : undefined}
+            aria-describedby={p.beskrivning ? `${forklaringsId}-${p.id}` : undefined}
             className={radKlass({ stor: true })}
             onClick={() => {
               if (iSlappet()) return;
@@ -216,7 +224,16 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
             }}
           >
             {p.ikon ? <span aria-hidden="true" className="flex shrink-0 items-center text-ink-secondary [&_svg]:size-4">{p.ikon}</span> : null}
-            <span className={cx("min-w-0 flex-1 truncate", p.fara && "text-danger")}>{p.etikett}</span>
+            {p.beskrivning ? (
+              // ⛔ SAMMA FORM SOM DEN AVSTÄNGDA RADENS FÖRKLARING (lifehub.app#1156, B14): etiketten och en mening under den. På telefonen finns ingen
+              // hovring och alltså ingen `title` att läsa, så meningen står synlig, och skärmläsaren får den som beskrivning av raden.
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span id={`${forklaringsId}-${p.id}-etikett`} className={cx("truncate", p.fara && "text-danger")}>{p.etikett}</span>
+                <span id={`${forklaringsId}-${p.id}`} data-ops-atgard-beskrivning="" className="text-meta text-ink-muted">{p.beskrivning}</span>
+              </span>
+            ) : (
+              <span className={cx("min-w-0 flex-1 truncate", p.fara && "text-danger")}>{p.etikett}</span>
+            )}
           </button>
         ),
       )}

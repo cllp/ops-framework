@@ -88,10 +88,12 @@ export const FLIKIKON = "flex shrink-0 items-center [&_svg]:size-4";
  * @param {string} [arg.sprak] "en" ger engelska ord, allt annat svenska.
  * @param {string} [arg.modulId] (0.88.1) Modulens id. Står den i huvudmenyn ritas ingen länk tillbaka (`OpsHuvudmenyProvider`).
  * @param {import("react").ReactNode} [arg.ikon] (0.102.0) Modulens ikon i huvudet, ett React-element.
+ * @param {string} [arg.beskrivning] (lifehub.app#1156, B14) En mening under rubriken som alltid syns, redan på rätt språk. Se `OpsHubTillbaka`.
  */
-export function modulTillbaka({ namn, hubHref, hubEtikett, onNavigate, sprak = "sv", modulId, ikon }) {
+export function modulTillbaka({ namn, hubHref, hubEtikett, onNavigate, sprak = "sv", modulId, ikon, beskrivning }) {
   return {
     ...(modulId ? { modul: modulId } : {}),
+    ...(beskrivning ? { beskrivning } : {}),
     // (0.102.0) Modulens ikon i huvudet, som i Meddelanden. Utan den står namnet ensamt.
     ...(ikon ? { ikon } : {}),
     hubHref,
@@ -102,5 +104,7 @@ export function modulTillbaka({ namn, hubHref, hubEtikett, onNavigate, sprak = "
     rubrik: true,
     tillbakaEtikett: sprak === "en" ? "Back" : "Tillbaka",
     tillbakaTillEtikett: sprak === "en" ? "Back to" : "Tillbaka till",
+    // ⛔ lifehub.app#1156 (B14): skärmläsarnamnet på raden stod kvar på svenska ("Var du är") i en engelsk modul, samma sorts miss som #1090.
+    brodsmulaEtikett: sprak === "en" ? "Where you are" : "Var du är",
   };
 }

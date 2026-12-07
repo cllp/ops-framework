@@ -9,6 +9,35 @@ import { OpsList, OpsListRow } from "./OpsList.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsView } from "./OpsView.jsx";
 import { formatDateTime } from "../lib/format.js";
+import { ordet } from "../lib/ord.js";
+
+/**
+ * Minnets texter på båda språken (lifehub.app#1156, B14).
+ *
+ * ⛔ HÄNDELSEN: QA-svepet #801. Minnet förklarade sig bara när det var tomt ("Lyft en slutsats ur en tråd"), så den som öppnade ett minne
+ * med rader såg en lista utan att veta vad den var eller att agenten läser den. Och alla minnets texter var svenska, också i en engelsk app.
+ * `beskrivning` står nu alltid under rubriken, och varje text vyn ritar själv kommer härifrån (`ordet`), på det språk `useOpsSprak` ger.
+ */
+export const ORD_OPSMINNE = {
+  rubrik: { sv: "Minne", en: "Memory" },
+  beskrivning: { sv: "Här står det gruppen lyft ur trådarna, och agenten kan läsa det.", en: "This is what the group has saved from threads, and the agent can read it." },
+  hamtar: { sv: "Hämtar minnet", en: "Loading the memory" },
+  tomt: { sv: "Minnet är tomt.", en: "The memory is empty." },
+  tomtHur: { sv: "Lyft en slutsats ur en tråd, så syns den här.", en: "Save a conclusion from a thread, and it shows up here." },
+  lista: { sv: "Minnet", en: "Memory" },
+  texten: { sv: "Texten i minnet", en: "The text in memory" },
+  spara: { sv: "Spara", en: "Save" },
+  avbryt: { sv: "Avbryt", en: "Cancel" },
+  andra: { sv: "Ändra", en: "Edit" },
+  taBort: { sv: "Ta bort", en: "Delete" },
+  trasigEn: { sv: "1 rad kunde inte läsas och visas inte.", en: "1 line could not be read and is not shown." },
+  trasigaFler: { sv: "{antal} rader kunde inte läsas och visas inte.", en: "{antal} lines could not be read and are not shown." },
+  kallaSamtal: { sv: "Samtal", en: "Conversation" },
+  kallaTrad: { sv: "Tråd", en: "Thread" },
+  kallaMeddelande: { sv: "Meddelande", en: "Message" },
+  kallaSaknas: { sv: "Källa saknas", en: "Source missing" },
+  tidSaknas: { sv: "Tid saknas", en: "Time missing" },
+};
 
 /**
  * Gruppens minne: listan hela gruppen ser, och ändra eller ta bort för den som lyfte raden och för ägaren.
@@ -46,6 +75,7 @@ export function OpsMinne({ rader, fel = null, trasiga = [], laddar = false, uid,
     throw new Error("OpsMinne: hubHref krävs, hubbens adress. En tillbaka-rad som inte vet vart den leder är en knapp som inte gör något.");
   }
   const sprak = useOpsSprak();
+  const o = (/** @type {keyof typeof ORD_OPSMINNE} */ nyckel) => ordet(ORD_OPSMINNE, nyckel, sprak);
   const [redigerar, setRedigerar] = useState(/** @type {string | null} */ (null));
   const [utkast, setUtkast] = useState("");
   const [handlingsfel, setHandlingsfel] = useState(/** @type {string | null} */ (null));
@@ -79,11 +109,11 @@ export function OpsMinne({ rader, fel = null, trasiga = [], laddar = false, uid,
   };
 
   return (
-    <OpsView tillbaka={modulTillbaka({ namn: "Minne", hubHref, hubEtikett, onNavigate, sprak })}>
+    <OpsView tillbaka={modulTillbaka({ namn: o("rubrik"), beskrivning: o("beskrivning"), hubHref, hubEtikett, onNavigate, sprak })}>
       <div data-minne="" className="flex flex-col gap-4">
         {trasiga.length > 0 ? (
           <div role="status" data-minne-trasiga={trasiga.length} className="text-meta text-ink-muted">
-            <p>{trasiga.length === 1 ? "1 rad kunde inte läsas och visas inte." : `${trasiga.length} rader kunde inte läsas och visas inte.`}</p>
+            <p>{trasiga.length === 1 ? o("trasigEn") : o("trasigaFler").replace("{antal}", String(trasiga.length))}</p>
             <ul>
               {trasiga.map((t) => (
                 <li key={t.id}>{t.id}: {t.fel}</li>
@@ -94,11 +124,11 @@ export function OpsMinne({ rader, fel = null, trasiga = [], laddar = false, uid,
         {fel ? <p role="alert" data-minne-fel="">{fel}</p> : null}
         {handlingsfel ? <p role="alert" data-minne-handling="">{handlingsfel}</p> : null}
         {fel ? null : laddar ? (
-          <OpsEmpty busy title="Hämtar minnet" />
+          <OpsEmpty busy title={o("hamtar")} busyLabel={o("hamtar")} />
         ) : rader.length === 0 ? (
-          <OpsEmpty title="Minnet är tomt." description="Lyft en slutsats ur en tråd, så syns den här." />
+          <OpsEmpty title={o("tomt")} description={o("tomtHur")} />
         ) : (
-          <OpsList ariaLabel="Minnet" divided>
+          <OpsList ariaLabel={o("lista")} divided>
             {rader.map((rad) => {
               const far = farAndraMinne(rad, jag);
               const oppen = redigerar === rad.id;
@@ -117,7 +147,7 @@ export function OpsMinne({ rader, fel = null, trasiga = [], laddar = false, uid,
                         }}
                       >
                         <label className="flex flex-col gap-1">
-                          <span className="sr-only">Texten i minnet</span>
+                          <span className="sr-only">{o("texten")}</span>
                           <textarea
                             value={utkast}
                             onChange={(e) => setUtkast(e.target.value)}
@@ -126,15 +156,15 @@ export function OpsMinne({ rader, fel = null, trasiga = [], laddar = false, uid,
                           />
                         </label>
                         <span className="flex flex-wrap gap-2">
-                          <OpsButton type="submit" busy={sparar}>Spara</OpsButton>
-                          <OpsButton type="button" variant="ghost" onClick={() => setRedigerar(null)}>Avbryt</OpsButton>
+                          <OpsButton type="submit" busy={sparar}>{o("spara")}</OpsButton>
+                          <OpsButton type="button" variant="ghost" onClick={() => setRedigerar(null)}>{o("avbryt")}</OpsButton>
                         </span>
                       </form>
                     ) : (
                       <span className="block whitespace-pre-wrap text-etikett text-ink">{rad.text}</span>
                     )}
                     <span className="mt-1 block text-meta text-ink-muted">
-                      {kallanamn(rad.kalla.slag)} · {rad.lyftAv.namn || NAMN_RESERV[sprak === "en" ? "en" : "sv"].saknas} · {nar(rad.lyft, sprak)}
+                      {kallanamn(rad.kalla.slag, sprak)} · {rad.lyftAv.namn || NAMN_RESERV[sprak === "en" ? "en" : "sv"].saknas} · {nar(rad.lyft, sprak)}
                     </span>
                     {far && !oppen ? (
                       <span className="mt-2 flex flex-wrap gap-2">
@@ -147,9 +177,9 @@ export function OpsMinne({ rader, fel = null, trasiga = [], laddar = false, uid,
                             setHandlingsfel(null);
                           }}
                         >
-                          Ändra
+                          {o("andra")}
                         </OpsButton>
-                        <OpsButton type="button" variant="ghost" onClick={() => taBort(rad.id)}>Ta bort</OpsButton>
+                        <OpsButton type="button" variant="ghost" onClick={() => taBort(rad.id)}>{o("taBort")}</OpsButton>
                       </span>
                     ) : null}
                   </span>
@@ -163,17 +193,17 @@ export function OpsMinne({ rader, fel = null, trasiga = [], laddar = false, uid,
   );
 }
 
-/** @param {string} slag */
-function kallanamn(slag) {
-  if (slag === "samtal") return "Samtal";
-  if (slag === "trad") return "Tråd";
-  if (slag === "meddelande") return "Meddelande";
-  return "Källa saknas";
+/** @param {string} slag @param {string} sprak */
+function kallanamn(slag, sprak) {
+  if (slag === "samtal") return ordet(ORD_OPSMINNE, "kallaSamtal", sprak);
+  if (slag === "trad") return ordet(ORD_OPSMINNE, "kallaTrad", sprak);
+  if (slag === "meddelande") return ordet(ORD_OPSMINNE, "kallaMeddelande", sprak);
+  return ordet(ORD_OPSMINNE, "kallaSaknas", sprak);
 }
 
 /** @param {number} ms @param {string} sprak */
 function nar(ms, sprak) {
-  if (!Number.isInteger(ms)) return "Tid saknas";
+  if (!Number.isInteger(ms)) return ordet(ORD_OPSMINNE, "tidSaknas", sprak);
   // ⛔ Ramverkets tidsstämpel (0.194.0), inte `toLocaleString`, som gav sekunder och enhetens zon.
   return formatDateTime(ms, { locale: sprak });
 }
