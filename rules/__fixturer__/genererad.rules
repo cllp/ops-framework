@@ -234,9 +234,17 @@ service cloud.firestore {
     // ÄNDRADES, och `id` och `skapadAv` står i ingen av listorna: ingen klient ändrar vem som skapade
     // gruppen. Listorna är härledda ur ADMINGRUPPFALT/AGARGRUPPFALT (src/lib/grupp.js), inte en
     // handskriven kopia.
+    //
+    // ⛔ CREATE BÄR keys().hasOnly(GRUPPFALT) (#578). Vid create finns inget att jämföra med, så diff() kan inte
+    // användas, och utan en lista släppte regeln igenom vilket fält som helst på en ny grupp, bland dem `hemFor`
+    // som bara servern skriver och som avgör vems privata yta gruppen är. Det gick inte att utnyttja (create kräver
+    // ett ägarmedlemskap som bara servern skriver, och `skapaGrupp` nekar okända fält), men regeln ska neka på egen
+    // hand och inte lita på att klienten saknar en väg dit. Listan är GRUPPFALT, härledd ur samma två listor som
+    // update läser, så modellen och regeln inte kan glida isär.
     match /groups/{gid} {
       allow read: if opsArMedlem(gid);
       allow create: if opsArAgare(gid)
+          && request.resource.data.keys().hasOnly(["id", "namn", "farg", "ikon", "bild", "beskrivning", "ort", "epostsprak", "moduler", "huvudmeny", "arkiverad", "externaDatakallor", "typavvikelser", "skapadAv"])
           && !(opsHarPoster(request.resource.data, 'externaDatakallor') && opsHarPoster(request.resource.data, 'typavvikelser'))
           && opsExternaGiltiga(request.resource.data) && opsTypavvikelserGiltiga(request.resource.data);
       allow update: if (opsArAgare(gid)

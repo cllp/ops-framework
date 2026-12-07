@@ -795,17 +795,31 @@ export function ljudDatum(ms, sprak = "sv") {
 }
 
 /**
+ * Ordet ett ljud utan rubrik heter, på svenska och engelska (cllp/ops-framework#691).
+ * @type {import("./ord.js").Ordbok}
+ */
+const ORD_LJUDRUBRIK = {
+  rostinspelning: { sv: "Röstinspelning", en: "Voice recording" },
+};
+
+/**
  * Namnet som visas på ett ljud. En sparad rubrik vinner. Saknas den blir det
  * "Röstinspelning" plus datumet posten skapades, så raden aldrig är namnlös.
  *
+ * ⛔ SPRÅKET ÄR VYNS (cllp/ops-framework#691). Före #691 tog funktionen inget språk, så ett ljud utan rubrik hette "Röstinspelning 4 dec. 2026"
+ * också med engelska valt, i listan, i detaljen och i spelaren. Ordet och månaden följer nu samma `sprak` som `ljudDatum`. Förvalet är svenska,
+ * och servern (`src/node/delning.js`, en delad sida) anropar utan språk och får svenska som förut: besökarens språk når inte dit än.
+ *
  * @param {{ rubrik?: unknown, skapad?: unknown } | null | undefined} post
+ * @param {string} [sprak] Förval svenska.
  * @returns {string}
  */
-export function ljudRubrik(post) {
+export function ljudRubrik(post, sprak = "sv") {
   const namn = trimSomRegeln(post?.rubrik);
   if (namn) return namn;
-  const datum = ljudDatum(post?.skapad);
-  return datum ? `Röstinspelning ${datum}` : "Röstinspelning";
+  const ord = ordet(ORD_LJUDRUBRIK, "rostinspelning", sprak);
+  const datum = ljudDatum(post?.skapad, sprak);
+  return datum ? `${ord} ${datum}` : ord;
 }
 
 /**

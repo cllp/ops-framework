@@ -428,8 +428,8 @@ describe("⛔ externaDatakallor på en grupp (0.41.0, #216)", () => {
     expect(text).toContain(`p.label.size() <= ${MAX_EXTERNLABEL}`);
     expect(text).toContain(`p.credentialSecretId.size() <= ${MAX_EXTERNHEMLIGHET}`);
     // 0.42.0 (#217): create validerar även typavvikelser, och update validerar externaDatakallor bara när den ändras (budgeten på 1000 uttryck delas).
-    // 0.42.1 (#223): create nekar poster i båda listorna, med villkoret före valideringen.
-    expect(text).toMatch(/allow create: if opsArAgare\(gid\)\s*&& !\(opsHarPoster\(request\.resource\.data, 'externaDatakallor'\) && opsHarPoster\(request\.resource\.data, 'typavvikelser'\)\)\s*&& opsExternaGiltiga\(request\.resource\.data\) && opsTypavvikelserGiltiga\(request\.resource\.data\);/);
+    // 0.42.1 (#223): create nekar poster i båda listorna, med villkoret före valideringen. #578: före båda står create-radens hasOnly.
+    expect(text).toMatch(/allow create: if opsArAgare\(gid\)\s*&& request\.resource\.data\.keys\(\)\.hasOnly\(\[[^\]]*\]\)\s*&& !\(opsHarPoster\(request\.resource\.data, 'externaDatakallor'\) && opsHarPoster\(request\.resource\.data, 'typavvikelser'\)\)\s*&& opsExternaGiltiga\(request\.resource\.data\) && opsTypavvikelserGiltiga\(request\.resource\.data\);/);
     expect(text).toContain("(!opsAndrad(request.resource.data, resource.data, 'externaDatakallor') || opsExternaGiltiga(request.resource.data))");
   });
 });
@@ -711,6 +711,16 @@ describe("regelfragmentet: formen, inte beteendet", () => {
     expect(text).toContain(`hasOnly([${AGARGRUPPFALT.map((f) => `"${f}"`).join(", ")}])`);
     expect(text).toContain(`hasOnly([${ADMINGRUPPFALT.map((f) => `"${f}"`).join(", ")}])`);
     expect(text).toContain("match /invitations/{iid} {\n      allow read: if opsArAdmin(resource.data.groupId);\n      allow create: if false;");
+  });
+
+  // ⛔ Beteendet (hemFor nekas) mäts i emulatorn, rules/__tests__/grupper.test.mjs. Det här provet mäter att
+  // listan på create är GRUPPFALT och står i create-raden, inte i update, så att en lokal körning utan emulator
+  // också ser om den försvinner (#578).
+  it("⛔ create bär keys().hasOnly(GRUPPFALT), härledd ur modellen (#578)", () => {
+    const text = regelfragment();
+    const create = text.slice(text.indexOf("allow create: if opsArAgare(gid)"), text.indexOf("allow update: if (opsArAgare(gid)"));
+    expect(create).toContain(`request.resource.data.keys().hasOnly([${GRUPPFALT.map((f) => `"${f}"`).join(", ")}])`);
+    expect(GRUPPFALT).not.toContain("hemFor");
   });
 
   // ══ #156: users har fått en hasOnly, splittad från read/delete ═══════════

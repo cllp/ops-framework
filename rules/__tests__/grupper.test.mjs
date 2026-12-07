@@ -45,6 +45,7 @@
  *   appar (moduler): admin slår av/på, ordnar ja       (0.128.0, #252: var nej sedan 0.32.0)
  *   appar: medlem, admin i annan grupp       nej      (0.128.0)
  *   admin: arkivera, externa datakällor      nej      (oförändrat, ägarens)
+ *   gruppen, create med hemFor/okänt fält    nej      (#578, create bär keys().hasOnly(GRUPPFALT))
  *
  * Kör: npm run test:rules
  */
@@ -924,5 +925,33 @@ describe("⛔ gruppen: typavvikelser skriver bara ägaren, och bara giltiga post
       await assertFails(skapa([{ ...giltig(), id: "kvitto" }]));
       await assertFails(skapa("x"));
     });
+  });
+});
+
+/*
+ * ⛔ CREATE NEKAR ETT FÄLT UTANFÖR GRUPPFALT (#578). `hemFor` skrivs bara av servern och avgör vems privata yta en grupp
+ * är. Före #578 hade create ingen `keys().hasOnly(...)`, så en ägare med ett serverskrivet medlemskap kunde skapa en
+ * grupp som bar fältet. Proven skapar en EGEN rad var: en setDoc på en rad som finns är en update, och då provas fel regel.
+ */
+describe("⛔ gruppen: create tar bara fälten i GRUPPFALT (#578)", () => {
+  let nr = 0;
+  const skapa = async (/** @type {Record<string, unknown>} */ ovrigt) => {
+    const gid = `falt-ny-${(nr += 1)}`;
+    await miljo.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `memberships/${medlemskapsId(AGARE, gid)}`), { userId: AGARE, groupId: gid, roll: "agare", typ: "person", status: "aktiv" });
+    });
+    return setDoc(doc(som(AGARE), `groups/${gid}`), { id: gid, namn: { sv: "Ny" }, moduler: [], arkiverad: false, skapadAv: { uid: AGARE, namn: "Ägaren" }, ...ovrigt });
+  };
+
+  it("en grupp med bara fälten i listan skapas", async () => {
+    await assertSucceeds(skapa({ farg: "", ikon: "", bild: "", beskrivning: "", ort: "", epostsprak: "sv", huvudmeny: [] }));
+  });
+
+  it("⛔ en grupp som bär hemFor skapas inte", async () => {
+    await assertFails(skapa({ hemFor: AGARE }));
+  });
+
+  it("⛔ en grupp med ett okänt fält skapas inte", async () => {
+    await assertFails(skapa({ hemligt: true }));
   });
 });

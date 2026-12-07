@@ -20,9 +20,23 @@ describe("check-bibliotek-text: rakna", () => {
     expect(rakna(snutt('const ORD = { tom: { sv: "Biblioteket är tomt.", en: "The library is empty." } }; return <p>{ORD.tom.sv}</p>;')).traffar).toHaveLength(0);
   });
 
-  it("en text i new Error räknas inte (den är riktad till en utvecklare)", () => {
-    expect(rakna(snutt('throw new Error("Biblioteket är tomt.");')).traffar).toHaveLength(0);
-    expect(rakna(snutt('const e = new TypeError("Posten kunde inte läsas."); return e;')).traffar).toHaveLength(0);
+  // ⛔ #691: ett fel räknas inte längre bara för att det står i ett throw. "Listan är full" och "Sparandet är inte kopplat" kastades och
+  // visades för personen, på svenska med engelska valt. Bara ett fel med utvecklarmärket (ett kodnamn och ett kolon först) hoppas över.
+  it("ett fel med utvecklarmärket räknas inte (riktat till en utvecklare, #691)", () => {
+    expect(rakna(snutt('throw new Error("OpsBibliotek: biblioteket är tomt.");')).traffar).toHaveLength(0);
+    expect(rakna(snutt('const id = "x"; throw new Error(`laggTillPost: "${id}" är inte ett postid.`);')).traffar).toHaveLength(0);
+    expect(rakna(snutt('const e = new TypeError("Posten: kunde inte läsas."); return e;')).traffar).toHaveLength(0);
+  });
+
+  it("⛔ ett fel utan märket räknas, det kan nå användaren (#691)", () => {
+    expect(rakna(snutt('throw new Error("Biblioteket är tomt.");')).traffar).toHaveLength(1);
+    expect(rakna(snutt('const max = 200; throw new Error(`Listan är full: högst ${max} poster.`);')).traffar).toHaveLength(1);
+    expect(rakna(snutt('const e = new TypeError("Posten kunde inte läsas."); return e;')).traffar).toHaveLength(1);
+    expect(rakna(snutt('throw "Sparandet är inte kopplat.";')).traffar).toHaveLength(1);
+  });
+
+  it("ett fel vars text kommer ur en ordbok räknas inte", () => {
+    expect(rakna(snutt('const O = { full: { sv: "Listan är full.", en: "The list is full." } }; throw new Error(O.full.sv);')).traffar).toHaveLength(0);
   });
 
   it("en svensk sträng i ett attribut räknas, men inte i data-* eller className", () => {
@@ -57,9 +71,18 @@ describe("check-bibliotek-text: rakna", () => {
  * lib/biblioteklista.js. Nu läser den alla tre, med taket noll och ett golv per fil.
  */
 describe("check-bibliotek-text: alla tre filerna (#639)", () => {
-  it("läser OpsBibliotek.jsx, BibliotekLista.jsx och lib/biblioteklista.js, med taket noll för var och en", () => {
-    expect(FILER.map((f) => f.fil)).toEqual(["src/components/OpsBibliotek.jsx", "src/components/BibliotekLista.jsx", "src/lib/biblioteklista.js"]);
-    for (const f of FILER) expect(f.tak).toBe(0);
+  it("läser OpsBibliotek.jsx, BibliotekLista.jsx och lib/biblioteklista.js, med taket noll för var och en, och sedan #691 lib/bibliotek.js", () => {
+    expect(FILER.map((f) => f.fil)).toEqual(["src/components/OpsBibliotek.jsx", "src/components/BibliotekLista.jsx", "src/lib/biblioteklista.js", "src/lib/bibliotek.js"]);
+    for (const f of FILER.filter((x) => x.fil !== "src/lib/bibliotek.js")) expect(f.tak).toBe(0);
+  });
+
+  // ⛔ #691: taket för lib/bibliotek.js är antalet mätt 2026-12-07 (inmatningsfel och postFel är kvar, punkt 4 i #691). Det får bara sjunka.
+  it("lib/bibliotek.js har ett tak som bara får sjunka, och en ny svensk text gör filen röd (#691)", () => {
+    const f = /** @type {any} */ (FILER.find((x) => x.fil === "src/lib/bibliotek.js"));
+    expect(f.tak).toBeLessThanOrEqual(84);
+    const kod = fs.readFileSync(path.resolve(__dirname, "../..", f.fil), "utf8");
+    expect(provaFil(f, kod).rott).toEqual([]);
+    expect(provaFil(f, `${kod}\nexport const T = "Röstinspelning";\n`).rott.join(" ")).toMatch(/taket är/);
   });
 
   it("varje fil är grön som den står i dag", () => {

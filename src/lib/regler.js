@@ -32,7 +32,7 @@
  */
 
 import {
-  ADMINGRUPPFALT, AGARGRUPPFALT, ANVANDARFALT, EXTERNHEMLIGHET_FORM, EXTERNPOSTFALT, EXTERNREPO_FORM, EXTERNREPO_PUNKTNAMN,
+  ADMINGRUPPFALT, AGARGRUPPFALT, ANVANDARFALT, GRUPPFALT, EXTERNHEMLIGHET_FORM, EXTERNPOSTFALT, EXTERNREPO_FORM, EXTERNREPO_PUNKTNAMN,
   BILDTYPER, EXTERNTOKEN_FORM, EXTERNTYPER, MAX_EXTERNA, MAX_EXTERNHEMLIGHET, MAX_EXTERNLABEL, MAX_EXTERNREPO, MEDLEMSKAPSAVGRANSARE,
 } from "./grupp.js";
 
@@ -403,9 +403,17 @@ ${
     // ÄNDRADES, och \`id\` och \`skapadAv\` står i ingen av listorna: ingen klient ändrar vem som skapade
     // gruppen. Listorna är härledda ur ADMINGRUPPFALT/AGARGRUPPFALT (src/lib/grupp.js), inte en
     // handskriven kopia.
+    //
+    // ⛔ CREATE BÄR keys().hasOnly(GRUPPFALT) (#578). Vid create finns inget att jämföra med, så diff() kan inte
+    // användas, och utan en lista släppte regeln igenom vilket fält som helst på en ny grupp, bland dem \`hemFor\`
+    // som bara servern skriver och som avgör vems privata yta gruppen är. Det gick inte att utnyttja (create kräver
+    // ett ägarmedlemskap som bara servern skriver, och \`skapaGrupp\` nekar okända fält), men regeln ska neka på egen
+    // hand och inte lita på att klienten saknar en väg dit. Listan är GRUPPFALT, härledd ur samma två listor som
+    // update läser, så modellen och regeln inte kan glida isär.
     match /${grupper}/{gid} {
       allow read: if opsArMedlem(gid);
       allow create: if opsArAgare(gid)
+          && request.resource.data.keys().hasOnly([${GRUPPFALT.map((f) => `"${f}"`).join(", ")}])
           && !(opsHarPoster(request.resource.data, 'externaDatakallor') && opsHarPoster(request.resource.data, 'typavvikelser'))
           && opsExternaGiltiga(request.resource.data) && opsTypavvikelserGiltiga(request.resource.data);
       allow update: if (opsArAgare(gid)
