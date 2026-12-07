@@ -30,12 +30,20 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * och mätt i lifehub.app 2026-12-01 blev den här vyn 733 kB (195 kB gzip). Uppdelningen flyttade dessutom en av appens egna ikoner till en egen
  * startfil, så att appen hämtade 887 byte mer före första vyn. Nu hämtas bara de ikoner ritningen nämner, var och en en liten fil.
  *
- * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, skapadAv?: unknown, fonster?: string }} props
+ * QA-RAPPORTEN UT UR VISNINGEN (lifehub.app#989, steg 3c, "QA-rapporten på versionen"). QA:n körs bara här, i webbläsaren, och utan en väg ut stod svaret bara
+ * under ritningen. `onKontroll(rapport)` ges rapporten så att appen kan spara den där agenten läser den. Den anropas bara när rapporten mäter ritningen som den är:
+ * - stilen som visas är specens egen (`ritningensStil`). En annan stil är en förhandsvisning, och dess fel är inte filens.
+ * - ritningen ritades utan fel, och ur den fil som visas nu (`sokvag`), inte ur en fil som hunnit bytas.
+ * - alla ikoner är lästa (`attLasa` är tom). Före det ritas ikonerna som tomma rutor, och en rapport då mäter en sida som inte är den färdiga.
+ * Och bara en gång per fil och rapport: en omritning (stilen fram och tillbaka, en ny QA-körning med samma svar) anropar inte igen.
+ * Ramverket fångar inte vad `onKontroll` kastar eller avslår: det är appens att logga. Användaren ser inget fel, för anropet görs utanför Reacts ritning.
+ *
+ * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, skapadAv?: unknown, fonster?: string, onKontroll?: (rapport: { sida: number, fel: string[] }[]) => unknown }} props
  */
-export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster }) {
+export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster, onKontroll }) {
   const sprak = useOpsSprak();
   const o = (/** @type {keyof typeof ORD_RITNING} */ k) => ordet(ORD_RITNING, k, sprak);
-  const [lage, setLage] = useState(/** @type {{ lage: "hamtar" } | { lage: "klar", spec: Record<string, any> } | { lage: "inte", skal: "json" | "form" } | { lage: "stor" } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }));
+  const [lage, setLage] = useState(/** @type {{ lage: "hamtar" } | { lage: "klar", spec: Record<string, any>, sokvag: string } | { lage: "inte", skal: "json" | "form" } | { lage: "stor" } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }));
   const [stil, setStil] = useState(/** @type {string | null} */ (null));
   const [rapport, setRapport] = useState(/** @type {{ sida: number, fel: string[] }[] | null} */ (null));
   const hamtaRef = useRef(hamta);
@@ -53,7 +61,7 @@ export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster 
         // `blobBytes` och inte `blob.text()`: samma väg som textens förhandsvisning, som också klarar en webbläsare utan `Blob.text`.
         const t = tolkaRitning(avkodaTextfil(new Uint8Array(await blobBytes(blob))));
         if (!kvar) return;
-        setLage(t.ok ? { lage: "klar", spec: t.spec } : { lage: "inte", skal: t.skal });
+        setLage(t.ok ? { lage: "klar", spec: t.spec, sokvag } : { lage: "inte", skal: t.skal });
         if (t.ok) setStil(ritningensStil(t.spec));
       })
       .catch((e) => {
@@ -90,6 +98,8 @@ export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster 
   const saknade = ritad ? ritad.anvanda.filter((n) => !lucideLaddare(n) || ejHamtade.includes(n)) : [];
   // En ny stil ritar om dokumentet, och den gamla rapporten gäller inte längre.
   useEffect(() => setRapport(null), [ritad]);
+  // Den senaste rapporten som gavs `onKontroll`, med filen den gällde. Samma fil och samma rapport ges inte igen.
+  const skickad = useRef("");
 
   if (lage.lage === "hamtar") return <div data-ritning="hamtar" className="m-0 text-etikett text-ink-muted"><OpsVantar text={o("hamtar")} /></div>;
   if (lage.lage === "fel") return <p role="alert" data-ritning="fel" className="m-0 text-etikett text-danger">{`${o("fel")} ${lage.fel}`}</p>;
@@ -133,7 +143,14 @@ export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster 
           fonster={fonster}
           onMeddelande={(d) => {
             const r = tolkaSkissRapport(d);
-            if (r) setRapport(r);
+            if (!r) return;
+            setRapport(r);
+            // Villkoren står vid `onKontroll` i JSDoc ovan. `ritad.fel` är tomt här: annars ritas ingen ruta som kan svara.
+            if (typeof onKontroll !== "function" || lage.sokvag !== sokvag || stil !== ritningensStil(lage.spec) || ritad.fel || attLasa.length > 0) return;
+            const nyckel = `${sokvag}\n${JSON.stringify(r)}`;
+            if (skickad.current === nyckel) return;
+            skickad.current = nyckel;
+            onKontroll(r);
           }}
         />
       ) : null}
