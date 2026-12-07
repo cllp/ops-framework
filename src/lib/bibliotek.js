@@ -26,7 +26,7 @@ import { formatDagOchKlockslag } from "./format.js";
 import { lankKalla } from "./lankkalla.js";
 import { ordet } from "./ord.js";
 import { lasGeojson } from "./karta.js";
-import { DOCX_MIME, KALENDERFIL_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, PPTX_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME, XLSX_MIME, XML_MIME } from "./filtyper.js";
+import { DOCX_MIME, KALENDERFIL_MIME, KEYNOTE_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, NUMBERS_MIME, PAGES_MIME, PPTX_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME, XLSX_MIME, XML_MIME } from "./filtyper.js";
 
 export { RITNING_MIME };
 
@@ -495,6 +495,14 @@ export const FILMIME = /** @type {const} */ ([
   // (`XmlForhandsvisning`). Vilket avgör rotelementets namnrymd när filen visas, inte namnet. Samma tak som en fil. Webbläsare säger ibland `text/xml` (`MIMEALIAS`).
   // XML laddas upp som en bilaga (`BILAGAMIME`). Listan är regelns och Storage-regelns, så formatet nås först när reglerna är deployade.
   XML_MIME,
+  // ⛔ APPLES iWORK (cllp/lifehub.app#884 punkt 3, CP 2026-11-18: "Apple-dokument (`.pages`, `.numbers`, `.key`): förhandsvisning via den inbäddade PDF:en eller miniatyren i paketet,
+  // och nedladdning annars"). Ett iWork-dokument är ett zip-arkiv, och innehållet (Apples binära IWA-format) går inte att läsa i webbläsaren utan ett tungt bibliotek. Detaljen visar
+  // i stället bilden eller PDF:en som Pages, Numbers och Keynote själva sparar i filen (`IworkForhandsvisning`, `iworkForhandsvisning`), och Ladda ned står kvar. Samma tak som en fil.
+  // Safari och Chrome på en Mac säger `application/x-iwork-…` (`MIMEALIAS`), Windows och Android ingenting (`mimeUrFilnamn`). Listan är regelns och Storage-regelns, så formatet nås
+  // först när reglerna är deployade.
+  PAGES_MIME,
+  NUMBERS_MIME,
+  KEYNOTE_MIME,
 ]);
 
 /**
@@ -1022,6 +1030,10 @@ const MIMEALIAS = {
   "application/x-zip": ZIP_MIME,
   // (#884) XML: den registrerade typen är application/xml (RFC 7303), och text/xml är samma format under ett äldre namn.
   "text/xml": XML_MIME,
+  // (#884) iWork: macOS ger typen ur dokumentets UTI (`com.apple.iwork.pages.sffpages`), och Safari och Chrome på en Mac säger därför de här namnen. Regeln känner ett namn per format.
+  "application/x-iwork-pages-sffpages": PAGES_MIME,
+  "application/x-iwork-numbers-sffnumbers": NUMBERS_MIME,
+  "application/x-iwork-keynote-sffkey": KEYNOTE_MIME,
 };
 
 /**
@@ -1037,7 +1049,7 @@ export function filTak(mime) {
 /**
  * MIME ur filnamnet när webbläsaren inte säger någon (Safari ger ofta tom typ för AIFF och FLAC, och Windows för .mov). Bara
  * ljudformaten och videoformaten som annars faller bort, och (0.156.0) `.html` och `.htm`, som ger `text/html`. `.mp4` och `.m4v` ger `video/mp4`, `.mov` ger `video/quicktime`. Tom sträng
- * när ändelsen är okänd. (0.180.0) `.docx`, `.xlsx` och `.pptx` ger sina Office-typer: Windows och Android ger ibland tom typ för dem. (0.209.0) `.md` och `.markdown` ger `text/markdown`. (0.222.0) `.json` och `.geojson` ger sina typer.
+ * när ändelsen är okänd. (0.180.0) `.docx`, `.xlsx` och `.pptx` ger sina Office-typer: Windows och Android ger ibland tom typ för dem. (0.209.0) `.md` och `.markdown` ger `text/markdown`. (0.222.0) `.json` och `.geojson` ger sina typer. (#884) `.pages`, `.numbers` och `.key` ger iWork-typerna.
  * @param {unknown} namn
  * @returns {string}
  */
@@ -1047,7 +1059,7 @@ export function mimeUrFilnamn(namn) {
   const m = /\.([a-z0-9]+)$/i.exec(str(namn));
   const andelse = m ? m[1].toLowerCase() : "";
   // (0.133.0) m4a, mp3, aac och ogg: Safari och Android ger ofta tom typ för dem, och utan namnet blev en vald ljudfil "Formatet (tom) går inte att lägga in".
-  return ({ html: "text/html", htm: "text/html", md: "text/markdown", markdown: "text/markdown", wav: "audio/wav", wave: "audio/wav", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", json: "application/json", geojson: GEOJSON_MIME, csv: CSV_MIME, docx: DOCX_MIME, xlsx: XLSX_MIME, pptx: PPTX_MIME, zip: ZIP_MIME, ics: KALENDERFIL_MIME, ical: KALENDERFIL_MIME, vcf: KONTAKTFIL_MIME, vcard: KONTAKTFIL_MIME, eml: MEJLFIL_MIME, xml: XML_MIME, ...Object.fromEntries(SIE_ANDELSER.map((a) => [a, SIE_MIME])) })[andelse] ?? "";
+  return ({ html: "text/html", htm: "text/html", md: "text/markdown", markdown: "text/markdown", wav: "audio/wav", wave: "audio/wav", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", json: "application/json", geojson: GEOJSON_MIME, csv: CSV_MIME, docx: DOCX_MIME, xlsx: XLSX_MIME, pptx: PPTX_MIME, zip: ZIP_MIME, ics: KALENDERFIL_MIME, ical: KALENDERFIL_MIME, vcf: KONTAKTFIL_MIME, vcard: KONTAKTFIL_MIME, eml: MEJLFIL_MIME, xml: XML_MIME, pages: PAGES_MIME, numbers: NUMBERS_MIME, key: KEYNOTE_MIME, ...Object.fromEntries(SIE_ANDELSER.map((a) => [a, SIE_MIME])) })[andelse] ?? "";
 }
 
 /**
@@ -1158,6 +1170,21 @@ export function officefilSort(post) {
   const typ = normaliseraMime(post?.fil?.mime);
   const urNamn = mimeUrFilnamn(post?.fil?.namn);
   for (const [sort, mime] of /** @type {const} */ ([["xlsx", XLSX_MIME], ["docx", DOCX_MIME], ["pptx", PPTX_MIME]])) {
+    if (typ === mime || urNamn === mime) return sort;
+  }
+  return null;
+}
+
+/**
+ * Vilket iWork-dokument en filpost är (cllp/lifehub.app#884 punkt 3): `"pages"`, `"numbers"`, `"keynote"` eller `null`. ⛔ ETT HEM (regel 2): detaljen frågar här.
+ * Typen, eller ändelsen `.pages`, `.numbers` eller `.key` när filen lades in med en annan typ (`application/octet-stream` eller tom).
+ * @param {{ fil?: { namn?: unknown, mime?: unknown } } | null | undefined} post
+ * @returns {"pages" | "numbers" | "keynote" | null}
+ */
+export function iworkfilSort(post) {
+  const typ = normaliseraMime(post?.fil?.mime);
+  const urNamn = mimeUrFilnamn(post?.fil?.namn);
+  for (const [sort, mime] of /** @type {const} */ ([["pages", PAGES_MIME], ["numbers", NUMBERS_MIME], ["keynote", KEYNOTE_MIME]])) {
     if (typ === mime || urNamn === mime) return sort;
   }
   return null;

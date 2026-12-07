@@ -21,9 +21,9 @@ import { OpsPdfVisningLat } from "./OpsPdfVisningLat.jsx";
 import { TextForhandsvisning } from "./TextForhandsvisning.jsx";
 import { KartaForhandsvisning } from "./KartaForhandsvisning.jsx";
 // ⛔ LATA (0.270.0): SIE, kalenderfil och mejl hämtas när en sådan fil visas. Statiskt importerade lade de 1 636 byte gzip i lifehub.app:s startfil.
-import { KalenderfilForhandsvisningLat, MejlfilForhandsvisningLat, OfficeForhandsvisningLat, RitningForhandsvisningLat, SieForhandsvisningLat, XmlForhandsvisningLat, ZipForhandsvisningLat } from "./BibliotekFilvisningLat.jsx";
+import { IworkForhandsvisningLat, KalenderfilForhandsvisningLat, MejlfilForhandsvisningLat, OfficeForhandsvisningLat, RitningForhandsvisningLat, SieForhandsvisningLat, XmlForhandsvisningLat, ZipForhandsvisningLat } from "./BibliotekFilvisningLat.jsx";
 import { arRitning } from "../lib/ritning.js";
-import { htmlVyAdress } from "../lib/htmldokument.js";
+import { htmlVyAdress, nuvarandeVersion } from "../lib/htmldokument.js";
 import { arPdfDokument, arPdfMime, pdfVyAdress } from "../lib/pdfvisning.js";
 import { lasFilbytes } from "../data/filbytes.js";
 import { BibliotekHtmlVersionerLat } from "./BibliotekHtmlVersionerLat.jsx";
@@ -36,7 +36,7 @@ import { githubDokument } from "../lib/githubdokument.js";
 import { OpsModal } from "./OpsModal.jsx";
 import { OpsSvepRad } from "./OpsSvepRad.jsx";
 import { ID_FORM } from "../lib/katalog.js";
-import { ARKIVTAGG, POSTIDFORM, arArkiverad, kortRubrik, avkodaTextfil, NALTAGG, arNalad, ADRESSFORM, BIBLIOTEKTYPER, BILDFORM, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, uppladdningAvbruten, uppladdningenAvbrytsKl, allaTaggar, arDelbar, arLjudpost, arMittBibliotek, farAndra, farFlyttaTill, normaliseraTaggar, anteckningsrubrikNu, beskrivObjektbibliotek, arHtmlMime, arVersioneratMime, arPlatsBibliotek, gruppForPlats, filInmatningsfel, LJUDFIL_ACCEPT, ljudfilFel, mimeForFil, arKartfil, arSieFil, kalenderfilSort, arMejlfil, arXmlfil, arZipfil, officefilSort, filadressFel, filSort, filtreraBibliotek, rubrikUrFilnamn, inmatningsfel, ljudDatum, ljudRubrik, normaliseraAdress, normaliseraMime, trimSomRegeln } from "../lib/bibliotek.js";
+import { ARKIVTAGG, POSTIDFORM, arArkiverad, kortRubrik, avkodaTextfil, NALTAGG, arNalad, ADRESSFORM, BIBLIOTEKTYPER, BILDFORM, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, uppladdningAvbruten, uppladdningenAvbrytsKl, allaTaggar, arDelbar, arLjudpost, arMittBibliotek, farAndra, farFlyttaTill, normaliseraTaggar, anteckningsrubrikNu, beskrivObjektbibliotek, arHtmlMime, arVersioneratMime, arPlatsBibliotek, gruppForPlats, filInmatningsfel, LJUDFIL_ACCEPT, ljudfilFel, mimeForFil, arKartfil, arSieFil, kalenderfilSort, arMejlfil, arXmlfil, arZipfil, officefilSort, iworkfilSort, filadressFel, filSort, filtreraBibliotek, rubrikUrFilnamn, inmatningsfel, ljudDatum, ljudRubrik, normaliseraAdress, normaliseraMime, trimSomRegeln } from "../lib/bibliotek.js";
 import { OpsTaggFilter, OpsTaggRad, menyPilar } from "./OpsTaggar.jsx";
 
 export { menyPilar, OpsTaggFilter as TaggFilter };
@@ -525,6 +525,7 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  * @param {(post: any, nr: number, fran: number) => Promise<unknown>} [props.aterstallHtml] (0.158.0) Återställer version `nr` som en NY version, ur version `fran` (den som personen såg). Löser till svaret från `html.aterstall` eller inget. Knappen Återställ ritas för den som får ändra posten (`farAndra`).
  * @param {(post: any, fil: File, fran: number) => Promise<unknown>} [props.nyHtmlVersion] (0.158.0) Sparar `fil` (en HTML-fil, prövad här först) som en ny version, ur version `fran`. Löser till svaret från `html.uppdatera` eller inget. "Ladda upp ny version" ritas för den som får ändra posten.
  * @param {(post: any) => string | null | undefined} [props.oppnaHtml] (0.159.0, CP 2026-10-30: "de skulle gå att öppna direkt i ett fönster. Inte ladda ner så.") Adressen till appens helfönstervy för ett HTML-dokument (`text/html`), eller `null`/`undefined` för en post som inte ska öppnas så.
+ * @param {(kontroll: { postId: string, nr: number, sokvag: string, rapport: { sida: number, fel: string[] }[] }) => unknown} [props.sparaRitningskontroll] (0.298.0, cllp/lifehub.app#989 steg 3c) Sparar QA-rapporten för en ritnings nuvarande version, normalt appens callable `sparaRitningskontroll`, så att agenten kan läsa den. QA:n körs bara i webbläsaren, och det här är dess enda väg ut. Den anropas av ritningens visning (`RitningForhandsvisning`, `onKontroll`) med postens id, `nuvarandeVersion(post).nr` och `post.fil.sokvag`, bara för den nuvarande versionen av en ritning med versioner (aldrig i historiken, aldrig för en ritning från före versionerna), bara när rapporten mäter ritningen i specens egen stil med alla ikoner lästa, och en gång per version och rapport. Löftet lämnas tillbaka orört: ramverket fångar inget avslag och visar inget fel för användaren, så appen loggar det själv. Utan propen sparas ingenting.
  *   Med den öppnar ett tryck på ett HTML-dokument i listan, och filnamnet i detaljen, vyn i ett nytt fönster eller en ny flik (`target="_blank"`), i stället för att ladda ned filen. "Ladda ned" finns kvar som ett eget val i detaljen, och "Visa detaljer" i postens meny.
  *   Funktionen anropas bara för ett HTML-dokument med en fil. ⛔ Svaret ska vara en sida i appen (börja med `/`) eller en `https://`-adress; allt annat kastar (`htmlVyAdress`). Vyn är `OpsHtmlVy`, i appens egen rutt, med samma avspärrade ruta som detaljen. Utan propen är Biblioteket oförändrat.
  * @param {(post: any) => string | null | undefined} [props.oppnaPdf] (0.193.0, cllp/ops-framework#530, CP 2026-11-06: "Går det att köra PDF i ett eget fönster som döljer den länkraden ungefär som html-filen") Adressen till appens sida för en PDF (`application/pdf`), som ritar `OpsPdfVy`, eller `null`/`undefined`. Samma regler som `oppnaHtml`:
@@ -620,7 +621,7 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  *   för namnet) och väntar på löftet; ett fel står i dialogen. ⛔ BARA MED `jag: null`: gästen är ingen medlem, och att ge hen ett påhittat medlemskap hade öppnat varje meny som `farAndra` släpper in, utan någon
  *   tjänst bakom dem. Utelämnad: som förut.
  */
-export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, trasiga: trasigaProp = [], laddar: laddarProp = false, vald = null, skapar = null, jag, onOppna, onStang, onSkapa, onSpara, onRadera, onLaddaUpp, onFyllLjud, onSpelaIn, inspelare, filUrl, hamtaAdress, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, grupper = [], onDela, platser = [], plats, onPlats, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, onGorForslag, delningar = [], delningGruppdel, gruppnamn: gruppnamnProp, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank, onLankInfo, githubLasare, repoLasare, onLaggRepoFil, hubHref, hubEtikett, onNavigate, modulId = "bibliotek", ram = null, activeHref, modul = null, inbaddad = false, tomText, utanHubb = false, adresserPaBegaran = false, gruppTaggar = [], egnaPlatser = null, stjarnor, onStjarna, huvudRad, utanNedladdning = false, kommentarer = null, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, postlank, gastAndring = null }) {
+export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, trasiga: trasigaProp = [], laddar: laddarProp = false, vald = null, skapar = null, jag, onOppna, onStang, onSkapa, onSpara, onRadera, onLaddaUpp, onFyllLjud, onSpelaIn, inspelare, filUrl, hamtaAdress, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, grupper = [], onDela, platser = [], plats, onPlats, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, onGorForslag, delningar = [], delningGruppdel, gruppnamn: gruppnamnProp, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank, onLankInfo, githubLasare, repoLasare, onLaggRepoFil, hubHref, hubEtikett, onNavigate, modulId = "bibliotek", ram = null, activeHref, modul = null, inbaddad = false, tomText, utanHubb = false, adresserPaBegaran = false, gruppTaggar = [], egnaPlatser = null, stjarnor, onStjarna, huvudRad, utanNedladdning = false, kommentarer = null, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, postlank, gastAndring = null }) {
   if (kalla !== undefined && (posterProp !== undefined || felProp !== null || laddarProp !== false || (Array.isArray(trasigaProp) && trasigaProp.length > 0))) {
     throw new Error("OpsBibliotek: kalla och poster/fel/trasiga/laddar kan inte ges tillsammans. Med kalla läser vyn själv, och två sanningar om samma lista hade låtit den ena vinna tyst.");
   }
@@ -1791,7 +1792,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
       <div data-bibliotek-ram="" className="flex min-w-0 w-full items-start gap-6">
       <div data-bibliotek="" className="flex min-w-0 w-full flex-1 flex-col gap-4">
         {detalj ? (
-          <Detalj key={`${skaparTyp ?? ""}:${vald?.id ?? ""}:${startLage}`} post={vald ? medFyll(poster.find((p) => p.id === vald.id) ?? vald) : null} skapar={skaparTyp} startLage={startLage} onStang={stangDetalj} onSpara={onSpara} aktuellPost={aktuellPost} onLaddaUpp={onLaddaUpp} filUrl={filUrl} hamtaFil={hamtaFil} htmlVersioner={htmlVersioner} hamtaHtmlVersion={hamtaHtmlVersion} aterstallHtml={aterstallHtml} nyHtmlVersion={nyHtmlVersion} oppnaHtml={oppnaHtml} oppnaPdf={oppnaPdf} adressFor={adressFor} taggrad={vald && !skaparTyp ? (() => {
+          <Detalj key={`${skaparTyp ?? ""}:${vald?.id ?? ""}:${startLage}`} post={vald ? medFyll(poster.find((p) => p.id === vald.id) ?? vald) : null} skapar={skaparTyp} startLage={startLage} onStang={stangDetalj} onSpara={onSpara} aktuellPost={aktuellPost} onLaddaUpp={onLaddaUpp} filUrl={filUrl} hamtaFil={hamtaFil} htmlVersioner={htmlVersioner} hamtaHtmlVersion={hamtaHtmlVersion} aterstallHtml={aterstallHtml} nyHtmlVersion={nyHtmlVersion} oppnaHtml={oppnaHtml} oppnaPdf={oppnaPdf} sparaRitningskontroll={sparaRitningskontroll} adressFor={adressFor} taggrad={vald && !skaparTyp ? (() => {
             // ⛔ TAGGARNA RITAS OCKSÅ I DETALJEN (0.153.0, ops-framework#460 punkt 3, lifehub.app QA-fynd 5): förut bara på listkortet, så den som öppnade en post såg inte vilka taggar den hade. Samma rad, samma rätt att ändra
             // (`farAndra`) och samma förslag som på kortet, men utan filter: listan är inte synlig medan en post är öppen, och ett tryck på en tagg skulle ställa in ett filter ingen ser.
             const rad = poster.find((p) => p.id === vald.id) ?? vald;
@@ -3131,9 +3132,9 @@ function FilMedLaddaNed({ adress, namn, hamta, sokvag, children }) {
 /**
  * Bild öppnas i förhandsvisning, en PDF i appens egen vy (0.193.0), övrigt i ny flik. Utan adress sägs det.
  *
- * @param {{ post: { id?: string, typ?: string, rubrik?: string, skapad?: number, skapadAv?: unknown, durationMs?: number, peaks?: string, fil?: { namn?: string, mime?: string, byte?: number, sokvag?: string } }, lage: Adresslage, kopplad: boolean, onLjus?: (adress: string) => void, onMeta?: (id: string, meta: { durationMs?: number, peaks?: string }) => void, onRadera?: () => void, hamtaFil?: (sokvag: string) => Promise<Blob>, htmlVy?: string, pdfVy?: string, versioner?: { lista: (post: any) => Promise<unknown>, hamtaVersion?: (post: any, nr: number) => Promise<any>, aterstall?: (post: any, nr: number, fran: number) => Promise<unknown>, nyVersion?: (post: any, fil: File, fran: number) => Promise<unknown>, kanAndra: boolean } }} props
+ * @param {{ post: { id?: string, typ?: string, rubrik?: string, skapad?: number, skapadAv?: unknown, durationMs?: number, peaks?: string, fil?: { namn?: string, mime?: string, byte?: number, sokvag?: string } }, lage: Adresslage, kopplad: boolean, onLjus?: (adress: string) => void, onMeta?: (id: string, meta: { durationMs?: number, peaks?: string }) => void, onRadera?: () => void, hamtaFil?: (sokvag: string) => Promise<Blob>, sparaRitningskontroll?: (kontroll: { postId: string, nr: number, sokvag: string, rapport: { sida: number, fel: string[] }[] }) => unknown, htmlVy?: string, pdfVy?: string, versioner?: { lista: (post: any) => Promise<unknown>, hamtaVersion?: (post: any, nr: number) => Promise<any>, aterstall?: (post: any, nr: number, fran: number) => Promise<unknown>, nyVersion?: (post: any, fil: File, fran: number) => Promise<unknown>, kanAndra: boolean } }} props
  */
-function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, versioner, htmlVy = "", pdfVy = "" }) {
+function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, sparaRitningskontroll, versioner, htmlVy = "", pdfVy = "" }) {
   const spelare = useSpelare();
   const farLaddaNed = useContext(NedladdningKontext);
   const sprak = useOpsSprak();
@@ -3317,10 +3318,18 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, v
   // Före kartan, SIE, textgrenen och JSON:en, eftersom en ritning annars hade visats som text: en äldre ritning har typen `application/json`, och kartans grind (`arKartfil`) svarar
   // "läs innehållet först" för den. Vad som är en ritning avgör `arRitning`. Ladda ned står kvar under: det är specen.
   // VERSIONSRADEN (steg 3) står under, som för ett HTML-dokument, när appen ger `htmlVersioner` och ritningen har typen `RITNING_MIME`. En ritning från före steg 3 (`application/json`) har inga versioner.
+  // QA-RAPPORTEN SPARAS PÅ DEN NUVARANDE VERSIONEN (steg 3c), när appen ger `sparaRitningskontroll`: här är det postens nuvarande fil som ritas, och historikens äldre versioner ritas i
+  // versionsraden utan den. En ritning från före versionerna har ingen version att spara på (`nuvarandeVersion` gäller bara versionerade typer), och servern hade nekat den.
   if ((typeof hamtaFil === "function" || versioner) && arRitning(post) && post.fil?.sokvag) {
+    const ritfil = post.fil.sokvag;
+    const postId = post.id;
+    const onKontroll =
+      typeof sparaRitningskontroll === "function" && typeof postId === "string" && arVersioneratMime(post.fil.mime)
+        ? (/** @type {{ sida: number, fel: string[] }[]} */ rapport) => sparaRitningskontroll({ postId, nr: nuvarandeVersion(post).nr, sokvag: ritfil, rapport })
+        : undefined;
     return (
       <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
-        {typeof hamtaFil === "function" ? <RitningForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} skapadAv={post.skapadAv} /> : null}
+        {typeof hamtaFil === "function" ? <RitningForhandsvisningLat hamta={hamtaFil} sokvag={ritfil} namn={post.rubrik ?? namn} skapadAv={post.skapadAv} onKontroll={onKontroll} /> : null}
         <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
           <Filnamn>{rad}</Filnamn>
         </FilMedLaddaNed>
@@ -3366,18 +3375,6 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, v
       </div>
     );
   }
-  // EN RITNING RITAS LIVE I SKISSRAMVERKETS STIL (cllp/lifehub.app#989, steg 2): en `.skiss.json` är specen, och bilden ritas ur den med samma kod som PNG och PDF.
-  // Före textgrenen och JSON:en, eftersom en ritning annars hade visats som text. Vad som är en ritning avgör `arRitning`. Ladda ned står kvar under: det är specen.
-  if (typeof hamtaFil === "function" && arRitning(post) && post.fil?.sokvag) {
-    return (
-      <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
-        <RitningForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} skapadAv={post.skapadAv} />
-        <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
-          <Filnamn>{rad}</Filnamn>
-        </FilMedLaddaNed>
-      </div>
-    );
-  }
   // ⛔ ETT ZIP-ARKIV VISAR SITT INNEHÅLL (cllp/lifehub.app#884 punkt 7): filerna med sökväg och storlek, ur förteckningen och utan att något packas upp. Vad som är ett arkiv avgör `arZipfil`.
   if (typeof hamtaFil === "function" && arZipfil(post) && post.fil?.sokvag) {
     return (
@@ -3396,6 +3393,19 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, v
     return (
       <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
         <OfficeForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} sort={officefil} />
+        <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
+          <Filnamn>{rad}</Filnamn>
+        </FilMedLaddaNed>
+      </div>
+    );
+  }
+  // ⛔ ETT iWORK-DOKUMENT VISAR SIN EGEN FÖRHANDSVISNING (0.298.0, cllp/lifehub.app#884 punkt 3): PDF:en eller bilden som Pages, Numbers eller Keynote sparade i filen. Innehållet
+  // (Apples binära IWA-format) läses inte. Den kan stå efter zip-grenen: `arZipfil` svarar nej för iWork-typerna. Vad som är vad avgör `iworkfilSort`. Ladda ned står kvar under.
+  const iworkfil = iworkfilSort(post);
+  if (typeof hamtaFil === "function" && iworkfil && post.fil?.sokvag) {
+    return (
+      <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
+        <IworkForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} sort={iworkfil} />
         <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
           <Filnamn>{rad}</Filnamn>
         </FilMedLaddaNed>
@@ -3475,6 +3485,7 @@ function Adress({ url }) {
  * @param {(post: any, fil: File, fran: number) => Promise<unknown>} [props.nyHtmlVersion] (0.158.0) Se `OpsBibliotek`.
  * @param {(post: any) => string | null | undefined} [props.oppnaHtml] (0.159.0) Se `OpsBibliotek`.
  * @param {(post: any) => string | null | undefined} [props.oppnaPdf] (0.193.0) Se `OpsBibliotek`.
+ * @param {(kontroll: { postId: string, nr: number, sokvag: string, rapport: { sida: number, fel: string[] }[] }) => unknown} [props.sparaRitningskontroll] (0.298.0) Se `OpsBibliotek`.
  * @param {import("react").ReactNode} [props.taggrad] (0.153.0) Postens taggar, ritade under innehållet i läsläget. Se `OpsBibliotek`.
  * @param {import("react").ReactNode} [props.markering] (0.187.0) Nålen och stjärnan, ritade i detaljhuvudet före menyn. Se `OpsBibliotek`.
  * @param {(post: { typ?: string, skapad?: number, fil?: { sokvag?: string, mime?: string, klar?: boolean } }) => Adresslage} [props.adressFor]
@@ -3497,7 +3508,7 @@ function Adress({ url }) {
  * @param {(bild: { postId: string, plats: string, namn: string }) => string | Promise<string>} [props.bildIAnteckningAdress] (#696) Se `OpsBibliotek`.
  * @param {(bild: { postId: string, plats: string, namn: string }) => boolean | Promise<boolean>} [props.bildIAnteckningFel] (0.207.0) Se `OpsBibliotek`.
  */
-function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLaddaUpp, filUrl, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, taggrad, markering, adressFor, onLjus, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, menyFor, onMeta, tillbakaEtikett, poster, jag, onLankInfo, githubLasare, onOppnaPost, kommentarer = null, fokusKommentar = false, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, onBesked }) {
+function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLaddaUpp, filUrl, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, taggrad, markering, adressFor, onLjus, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, menyFor, onMeta, tillbakaEtikett, poster, jag, onLankInfo, githubLasare, onOppnaPost, kommentarer = null, fokusKommentar = false, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, onBesked }) {
   const sprak = useOpsSprak();
   const typ = skapar ?? post?.typ ?? "anteckning";
   const [rubrik, setRubrik] = useState(post && !skapar ? post.rubrik : "");
@@ -3926,7 +3937,7 @@ function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLadd
   const innehall = typ === "anteckning" ? (
     post?.text ? <OpsMarkdown text={post.text} dokument bildAdress={bildAdress} onBildFel={onBildFel} /> : <p className="text-etikett text-ink">{listord("anteckningUtanText", sprak)}</p>
   ) : typ === "fil" && post ? (
-    <FilVisning post={post} lage={filLage} kopplad={kopplad} onLjus={onLjus} onMeta={onMeta} onRadera={radera ? radera.onValj : undefined} hamtaFil={hamtaFil} htmlVy={htmlVyAdress(oppnaHtml, post)} pdfVy={pdfVyAdress(oppnaPdf, post)} versioner={htmlVersioner ? { lista: htmlVersioner, hamtaVersion: hamtaHtmlVersion, aterstall: aterstallHtml, nyVersion: nyHtmlVersion, kanAndra: farAndra(post, jag) } : undefined} />
+    <FilVisning post={post} lage={filLage} kopplad={kopplad} onLjus={onLjus} onMeta={onMeta} onRadera={radera ? radera.onValj : undefined} hamtaFil={hamtaFil} sparaRitningskontroll={sparaRitningskontroll} htmlVy={htmlVyAdress(oppnaHtml, post)} pdfVy={pdfVyAdress(oppnaPdf, post)} versioner={htmlVersioner ? { lista: htmlVersioner, hamtaVersion: hamtaHtmlVersion, aterstall: aterstallHtml, nyVersion: nyHtmlVersion, kanAndra: farAndra(post, jag) } : undefined} />
   ) : typ === "lista" && post ? (
     <ListaVisning lista={post} poster={poster} kanAndra={farAndra(post, jag)} onSpara={onSpara} onOppnaPost={onOppnaPost} />
   ) : post && typ === "lank" && typeof githubLasare === "function" && githubDokument(post.url) !== null ? (

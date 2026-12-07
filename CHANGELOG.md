@@ -9,6 +9,23 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.298.0
+
+**Pages, Numbers och Keynote i Biblioteket** (cllp/lifehub.app#884 punkt 3, CP 2026-11-18: "Apple-dokument (`.pages`, `.numbers`, `.key`): förhandsvisning via den inbäddade PDF:en eller miniatyren i paketet, och nedladdning annars").
+
+### Tillagt
+- **iWork-dokumenten tas emot**: `application/vnd.apple.pages`, `application/vnd.apple.numbers` och `application/vnd.apple.keynote` (`PAGES_MIME`, `NUMBERS_MIME`, `KEYNOTE_MIME`) står i `FILMIME`, med samma tak som en fil (25 MB). Macens namn (`application/x-iwork-pages-sffpages` och motsvarande) blir de registrerade typerna, och ändelserna `.pages`, `.numbers` och `.key` ger typen när webbläsaren inte säger någon (`mimeForFil`). Förut nekades filen med "Formatet ... går inte att lägga in".
+- **Detaljen visar förhandsvisningen som programmet sparade i filen** (`IworkForhandsvisning`, hämtad först när den visas). `iworkfilSort(post)` avgör. `iworkForhandsvisning(bytes)` letar efter `QuickLook/Preview.pdf` (iWork '09, hela dokumentet), `preview.jpg`, `preview-web.jpg` och `QuickLook/Thumbnail.jpg` i den ordningen, också i ett paket som laddats upp med sin mapp. En PDF ritas i PDF-vyn utan egen Ladda ned, en bild med raden "Den visar början". Saknas en förhandsvisning (dokument med lösenord eller sparat utan) sägs det, och Ladda ned står kvar under. Samma läsning i `ops-framework/node`.
+- ⛔ **Innehållet (Apples binära IWA-format) läses inte**: det saknar offentlig beskrivning och hade krävt ett tungt bibliotek. ⛔ Bara förhandsvisningens post packas upp, med taket hållet under uppackningen (en zip-bomb används inte), och typen den visas med kommer ur innehållets första byte, aldrig ur namnet.
+- **QA-rapporten för en ritning får en väg ut ur webbläsaren** (cllp/lifehub.app#989 steg 3c, "QA-rapporten på versionen"): `OpsBibliotek` tar `sparaRitningskontroll({ postId, nr, sokvag, rapport })`, normalt appens callable med samma namn, så att agenten kan läsa rapporten. Den anropas med `nuvarandeVersion(post).nr` och `post.fil.sokvag`, bara för den nuvarande versionen av en ritning med versioner (aldrig i historiken, aldrig för en ritning från före versionerna), bara när stilen som visas är specens egen, ritningen ritades utan fel och alla ikoner är lästa, och en gång per version och rapport. Visningen tar `onKontroll(rapport)` för det. ⛔ Löftet lämnas orört och inget fel visas för användaren: appen loggar ett avslag själv. Prov: `ritningskontroll-989.test.jsx` (9).
+
+### Rättat
+- **Typen i listan för en `.numbers` är "NUMBERS"** (`filandelse`, högst åtta tecken, var sex). Med sex föll den tillbaka på typen och blev "VND.APPLE.NUMBERS". Samma rättelse ger "GEOJSON" och "MARKDOWN" i stället för "GEO+JSON" och typens namn.
+
+Inget brytande. ⛔ **Appen behöver skriva om `firestore.rules` och `storage.rules` ur fragmenten och deploya reglerna**: typerna står i `FILMIME`, och formaten nås först när reglerna är ute.
+
+Prov: `iworkfil.test.js` (9) och `bibliotek-iwork.test.jsx` (4). Röda utan ändringen: utan typerna i `FILMIME`, utan ändelserna i `mimeUrFilnamn`, utan innehållsprovet, med miniatyren före PDF:en, utan `iworkfilSort` i detaljen och med ändelsen kapad vid sex tecken.
+
 ## 0.297.0
 
 ### Rättat

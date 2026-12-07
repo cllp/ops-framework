@@ -66,6 +66,8 @@ export { DOCX_MIME, XLSX_MIME, PPTX_MIME, OFFICE_DEL_BYTE, OFFICE_TOTALT_BYTE, X
 // i `xmlnod.js` som går i Node utan något beroende.
 export { XML_MIME, UBL_NAMNRYMDER, EFAKTURA_RADER, efakturaSort, efakturaUrDokument, tolkaEfaktura, ublOre } from "../lib/efaktura.js";
 export { XML_DJUP_MAX, XML_RADER, XML_TECKEN_RAD, lasXml, avkodaXml, formateraXml } from "../lib/xmlnod.js";
+// (0.298.0, cllp/lifehub.app#884 punkt 3) iWork: förhandsvisningen som Pages, Numbers och Keynote sparar i filen, samma läsning som Bibliotekets, för appens API.
+export { PAGES_MIME, NUMBERS_MIME, KEYNOTE_MIME, IWORK_FORHANDS_BYTE, IWORK_FORHANDS_POSTER, iworkForhandsvisning } from "../lib/iworkfil.js";
 // RITNINGENS LOGIK, INTE VYN (cllp/lifehub.app#989): vyn bär skissramverkets kärna och nås bara genom Bibliotekets lata visning, så att startfilen inte växer.
 export { RITNING_ANDELSE, RITNING_BYTE, RITNINGSSTILAR, SKISS_QA_MEDDELANDE, arRitning, medStil, ritningensStil, tolkaRitning, tolkaSkissRapport } from "../lib/ritning.js";
 /*

@@ -47,3 +47,12 @@ export const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presenta
  * aldrig av namnet: en faktura heter `faktura.xml` lika ofta som `12345.xml`. Webbläsare säger ibland `text/xml` (`MIMEALIAS` i `bibliotek.js`).
  */
 export const XML_MIME = "application/xml";
+
+/**
+ * Apples iWork-dokument (cllp/lifehub.app#884 punkt 3, CP 2026-11-18: "Apple-dokument (`.pages`, `.numbers`, `.key`): förhandsvisning via den inbäddade PDF:en eller miniatyren
+ * i paketet, och nedladdning annars"). De registrerade typerna (IANA). Safari och Chrome på en Mac säger `application/x-iwork-pages-sffpages` och motsvarande (`MIMEALIAS` i
+ * `bibliotek.js`), och Windows och Android ingenting (då ger ändelsen typen, `mimeUrFilnamn`). `lib/iworkfil.js` hittar förhandsvisningen i paketet.
+ */
+export const PAGES_MIME = "application/vnd.apple.pages";
+export const NUMBERS_MIME = "application/vnd.apple.numbers";
+export const KEYNOTE_MIME = "application/vnd.apple.keynote";

@@ -92,10 +92,13 @@ export function typEtikett(post, sprak = "sv") {
 
 /**
  * Filens ändelse ur filnamnet, annars ur MIME ("pdf", "mp3"), eller tom.
+ *
+ * ⛔ HÖGST ÅTTA TECKEN (cllp/lifehub.app#884, iWork), var sex. En `.numbers` har sju, och med sex föll den tillbaka på typen och etiketten blev "VND.APPLE.NUMBERS".
+ * Åtta rymmer de längsta ändelserna Biblioteket känner (`mimeUrFilnamn`): `.numbers`, `.geojson` och `.markdown`.
  * @param {{ fil?: { namn?: string, mime?: string } | null }} post
  */
 export function filandelse(post) {
-  return /\.([a-z0-9]{1,6})$/i.exec(post.fil?.namn ?? "")?.[1] ?? /\/([a-z0-9.+-]+)$/i.exec(post.fil?.mime ?? "")?.[1]?.replace(/^x-/, "") ?? "";
+  return /\.([a-z0-9]{1,8})$/i.exec(post.fil?.namn ?? "")?.[1] ?? /\/([a-z0-9.+-]+)$/i.exec(post.fil?.mime ?? "")?.[1]?.replace(/^x-/, "") ?? "";
 }
 
 /**
