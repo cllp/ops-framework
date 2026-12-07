@@ -887,7 +887,8 @@ export function createGastService(konfig) {
       }
       if (varv === 0 && (await frigorOvergivna(groupId, rader)) === 0) break;
     }
-    throw felMedKod("platser-slut", `Gruppen har ${platstak} gäster och det är taket. Betalning för fler finns inte än.`);
+    // ⛔ TAKET FÖLJER MED SOM TAL (`tak`), så att appen kan skriva sin egen text med hubbens tal utan att läsa ut det ur meningen.
+    throw Object.assign(felMedKod("platser-slut", `Gruppen har ${platstak} gäster och det är taket. Betalning för fler finns inte än.`), { tak: platstak });
   }
 
   /**

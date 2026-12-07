@@ -383,7 +383,7 @@ describe("taket är hubbens inställning (0.299.0, lifehub.app#1067 skiva 7, CP 
     for (let n = 0; n < 30; n++) await h.tjanst.bjud({ uid: AGARE, slag: "grupp", groupId: GRUPP, epost: `deltagare${n}@forening.se` });
     expect(await platser(h)).toBe(30);
     const nej = h.tjanst.bjud({ uid: AGARE, slag: "grupp", groupId: GRUPP, epost: "den31a@forening.se" });
-    await expect(nej).rejects.toMatchObject({ kod: "platser-slut" });
+    await expect(nej).rejects.toMatchObject({ kod: "platser-slut", tak: 30 });
     await expect(nej).rejects.toThrow(/Gruppen har 30 gäster/);
     const l = await h.tjanst.lista({ uid: MEDLEM, groupId: GRUPP });
     expect(l.platser).toMatchObject({ anvanda: 30, totalt: 30 });
