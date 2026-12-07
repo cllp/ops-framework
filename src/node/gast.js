@@ -137,7 +137,7 @@ import {
   GASTPERSONINBJUDANFALT,
   GASTGRUPPLISTFALT,
   GASTPROJEKTLISTFALT,
-  GASTPLATSNUMMER,
+  gastplatsnummer,
   GASTSESSIONSDAGAR,
   GASTSVARSFALT,
   GASTINBJUDNINGSIDFORM,
@@ -348,7 +348,7 @@ function felMedKod(kod, meddelande) {
  * @typedef {object} Gastsamlingar
  * @property {string} inbjudningar Samlingen inbjudningarna ligger i. Inget förval: det är appens namn. Klienten läser den (`gastregelfragment`).
  * @property {string} sessioner Samlingen sessionerna ligger i, en rad per session med hashen av sessionsnyckeln som id. Nekas klienten (ingen match, catch-allen).
- * @property {string} platser Samlingen platserna ligger i, `GAST_PLATSER_GRATIS` fasta dokument per grupp. Nekas klienten.
+ * @property {string} platser Samlingen platserna ligger i, ett fast dokument per plats upp till hubbens tak (`createGastService({ platser })`, förval `GAST_PLATSER_GRATIS`). Nekas klienten.
  * @property {string} raknare Samlingen räknarna ligger i (en per IP och en per adress, båda som hash). Nekas klienten.
  * @property {string} handelser Appens händelsesamling. Läses bara för `groupId` och `arkiverad`.
  * @property {string} [medlemskap] Förval `memberships`.
@@ -483,6 +483,10 @@ const GASTTIDIGARE_NYCKLAR = 5;
  * @param {readonly string[]} [konfig.extraSparrade] Appens egna spärrade mejldomäner (`epostFel`).
  * @param {(fel: unknown) => void} [konfig.rapportera] Där ett brev som inte gick att skicka rapporteras när svaret ändå måste vara neutralt (`nyLank`). Förval `console.error`.
  * @param {() => number} [konfig.klocka] Millisekunder. Förval `Date.now`. Provens enda sätt att låta en länk gå ut.
+ * @param {number} [konfig.platser] (0.299.0, lifehub.app#1067 skiva 7) Hubbens tak på gäster per grupp, ett heltal från 1 till `GAST_PLATSER_MAX`. Förval
+ *   `GAST_PLATSER_GRATIS` (5). Studieförbundets hubb sätter 30 (CP 2026-12-02). ⛔ SÄNKS TAKET ligger gäster på platser över det nya taket kvar, men tjänsten
+ *   läser bara platserna upp till taket: de räknas inte och tar ingen ny plats. Ingen gäst tas bort av att taket sänks, men gruppen kan ha fler gäster än
+ *   taket tills de gamla inbjudningarna dras tillbaka.
  * @param {number} [konfig.nyLankGolvMs] (0.215.0) Den kortaste tid `nyLank` tar (`GASTNYLANK_GOLV_MS`). Bara för prov: ett golv på riktiga millisekunder, oberoende av `klocka`.
  */
 export function createGastService(konfig) {
@@ -490,8 +494,10 @@ export function createGastService(konfig) {
    * ⛔ DESTRUKTURERINGEN LIGGER I KROPPEN, av samma skäl som i `createDelningService`: `({ kalla })` i signaturen kastar Nodes "Cannot destructure" innan
    * valideringen hinner köra, och det felet nämner inte fabriken.
    */
-  const { kalla, samlingar, farBjuda, skicka, sak, delta, grupp, radering, lankvalv, extraSparrade = [], rapportera = (/** @type {unknown} */ fel) => console.error("createGastService:", fel), klocka = Date.now, nyLankGolvMs = GASTNYLANK_GOLV_MS } = konfig ?? {};
+  const { kalla, samlingar, farBjuda, skicka, sak, delta, grupp, radering, lankvalv, extraSparrade = [], rapportera = (/** @type {unknown} */ fel) => console.error("createGastService:", fel), klocka = Date.now, nyLankGolvMs = GASTNYLANK_GOLV_MS, platser: platstak = GAST_PLATSER_GRATIS } = konfig ?? {};
   const namn = "createGastService";
+  /** Hubbens platsnummer, 1 till taket (0.299.0). Prövas här, så att ett felaktigt tak stoppar uppstarten och aldrig ger noll platser. */
+  const PLATSNUMMER = gastplatsnummer(platstak);
   if (!kalla || typeof kalla.read !== "function" || typeof kalla.list !== "function" || typeof kalla.remove !== "function") {
     throw new Error(`${namn}: en datakälla med read, list och remove krävs. Ramverket känner ingen databas.`);
   }
@@ -821,11 +827,11 @@ export function createGastService(konfig) {
   // ── Platserna ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
   /**
-   * Alla platser i en grupp, i nummerordning. Fem läsningar på fasta id, ingen fråga.
+   * Alla platser i en grupp, i nummerordning. En läsning per plats upp till taket, på fasta id, ingen fråga.
    * @param {string} groupId
    * @returns {Promise<Array<Record<string, any> | null>>}
    */
-  const lasPlatser = (groupId) => Promise.all(GASTPLATSNUMMER.map((n) => kalla.read(PLATSER, gastplatsId(groupId, n))));
+  const lasPlatser = (groupId) => Promise.all(PLATSNUMMER.map((n) => kalla.read(PLATSER, gastplatsId(groupId, n))));
 
   /**
    * Fältet en kontakt står i på inbjudans rad, som ett villkor för en fråga: `{ epost }` eller `{ telefon }` (0.197.0). En e-postkontakt frågas exakt som förut.
@@ -852,7 +858,7 @@ export function createGastService(konfig) {
    */
   async function frigorOvergivna(groupId, rader) {
     const nu = klocka();
-    const gamla = rader.map((r, i) => ({ r, nummer: GASTPLATSNUMMER[i] })).filter((p) => p.r && typeof p.r.skapad === "number" && nu - p.r.skapad > PLATSFRIST_MS);
+    const gamla = rader.map((r, i) => ({ r, nummer: PLATSNUMMER[i] })).filter((p) => p.r && typeof p.r.skapad === "number" && nu - p.r.skapad > PLATSFRIST_MS);
     if (gamla.length === 0) return 0;
     const alla = await kalla.list(INB, { where: { groupId } });
     const levande = new Set(alla.filter((r) => r.aterkallad === null).map((r) => gastIdEllerNull(r)));
@@ -876,12 +882,12 @@ export function createGastService(konfig) {
       if (rader.some((r) => r?.gastId === gId)) return;
       for (const [i, r] of rader.entries()) {
         if (r) continue;
-        const { created, row } = await skapaNy(PLATSER, { id: gastplatsId(groupId, GASTPLATSNUMMER[i]), gastId: gId, skapad: klocka() });
+        const { created, row } = await skapaNy(PLATSER, { id: gastplatsId(groupId, PLATSNUMMER[i]), gastId: gId, skapad: klocka() });
         if (created || row?.gastId === gId) return;
       }
       if (varv === 0 && (await frigorOvergivna(groupId, rader)) === 0) break;
     }
-    throw felMedKod("platser-slut", `Gruppen har ${GAST_PLATSER_GRATIS} gäster och det är taket. Betalning för fler finns inte än.`);
+    throw felMedKod("platser-slut", `Gruppen har ${platstak} gäster och det är taket. Betalning för fler finns inte än.`);
   }
 
   /**
@@ -897,19 +903,19 @@ export function createGastService(konfig) {
     const rader = await lasPlatser(groupId);
     for (const [i, r] of rader.entries()) {
       if (r?.gastId !== gId) continue;
-      await taBort(PLATSER, gastplatsId(groupId, GASTPLATSNUMMER[i]));
+      await taBort(PLATSER, gastplatsId(groupId, PLATSNUMMER[i]));
       slappt = true;
     }
     return slappt;
   }
 
   /**
-   * Så här många platser används i gruppen och så många finns. Fem läsningar.
+   * Så här många platser används i gruppen och så många finns. En läsning per plats upp till taket.
    * @param {string} groupId
    */
   async function platsLage(groupId) {
     const anvanda = (await lasPlatser(groupId)).filter(Boolean).length;
-    return { anvanda, totalt: GAST_PLATSER_GRATIS, lediga: GAST_PLATSER_GRATIS - anvanda };
+    return { anvanda, totalt: platstak, lediga: platstak - anvanda };
   }
 
   // ── Delta: händelsen som gästen ser den, och SEQUENCE ─────────────────────────────────────────────────────────────

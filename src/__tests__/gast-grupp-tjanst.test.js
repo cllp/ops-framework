@@ -28,6 +28,8 @@ import {
   gastId,
   gastplatsId,
   tolkaGastMottagare,
+  GAST_PLATSER_MAX,
+  gastplatsnummer,
 } from "../lib/gast.js";
 import { ARKIVTAGG, filtreraBibliotek } from "../lib/bibliotek.js";
 import { MAX_ANTECKNINGSBILDER, SIGNERAD_SEKUNDER } from "../lib/delning.js";
@@ -175,7 +177,7 @@ const SAMLINGAR_ATT_SOKA = [`samtal/${GRUPP}|grupp/meddelanden`, "gastinbjudning
  * @param {boolean} [val.utanArenden] Appen har ingen ärendedelegering till gäster (skiva 3 av).
  * @param {Record<string, any[]>} [val.extra]
  */
-function bygg({ omslut = (k) => k, utanGrupp = false, utanArenden = false, arendeFalt = null, extra = {}, signeringsfel = null, kommenteraFel = null, lankvalv = null, farLaddaNed = undefined, kommentarer = false, filer = null, handelsetyper = undefined } = {}) {
+function bygg({ omslut = (k) => k, utanGrupp = false, utanArenden = false, arendeFalt = null, extra = {}, signeringsfel = null, kommenteraFel = null, lankvalv = null, farLaddaNed = undefined, kommentarer = false, filer = null, handelsetyper = undefined, platser = undefined } = {}) {
   const grund = createMemorySource({ ...seed(), ...extra });
   const kalla = omslut(grund);
   let nu = NU;
@@ -235,6 +237,7 @@ function bygg({ omslut = (k) => k, utanGrupp = false, utanArenden = false, arend
       await grund.create("mejlko", { till: b.till, typ: b.typ });
     },
     rapportera: vi.fn(),
+    ...(platser === undefined ? {} : { platser }),
     klocka: () => nu,
     ...(utanGrupp
       ? {}
@@ -369,6 +372,51 @@ describe("bjud till hela gruppen: vem får, och vad som skrivs", () => {
         grupp: { samlingar: { grupper: "a", samtal: "s", meddelanden: "m", bibliotek: "bib", svar: "sv" }, lagring: { signeradAdress: async () => "" }, handelseSida: () => ({ titel: "x" }) },
       }),
     ).toThrow(/eget namn/);
+  });
+});
+
+describe("taket är hubbens inställning (0.299.0, lifehub.app#1067 skiva 7, CP 2026-12-02: 30 för studieförbundet)", () => {
+  const platser = async (h) => (await h.grund.list("gastplatser")).length;
+
+  it("med platser: 30 tar gruppen 30 gäster, den 31:a nekas med 30 i texten, och listan säger 30 av 30", async () => {
+    const h = bygg({ platser: 30 });
+    for (let n = 0; n < 30; n++) await h.tjanst.bjud({ uid: AGARE, slag: "grupp", groupId: GRUPP, epost: `deltagare${n}@forening.se` });
+    expect(await platser(h)).toBe(30);
+    const nej = h.tjanst.bjud({ uid: AGARE, slag: "grupp", groupId: GRUPP, epost: "den31a@forening.se" });
+    await expect(nej).rejects.toMatchObject({ kod: "platser-slut" });
+    await expect(nej).rejects.toThrow(/Gruppen har 30 gäster/);
+    const l = await h.tjanst.lista({ uid: MEDLEM, groupId: GRUPP });
+    expect(l.platser).toMatchObject({ anvanda: 30, totalt: 30 });
+  });
+
+  it("utan platser är taket fem som förut, och den sjätte nekas med 5 i texten", async () => {
+    const h = bygg();
+    for (let n = 0; n < 5; n++) await h.tjanst.bjud({ uid: AGARE, slag: "grupp", groupId: GRUPP, epost: `g${n}@foretag.se` });
+    const nej = h.tjanst.bjud({ uid: AGARE, slag: "grupp", groupId: GRUPP, epost: "sjatte@foretag.se" });
+    await expect(nej).rejects.toThrow(/Gruppen har 5 gäster/);
+    expect((await h.tjanst.lista({ uid: MEDLEM, groupId: GRUPP })).platser).toMatchObject({ anvanda: 5, totalt: 5 });
+  });
+
+  it("parallella inbjudningar över ett tak på 7 ger exakt sju platser", async () => {
+    const h = bygg({ platser: 7 });
+    const utfall = await Promise.allSettled(Array.from({ length: 12 }, (_, n) => h.tjanst.bjud({ uid: AGARE, slag: "grupp", groupId: GRUPP, epost: `p${n}@foretag.se` })));
+    expect(await platser(h)).toBe(7);
+    expect(utfall.filter((u) => u.status === "fulfilled")).toHaveLength(7);
+  });
+
+  it("ett tak som inte är ett heltal från 1 till GAST_PLATSER_MAX stoppar tjänsten när den byggs", () => {
+    for (const fel of [0, -1, 2.5, GAST_PLATSER_MAX + 1, "30", null, Number.NaN]) {
+      expect(() => bygg({ platser: fel }), String(fel)).toThrow(/taket är ett heltal från 1 till 100/);
+    }
+    expect(() => bygg({ platser: GAST_PLATSER_MAX })).not.toThrow();
+  });
+
+  it("gastplatsnummer ger 1 till taket och gastplatsId tar platser upp till GAST_PLATSER_MAX", () => {
+    expect(gastplatsnummer(3)).toEqual([1, 2, 3]);
+    expect(gastplatsnummer(GAST_PLATSER_MAX)).toHaveLength(GAST_PLATSER_MAX);
+    expect(gastplatsId(GRUPP, 30)).toBe(`${GRUPP}|30`);
+    expect(() => gastplatsId(GRUPP, GAST_PLATSER_MAX + 1)).toThrow(/finns inte/);
+    expect(() => gastplatsId(GRUPP, 0)).toThrow(/finns inte/);
   });
 });
 

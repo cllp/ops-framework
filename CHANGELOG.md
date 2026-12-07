@@ -9,6 +9,23 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.299.0
+
+**Gästtaket är hubbens inställning** (cllp/lifehub.app#1067 skiva 7, CP 2026-12-02 beslut 1: taket blir en inställning per hubb, 30 för studieförbundet).
+
+### Tillagt
+- **`createGastService({ platser })`**: hubbens tak, ett heltal från 1 till `GAST_PLATSER_MAX` (100). Utan värdet gäller förvalet `GAST_PLATSER_GRATIS` (5), så en app som inte sätter det beter sig som förut. Ett felaktigt värde stoppar tjänsten när den byggs, aldrig mitt i en inbjudan.
+- **`gastplatsnummer(antal)`** ger platsnumren 1 till taket och prövar taket. `GASTPLATSNUMMER` står kvar som förvalets nummer.
+- Felet vid fullt tak och `lista().platser.totalt` säger hubbens tak ("Gruppen har 30 gäster och det är taket"). Vyn (`OpsGastLista`) läste redan taket ur tjänsten.
+
+### Ändrat
+- **`gastplatsId(grupp, nr)`** tar platser upp till `GAST_PLATSER_MAX`, inte bara fem. Taket hålls av tjänsten.
+- ⛔ **Sänks taket står gästerna kvar.** En gäst på en plats över det nya taket räknas inte och tas inte bort, men nya inbjudningar ser platsen som upptagen bara till och med taket.
+
+Inget brytande, och inga regler att deploya: platsdokumenten har samma form och samma id-mönster.
+
+Prov: `gast-grupp-tjanst.test.js` (30 gäster och den 31:a nekas, förvalet 5, sju parallella inbjudningar mot tak 7 ger exakt 7, ogiltiga tak) och `gast.test.js`. Röda utan ändringen: fyra prov.
+
 ## 0.298.0
 
 **Pages, Numbers och Keynote i Biblioteket** (cllp/lifehub.app#884 punkt 3, CP 2026-11-18: "Apple-dokument (`.pages`, `.numbers`, `.key`): förhandsvisning via den inbäddade PDF:en eller miniatyren i paketet, och nedladdning annars").

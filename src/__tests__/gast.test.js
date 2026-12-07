@@ -128,11 +128,15 @@ describe("omfång och platser", () => {
     for (const k of [null, undefined, {}, { slag: "grupp" }]) expect(gastOmfangGer(grupp, k)).toBe(false);
   });
 
-  it("taket är 5, och platsnumren härleds ur det: 1 till 5, inte en egen lista", () => {
+  it("förvalets tak är 5, och platsnumren härleds ur det: 1 till 5, inte en egen lista", () => {
     expect(GAST_PLATSER_GRATIS).toBe(5);
     expect([...GASTPLATSNUMMER]).toEqual([1, 2, 3, 4, 5]);
     expect(gastplatsId("kallan", 5)).toBe("kallan|5");
-    expect(() => gastplatsId("kallan", 6)).toThrow(/finns inte/);
+    // ⛔ SEDAN 0.299.0 ÄR TAKET HUBBENS (lifehub.app#1067 skiva 7): plats 6 finns i en hubb med ett högre tak, och id:t går bara att bygga upp till
+    // GAST_PLATSER_MAX. Vad en grupp faktiskt får styrs av tjänstens `platser` (gast-grupp-tjanst.test.js), inte av id:ts form.
+    expect(gastplatsId("kallan", 6)).toBe("kallan|6");
+    expect(() => gastplatsId("kallan", 101)).toThrow(/finns inte/);
+    expect(() => gastplatsId("kallan", 2.5)).toThrow(/finns inte/);
     expect(() => gastplatsId("kallan", 0)).toThrow(/finns inte/);
     expect(() => gastplatsId("ka|llan", 1)).toThrow();
     expect(() => gastplatsId("ka/llan", 1)).toThrow();

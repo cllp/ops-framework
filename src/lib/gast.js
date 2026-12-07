@@ -26,8 +26,33 @@ import { SVARSVAL } from "./handelsemodell.js";
 import { epostFel } from "./mejl.js";
 import { SPRAK } from "./sprak.js";
 
-/** Så många gäster en grupp får gratis (CP 2026-10-20: "max 5 gäster"). Ett tal på ETT ställe: platsdokumenten, texten "X av 5" och taket härleds ur det. */
+/**
+ * Så många gäster en grupp får när hubben inte valt något (CP 2026-10-20: "max 5 gäster"). Förvalet för `createGastService({ platser })`.
+ *
+ * ⛔ TAKET ÄR HUBBENS INSTÄLLNING SEDAN 0.299.0 (lifehub.app#1067 skiva 7). CP 2026-12-02, beslut 1: "taket blir en inställning per hubb", 30 för
+ * studieförbundet, med priset i licensen och inte per gäst. En cirkel har ofta fler än fem deltagare utan konto, och den sjätte fick "Gruppen har 5 gäster och
+ * det är taket". Andra hubbar har kvar fem. Vyn läser taket ur tjänstens `platser.totalt` och aldrig ur den här konstanten.
+ */
 export const GAST_PLATSER_GRATIS = 5;
+
+/**
+ * Det högsta tak en hubb kan välja. Varje plats är ett fast dokument (`gastplatsId`), och en inbjudan läser alla platser i gruppen innan den tar en, så taket är
+ * också antalet läsningar per inbjudan. 100 räcker för en kör eller en kurs, och ett större tal är ett tecken på att gästerna borde vara medlemmar.
+ */
+export const GAST_PLATSER_MAX = 100;
+
+/**
+ * Prövar en hubbs tak och ger platsnumren 1 till taket. Kastar för allt som inte är ett heltal från 1 till `GAST_PLATSER_MAX`, så att en felstavad inställning
+ * stoppar uppstarten i stället för att ge noll platser eller oändligt många.
+ * @param {unknown} antal
+ * @returns {readonly number[]}
+ */
+export function gastplatsnummer(antal) {
+  if (!Number.isInteger(antal) || /** @type {number} */ (antal) < 1 || /** @type {number} */ (antal) > GAST_PLATSER_MAX) {
+    throw new Error(`gastplatsnummer: taket är ett heltal från 1 till ${GAST_PLATSER_MAX}, inte ${JSON.stringify(antal)}.`);
+  }
+  return Object.freeze(Array.from({ length: /** @type {number} */ (antal) }, (_, i) => i + 1));
+}
 
 /**
  * Vad en inbjudan gäller: `sak` (en sak, och vad gästen får göra med den är `funktion`) eller `grupp` (hela gruppen, 0.132.0). Slaget ingår i inbjudans id via `gastomfangsnyckel`, så att samma adress till
@@ -904,11 +929,11 @@ export function gastOmfangGer(omfang, krav) {
   return false;
 }
 
-/** Platsnumren: 1 till `GAST_PLATSER_GRATIS`. Härledda ur taket, aldrig en egen lista. */
-export const GASTPLATSNUMMER = Object.freeze(Array.from({ length: GAST_PLATSER_GRATIS }, (_, i) => i + 1));
+/** Platsnumren med förvalets tak: 1 till `GAST_PLATSER_GRATIS`. Härledda ur taket, aldrig en egen lista. En hubb med ett annat tak får sina med `gastplatsnummer`. */
+export const GASTPLATSNUMMER = gastplatsnummer(GAST_PLATSER_GRATIS);
 
 /**
- * Dokument-id:t för en plats: `<grupp>|<nummer>`. Fem fasta dokument per grupp, och att ta en plats är att skapa ett av dem (`createNew`): taket är då en
+ * Dokument-id:t för en plats: `<grupp>|<nummer>`. Ett fast dokument per plats upp till hubbens tak (förval fem), och att ta en plats är att skapa ett av dem (`createNew`): taket är då en
  * egenskap hos nycklarna och inte en räkning som två samtidiga inbjudningar kan korsa. Avgränsaren är medlemskapets (ett grupp-id kan inte innehålla den).
  *
  * @param {string} groupId
@@ -919,7 +944,7 @@ export function gastplatsId(groupId, nummer) {
   if (typeof groupId !== "string" || groupId === "" || groupId.includes("|") || groupId.includes("/")) {
     throw new Error("gastplatsId: groupId krävs, utan | och /.");
   }
-  if (!GASTPLATSNUMMER.includes(nummer)) throw new Error(`gastplatsId: platsen ${String(nummer)} finns inte. Giltiga: 1 till ${GAST_PLATSER_GRATIS}.`);
+  if (!Number.isInteger(nummer) || nummer < 1 || nummer > GAST_PLATSER_MAX) throw new Error(`gastplatsId: platsen ${String(nummer)} finns inte. Giltiga: 1 till ${GAST_PLATSER_MAX}.`);
   return `${groupId}|${nummer}`;
 }
 
