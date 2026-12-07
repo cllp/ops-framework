@@ -5,7 +5,7 @@ import { ordet } from "../lib/ord.js";
 import { OpsVantar } from "./OpsVantar.jsx";
 
 /**
- * Förhandsvisningarna för SIE, kalender- och kontaktfiler, mejl, zip-arkiv och Office-dokument (0.277.0), inlästa när en sådan fil visas (0.270.0, cllp/lifehub.app#884).
+ * Förhandsvisningarna för SIE, kalender- och kontaktfiler, mejl, zip-arkiv, Office-dokument (0.277.0) och iWork-dokument (0.298.0), inlästa när en sådan fil visas (0.270.0, cllp/lifehub.app#884).
  *
  * ══ ⛔ VARFÖR LAT ════════════════════════════════════════════════════════════════════════════════════════════════════
  *
@@ -81,6 +81,7 @@ const laddaMejlfil = minns(() => import("./MejlfilForhandsvisning.jsx").then((m)
 const laddaXml = minns(() => import("./XmlForhandsvisning.jsx").then((m) => m.XmlForhandsvisning));
 const laddaZip = minns(() => import("./ZipForhandsvisning.jsx").then((m) => m.ZipForhandsvisning));
 const laddaOffice = minns(() => import("./OfficeForhandsvisning.jsx").then((m) => m.OfficeForhandsvisning));
+const laddaIwork = minns(() => import("./IworkForhandsvisning.jsx").then((m) => m.IworkForhandsvisning));
 // RITNINGEN BÄR SKISSRAMVERKETS KÄRNA (cllp/lifehub.app#989, 164 kB med typsnitten), så den hämtas bara när en ritning visas.
 const laddaRitning = minns(() => import("./RitningForhandsvisning.jsx").then((m) => m.RitningForhandsvisning));
 
@@ -112,6 +113,11 @@ export function ZipForhandsvisningLat(props) {
 /** @param {import("react").ComponentProps<typeof import("./OfficeForhandsvisning.jsx").OfficeForhandsvisning>} props */
 export function OfficeForhandsvisningLat(props) {
   return useLatVy(laddaOffice, "office", props);
+}
+
+/** @param {import("react").ComponentProps<typeof import("./IworkForhandsvisning.jsx").IworkForhandsvisning>} props */
+export function IworkForhandsvisningLat(props) {
+  return useLatVy(laddaIwork, "iwork", props);
 }
 
 /** @param {import("react").ComponentProps<typeof import("./RitningForhandsvisning.jsx").RitningForhandsvisning>} props */
