@@ -24,6 +24,8 @@
  * hänga i flera sekunder på en telefon, och det ser ut som att appen kraschat.
  */
 
+import { arHeic, heicSomBitmapp } from "./heic.js";
+
 /** Längsta sidan i pixlar efter nedskalning. En telefonbild är 3000 px och behöver inte vara det. */
 export const MAX_SIDE = 1600;
 
@@ -147,15 +149,20 @@ function readAsDataUrl(file) {
  * @returns {Promise<Bilaga | null>} null när bilden inte gick att avkoda, så anroparen kan falla tillbaka på att bifoga den som fil.
  */
 async function shrinkImage(file, maxChars) {
-  let bitmap;
+  /** @type {ImageBitmap | null} */
+  let bitmap = null;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
     // ⛔ Inte ett fel här, utan ett "nej". Webbläsare skiljer sig i vilka
     // bildformat de kan AVKODA (HEIC är det vanliga fallet), och en fil som inte
     // går att visa går fortfarande utmärkt att bifoga. Anroparen avgör.
-    return null;
   }
+  // ⛔ (#572) EN HEIC SOM WEBBLÄSAREN INTE KAN LÄSA (Chrome, Firefox) LÄSES AV libheif, som hämtas först här (`lib/heic.js`). Förut
+  // bifogades den som den var: en fil ingen utom Safari kunde visa, eller "Filen är för stor" när den inte rymdes. Ett kast betyder att
+  // avkodaren inte gick att hämta, och det får nå personen som det är.
+  if (!bitmap && arHeic(file)) bitmap = await heicSomBitmapp(file);
+  if (!bitmap) return null;
 
   const { width, height } = scaled(bitmap.width, bitmap.height);
   const canvas = document.createElement("canvas");
@@ -212,7 +219,7 @@ export function filensNamn(file) {
  * är så folk slutar rapportera saker.
  *
  * ⛔ `typer` (0.73.0, bolag-ops#570) ÄR TYPERNA SOM FÅR KOMMA UT, inte de som får väljas. En bild krymps till `image/jpeg` och
- * prövas efteråt, så en PNG eller en HEIC som webbläsaren kan läsa går igenom fast bara JPEG står i listan. Allt annat prövas
+ * prövas efteråt, så en PNG eller en HEIC går igenom fast bara JPEG står i listan (en HEIC som webbläsaren inte kan läsa läses av libheif, #572). Allt annat prövas
  * INNAN filen läses, av samma skäl som storleken: att läsa in en fil för att sedan säga nej är väntan i onödan.
  *
  * @param {File | Blob} file
@@ -225,7 +232,8 @@ export async function readAttachment(file, { maxChars, typer }) {
   const felTyp = (/** @type {string} */ typ) =>
     new Error(`Filtypen ${typ ? `"${typ}"` : "är okänd och"} går inte att bifoga här. Tillåtna: ${typer ? typer.join(", ") : ""}.`);
 
-  if (isImage(file.type)) {
+  // ⛔ (#572) `arHeic` OCKSÅ: en .heic utan typ eller med `application/octet-stream` (Chrome på Windows och Android, telefonens dela-ark) är en bild.
+  if (isImage(file.type) || arHeic(file)) {
     const shrunk = await shrinkImage(file, maxChars);
     if (shrunk && tillaten(shrunk.typ)) return shrunk;
     // Gick inte att avkoda eller inte att krympa nog. Faller igenom till

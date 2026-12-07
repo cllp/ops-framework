@@ -2,6 +2,7 @@ import { Suspense, lazy, useState } from "react";
 import { LatGrans } from "./LatGrans.jsx";
 import { OpsField, OpsTextarea } from "./OpsField.jsx";
 import { ordet } from "../lib/ord.js";
+import { arHeic } from "../lib/heic.js";
 import { OpsVantar } from "./OpsVantar.jsx";
 
 /**
@@ -96,7 +97,7 @@ export function AnteckningsRuta({ text, setText, sprak, rutaRef, onPaste, childr
 function arBildinklistring(e) {
   const data = e.clipboardData;
   const filer = Array.from(data?.files ?? []);
-  if (!filer.some((f) => (typeof f.type === "string" && f.type.startsWith("image/")) || /\.(heic|heif)$/i.test(f.name ?? ""))) return false;
+  if (!filer.some((f) => (typeof f.type === "string" && f.type.startsWith("image/")) || arHeic(f))) return false;
   let text = "";
   try {
     text = data?.getData("text/plain") ?? "";

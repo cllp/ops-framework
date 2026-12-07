@@ -597,7 +597,7 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  *   (`preventDefault` och `stopPropagation`, så att appens egen inklistring inte också gör en bildpost). Appen lägger filen i postens mapp (`plats` är postens `groupId`) och svarar med
  *   filnamnet, ett säkert segment (`sakertBildnamn`). Ramverket skriver då `![](namn)` vid markören, på en egen rad. Medan uppladdningen pågår står "Laddar upp bilden.", och ett kast står
  *   under rutan med sitt meddelande; ett namn som inte är ett säkert segment skrivs inte in, och det sägs. Ramverket krymper bilden innan appen får den
- *   (`readAttachment`: längsta sidan 1600 px, JPEG; en GIF lämnas orörd). En HEIC som webbläsaren kan läsa blir en JPEG, och en som den inte kan läsa laddas aldrig upp: den nekas
+ *   (`readAttachment`: längsta sidan 1600 px, JPEG; en GIF lämnas orörd). En HEIC blir en JPEG (libheif där webbläsaren inte kan läsa den, #572), och en som inte går att läsa laddas aldrig upp: den nekas
  *   med skälet. Spara och Avbryt väntar medan en uppladdning pågår.
  *   ⛔ (0.207.0) TILLBAKA, EN ANNAN POST ELLER EN NY VY MITT I EN UPPLADDNING TAPPAR INTE BILDEN: uppladdningen slutförs, och raden skrivs in sist i den sparade texten med `onSpara`
  *   (`{ typ: "anteckning", rubrik, text, id }`, samma form som Spara). Det som skrivits men inte sparats sparas inte. Rutan och knappen läses in när de behövs (`BibliotekAnteckningsbildLat`).

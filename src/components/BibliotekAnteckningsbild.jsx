@@ -3,6 +3,7 @@ import { IKON_FOR } from "./ikonlexikon.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { AnteckningsRuta } from "./BibliotekAnteckningsbildLat.jsx";
 import { bilagaTillBlob, readAttachment } from "../lib/file.js";
+import { arHeic } from "../lib/heic.js";
 import { medBildInsatt, sakertBildnamn } from "../lib/markdown.js";
 import { ordet } from "../lib/ord.js";
 import { OpsVantar } from "./OpsVantar.jsx";
@@ -28,8 +29,8 @@ import { OpsVantar } from "./OpsVantar.jsx";
  *
  * ⛔ BILDEN KRYMPS HÄR, INNAN APPEN FÅR DEN. Ramverket har redan krympningen (`readAttachment` i `lib/file.js`: längsta sidan 1600 px,
  * JPEG i kvalitetssteg), och en andra i appen hade varit två ställen som bestämmer hur stor en bild får vara (regel 2). En telefonbild på
- * 4 MB blir några hundra kB, och en HEIC som webbläsaren kan läsa blir en JPEG som alla kan visa. En HEIC som webbläsaren inte kan läsa
- * nekas med skälet, eftersom Storage-regeln inte tar den och ingen annan läsare kan visa den. En GIF lämnas som den är: krympningen hade
+ * 4 MB blir några hundra kB, och en HEIC blir en JPEG som alla kan visa (i Chrome och Firefox läst av libheif, #572). En HEIC som inte går att
+ * läsa nekas med skälet, eftersom Storage-regeln inte tar den och ingen annan läsare kan visa den. En GIF lämnas som den är: krympningen hade
  * gjort en rörlig bild till en stillbild.
  *
  * ⛔ BARA PÅ EN POST SOM FINNS. En ny anteckning har inget id, alltså ingen mapp att lägga bilden i, och `onSpara` svarar inte med det id
@@ -62,7 +63,8 @@ const ORD_ANTECKNINGSBILD = {
   fel: { sv: "Bilden laddades inte upp: {skal}", en: "The image was not uploaded: {skal}" },
   ingetNamn: { sv: "Bilden laddades upp men fick inget namn som går att skriva in i texten.", en: "The image was uploaded but got no name that can be written into the text." },
   inteBild: { sv: "Filen är ingen bild.", en: "The file is not an image." },
-  heicOlasbar: { sv: "Webbläsaren kan inte läsa HEIC-bilden. Spara om den som JPEG, eller ta en skärmbild av den.", en: "The browser cannot read the HEIC image. Save it again as JPEG, or take a screenshot of it." },
+  // ⛔ (#572) INTE LÄNGRE "WEBBLÄSAREN KAN INTE": libheif läser det Chrome och Firefox inte kan, så webbläsaren är inte skälet när det här syns.
+  heicOlasbar: { sv: "HEIC-bilden gick inte att läsa. Spara om den som JPEG, eller ta en skärmbild av den.", en: "The HEIC image could not be read. Save it again as JPEG, or take a screenshot of it." },
   sparaForst: { sv: "Spara anteckningen först. Sedan går det att lägga till bilder.", en: "Save the note first. Then images can be added." },
 };
 
@@ -71,19 +73,13 @@ const BILDTYPER = /** @type {const} */ (["image/jpeg", "image/png", "image/webp"
 /** Tak för bilden efter krympningen, i data-URL-tecken (cirka 10 MB fil). Krympningen ger normalt några hundra kB; taket fångar en bild som inte gick att krympa. */
 const MAX_BILDTECKEN = 14_000_000;
 
-/** En HEIC eller HEIF, med typ eller (som från en iPhone i vissa webbläsare) bara med ändelsen. */
-const HEIC_NAMN = /\.(heic|heif)$/i;
-/** @param {{ type?: string, name?: string }} fil */
-function arHeic(fil) {
-  return /^image\/hei[cf]/i.test(fil.type ?? "") || (!fil.type && HEIC_NAMN.test(fil.name ?? ""));
-}
-
 /**
  * Bilden som appen ska ladda upp: krympt till JPEG när webbläsaren kan läsa den, annars som den är om typen tas emot. En GIF lämnas orörd.
  * Kastar med ett skäl som går att agera på (`readAttachment`).
  *
- * ⛔ RAMVERKET KRYMPER EN HEIC, APPEN GÖR DET INTE. En HEIC utan typ får typen här, så att krympningen försöker läsa den (Safari kan).
- * Kan webbläsaren inte läsa den nekas den med `heicFel`: förut kastade `readAttachment` "Filtypen är okänd", som inte sa vad man kan göra.
+ * ⛔ RAMVERKET KRYMPER EN HEIC, APPEN GÖR DET INTE. `readAttachment` känner igen den också utan typ (`arHeic` i `lib/heic.js`, #572: förut
+ * hade den här filen en egen kopia som bara godtog tom typ). Går den inte att läsa nekas den med `heicFel`: förut kastade `readAttachment`
+ * "Filtypen är okänd", som inte sa vad man kan göra.
  *
  * @param {File} fil
  * @param {string} heicFel Skälet när en HEIC inte går att läsa, på personens språk.
@@ -92,10 +88,9 @@ function arHeic(fil) {
 async function forbered(fil, heicFel) {
   if (fil.type === "image/gif") return fil;
   const heic = arHeic(fil);
-  const inmatning = heic && !fil.type ? new File([fil], fil.name, { type: "image/heic" }) : fil;
   let bilaga;
   try {
-    bilaga = await readAttachment(inmatning, { maxChars: MAX_BILDTECKEN, typer: BILDTYPER });
+    bilaga = await readAttachment(fil, { maxChars: MAX_BILDTECKEN, typer: BILDTYPER });
   } catch (e) {
     // En HEIC som kom hit gick inte att avkoda: BILDTYPER tar inte emot den som den är, och det är det enda skälet `readAttachment` kastar för den.
     if (heic) throw new Error(heicFel);

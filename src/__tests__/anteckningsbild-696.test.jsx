@@ -275,11 +275,11 @@ describe("OpsBibliotek: Lägg till bild i en sparad anteckning", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Bilden laddades inte upp: Storage nekade."));
     fireEvent.change(input, { target: { files: [bild()] } });
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Bilden laddades upp men fick inget namn som går att skriva in i texten."));
-    // En fil som inte är en bild, och en HEIC webbläsaren inte kan läsa, laddas aldrig upp.
+    // En fil som inte är en bild, och en HEIC som inte går att läsa (byten är ingen HEIF-behållare), laddas aldrig upp.
     fireEvent.change(input, { target: { files: [new File(["x"], "a.pdf", { type: "application/pdf" })] } });
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Filen är ingen bild."));
-    // ⛔ Skälet säger vad man kan göra, inte "Filtypen är okänd": ramverket försökte krympa den och webbläsaren kunde inte läsa den (jsdom kan ingen).
-    const heicSkal = "Bilden laddades inte upp: Webbläsaren kan inte läsa HEIC-bilden. Spara om den som JPEG, eller ta en skärmbild av den.";
+    // ⛔ Skälet säger vad man kan göra, inte "Filtypen är okänd": ramverket försökte krympa den, och varken webbläsaren (jsdom kan ingen) eller libheif kunde läsa den.
+    const heicSkal = "Bilden laddades inte upp: HEIC-bilden gick inte att läsa. Spara om den som JPEG, eller ta en skärmbild av den.";
     fireEvent.change(input, { target: { files: [new File(["x"], "IMG_1.HEIC", { type: "" })] } });
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(heicSkal));
     fireEvent.change(input, { target: { files: [bild()] } });

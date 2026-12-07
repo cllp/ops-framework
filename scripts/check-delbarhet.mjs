@@ -94,6 +94,9 @@ const SKALEN = [
   // 0.270.0 (cllp/lifehub.app#884): SIE, kalenderfil och mejl ritas bara i detaljen för en sådan fil. 0.268.0 importerade SIE statiskt, och med de två andra hade lifehub.app:s startfil
   // vuxit med 1 636 byte gzip över taket. Tolkarna följer med vyerna. (0.277.0) Office-dokumenten likadant, med XML-läsaren. (0.298.0) iWork-dokumenten likadant.
   { skal: "OpsBibliotek", lata: ["SieForhandsvisning", "tolkaSie", "KalenderfilForhandsvisning", "tolkaIcs", "MejlfilForhandsvisning", "tolkaEml", "ZipForhandsvisning", "tolkaZip", "RitningForhandsvisning", "dagplan", "OfficeForhandsvisning", "tolkaXlsx", "tolkaDocx", "tolkaPptx", "lasXml", "XmlForhandsvisning", "efakturaUrDokument", "IworkForhandsvisning", "iworkForhandsvisning"], via: "BibliotekFilvisningLat" },
+  // (#572) HEIC-avkodaren (libheif, 2 MB) läses bara när en HEIC som webbläsaren inte kan läsa väljs. Filväljaren (chatten, kommentarerna) läser filer
+  // med `readAttachment`, och den får inte dra in avkodaren eller paketet i startfilen.
+  { skal: "OpsFilePicker", lata: ["avkodaHeicMedLibheif"], via: "import(\"./heicavkodare.js\") i lib/heic.js", paket: ["libheif-js"] },
   // (0.223.0, #570) MapLibre ritas bara när en karta visas. Startfilen importerar `OpsKarta`, inte vyn och inte paketet.
   { skal: "OpsKarta", lata: ["OpsKartaVy"], via: "OpsKarta", paket: ["maplibre-gl"] },
   // 0.237.1: årsvyn (cllp/lifehub.app#874) hamnade i appens startfil i 0.237.0, 3 119 byte gzip över lifehub.app:s tak. Den hämtas när den öppnas.
