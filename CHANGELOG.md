@@ -9,6 +9,13 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## Unreleased
+
+### Rättat
+- **TALK: Klar före nivåmätarens första mätning räknas inte längre som tystnad** (cllp/ops-framework#701, hittat i cllp/lifehub.app#1168). `toppNiva` i inspelarens diagnos började på 0 när mätaren kopplades in, och första mätningen kommer 100 ms senare. Klar under den tiden gav `barTystnad(0)`, och fältet sade "Inget tal hördes" om en inspelning ingen hade mätt. Nu står värdet på `null` tills mätaren mätt, och `null` är aldrig tystnad: ljudet går den vanliga vägen och servern avgör. Mätt tystnad är fortfarande tystnad.
+
+Prov: `talk-klar-fore-matning-701.test.js` (Klar efter 50 ms ger `null`, mätt tystnad ger 0, toppen är den högsta mätningen). Rött utan ändringen: det första.
+
 ## 0.299.0
 
 **Gästtaket är hubbens inställning** (cllp/lifehub.app#1067 skiva 7, CP 2026-12-02 beslut 1: taket blir en inställning per hubb, 30 för studieförbundet).
