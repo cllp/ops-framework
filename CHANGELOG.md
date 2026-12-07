@@ -9,6 +9,22 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.300.0
+
+**Kartans kod ut ur appens startfil, och filens typ i nodingången** (cllp/ops-framework#596, del av cllp/lifehub.app#1151).
+
+### Ändrat
+- **`lasGeojson`, `lasHuvud` och `KARTA_PALETT` bor i `lib/geojson.js`.** `arKartfil` i `bibliotek.js` frågar om en `.json` är GeoJSON, och sedan 0.228.0 importerade `bibliotek.js` läsningen ur `karta.js`. Bundlern delar på modulgränsen, så hela `karta.js` (stilen, penslarna, popupen, kartlänkarna och krediterna) låg i appens startfil, fast bara den lata kartvyn ritar den. Mätt i lifehub.app (main `4b87f7af`, samma träd, Node 22, `check-jsstorlek`): 798 828 byte gzip före första vyn med 0.299.0 och 794 442 med den här versionen, alltså 4 386 byte mindre. Kartans kod ligger nu i Bibliotekets lata bit.
+- `karta.js` ger samma namn vidare, och huvudingången exporterar samma namn som förut. Inget brytande.
+
+### Tillagt
+- **`mimeForFil`, `mimeUrFilnamn` och `GEOJSON_MIME` i `ops-framework/node`.** Appens API kunde inte använda `mimeForFil`, och en `.geojson` som laddades upp via API:t med typen `application/json` blev en JSON-fil och ingen karta. Samma funktion som Ny fil i Biblioteket (regel 2).
+- **`check:delbarhet` mäter kartfrågan:** en app vars startfil importerar `arKartfil` och vars lata sida importerar `kartansLager` och `objektId` ska ha `arKartfil` och `lasGeojson` i startfilen och `karta.js` utanför. Röd med importen ur `karta.js` (fyra brott), grön med `geojson.js`.
+
+Inga regler att deploya. Appen sänker sitt tak i `check-jsstorlek` vid ompinningen, och `functions/apifiler.js` använder `mimeForFil` ur nodingången i en egen PR.
+
+Prov: `nod-ren-ingang.test.js` (tre namn till i listan och `.geojson` med `application/json`, `application/octet-stream` och ingen typ). Röda utan exporten: fyra prov.
+
 ## 0.299.0
 
 **Gästtaket är hubbens inställning** (cllp/lifehub.app#1067 skiva 7, CP 2026-12-02 beslut 1: taket blir en inställning per hubb, 30 för studieförbundet).

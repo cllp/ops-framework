@@ -25,7 +25,8 @@ import { SKAPARFALT_SERVER, byggSkapare, viaFel } from "./skapare.js";
 import { formatDagOchKlockslag } from "./format.js";
 import { lankKalla } from "./lankkalla.js";
 import { ordet } from "./ord.js";
-import { lasGeojson } from "./karta.js";
+// ⛔ UR `geojson.js`, INTE UR `karta.js` (cllp/ops-framework#596): den här filen ligger i appens startfil, och `karta.js` drog med sig hela kartan dit.
+import { lasGeojson } from "./geojson.js";
 import { DOCX_MIME, KALENDERFIL_MIME, KEYNOTE_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, NUMBERS_MIME, PAGES_MIME, PPTX_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME, XLSX_MIME, XML_MIME } from "./filtyper.js";
 
 export { RITNING_MIME };

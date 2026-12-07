@@ -30,6 +30,8 @@ const APPENS_NAMN = [
   // 0.139.1 (#434): elva namn som den första listan missade, bland dem de flerradiga importerna i appens functions.
   "arkiveraKalender", "byggGruppkalender", "kalenderIdUrNamn", "nastaOrdning", "valjForvald", "validateGruppkalendrar",
   "postFel", "olastaI", "STANDARD_TIDSZON", "byggMinKalender", "INBJUDNING_GILTIGHET_DAGAR",
+  // (cllp/ops-framework#596) Filens typ i appens API (`filer/ny` i `functions/apifiler.js`): samma `mimeForFil` som Ny fil i Biblioteket.
+  "mimeForFil", "mimeUrFilnamn", "GEOJSON_MIME",
 ];
 
 /**
@@ -127,5 +129,10 @@ describe("nodingången har allt appens funktioner hämtar", () => {
   it.each(APPENS_NAMN)("%s finns, och är samma värde som huvudingångens", (namn) => {
     expect(nod[namn], `${namn} saknas i ops-framework/node`).toBeDefined();
     expect(nod[namn]).toBe(huvud[namn]);
+  });
+  // (#596) Det API:t behöver av den: en `.geojson` som anroparen säger är `application/json` blir en karta, inte en JSON-fil.
+  it("mimeForFil ur nodingången ger en .geojson kartans typ, vad anroparen än säger", () => {
+    for (const typ of ["application/json", "application/octet-stream", ""]) expect(nod.mimeForFil("rutt.geojson", typ), typ).toBe("application/geo+json");
+    expect(nod.mimeForFil("data.json", "application/json")).toBe("application/json");
   });
 });

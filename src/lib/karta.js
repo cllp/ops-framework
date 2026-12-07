@@ -12,12 +12,17 @@
  */
 
 /**
- * @typedef {{ type: "Feature", id?: string | number, geometry: { type: string, coordinates?: unknown, geometries?: unknown[] } | null, properties?: Record<string, unknown> }} KartaFeature
- * @typedef {{ typ: string, etikett: string, farg: string }} KartaLagerHuvud
- * @typedef {{ titel: string, beskrivning: string, lager: KartaLagerHuvud[], fel: string[] }} KartaHuvud
- * @typedef {{ type: "FeatureCollection", features: KartaFeature[], karta?: KartaHuvud }} KartaSamling
+ * @typedef {import("./geojson.js").KartaFeature} KartaFeature
+ * @typedef {import("./geojson.js").KartaLagerHuvud} KartaLagerHuvud
+ * @typedef {import("./geojson.js").KartaHuvud} KartaHuvud
+ * @typedef {import("./geojson.js").KartaSamling} KartaSamling
  * @typedef {{ typ: string, etikett: string, farg: string, antal: number }} KartaLager
  */
+
+import { KARTA_PALETT, PUNKTER, YTOR, egenskaperAv, lasHuvud, text } from "./geojson.js";
+
+// ⛔ LÄSNINGEN BOR I `geojson.js` (cllp/ops-framework#596): Biblioteket behöver den i startfilen, kartan gör det inte. Namnen ges vidare härifrån, så kartans kontrakt läses som förut.
+export { KARTA_PALETT, lasGeojson, lasHuvud } from "./geojson.js";
 
 /** Vektorbrickor, OpenMapTiles-schema, ingen nyckel. */
 export const KARTA_UNDERLAG = "https://tiles.openfreemap.org/planet";
@@ -141,21 +146,9 @@ export const KARTA_FALT = [
   ["etikett", "--font-karta-etikett"],
 ];
 
-/**
- * Objektens palett, i den ordning lagren får färg (0.258.0, cllp/lifehub.app#950).
- *
- * ⛔ SEX FÄRGER, INTE TRE. Förr valdes färgen ur `typ` med en summa av teckenkoder mot tre färger, så två lager kunde få samma färg
- * redan vid två typer, och Sardinienkartan har sex lager med innehåll (Fables granskning i #950, mätt i v10). Nu får lagren färg i
- * ordning: kartans huvud först, sedan i den ordning typerna först förekommer. Djuphav och oliv kommer ur kartmallen som CP har sett,
- * och lera finns redan som kartans tystare ton. Först efter sex lager börjar paletten om.
- */
-export const KARTA_PALETT = Object.freeze(["salvia", "ockra", "terrakotta", "djuphav", "oliv", "lera"]);
 const PALETT = KARTA_PALETT;
-const PUNKTER = new Set(["Point", "MultiPoint"]);
-const LINJER = new Set(["LineString", "MultiLineString"]);
-const YTOR = new Set(["Polygon", "MultiPolygon"]);
-const KANDA = new Set([...PUNKTER, ...LINJER, ...YTOR]);
 const RADIE = { small: 4, medium: 6, large: 10 };
+
 
 /**
  * Läser kartans färger och typsnitt ur ett elements beräknade stil. Tomma fält räknas upp: en saknad token ska synas, inte ersättas med en gissning.
@@ -175,79 +168,6 @@ export function lasKartFarger(rot = document.documentElement) {
     if (!varde) saknas.push(token);
   }
   return { farger, saknas };
-}
-
-/**
- * GeoJSON ur ett objekt eller en JSON-sträng. Svarar en FeatureCollection, eller `ok: false` och ett felord (`json` eller `form`). Kastar inte: en fil en människa lagt in är inte ett programmeringsfel.
- *
- * @param {unknown} data
- * @returns {{ ok: true, samling: KartaSamling } | { ok: false, fel: "json" | "form" }}
- */
-export function lasGeojson(data) {
-  let varde = data;
-  if (typeof data === "string") {
-    try {
-      varde = JSON.parse(data);
-    } catch {
-      return { ok: false, fel: "json" };
-    }
-  }
-  const samling = tillSamling(varde);
-  if (!samling) return { ok: false, fel: "form" };
-  samling.karta = lasHuvud(/** @type {any} */ (varde)?.karta);
-  return { ok: true, samling };
-}
-
-/**
- * Kartans huvud (0.258.0, cllp/lifehub.app#950): titel, beskrivning och lagren med etikett och färg, i fältet `karta` på samlingen.
- *
- * ⛔ HUVUDET ÄR VALFRITT. En vanlig GeoJSON utan huvud får ändå lager: varje `typ` blir ett lager med sitt värde som etikett
- * (`kartansLager`). Huvudet behövs bara för att byta etikett, färg eller ordning. Det är Fables ändring 1 i #950: lagret är `typ`,
- * inte ett nytt fält, eftersom två fält för samma sak glider isär (regel 2).
- *
- * ⛔ FÄRGEN ÄR ETT PALETTNAMN, ALDRIG EN HEX. En hex i datan hade varit ett andra original bredvid temat och sett fel ut i mörkt läge.
- * Det som inte går att använda står i `fel`, aldrig tyst (regel 5): ett okänt palettnamn, ett lager utan typ, och samma typ två gånger.
- *
- * @param {unknown} varde
- * @returns {KartaHuvud}
- */
-export function lasHuvud(varde) {
-  /** @type {KartaHuvud} */
-  const huvud = { titel: "", beskrivning: "", lager: [], fel: [] };
-  if (varde === undefined || varde === null) return huvud;
-  if (typeof varde !== "object" || Array.isArray(varde)) {
-    huvud.fel.push("huvud:form");
-    return huvud;
-  }
-  const h = /** @type {Record<string, unknown>} */ (varde);
-  huvud.titel = text(h.titel);
-  huvud.beskrivning = text(h.beskrivning);
-  if (h.lager === undefined) return huvud;
-  if (!Array.isArray(h.lager)) {
-    huvud.fel.push("lager:form");
-    return huvud;
-  }
-  const sedda = new Set();
-  for (const rad of h.lager) {
-    const r = rad && typeof rad === "object" ? /** @type {Record<string, unknown>} */ (rad) : {};
-    const typ = text(r.typ);
-    if (!typ) {
-      huvud.fel.push("lager:utan-typ");
-      continue;
-    }
-    if (sedda.has(typ)) {
-      huvud.fel.push(`lager:dubblett:${typ}`);
-      continue;
-    }
-    sedda.add(typ);
-    let farg = text(r.farg);
-    if (farg && !PALETT.includes(farg)) {
-      huvud.fel.push(`farg:okand:${farg}`);
-      farg = "";
-    }
-    huvud.lager.push({ typ, etikett: text(r.etikett) || typ, farg });
-  }
-  return huvud;
 }
 
 /**
@@ -303,46 +223,6 @@ export function objektId(feature) {
     if (typeof v === "number" && Number.isFinite(v)) return String(v);
   }
   return null;
-}
-
-/**
- * @param {unknown} varde
- * @returns {KartaSamling | null}
- */
-function tillSamling(varde) {
-  if (!varde || typeof varde !== "object") return null;
-  const post = /** @type {any} */ (varde);
-  if (post.type === "FeatureCollection" && Array.isArray(post.features)) {
-    return { type: "FeatureCollection", features: post.features.flatMap((/** @type {any} */ f) => dela(f)) };
-  }
-  if (post.type === "Feature") return { type: "FeatureCollection", features: dela(post) };
-  if (KANDA.has(post.type) || post.type === "GeometryCollection") {
-    return { type: "FeatureCollection", features: dela({ type: "Feature", geometry: post, properties: {} }) };
-  }
-  return null;
-}
-
-/**
- * Ett objekt blir en eller flera features. GeometryCollection delas, och en geometri som inte är punkt, linje eller yta släpps.
- *
- * @param {any} feature
- * @returns {KartaFeature[]}
- */
-function dela(feature) {
-  if (!feature || feature.type !== "Feature" || !feature.geometry) return [];
-  const geometri = feature.geometry;
-  const egenskaper = egenskaperAv(feature);
-  if (geometri.type === "GeometryCollection" && Array.isArray(geometri.geometries)) {
-    return geometri.geometries.flatMap((/** @type {any} */ g) => dela({ type: "Feature", geometry: g, properties: egenskaper, id: feature.id }));
-  }
-  if (!KANDA.has(geometri.type) || !Array.isArray(geometri.coordinates)) return [];
-  return [{ type: "Feature", id: feature.id, geometry: geometri, properties: egenskaper }];
-}
-
-/** @param {any} feature */
-function egenskaperAv(feature) {
-  const p = feature?.properties;
-  return p && typeof p === "object" && !Array.isArray(p) ? p : {};
 }
 
 /**
@@ -462,11 +342,6 @@ export function popupTexter(feature) {
     namn: text(p.namn) || text(p.name) || text(p.title),
     beskrivning: text(p.beskrivning) || text(p.description),
   };
-}
-
-/** @param {unknown} varde */
-function text(varde) {
-  return typeof varde === "string" ? varde.trim() : "";
 }
 
 /**
