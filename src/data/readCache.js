@@ -341,7 +341,7 @@ export function glomSkrivning(samling, id) {
  */
 export function glomLasningar(samling, id) {
   if (typeof samling !== "string" || !samling) {
-    throw new Error("glomLasningar: samlingens namn krävs, samma som vyn läser. Utan det glöms ingenting och vyn visar det gamla läget.");
+    throw new Error("glomLasningar: samlingens namn krävs, samma som vyn läser. Utan det glöms ingenting och vyn visar det som gällde före sparningen.");
   }
   if (id !== undefined && (typeof id !== "string" || !id)) {
     throw new Error("glomLasningar: id är dokumentets id eller utelämnas. Ett tomt id hade glömt fel sak i tysthet.");
