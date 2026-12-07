@@ -11,6 +11,20 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ## Unreleased
 
+**En sparning glömmer det den ändrar i läscachen** (cllp/ops-framework#699, upptäckt i cllp/lifehub.app#863: Bokföring sa "ingen bank vald" efter att Svea valts och sparats i Inställningar, tills sidan laddades om).
+
+### Rättat
+- **En skrivning genom en källa glömmer läscachens svar för det den ändrar.** `createDataSource` lindar `create`, `update`, `remove`, `batch`, `updateIf` och `createNew`, och när en av dem är klar läses dokumentet och varje listning av samlingen från källan igen nästa gång (`useDocument`, `useCollection`). Glömskan följer en skrivklocka som är gemensam för alla källor, så den träffar också när hookarna läser genom ett omslag (`medAktivGrupp`, en routande källa) och skrivningen går genom ett annat. Glömskan sker också när skrivningen kastar, eftersom ett fel efter en tidsgräns inte säger att inget skrevs.
+- **En läsning som startade före en skrivning och landar efter den sparas inte i cachen**, och delas inte med den som frågar efter skrivningen. Förut kunde den lägga tillbaka läget före skrivningen, också efter ett `update()` mitt under en hämtning.
+
+### Tillagt
+- **`glomLasningar(samling, id?)`**: den publika vägen att glömma efter en skrivning som inte går genom en källa, som en callable i appens functions. Utan `id` blir varje dokument i samlingen inaktuellt.
+
+### Ändrat
+- ⛔ **`createDataSource` nekar en fryst adapter**, eftersom dess skrivningar inte kan lindas. Frys källan efter `createDataSource`, inte före. Ingen adapter i ramverket är fryst.
+
+Inget brytande, och inga regler att deploya. En vy som är monterad när skrivningen sker hämtar inte om av sig själv: glömskan gäller nästa montering eller `update()`.
+
 **Biblioteket på engelska också i felen och i ljudets namn, och gruppens create-regel tar bara gruppens fält** (cllp/ops-framework#691 punkt 1 till 3, cllp/ops-framework#578).
 
 ### Rättat

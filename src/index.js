@@ -189,6 +189,7 @@ export { createMemorySource, createJsonSource, createMemoryStorage } from "./dat
 export { createStorageSource, STORAGE_OPERATIONS } from "./data/storage.js";
 export { createRoutingSource } from "./data/routing.js";
 export { OpsDataProvider, useDataSource, useCollection, useLiveCollection, useDocument } from "./data/useData.jsx";
+export { glomLasningar } from "./data/readCache.js";
 export { createFirestoreSource } from "./data/firestore.js";
 export { createFirebaseStorageSource } from "./data/firebaseStorage.js";
 export { createPostgresSource } from "./data/postgres.js";
