@@ -1,3 +1,5 @@
+import { glomSkrivning } from "./readCache.js";
+
 /**
  * Datalagrets kontrakt.
  *
@@ -209,7 +211,76 @@ export function createDataSource(adapter) {
         "En halv adapter kraschar först den dag någon anropar just den metoden, och felet pekar då mot anropsstället i stället för hit.",
     );
   }
+  lindaSkrivningar(adapter);
   return /** @type {DataSource<T>} */ (adapter);
+}
+
+/** Markerar en källa vars skrivningar redan glömmer läscachen, så att en källa som lämnas in två gånger inte lindas två gånger. */
+const LINDAD = Symbol.for("ops.skrivningarGlommer");
+
+/**
+ * Vilka samlingar och id en skrivning rör, för läscachens glömska.
+ * @param {string} op @param {any[]} args @param {any} svar
+ * @returns {Array<[string, string | undefined]>}
+ */
+function skrivningensMal(op, args, svar) {
+  if (op === "batch") {
+    const ops = Array.isArray(args[0]) ? args[0] : [];
+    return ops.map((o, i) => [o?.collection, o?.id ?? o?.data?.id ?? (Array.isArray(svar) ? svar[i]?.id : undefined)]);
+  }
+  const [samling, andra] = args;
+  if (op === "create" || op === "createNew") return [[samling, andra?.id ?? svar?.id ?? svar?.row?.id]];
+  return [[samling, andra]];
+}
+
+/**
+ * ⛔ EN SKRIVNING GENOM KÄLLAN GLÖMMER DET LÄSCACHEN BÄR OM SAMLINGEN (#699).
+ *
+ * cllp/lifehub.app#863: ett sparat val syntes inte i en vy som redan läst samma
+ * rad, eftersom läscachen (`readCache.js`) gällde hela besöket och ingenting
+ * glömde den. Glömskan sitter HÄR, i den enda funktion varje adapter går
+ * igenom, och inte i varje vy som sparar: en regel som varje anropsställe måste
+ * komma ihåg är en regel som glöms på det första nya.
+ *
+ * ⛔ GLÖMMER OCKSÅ NÄR SKRIVNINGEN KASTAR. Ett fel efter en tidsgräns säger inte
+ * att inget skrevs, och ett cachat läge som kanske är fel är värre än en extra
+ * läsning.
+ *
+ * ⛔ OBJEKTET LINDAS PÅ PLATS OCH ÄR SAMMA OBJEKT EFTERÅT. `createDataSource`
+ * har alltid lämnat tillbaka adaptern själv, och ett nytt objekt hade gett
+ * varje anropsställe som behållit det gamla en källa vars skrivningar inte
+ * glömmer något. Ett omslag som sprider källan (`{ ...kalla }`, som
+ * `medAktivGrupp`) får de lindade metoderna med sig, och skrivklockan är
+ * gemensam, så det spelar ingen roll genom vilket omslag skrivningen går.
+ *
+ * @param {any} adapter
+ */
+function lindaSkrivningar(adapter) {
+  if (adapter[LINDAD]) return;
+  if (!Object.isExtensible(adapter)) {
+    // ⛔ KASTAR HELLRE ÄN HOPPAR ÖVER. En fryst adapter vars skrivningar inte glömmer något är #699 igen, och
+    // skillnaden syns inte förrän ett sparat val uteblir i en vy.
+    throw new Error(
+      `createDataSource: adaptern "${adapter.name ?? "namnlös"}" är fryst. Frys källan efter createDataSource, inte före: skrivningarna lindas så att läscachen glömmer det de ändrar.`,
+    );
+  }
+  for (const op of ["create", "update", "remove", "batch", "updateIf", "createNew"]) {
+    const original = adapter[op];
+    if (typeof original !== "function") continue;
+    adapter[op] = async function (/** @type {any[]} */ ...args) {
+      /** @type {any} */
+      let svar;
+      try {
+        svar = await original.apply(this, args);
+        return svar;
+      } finally {
+        for (const [samling, id] of skrivningensMal(op, args, svar)) {
+          if (typeof samling === "string" && samling) glomSkrivning(samling, typeof id === "string" ? id : undefined);
+        }
+      }
+    };
+  }
+  Object.defineProperty(adapter, LINDAD, { value: true });
 }
 
 /**
