@@ -133,6 +133,13 @@ export const MAX_GRUPPORT = 80;
  *   till den som saknar säker uppkoppling, och en `javascript:`-länk är kod.
  */
 
+/**
+ * Bildtyperna en profilbild och en gruppbild får ha: JPEG, PNG, WEBP och GIF, aldrig SVG.
+ * ⛔ EN LISTA FÖR BÅDA (cllp/lifehub.app#1020, L3). Gruppbilden tog bara de här fyra, och profilbilden tog `image/.*`, alltså också en SVG,
+ * som är en bild som bär skript. Reglerna, väljarnas `accept` och kontrollen före uppladdningen läser alla härifrån.
+ */
+export const BILDTYPER = Object.freeze(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+
 /** Tak för presentationen. En biografi som aldrig tar slut är ingen kort presentation. */
 export const MAX_PRESENTATION = 500;
 

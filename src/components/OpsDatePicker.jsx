@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { DayButton, DayPicker, labelDayButton } from "react-day-picker";
+import { DayButton, DayPicker } from "react-day-picker";
 import { faltTriggerKlass, faltYtaKlass, radKlass } from "../lib/radKlass.js";
 import { cx } from "../lib/cx.js";
 import { DEFAULT_LOCALE } from "../lib/calendar.js";
@@ -98,6 +98,13 @@ function forstaDagIManad(d) {
  */
 const ORD_DATUMVALJARE = {
   markerad: { sv: "har händelser", en: "has events" },
+  // ⛔ KALENDERNS EGNA NAMN PÅ APPENS SPRÅK (lifehub.app#801). Utan dem läste en skärmläsare "Go to the Previous Month" och dagarna på engelska,
+  // eftersom react-day-picker bara får `formatters` och inget språk. Datumen i namnen följer `locale`, som rubriken gör.
+  forra: { sv: "Förra månaden", en: "Previous month" },
+  nasta: { sv: "Nästa månad", en: "Next month" },
+  idag: { sv: "I dag", en: "Today" },
+  vald: { sv: "vald", en: "selected" },
+  vecka: { sv: "Vecka", en: "Week" },
 };
 
 /**
@@ -167,13 +174,14 @@ const MARKERADE_KOMPONENTER = { DayButton: MarkeradDagknapp };
  * @param {object} props
  * @param {Date | undefined} props.chosen
  * @param {{ manad: Intl.DateTimeFormat, veckodag: Intl.DateTimeFormat }} props.rubriker
- * @param {{ modifiers: any, labels: any } | undefined} props.markering
+ * @param {{ modifiers: any } | undefined} props.markering
+ * @param {Record<string, Function>} props.etiketter Kalenderns namn för skärmläsare, på appens språk.
  * @param {((forstaDag: string) => void) | undefined} props.onManadVisas
  * @param {(d: Date | undefined) => void} props.onSelect
  * @param {Date | undefined} [props.start] Månaden när inget är valt (0.142.0, `oppnaPa`).
  * @param {Date | undefined} [props.forst] Dagar före den går inte att välja (0.142.0, `tidigast`).
  */
-function DatumKalender({ chosen, rubriker, markering, onManadVisas, onSelect, start, forst }) {
+function DatumKalender({ chosen, rubriker, markering, etiketter, onManadVisas, onSelect, start, forst }) {
   const [manad, setManad] = useState(() => {
     const d = chosen ?? start ?? new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -203,7 +211,8 @@ function DatumKalender({ chosen, rubriker, markering, onManadVisas, onSelect, st
         selected={chosen}
         month={manad}
         onMonthChange={byt}
-        {...(markering ? { modifiers: markering.modifiers, labels: markering.labels, components: MARKERADE_KOMPONENTER } : {})}
+        labels={etiketter}
+        {...(markering ? { modifiers: markering.modifiers, components: MARKERADE_KOMPONENTER } : {})}
         onSelect={onSelect}
         {...(forst ? { disabled: { before: forst } } : {})}
         classNames={{
@@ -297,22 +306,35 @@ export function OpsDatePicker({
   const etikett = markeradEtikett ?? forvalda(ORD_DATUMVALJARE, sprak).markerad;
 
   /*
-   * ⛔ BARA NÄR DAGAR SKICKATS IN skickas något extra till kalendern. Annars är anropet exakt det som fanns före.
-   * `modifiers` ger dagknappen `modifiers.markerad`; `labels` lägger meningen efter det standardnamn kalendern redan ger.
+   * ⛔ BARA NÄR DAGAR SKICKATS IN får kalendern sina prickar (`modifiers.markerad`). Namnen nedan gäller alltid.
    */
   const markering = useMemo(
-    () =>
-      markerade
-        ? {
-            modifiers: { markerad: (/** @type {Date} */ d) => markerade.has(tillIso(d)) },
-            labels: {
-              labelDayButton: (/** @type {Date} */ datum, /** @type {any} */ m, /** @type {any} */ val, /** @type {any} */ lib) =>
-                `${labelDayButton(datum, m, val, lib)}${m.markerad ? `, ${etikett}` : ""}`,
-            },
-          }
-        : undefined,
-    [markerade, etikett],
+    () => (markerade ? { modifiers: { markerad: (/** @type {Date} */ d) => markerade.has(tillIso(d)) } } : undefined),
+    [markerade],
   );
+
+  /*
+   * ⛔ KALENDERNS NAMN FÖR SKÄRMLÄSARE, på appens språk (lifehub.app#801). Pilarna, dagarna, veckodagarna och månaden. En markerad dag får
+   * meningen efter sitt namn, som förut.
+   */
+  const etiketter = useMemo(() => {
+    const ord = forvalda(ORD_DATUMVALJARE, sprak);
+    const dag = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const veckodag = new Intl.DateTimeFormat(locale, { weekday: "long" });
+    /** @param {Date} d @param {any} m */
+    const dagnamn = (d, m) => `${m?.today ? `${ord.idag}, ` : ""}${dag.format(d)}`;
+    return {
+      labelPrevious: () => ord.forra,
+      labelNext: () => ord.nasta,
+      labelGrid: (/** @type {Date} */ d) => rubriker.manad.format(d),
+      labelWeekday: (/** @type {Date} */ d) => veckodag.format(d),
+      labelWeekNumber: (/** @type {number} */ n) => `${ord.vecka} ${n}`,
+      labelWeekNumberHeader: () => ord.vecka,
+      labelGridcell: dagnamn,
+      labelDayButton: (/** @type {Date} */ d, /** @type {any} */ m) =>
+        `${dagnamn(d, m)}${m?.selected ? `, ${ord.vald}` : ""}${m?.markerad ? `, ${etikett}` : ""}`,
+    };
+  }, [locale, rubriker, sprak, etikett]);
 
   /**
    * ⛔ ÖPPNINGEN ÄR EN HÄNDELSE OCH INGEN EFFEKT. Popovern monteras om vid varje öppning och startar på det valda datumet
@@ -348,6 +370,7 @@ export function OpsDatePicker({
             chosen={chosen}
             rubriker={rubriker}
             markering={markering}
+            etiketter={etiketter}
             onManadVisas={onManadVisas}
             start={start}
             forst={forst}

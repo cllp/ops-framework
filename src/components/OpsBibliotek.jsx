@@ -222,6 +222,9 @@ function medNal(post, ny) {
  */
 const NedladdningKontext = createContext(true);
 
+/** Hur länge kvittot på en kopierad länk står (lifehub.app#801), samma som chattens. */
+const KVITTO_MS = 2500;
+
 const ORD_BIBLIOTEKLISTA = {
   // (0.234.0, cllp/lifehub.app#860, L4) När webbläsaren inte tillät att spela-länken startade låten.
   spelaBlockerad: { sv: "Webbläsaren startade inte låten. Tryck på Spela.", en: "The browser did not start the track. Press Play." },
@@ -791,6 +794,17 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   const [angraFlytt, setAngraFlytt] = useState(/** @type {{ id: string, fran: string, franNamn: string, text: string, klar: Promise<unknown> } | null} */ (null));
   const storSkarm = useMedia("(min-width: 1024px)");
   const [status, setStatus] = useState("");
+  /*
+   * ⛔ KVITTOT PÅ EN KOPIERAD LÄNK FÖRSVINNER AV SIG SJÄLV (lifehub.app#801). QA-svepet 2026-11-12: "Länken är kopierad." låg kvar för gott,
+   * eftersom raden bara tömdes när platsen byttes eller en flytt var klar. Bara kvittot släcks, efter lika lång tid som i chatten
+   * (`OpsMeddelanden`, 2,5 s). Ett fel eller ett annat besked som ersatt det står kvar.
+   */
+  const kopieKvitto = useRef("");
+  useEffect(() => {
+    if (!status || status !== kopieKvitto.current) return undefined;
+    const tid = setTimeout(() => setStatus((s) => (s === kopieKvitto.current ? "" : s)), KVITTO_MS);
+    return () => clearTimeout(tid);
+  }, [status]);
   // (0.209.0, #706) Anteckningen vars PDF-ruta är öppen, och beskedet efter att en .md lagts in. Beskedet står i både listan och detaljen, eftersom appen kan öppna den nya posten direkt.
   const [pdfFor, setPdfFor] = useState(/** @type {(import("../lib/bibliotek.js").Bibliotekspost & { id: string }) | null} */ (null));
   const [importBesked, setImportBesked] = useState("");
@@ -1096,7 +1110,12 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
         miss();
         return;
       }
-      Promise.resolve(skriv.call(navigator.clipboard, url)).then(() => setStatus(kopierad)).catch(() => miss());
+      Promise.resolve(skriv.call(navigator.clipboard, url))
+        .then(() => {
+          kopieKvitto.current = kopierad;
+          setStatus(kopierad);
+        })
+        .catch(() => miss());
     } catch {
       miss();
     }

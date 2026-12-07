@@ -9,6 +9,18 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.297.0
+
+### Rättat
+- **Profilbilden tar samma bildtyper som gruppbilden: JPEG, PNG, WEBP och GIF, aldrig SVG** (cllp/lifehub.app#1020, L3). Lagringsregeln för profilbilder tog `image/.*`, alltså också en SVG, som är en bild som bär skript. Gruppbildens regel tog redan bara de fyra.
+- `BILDTYPER` (ny export ur `lib/grupp.js`) är listan på ett ställe. Båda reglerna, väljarnas `accept` i profilen och gruppformuläret och profilens kontroll före uppladdningen läser den.
+- Profilens väljare erbjuder bara de fyra typerna, och en annan bild vägras före uppladdningen med "Bara bilder i JPEG, PNG, WEBP eller GIF går att ladda upp."
+
+- **Datumväljaren läses på appens språk** (cllp/lifehub.app#801). Pilarna heter Förra månaden och Nästa månad, och dagarna, veckodagarna och månaden får sina namn ur `locale`, med "I dag" och "vald" på appens språk. Förut läste en skärmläsare "Go to the Previous Month" och dagarna på engelska.
+- **"Länken är kopierad." i Biblioteket försvinner efter 2,5 sekunder**, som i chatten (cllp/lifehub.app#801). Ett fel eller ett annat besked som ersatt kvittot står kvar.
+
+Inget brytande i API:et. En profilbild som redan ligger i lagringen står kvar och ritas som förut: regeln gäller bara nya uppladdningar. Appen behöver skriva om `storage.rules` ur fragmentet och deploya reglerna. Ett prov i appen som letar efter datumväljarens engelska namn ("Go to the Next Month", "October 20th, 2026") ska leta efter de svenska.
+
 ## 0.296.0
 
 ### Tillagt

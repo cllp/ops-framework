@@ -87,3 +87,27 @@ describe("⛔ Kopiera länk på en medlems fil (lifehub.app#801)", () => {
     expect(screen.queryByRole("menuitem", { name: "Kopiera länk" })).toBeNull();
   });
 });
+
+/**
+ * ⛔ KVITTOT FÖRSVINNER AV SIG SJÄLV (lifehub.app#801, Låg: "Länken är kopierad." låg kvar för gott). Rött utan släckningen: raden står kvar
+ * efter tiden. Golv: kvittot syns först, så att "borta" inte blir grönt av att det aldrig ritades.
+ */
+describe("⛔ kvittot på en kopierad länk (lifehub.app#801)", () => {
+  it("syns, och är borta efter 2,5 sekunder", async () => {
+    render(<Vy postlankBas={BAS} />);
+    fireEvent.click(screen.getByRole("button", { name: "Åtgärder för Avtal" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Kopiera länk" }));
+    expect(await screen.findByText("Länken är kopierad.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Länken är kopierad.")).toBeNull(), { timeout: 4000 });
+  }, 10_000);
+
+  it("ett fel står kvar: bara kvittot släcks", async () => {
+    writeText.mockRejectedValue(new Error("nekad"));
+    render(<Vy postlankBas={BAS} />);
+    fireEvent.click(screen.getByRole("button", { name: "Åtgärder för Avtal" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Kopiera länk" }));
+    const fel = await screen.findByText(/Länken kunde inte kopieras/);
+    await new Promise((r) => setTimeout(r, 3000));
+    expect(fel).toBeInTheDocument();
+  }, 10_000);
+});

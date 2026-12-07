@@ -136,10 +136,10 @@ describe("OpsDatePicker: onManadVisas", () => {
     const onManadVisas = vi.fn();
     oppna({ onManadVisas });
     onManadVisas.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: /next month/i }));
+    fireEvent.click(screen.getByRole("button", { name: /nästa månad/i }));
     expect(onManadVisas).toHaveBeenLastCalledWith("2026-11-01");
-    fireEvent.click(screen.getByRole("button", { name: /previous month/i }));
-    fireEvent.click(screen.getByRole("button", { name: /previous month/i }));
+    fireEvent.click(screen.getByRole("button", { name: /förra månaden/i }));
+    fireEvent.click(screen.getByRole("button", { name: /förra månaden/i }));
     expect(onManadVisas).toHaveBeenLastCalledWith("2026-09-01");
     expect(onManadVisas).toHaveBeenCalledTimes(3);
   });
@@ -156,7 +156,7 @@ describe("OpsDatePicker: onManadVisas", () => {
     const onManadVisas = vi.fn();
     render(<OpsDatePicker value="2026-10-12" onChange={() => {}} ariaLabel="Datum" onManadVisas={onManadVisas} />);
     fireEvent.click(screen.getByRole("button", { name: "Datum" }));
-    fireEvent.click(screen.getByRole("button", { name: /next month/i }));
+    fireEvent.click(screen.getByRole("button", { name: /nästa månad/i }));
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Datum" }));
     expect(onManadVisas).toHaveBeenLastCalledWith("2026-10-01");
