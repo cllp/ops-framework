@@ -3375,18 +3375,6 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, s
       </div>
     );
   }
-  // EN RITNING RITAS LIVE I SKISSRAMVERKETS STIL (cllp/lifehub.app#989, steg 2): en `.skiss.json` är specen, och bilden ritas ur den med samma kod som PNG och PDF.
-  // Före textgrenen och JSON:en, eftersom en ritning annars hade visats som text. Vad som är en ritning avgör `arRitning`. Ladda ned står kvar under: det är specen.
-  if (typeof hamtaFil === "function" && arRitning(post) && post.fil?.sokvag) {
-    return (
-      <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
-        <RitningForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} skapadAv={post.skapadAv} />
-        <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
-          <Filnamn>{rad}</Filnamn>
-        </FilMedLaddaNed>
-      </div>
-    );
-  }
   // ⛔ ETT ZIP-ARKIV VISAR SITT INNEHÅLL (cllp/lifehub.app#884 punkt 7): filerna med sökväg och storlek, ur förteckningen och utan att något packas upp. Vad som är ett arkiv avgör `arZipfil`.
   if (typeof hamtaFil === "function" && arZipfil(post) && post.fil?.sokvag) {
     return (
