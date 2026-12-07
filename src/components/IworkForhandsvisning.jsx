@@ -14,20 +14,24 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * En PDF (iWork '09) ritas i ramverkets PDF-vy, utan egen Ladda ned: originalet laddas ned under. En bild (iWork 2013 och senare) ritas som bild, med en rad som säger att
  * den bara visar början av dokumentet. Saknas en förhandsvisning sägs det, och Ladda ned är vägen (CP: "och nedladdning annars").
  *
+ * ⛔ BILDEN RITAS PÅ EN DUK, UTAN ADRESS. Ramverket har en enda väg för blob-adresser, PDF-undantaget i `BilagaVisning` (vakten i
+ * `htmldokument-helfonster.test.jsx`). Förhandsbilden avkodas med `createImageBitmap` och ritas på en `<canvas>`, så ingen adress skapas, och bitmappen
+ * släpps (`close`) när detaljen stängs. Går bilden inte att avkoda sägs det, och Ladda ned är vägen.
+ *
  * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, sort: "pages" | "numbers" | "keynote" }} props
  */
 export function IworkForhandsvisning({ hamta, sokvag, namn, sort }) {
   const sprak = useOpsSprak();
   const o = (/** @type {keyof typeof ORD_IWORK} */ k) => ordet(ORD_IWORK, k, sprak);
   const [lage, setLage] = useState(
-    /** @type {{ lage: "hamtar" } | { lage: "pdf", blob: Blob } | { lage: "bild", adress: string } | { lage: "inte", skal: "inte-zip" | "trasig" | "ingen" } | { lage: "stor" } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }),
+    /** @type {{ lage: "hamtar" } | { lage: "pdf", blob: Blob } | { lage: "bild", bitmap: ImageBitmap } | { lage: "inte", skal: "inte-zip" | "trasig" | "ingen" } | { lage: "stor" } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }),
   );
   const hamtaRef = useRef(hamta);
   hamtaRef.current = hamta;
   useEffect(() => {
     let kvar = true;
-    /** @type {string | null} */
-    let adress = null;
+    /** @type {ImageBitmap | null} */
+    let bitmap = null;
     setLage({ lage: "hamtar" });
     Promise.resolve()
       .then(() => hamtaRef.current(sokvag))
@@ -41,15 +45,18 @@ export function IworkForhandsvisning({ hamta, sokvag, namn, sort }) {
         if (!f.ok) return setLage({ lage: "inte", skal: f.skal });
         const forhands = new Blob([/** @type {BlobPart} */ (f.data)], { type: f.mime });
         if (f.sort === "pdf") return setLage({ lage: "pdf", blob: forhands });
-        adress = URL.createObjectURL(forhands);
-        setLage({ lage: "bild", adress });
+        if (typeof globalThis.createImageBitmap !== "function") return setLage({ lage: "inte", skal: "trasig" });
+        const b = await globalThis.createImageBitmap(forhands);
+        if (!kvar) return b.close();
+        bitmap = b;
+        setLage({ lage: "bild", bitmap: b });
       })
       .catch((e) => {
         if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
       });
     return () => {
       kvar = false;
-      if (adress) URL.revokeObjectURL(adress);
+      if (bitmap) bitmap.close();
     };
   }, [sokvag]);
 
@@ -71,10 +78,26 @@ export function IworkForhandsvisning({ hamta, sokvag, namn, sort }) {
   }
   return (
     <figure data-bibliotek-iwork="bild" className="m-0 flex min-w-0 flex-col gap-2">
-      <img src={lage.adress} alt={o("bildAlt").replace("{namn}", namn)} className="block h-auto max-h-96 w-auto max-w-full rounded-sm border border-line object-contain" />
+      <IworkDuk bitmap={lage.bitmap} etikett={o("bildAlt").replace("{namn}", namn)} />
       <figcaption className="m-0 text-meta text-ink-muted">{o("bildText").replace("{program}", program)}</figcaption>
     </figure>
   );
+}
+
+/**
+ * Förhandsbilden på en duk (filhuvudet). Duken får bildens egna mått och skalas ned med CSS, som bilden gjorde förut.
+ * @param {{ bitmap: ImageBitmap, etikett: string }} props
+ */
+function IworkDuk({ bitmap, etikett }) {
+  const duk = useRef(/** @type {HTMLCanvasElement | null} */ (null));
+  useEffect(() => {
+    const d = duk.current;
+    if (!d) return;
+    d.width = bitmap.width;
+    d.height = bitmap.height;
+    d.getContext("2d")?.drawImage(bitmap, 0, 0);
+  }, [bitmap]);
+  return <canvas ref={duk} role="img" aria-label={etikett} className="block h-auto max-h-96 w-auto max-w-full rounded-sm border border-line object-contain" />;
 }
 
 /** Det största ett iWork-dokument får vara för att visas här: 25 MB, Bibliotekets tak för en fil. */
