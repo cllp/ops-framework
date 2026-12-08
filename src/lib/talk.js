@@ -590,7 +590,8 @@ export const TALK_INGET_TAL = ORD_TALK.ingetTal.sv;
  */
 export const TYSTNADSGRANS = 0.06;
 /**
- * Sant när inspelarens mätta toppnivå visar att inspelningen bara var tystnad. `null` (ingen mätare, WebKit) är aldrig tystnad.
+ * Sant när inspelarens mätta toppnivå visar att inspelningen bara var tystnad. `null` (ingen mätare, WebKit, eller ingen mätning än,
+ * cllp/ops-framework#701) är aldrig tystnad.
  * @param {unknown} toppNiva
  * @returns {boolean}
  */
@@ -637,7 +638,8 @@ export function tystStrom(strom) {
  * @property {boolean} stannadeSjalv (0.107.0) Inspelaren hade redan stannat när Klar trycktes (spåret tog slut), så inget
  *   `stop`-event kunde komma.
  * @property {boolean} stoppetHann (0.107.0) `stop`-eventet kom inom `STOPP_VANTA_MS`. `false` betyder att inspelaren gav upp på det.
- * @property {number | null} [toppNiva] (cllp/lifehub.app#539) Den högsta nivån under inspelningen, mätt var 100:e ms. `null` utan nivåmätare (WebKit).
+ * @property {number | null} [toppNiva] (cllp/lifehub.app#539) Den högsta nivån under inspelningen, mätt var 100:e ms. `null` utan nivåmätare (WebKit)
+ *   och när Klar kom före mätarens första mätning (cllp/ops-framework#701): inget mätt är inte tystnad.
  * @property {string} logg (0.155.0, cllp/lifehub.app#253) Omgångens händelser i den ordning de kom, med millisekunder sedan `starta()` anropades:
  *   `anrop:0.gum:310.rec:318.data0:570.mute:900.unmute:1500.data:1750x9.stoppbegard:6000.stop:6012`. `gum` är strömmen öppnad, `mute`, `unmute` och
  *   `sparslut` är spårens egna händelser, `rec` är `MediaRecorder.start()`, `data0` är en tom bit och `data` en med innehåll, `ctx-running` att en
@@ -729,7 +731,12 @@ export function webblasarensInspelare(miljo = {}) {
   let valtFormat = "";
   /** @type {AnalyserNode | null} */
   let analys = null;
-  /** (#539) Högsta nivån i omgången, `null` utan mätare. */
+  /**
+   * (#539) Högsta nivån i omgången. `null` utan mätare, och `null` tills mätaren gjort sin första mätning.
+   * ⛔ NOLL BETYDER TYSTNAD, NULL BETYDER INGET MÄTT (cllp/ops-framework#701). Värdet började på 0 när mätaren kopplades in, och
+   * första mätningen kommer 100 ms senare. Klar under den tiden gav `barTystnad(0)`, och fältet sade "Inget tal hördes" om en
+   * inspelning ingen hade mätt. Det syntes i webbläsarprovet (cllp/lifehub.app#1168): Klar kom innan mikrofonen hörts.
+   */
   /** @type {number | null} */
   let toppNiva = null;
   /** @type {any} */
@@ -741,7 +748,8 @@ export function webblasarensInspelare(miljo = {}) {
     let max = 0;
     for (const v of data) max = Math.max(max, Math.abs(v - 128));
     const n = Math.min(1, max / 64);
-    if (toppNiva !== null && n > toppNiva) toppNiva = n;
+    // ⛔ Den första mätningen sätter värdet (#701). Före den står det på `null`, inte på 0.
+    if (toppNiva === null || n > toppNiva) toppNiva = n;
     return n;
   };
   /** @type {AudioContext | null} */
@@ -907,7 +915,6 @@ export function webblasarensInspelare(miljo = {}) {
           analys = ctx.createAnalyser();
           analys.fftSize = 256;
           kalla.connect(analys);
-          toppNiva = 0;
           matare = setInterval(() => {
             try {
               matNiva();
