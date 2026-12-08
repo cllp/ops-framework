@@ -1774,6 +1774,19 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
     }
   }, []);
 
+  /**
+   * Prövningen bakom `tillFalt` och `varforInteFalt` (cllp/lifehub.app#1218): fältet fångat, eller skälet till att det inte går. EN prövning för
+   * beslutet och för skälet i felrapporten (regel 2).
+   * @param {Element} el
+   * @returns {{ falt: import("../lib/talkfalt.js").Talkfangst, skal?: undefined } | { falt?: undefined, skal: "valen-saknas" | "upptagen" | "inte-registrerat" }}
+   */
+  const provaFalt = (el) => {
+    if (typeof onAgentRef.current !== "function") return { skal: "valen-saknas" };
+    if (TALK_UPPTAGEN_LAGEN.has(lageRef.current.lage)) return { skal: "upptagen" };
+    const falt = fangaTalkfalt(el);
+    return falt ? { falt } : { skal: "inte-registrerat" };
+  };
+
   return {
     lage: tillstand.lage,
     fel: tillstand.fel,
@@ -1813,10 +1826,9 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
      * @returns {boolean}
      */
     tillFalt: (el) => {
-      if (typeof onAgentRef.current !== "function") return false;
-      if (TALK_UPPTAGEN_LAGEN.has(lageRef.current.lage)) return false;
-      const f = fangaTalkfalt(el);
-      if (!f) return false;
+      const p = provaFalt(el);
+      if (!p.falt) return false;
+      const f = p.falt;
       uttryckligtFalt.current = f;
       laastStart.current = false;
       skicka({ typ: "direkt" });
@@ -1825,6 +1837,15 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
       uttryckligtFalt.current = null;
       return startad;
     },
+    /**
+     * ⛔ (cllp/lifehub.app#1218, fel 2) Varför `tillFalt(el)` svarade `false`, för felrapporten från fältets mikrofon (`useTalkfalt`). CP:s
+     * mikrofon i fältet Rubrik i påminnelsens dialog gjorde ingenting i iOS-appen, och i jsdom och Chrome går det inte att återskapa. Samma
+     * prövning som `tillFalt` (`provaFalt`), så att skälet inte kan glida isär från beslutet. `nej` när inget av de kända hindren gäller, alltså
+     * när `direkt` inte gav en omgång. `lage` är TALK:s läge just nu. Läses direkt efter ett nej, innan något ändrats.
+     * @param {Element} el
+     * @returns {{ skal: "valen-saknas" | "upptagen" | "inte-registrerat" | "nej", lage: import("../lib/talk.js").Talklage }}
+     */
+    varforInteFalt: (el) => ({ skal: provaFalt(el).skal ?? "nej", lage: lageRef.current.lage }),
     skickaIn: () => {
       // Klar i en öppen tråd lämnar det sagda direkt, och svaret kan läsas upp: trycket låser upp uppläsningen.
       if (samtaletRef.current?.direkt && !direktAvRef.current) forberedUpplasning();
