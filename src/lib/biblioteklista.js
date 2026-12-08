@@ -20,6 +20,7 @@
  */
 
 import { MAX_LISTPOSTER, POSTIDFORM } from "./bibliotek.js";
+import { ordet } from "./ord.js";
 
 /**
  * Orden på en lista som inte går att visa som en post, och på menyraderna som är avstängda för en lista, på svenska och engelska (0.128.0, 0.133.0; engelskan cllp/ops-framework#639).
@@ -36,7 +37,18 @@ export const ORD_LISTRAD = {
   listaILista: { sv: "En lista kan inte ligga i en lista.", en: "A list cannot be inside a list." },
   // Förklaringen på den avstängda raden "Flytta eller kopiera" i menyn för en lista (0.133.0).
   listaFlytt: { sv: "En lista pekar på poster i den här gruppen och flyttas inte.", en: "A list points to items in this group and is not moved." },
+  // Listan har nått `MAX_LISTPOSTER`: raden i listvyn och felet från `laggTillPost` är samma ord (#691, regel 2).
+  full: { sv: "Listan är full: högst {max} poster.", en: "The list is full: at most {max} items." },
 };
+
+/**
+ * Texten för en full lista på ett språk, med taket ifyllt (#691). Listvyn visar den under listan, och `laggTillPost` kastar den.
+ * @param {string} [sprak] Förval svenska.
+ * @returns {string}
+ */
+export function listaFullText(sprak = "sv") {
+  return ordet(ORD_LISTRAD, "full", sprak).replace("{max}", String(MAX_LISTPOSTER));
+}
 
 /**
  * Den svenska texten för en rad som inte går att visa. Står kvar för appar som läste den före #639: värdena är samma strängar som förut, nu hämtade ur `ORD_LISTRAD`.
@@ -114,14 +126,18 @@ export function kandidaterForLista(lista, platsensPoster) {
  * Listans poster med ett id till sist. Ligger id:t redan i listan lämnas listan som den är (`andrad: false`): samma post två gånger är inget val en person gör, och regeln nekar dubbletter.
  * Är listan full (`MAX_LISTPOSTER`) kastas ett fel med skälet, det klipps inte tyst.
  *
+ * ⛔ FELET OM EN FULL LISTA VISAS FÖR PERSONEN (cllp/ops-framework#691): listvyn sätter `e.message` i vyn. Därför står det på `sprak`.
+ *
  * @param {readonly string[]} poster
  * @param {string} id
+ * @param {string} [sprak] Språket för felet om en full lista. Förval svenska.
  * @returns {{ poster: string[], andrad: boolean }}
  */
-export function laggTillPost(poster, id) {
-  if (typeof id !== "string" || !POSTIDFORM.test(id)) throw new Error(`"${String(id)}" är inte ett postid.`);
+export function laggTillPost(poster, id, sprak = "sv") {
+  // Ett id som inte är ett postid kommer ur koden, aldrig ur något en person skrivit: felet är riktat till en utvecklare och märkt med funktionens namn.
+  if (typeof id !== "string" || !POSTIDFORM.test(id)) throw new Error(`laggTillPost: "${String(id)}" är inte ett postid.`);
   if (poster.includes(id)) return { poster: [...poster], andrad: false };
-  if (poster.length >= MAX_LISTPOSTER) throw new Error(`Listan är full: högst ${MAX_LISTPOSTER} poster.`);
+  if (poster.length >= MAX_LISTPOSTER) throw new Error(listaFullText(sprak));
   return { poster: [...poster, id], andrad: true };
 }
 

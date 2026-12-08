@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IKON_FOR } from "./ikonlexikon.js";
 import { MAX_BIBLIOTEKRUBRIK, MAX_LISTPOSTER, filtreraBibliotek, inmatningsfel, ljudRubrik, arLjudpost, trimSomRegeln } from "../lib/bibliotek.js";
-import { ORD_LISTRAD, kandidaterForLista, laggTillPost, losLista, taBortPost } from "../lib/biblioteklista.js";
+import { ORD_LISTRAD, kandidaterForLista, laggTillPost, listaFullText, losLista, taBortPost } from "../lib/biblioteklista.js";
 import { flyttSida, flyttaFore, flyttaId } from "../lib/apparark.js";
 import { cx } from "../lib/cx.js";
 import { ordet } from "../lib/ord.js";
@@ -41,9 +41,10 @@ const ORD_LISTVY = {
   enLista: { sv: "En lista", en: "A list" },
   listan: { sv: "listan", en: "the list" },
   ejSparad: { sv: "Listan kunde inte sparas.", en: "The list could not be saved." },
+  // `sparaOchVanta` utan `onSpara`: appen har inte kopplat sparandet, och personen som tryckte ska få veta att ingenting ändrades (#691).
+  ejKopplad: { sv: "Sparandet är inte kopplat. Ingenting ändrades.", en: "Saving is not connected. Nothing was changed." },
   laggTill: { sv: "Lägg till", en: "Add" },
   laggTillNamn: { sv: "Lägg till {namn}", en: "Add {namn}" },
-  full: { sv: "Listan är full: högst {max} poster.", en: "The list is full: at most {max} items." },
   tom: { sv: "Listan är tom.", en: "The list is empty." },
   // Står direkt efter "Listan är tom." för den som får ändra listan, därav mellanslaget först.
   tomHint: { sv: " Lägg till poster med knappen ovan, eller ur menyn på en post.", en: " Add items with the button above, or from the menu on an item." },
@@ -95,13 +96,17 @@ const antalPoster = (n, sprak) => (n === 1 ? lo("enPost", sprak) : lo("flerPoste
 /**
  * Kör appens `onSpara` och gör om dess tre sätt att säga nej (kastar, svarar `false`, avvisat löfte) till ETT kast med en text.
  *
+ * ⛔ FELET VISAS (cllp/ops-framework#691). Den som anropar sätter `e.message` i vyn, så texten när `onSpara` saknas står på vyns språk. Före #691
+ * stod den bara på svenska, och vakten `check-bibliotek-text` räknade den inte eftersom den stod i ett `throw`.
+ *
  * @param {((inmatning: any) => void | boolean | Promise<void | boolean>) | undefined} onSpara
  * @param {Record<string, unknown>} inmatning
  * @param {string} felText Texten när appen svarar `false`.
+ * @param {string} [sprak] Språket för texten när `onSpara` saknas. Förval svenska.
  * @returns {Promise<void>}
  */
-export async function sparaOchVanta(onSpara, inmatning, felText) {
-  if (typeof onSpara !== "function") throw new Error("Sparandet är inte kopplat. Ingenting ändrades.");
+export async function sparaOchVanta(onSpara, inmatning, felText, sprak = "sv") {
+  if (typeof onSpara !== "function") throw new Error(lo("ejKopplad", sprak));
   const svar = await onSpara(inmatning);
   if (svar === false) throw new Error(felText);
 }
@@ -114,7 +119,7 @@ const felText = (e) => (e instanceof Error && e.message ? e.message : String(e))
  * @param {import("../lib/bibliotek.js").Bibliotekspost} post
  * @param {string} sprak
  */
-const postNamn = (post, sprak) => (arLjudpost(post) ? ljudRubrik(post) : trimSomRegeln(post.rubrik) || lo("post", sprak));
+const postNamn = (post, sprak) => (arLjudpost(post) ? ljudRubrik(post, sprak) : trimSomRegeln(post.rubrik) || lo("post", sprak));
 
 /**
  * Postens märke i en lista: länkens omslag och källa, annars typens ikon på sin platta.
@@ -187,7 +192,7 @@ export function ListaVisning({ lista, poster, kanAndra, onSpara, onOppnaPost }) 
     setLokal(nasta);
     const jobb = kedja.current.then(async () => {
       try {
-        await sparaOchVanta(onSpara, { id: lista.id, typ: "lista", rubrik: lista.rubrik, poster: nasta }, lo("ejSparad", sprak));
+        await sparaOchVanta(onSpara, { id: lista.id, typ: "lista", rubrik: lista.rubrik, poster: nasta }, lo("ejSparad", sprak), sprak);
       } catch (e) {
         if (levande.current) {
           setLokal(null);
@@ -237,7 +242,7 @@ export function ListaVisning({ lista, poster, kanAndra, onSpara, onOppnaPost }) 
             <IKON_FOR.skapa size={16} aria-hidden="true" />
             {lo("laggTill", sprak)}
           </OpsButton>
-          {idn.length >= MAX_LISTPOSTER ? <span className="text-meta text-ink-muted">{lo("full", sprak, { max: MAX_LISTPOSTER })}</span> : null}
+          {idn.length >= MAX_LISTPOSTER ? <span className="text-meta text-ink-muted">{listaFullText(sprak)}</span> : null}
         </div>
       ) : null}
       {fel ? <p role="alert" data-bibliotek-lista-fel="" className="m-0 text-etikett text-danger wrap-anywhere">{fel}</p> : null}
@@ -375,7 +380,7 @@ export function ListaVisning({ lista, poster, kanAndra, onSpara, onOppnaPost }) 
                     ariaLabel={lo("laggTillNamn", sprak, { namn: postNamn(p, sprak) })}
                     onClick={() => {
                       try {
-                        const { poster: nasta, andrad } = laggTillPost(idn, p.id);
+                        const { poster: nasta, andrad } = laggTillPost(idn, p.id, sprak);
                         if (andrad) void spara(nasta);
                       } catch (e) {
                         setFel(felText(e));
@@ -460,7 +465,7 @@ export function LaggILista({ post, listor, onSpara, onKlar }) {
     setFel("");
     setPagar(true);
     try {
-      await sparaOchVanta(onSpara, inmatning, lo("ejSparad", sprak));
+      await sparaOchVanta(onSpara, inmatning, lo("ejSparad", sprak), sprak);
       if (levande.current) onKlar(klartext);
     } catch (e) {
       if (levande.current) setFel(felText(e));
@@ -474,7 +479,7 @@ export function LaggILista({ post, listor, onSpara, onKlar }) {
   function laggI(lista) {
     let svar;
     try {
-      svar = laggTillPost(Array.isArray(lista.poster) ? lista.poster : [], post.id);
+      svar = laggTillPost(Array.isArray(lista.poster) ? lista.poster : [], post.id, sprak);
     } catch (e) {
       setFel(felText(e));
       return;

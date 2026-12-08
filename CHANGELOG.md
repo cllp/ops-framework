@@ -16,6 +16,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 ### Rättat
 - **En skrivning genom en källa glömmer läscachens svar för det den ändrar.** `createDataSource` lindar `create`, `update`, `remove`, `batch`, `updateIf` och `createNew`, och när en av dem är klar läses dokumentet och varje listning av samlingen från källan igen nästa gång (`useDocument`, `useCollection`). Glömskan följer en skrivklocka som är gemensam för alla källor, så den träffar också när hookarna läser genom ett omslag (`medAktivGrupp`, en routande källa) och skrivningen går genom ett annat. Glömskan sker också när skrivningen kastar, eftersom ett fel efter en tidsgräns inte säger att inget skrevs.
 - **En läsning som startade före en skrivning och landar efter den sparas inte i cachen**, och delas inte med den som frågar efter skrivningen. Förut kunde den lägga tillbaka läget före skrivningen, också efter ett `update()` mitt under en hämtning.
+- **TALK: Klar före nivåmätarens första mätning räknas inte längre som tystnad** (cllp/ops-framework#701, hittat i cllp/lifehub.app#1168). `toppNiva` i inspelarens diagnos började på 0 när mätaren kopplades in, och första mätningen kommer 100 ms senare. Klar under den tiden gav `barTystnad(0)`, och fältet sade "Inget tal hördes" om en inspelning ingen hade mätt. Nu står värdet på `null` tills mätaren mätt, och `null` är aldrig tystnad: ljudet går den vanliga vägen och servern avgör. Mätt tystnad är fortfarande tystnad. Prov: `talk-klar-fore-matning-701.test.js` (Klar efter 50 ms ger `null`, mätt tystnad ger 0, toppen är den högsta mätningen). Rött utan ändringen: det första.
 
 ### Tillagt
 - **`glomLasningar(samling, id?)`**: den publika vägen att glömma efter en skrivning som inte går genom en källa, som en callable i appens functions. Utan `id` blir varje dokument i samlingen inaktuellt.
@@ -25,18 +26,22 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 Inget brytande, och inga regler att deploya. En vy som är monterad när skrivningen sker hämtar inte om av sig själv: glömskan gäller nästa montering eller `update()`.
 
-**`createGroupService` bjuder in med appens `bjudIn`, så att varje inbjuden får sitt brev** (cllp/ops-framework#611, upptäckt i cllp/lifehub.app#865: fyra inbjudningar som skrevs när en grupp skapades stod på `antalSkickade: 0`, utan kod och utan mejlrad).
+**Biblioteket på engelska också i felen och i ljudets namn, och gruppens create-regel tar bara gruppens fält** (cllp/ops-framework#691 punkt 1 till 3, cllp/ops-framework#578).
+
+### Rättat
+- **Tre svenska texter med engelska valt i Biblioteket** (#691). `laggTillPost(poster, id, sprak?)` kastar "The list is full: at most 200 items.", `sparaOchVanta(onSpara, inmatning, felText, sprak?)` "Saving is not connected. Nothing was changed.", och `ljudRubrik(post, sprak?)` ger "Voice recording" med en engelsk månad för ett ljud utan rubrik, i listan, detaljen, menyn och spelaren. Förvalet är svenska, så en app som inte skickar språket får samma text som förut. Servern (en delad sida, `src/node/delning.js`) anropar `ljudRubrik` utan språk och får svenska som förut.
+- ⛔ **Gruppens create-regel bär `keys().hasOnly(GRUPPFALT)`** (#578). Förut släppte create igenom vilket fält som helst på en ny grupp, bland dem `hemFor`, som bara servern skriver. Det gick inte att utnyttja (create kräver ett ägarmedlemskap som bara servern skriver), men regeln nekar nu på egen hand. Listan är härledd ur samma källa som `GRUPPFALT`.
 
 ### Tillagt
-- **`createGroupService({ bjudIn })`**: appens inbjudan, samma form som ramverkets (`{ avUid, groupId, epost, roll, skapadAv }` in, `{ resultat: "inbjudan" }` ut). Den anropas efter batchen, en gång per adress, i stället för den råa inbjudningstjänsten. Ett värde som inte är en funktion stoppar tjänsten när den byggs.
+- **`listaFullText(sprak?)`**: texten för en full lista, samma ord i listvyn och i felet från `laggTillPost`. Ordet står i `ORD_LISTRAD.full`.
 
 ### Ändrat
-- ⛔ **Brytande för en app som skickar `inbjudningar` till `skapaGrupp`:** utan `bjudIn` kastar anropet nu innan något skrivs ("inbjudningar kräver att appen ger createGroupService sin bjudIn"). Förut skrevs raderna utan kod och utan brev. En app som aldrig bjuder in vid skapandet påverkas inte.
-- `createGroupService` läser inte längre `nu` eller `samlingar.inbjudningar`, och kräver inte `createNew` och `updateIf` av källan: de hör till inbjudningstjänsten appens `bjudIn` bygger på.
+- ⛔ **`check-bibliotek-text` räknar texten i ett `throw`** (#691). Förut hoppades allt i ett `throw` och i `new Error(...)` över, och två av felen ovan visades för personen. Nu hoppas bara ett fel med utvecklarmärket över, ett kodnamn och ett kolon först (`OpsBibliotek: ...`, `laggTillPost: ...`). Vakten läser också `lib/bibliotek.js`, med taket satt till antalet i dag (84), som bara får sjunka: `inmatningsfel` och `postFel` är kvar på svenska (#691 punkt 4, ett eget arbete).
+- Felet från `laggTillPost` för ett id som inte är ett postid börjar med `laggTillPost:`.
 
-Inga regler att deploya. Appen ska ge sin `bjudIn` i samma omgång som den pinnar versionen (cllp/lifehub.app tar bort sitt omutskick efter skapandet då).
+**Regler att deploya:** appens genererade `firestore.rules` (gruppens create). Inget brytande: ramverket och `skapaGrupp` skriver gruppen med Admin SDK, som går förbi reglerna, och ingen klient skapar en grupp med ett fält utanför listan.
 
-Prov: `grupp-skapa.test.js` (varje adress går genom appens `bjudIn` efter att gruppen finns, inbjudningar utan `bjudIn` kastar och inget skrivs, ett felaktigt svar hamnar i `fel`, en `bjudIn` som inte är en funktion avvisas, källans krav ligger hos inbjudningstjänsten) och `inbjudan-klocka-511.test.js`. Röda utan ändringen: sju prov.
+Prov: `bibliotek-sprak-691.test.jsx` (engelska och svenska för alla tre, och listvyn med engelska valt), `check-bibliotek-text.test.js` (ett fel utan märket räknas, ett med märket gör det inte, taket för `lib/bibliotek.js`), `grupp.test.js` (create-raden bär listan) och regelprovet `rules/__tests__/grupper.test.mjs` (en grupp som bär `hemFor` eller ett okänt fält skapas inte, en med bara listans fält skapas). Regelprovet körs mot emulatorn i CI, inte lokalt.
 
 ## 0.299.0
 

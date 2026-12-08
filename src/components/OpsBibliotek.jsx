@@ -863,7 +863,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
       const url = adresser.klar[s];
       if (url) {
         const p = medFyll(post);
-        spelareHar?.vaxla({ id: p.id, namn: ljudRubrik(p), src: url, durationMs: p.durationMs, peaks: p.peaks, onMeta: (m) => togMeta(p.id, m), ...(utanNedladdning ? { laddaNed: false } : {}) });
+        spelareHar?.vaxla({ id: p.id, namn: ljudRubrik(p, sprak), src: url, durationMs: p.durationMs, peaks: p.peaks, onMeta: (m) => togMeta(p.id, m), ...(utanNedladdning ? { laddaNed: false } : {}) });
         klara.push(s);
       } else if (adresser.fel[s]) klara.push(s);
     }
@@ -1582,7 +1582,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
    */
   function svepFor(post) {
     if (!farAndra(post, jag)) return [];
-    const namnet = arLjudpost(post) ? ljudRubrik(post) : post.rubrik;
+    const namnet = arLjudpost(post) ? ljudRubrik(post, sprak) : post.rubrik;
     const arkiverad = arArkiverad(post);
     // ⛔ ARKIVERA ÄR EN TAGG (0.163.0, lifehub.app#283): samma svep och samma Ångra som Radera, inget eget läge. Taggen döljer posten tills arkivtaggen väljs i filtret.
     const arkiv = typeof onSpara === "function" ? [{
@@ -2680,9 +2680,9 @@ function BibliotekKort({ post, lage, meny, svep, onOppna, onMeta, taggrad, delad
   const farLaddaNed = useContext(NedladdningKontext);
   const ljud = arLjudpost(post);
   const bild = post.typ === "fil" && filSort(post.fil?.mime) === "bild";
-  const namn = ljud ? ljudRubrik(post) : kortRubrik(post);
-  const forhands = forhandsText(post);
   const sprak = useOpsSprak();
+  const namn = ljud ? ljudRubrik(post, sprak) : kortRubrik(post);
+  const forhands = forhandsText(post);
   // (0.266.0, lifehub.app#988) Ägaren sist på metaraden, som kolumnen Ägare i Finder.
   const meta = agare ? [...kortMeta(post, sprak), agare] : kortMeta(post, sprak);
   const skriverUt = ljud && utskriftLage(post, Date.now()).lage === "pagar";
@@ -3150,7 +3150,7 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, s
   const ljudAdress = lage.lage === "klar" ? lage.adress : "";
   const ljudSpar = useMemo(() => {
     const id = post.id || "";
-    return { id, namn: ljudRubrik(post), src: ljudAdress, durationMs: post.durationMs, peaks: post.peaks, onMeta: id && onMeta ? (/** @type {any} */ m) => onMeta(id, m) : undefined, ...(farLaddaNed ? {} : { laddaNed: false }) };
+    return { id, namn: ljudRubrik(post, sprak), src: ljudAdress, durationMs: post.durationMs, peaks: post.peaks, onMeta: id && onMeta ? (/** @type {any} */ m) => onMeta(id, m) : undefined, ...(farLaddaNed ? {} : { laddaNed: false }) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- spåret är posten och adressen; `onMeta` byts vid varje ritning hos appen.
   }, [post.id, post.rubrik, post.durationMs, post.peaks, ljudAdress, farLaddaNed]);
   const [spelaBlockerad, setSpelaBlockerad] = useState(false);
@@ -3207,7 +3207,7 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, s
     );
   }
   if (sort === "ljud") {
-    const rubrik = ljudRubrik(post);
+    const rubrik = ljudRubrik(post, sprak);
     const id = post.id || "";
     // ⛔ I SKALET ÄR DETALJENS SPELARE SKALETS (0.102.0): vågen och kontrollerna styr spelraden, så ljudet spelar vidare när man
     // går tillbaka till listan. Utanför skalet spelar posten själv, som förut.
@@ -3692,7 +3692,7 @@ function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLadd
   }, [url]);
 
   const ljud = Boolean(post && post.typ === "fil" && filSort(post.fil?.mime) === "ljud");
-  const rubrikVy = skapar ? listord(typ === "anteckning" ? "ny_anteckning" : typ === "lank" ? "ny_lank" : typ === "lista" ? "ny_lista" : "ny_fil", sprak) : ljud && post ? ljudRubrik(post) : post?.rubrik ?? listord("post", sprak);
+  const rubrikVy = skapar ? listord(typ === "anteckning" ? "ny_anteckning" : typ === "lank" ? "ny_lank" : typ === "lista" ? "ny_lista" : "ny_fil", sprak) : ljud && post ? ljudRubrik(post, sprak) : post?.rubrik ?? listord("post", sprak);
   const tomLage = /** @type {Adresslage} */ ({ lage: "saknas", adress: "", fel: "" });
   const filLage = post && typeof adressFor === "function" ? adressFor({ typ: post.typ, fil: post.fil, skapad: post.skapad }) : tomLage;
   const kopplad = typeof filUrl === "function" || filLage.lage !== "saknas";
@@ -4046,7 +4046,7 @@ function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLadd
     </>
   );
 
-  const menyNamn = ljud && post ? ljudRubrik(post) : (post ? (trimSomRegeln(post.rubrik) || listord("post", sprak)) : rubrikVy);
+  const menyNamn = ljud && post ? ljudRubrik(post, sprak) : (post ? (trimSomRegeln(post.rubrik) || listord("post", sprak)) : rubrikVy);
   // ⛔ Via `skaparensNamn` (0.135.0, lifehub.app#409): en post som en personlig API-nyckel skrev heter "Skriven av Miranda via Byggagent."
   const skaparNamn = post ? skaparensNamn(post.skapadAv, sprak) : "";
   const metaText = lage === "las" && post ? detaljMeta(post, skaparNamn, sprak) : "";

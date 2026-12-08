@@ -152,7 +152,7 @@ function NamnDialog({ atgard, egna, sprak, t, onStang, onKlar }) {
     setFel("");
     setUpptagen(true);
     try {
-      await sparaOchVanta(egna.onByttNamn ?? (() => { throw new Error(t("ejKopplad")); }), { id: atgard.plats.id, namn: trimSomRegeln(utkast) }, t("sparatInte"));
+      await sparaOchVanta(egna.onByttNamn ?? (() => { throw new Error(t("ejKopplad")); }), { id: atgard.plats.id, namn: trimSomRegeln(utkast) }, t("sparatInte"), sprak);
       onKlar("namn", atgard.plats);
     } catch (e) {
       setFel(felText(e));
@@ -180,7 +180,7 @@ function NamnDialog({ atgard, egna, sprak, t, onStang, onKlar }) {
 }
 
 /** @param {{ atgard: { slag: "namn" | "arkivera", plats: import("../lib/platser.js").Plats } | null, egna: EgnaPlatser, sprak: string, t: (k: any) => string, onStang: () => void, onKlar: (slag: "namn" | "arkivera", plats: import("../lib/platser.js").Plats) => void }} props */
-function ArkivDialog({ atgard, egna, t, onStang, onKlar }) {
+function ArkivDialog({ atgard, egna, sprak, t, onStang, onKlar }) {
   const [fel, setFel] = useState("");
   const [upptagen, setUpptagen] = useState(false);
   async function arkivera() {
@@ -188,7 +188,7 @@ function ArkivDialog({ atgard, egna, t, onStang, onKlar }) {
     setFel("");
     setUpptagen(true);
     try {
-      await sparaOchVanta(egna.onArkivera ?? (() => { throw new Error(t("ejKopplad")); }), { id: atgard.plats.id }, t("sparatInte"));
+      await sparaOchVanta(egna.onArkivera ?? (() => { throw new Error(t("ejKopplad")); }), { id: atgard.plats.id }, t("sparatInte"), sprak);
       onKlar("arkivera", atgard.plats);
     } catch (e) {
       setFel(felText(e));
@@ -279,7 +279,7 @@ export function PlatsInstallningar({ egna, jag, sprak }) {
     setFel("");
     setUpptagen(p.id);
     try {
-      await sparaOchVanta(egna.onTaFram ?? (() => { throw new Error(t("ejKopplad")); }), { id: p.id }, t("sparatInte"));
+      await sparaOchVanta(egna.onTaFram ?? (() => { throw new Error(t("ejKopplad")); }), { id: p.id }, t("sparatInte"), sprak);
     } catch (e) {
       setFel(felText(e));
     } finally {
