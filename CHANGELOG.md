@@ -18,6 +18,9 @@ anteckningar är en version ingen kan välja att hoppa över.
 - **`skapa.rader: [{ id, etikett, ikon, onSkapa }]` på `OpsAppShell`.** Appens rader i pluset, långtrycket och snabbmenyn (id `app:<id>`), efter "Ny grupp" och före modulernas `skapa.rad`. Listan stängs och `onSkapa({ grupp })` anropas i nästa varv. Raderna räcker ensamma för att pluset ska synas.
 - **`valideraExtraRader` och `valideraSkapaRader`** (`src/lib/appensRader.js`): fel form kastar, med fältet och radens id i felet.
 
+### Rättat
+- **Grupplistans hopfällningsknapp ritar inte en tom ruta vid hovring** (Del av cllp/lifehub.app#838). Utfälld var knappen full bredd, 180 x 26 px, med en pil på 14 px, och hovringen gav hela ytan bakgrund direkt under märket. CP såg den som en tom ruta med ram ovanför MY HUB i Mac-appen. Knappen har kvar sin bredd och höjd, så panelen flyttar sig inte, men bakgrunden ritas nu bara i en ruta runt pilen (`data-pilruta`, `group-hover:bg-sunken`).
+
 ### Ändrat
 - **Agenternas manifest ur vyns fil** (Del av cllp/lifehub.app#1151). `agenterManifest` bor nu i `src/lib/agenterManifest.js`, som bara importerar id:t ur `lib/agenter.js`. Förut stod det i `components/OpsAgenter.jsx`, och en app som läser manifestet vid start fick med hela vyn i startbunten, cirka 30 kB minifierat. Exporten från `ops-framework` och från `OpsAgenter.jsx` är densamma funktion och samma manifest.
 

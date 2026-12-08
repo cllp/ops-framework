@@ -600,11 +600,19 @@ export function OpsGruppanel({
         // SS infällda ram: en ruta med chevron, inte en naken pil). Utfälld är den full bredd överst (`AppSidebar.jsx:51-59`).
         className={cx(
           "flex items-center justify-center text-ink-secondary",
-          kollapsad ? cx(gruppRutaKlass(), "hover:text-ink") : "w-full rounded-base p-1.5 hover:bg-sunken hover:text-ink",
+          // ⛔ #838: utfälld behåller knappen full bredd och 26 px höjd (px-1.5 py-0.5 runt en ruta på 22 px), men hovringens
+          // bakgrund ritas bara runt pilen. En ram på 180 x 26 px med en pil på 14 px lästes som en tom ruta ovanför märket.
+          kollapsad ? cx(gruppRutaKlass(), "hover:text-ink") : "group w-full rounded-base px-1.5 py-0.5 hover:text-ink",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         )}
       >
-        {kollapsad ? <ChevronHogerIkon size={14} /> : <ChevronVansterIkon size={14} />}
+        {kollapsad ? (
+          <ChevronHogerIkon size={14} />
+        ) : (
+          <span data-pilruta className="inline-flex rounded-base p-1 group-hover:bg-sunken">
+            <ChevronVansterIkon size={14} />
+          </span>
+        )}
       </button>
 
       {/*
