@@ -433,7 +433,39 @@ export function byggSamtal(d) {
  * @property {import("./file.js").Bilaga | { namn: string, typ: string }} [bilaga] `byggMeddelande` bär hela filen, så att källan kan dela den.
  *   Det som lagras på meddelandet (0.80.0, #300) är bara `{ namn, typ }`. Filen läses med `lasBilaga`.
  * @property {true} [omrostning] (cllp/lifehub.app#438 skiva 1) Meddelandet är en omröstning, och `text` är frågan. Se `byggOmrostningsmeddelande`.
+ * @property {number} [redigerad] (cllp/lifehub.app#1156, A03) När avsändaren senast redigerade texten, i millisekunder. ⛔ BARA SERVERN SKRIVER DET (Admin SDK), som `via`:
+ *   fältet står varken i `MEDDELANDEFALT` eller i reglernas fältlistor, och meddelandets regel står kvar på `update: if false`, så en klient nekas. Originalet sparar
+ *   servern utanför meddelandet, läsbart bara för servern. Vyn ritar "(redigerat)". Se `kanRedigeras`.
  */
+
+/**
+ * Hur länge efter sin `tid` ett meddelande går att redigera (cllp/lifehub.app#1156, A03), i millisekunder: 15 minuter.
+ *
+ * ⛔ CP 2026-12-08, svaret på fråga 1: 15 minuter, så att ett svar aldrig hamnar under en text som ändrats efteråt. Ett meddelande har
+ * hittills varit exakt det som sades, och fönstret håller ändringen nära sägandet.
+ */
+export const REDIGERINGSFONSTER = 15 * 60 * 1000;
+
+/**
+ * Om `uid` får redigera meddelandet `m` vid tiden `nu` (cllp/lifehub.app#1156, A03). En regel och ett hem: vyn visar Redigera på den,
+ * och appens server ska pröva samma sak mot det LAGRADE meddelandet innan den skriver, aldrig mot det klienten skickar.
+ *
+ * ⛔ BARA DET EGNA TEXTMEDDELANDET, INOM FÖNSTRET. CP 2026-12-08, svaren på fråga 1 till 3: avsändaren själv (`av`), inom
+ * `REDIGERINGSFONSTER` från `tid`, och admin får inte redigera andras. Ett meddelande med bilaga eller en omröstning redigeras inte:
+ * filen och alternativen är bundna till det som sades.
+ *
+ * @param {Meddelande | null | undefined} m
+ * @param {string} uid
+ * @param {number} [nu] Millisekunder. Förval `Date.now()`.
+ * @returns {boolean}
+ */
+export function kanRedigeras(m, uid, nu = Date.now()) {
+  if (!m || typeof uid !== "string" || uid === "" || m.av !== uid) return false;
+  if (typeof m.text !== "string" || m.text.trim() === "") return false;
+  if (m.bilaga || m.omrostning) return false;
+  if (typeof m.tid !== "number" || !Number.isFinite(m.tid)) return false;
+  return nu - m.tid < REDIGERINGSFONSTER;
+}
 
 /**
  * Bygger ett meddelande, eller kastar med skälet.

@@ -87,7 +87,9 @@ describe("agentens status: källan och reglerna", () => {
     expect(harStatus(k)).toBe(false);
     expect("prenumereraStatus" in k).toBe(false);
     const forr = fixtur("samtalsregelfragment-0.67.0.rules");
-    const forrTradar = fixtur("samtalsregelfragment-0.68.0-tradar.rules");
+    // ⛔ Trådarnas fixtur skrevs om i 0.303.0 (lifehub.app#1156, B13): omdöpningen kräver `opsFarDopaOmTrad`. Det var en avsiktlig ändring av trådblocket,
+    // inte av status, och provet mäter fortfarande att en app utan `status` får samma text som innan status fanns.
+    const forrTradar = fixtur("samtalsregelfragment-0.303.0-tradar.rules");
     expect(forr.length).toBeGreaterThan(3000); // golv: fixturerna är inte tomma
     expect(forrTradar.length).toBeGreaterThan(5000);
     expect(samtalsregelfragment()).toBe(forr);
