@@ -41,7 +41,8 @@ export { LAGE_PARAM, INSTALLNINGSLAGE, arInstallningslage, medInstallningslage, 
  * ⛔ AGENTER (0.90.0, inställningsvyn 0.90.2). Ytan är ramverkets. Dokumentet, modellen och nyckeln är appens.
  * Ingen samling här: en andra kopia hade glidit isär från den appen redan skriver.
  */
-export { OpsAgenter, ORD_OPSAGENTER, agenterManifest } from "./components/OpsAgenter.jsx";
+export { OpsAgenter, ORD_OPSAGENTER } from "./components/OpsAgenter.jsx";
+export { agenterManifest } from "./lib/agenterManifest.js";
 export { AGENTER_ID, AGENT_PARAM, agentIHref, medAgent, agentInstallningsHref, utanAgenterSomApp, modulerIAppar } from "./lib/agenter.js";
 export { AGENTMODELLER, ERSATTA_AGENTMODELLER, FORVALD_AGENTMODELL, modellUrId, modellKanValjas } from "./lib/agentmodeller.js";
 export { OpsBrand } from "./components/OpsBrand.jsx";

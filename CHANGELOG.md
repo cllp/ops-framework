@@ -18,7 +18,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 - **`skapa.rader: [{ id, etikett, ikon, onSkapa }]` på `OpsAppShell`.** Appens rader i pluset, långtrycket och snabbmenyn (id `app:<id>`), efter "Ny grupp" och före modulernas `skapa.rad`. Listan stängs och `onSkapa({ grupp })` anropas i nästa varv. Raderna räcker ensamma för att pluset ska synas.
 - **`valideraExtraRader` och `valideraSkapaRader`** (`src/lib/appensRader.js`): fel form kastar, med fältet och radens id i felet.
 
-Prov: `appens-rader-1232.test.jsx`, tio nya.
+### Ändrat
+- **Agenternas manifest ur vyns fil** (Del av cllp/lifehub.app#1151). `agenterManifest` bor nu i `src/lib/agenterManifest.js`, som bara importerar id:t ur `lib/agenter.js`. Förut stod det i `components/OpsAgenter.jsx`, och en app som läser manifestet vid start fick med hela vyn i startbunten, cirka 30 kB minifierat. Exporten från `ops-framework` och från `OpsAgenter.jsx` är densamma funktion och samma manifest.
+
+Prov: `appens-rader-1232.test.jsx`, tio nya, alla röda mot 0.303.0. `agenter-manifest-1151.test.js`, tre nya: importgrafen från manifestets fil når ingen komponent (rött med en import av vyn inplanterad), `index.js` tar manifestet ur den filen, och samma funktion och manifest från alla tre ställen. Röda mot 0.303.0: alla tre (filen finns inte).
 
 ## 0.303.0
 
