@@ -314,8 +314,9 @@ describe("listan följer kalenderns språk", () => {
   it("en engelsk locale ger en engelsk lista, annars gäller språket ur providern", async () => {
     vi.useRealTimers();
     const { unmount } = render(<OpsCalendar ariaLabel="Calendar" locale="en-GB" today={new Date(2026, 9, 5, 12)} monthsBack={0} monthsForward={0} entries={[]} kalendrar={KAL} kalenderMinne="p:g" lagring={minne()} />);
-    fireEvent.click(screen.getByRole("button", { name: /^Kalendrar: / }));
-    const lista = await screen.findByRole("dialog", { name: "Kalendrar" });
+    // ⛔ 0.304.0 (cllp/lifehub.app#1111): knappen och listans namn följer också språket. Här stod "Kalendrar: " under en engelsk locale.
+    fireEvent.click(screen.getByRole("button", { name: /^Calendars: / }));
+    const lista = await screen.findByRole("dialog", { name: "Calendars" });
     expect(within(lista).getByRole("button", { name: "All calendars" })).toBeTruthy();
     expect(within(lista).getAllByRole("button", { name: "Show only this" }).length).toBeGreaterThan(0);
     unmount();

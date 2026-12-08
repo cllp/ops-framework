@@ -9,6 +9,25 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.304.0
+
+**Appens egna rader i gruppanelen och pluset** (Del av cllp/lifehub.app#1232, skiva 0). Appen behövde "+ Min privata yta" för den som saknar ett hem, efter "Skapa grupp" i sidomenyn och efter "Ny grupp" i pluset. Pluset tog appens rader bara ur modulernas `skapa.rad`, så appen bar raden i en låtsasmodul, och sidomenyn hade ingen plats alls.
+
+### Tillagt
+- **`grupper.extraRader: [{ id, etikett, hjalp?, busyLabel?, onValj }]` på `OpsAppShell`, och `extraRader` på `OpsGruppanel`.** Raderna står efter "Skapa grupp" i samma streckade form (`skapaNyttKlass`), också som en ruta med plus i den infällda remsan. Ger `onValj` ett löfte väntar raden med snurra, verbet (`busyLabel`, förval "Skapar…" / "Creating…"), `aria-busy` och spärr mot ett andra tryck. Avvisas löftet står "Det gick inte. Försök igen." vid raden och den går att trycka igen. `hjalp` står bakom ett frågetecken (`OpsHelp`) under raden.
+- **`skapa.rader: [{ id, etikett, ikon, onSkapa }]` på `OpsAppShell`.** Appens rader i pluset, långtrycket och snabbmenyn (id `app:<id>`), efter "Ny grupp" och före modulernas `skapa.rad`. Listan stängs och `onSkapa({ grupp })` anropas i nästa varv. Raderna räcker ensamma för att pluset ska synas.
+- **`valideraExtraRader` och `valideraSkapaRader`** (`src/lib/appensRader.js`): fel form kastar, med fältet och radens id i felet.
+
+### Rättat
+- **Grupplistans hopfällningsknapp ritar inte en tom ruta vid hovring** (Del av cllp/lifehub.app#838). Utfälld var knappen full bredd, 180 x 26 px, med en pil på 14 px, och hovringen gav hela ytan bakgrund direkt under märket. CP såg den som en tom ruta med ram ovanför MY HUB i Mac-appen. Knappen har kvar sin bredd och höjd, så panelen flyttar sig inte, men bakgrunden ritas nu bara i en ruta runt pilen (`data-pilruta`, `group-hover:bg-sunken`).
+
+### Ändrat
+- **Agenternas manifest ur vyns fil** (Del av cllp/lifehub.app#1151). `agenterManifest` bor nu i `src/lib/agenterManifest.js`, som bara importerar id:t ur `lib/agenter.js`. Förut stod det i `components/OpsAgenter.jsx`, och en app som läser manifestet vid start fick med hela vyn i startbunten, cirka 30 kB minifierat. Exporten från `ops-framework` och från `OpsAgenter.jsx` är densamma funktion och samma manifest.
+
+- **Kalenderns verktygsrad på personens språk** (Del av cllp/lifehub.app#1111). "Alla kalendrar", "Inga kalendrar", "N kalendrar" och radens namn "Kalenderverktyg" stod på svenska fast `sprak` skickades in, och listan under knappen var redan på engelska. Nu följer hela raden språket ("All calendars", "No calendars", "2 calendars", "Calendar tools"), också "Kalendrar:" i knappens namn, Hantera kalendrar, Tillgänglighet, Visa året, Veckonummer, Typ och status med Alla typer och Alla statusar, Sök i kalendern och Skapa. Kalenderns `locale` går först, annars `OpsSprakProvider`. Orden står i `ORD_KALENDERVERKTYG`. ⛔ En app som letar efter "Kalendrar: …" under en engelsk locale hittar nu "Calendars: …".
+
+Prov: `appens-rader-1232.test.jsx`, tio nya, alla röda mot 0.303.0. `agenter-manifest-1151.test.js`, tre nya: importgrafen från manifestets fil når ingen komponent (rött med en import av vyn inplanterad), `index.js` tar manifestet ur den filen, och samma funktion och manifest från alla tre ställen. Röda mot 0.303.0: alla tre (filen finns inte). `kalender-verktyg-sprak-1111.test.jsx`, tre nya: de två engelska röda mot 0.303.0, det svenska grönt i båda (det vaktar förvalet). `kalenderlista-visabara.test.jsx`: provet för engelsk locale letar nu efter "Calendars: " och listan "Calendars", där det förut stod de svenska orden.
+
 ## 0.303.0
 
 **Trådens namn byts bara av den som startade tråden, den som skrev rotmeddelandet och admin, och ett eget meddelande går att redigera i 15 minuter** (Del av cllp/lifehub.app#1156, B13 och A03 ur QA-svepet #801). CP 2026-12-08 svarade på fråga 1 till 4: 15 minuter, markeringen "(redigerat)", originalet sparat bara för servern, admin redigerar inte andras, och trådnamnet för de tre.

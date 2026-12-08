@@ -12,6 +12,7 @@ import { kulorStil } from "../lib/gruppfarg.js";
 import { DATUM_EJ_SATT } from "../lib/handelsemodell.js";
 import { MAX_KALENDERRAMAR, ORD_KALENDERRAMAR, kalenderRamarAlla } from "../lib/kalenderramar.js";
 import { forvalda } from "../lib/ord.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 import { useKalenderSynlighet, webblasarlagring } from "../lib/useKalenderSynlighet.js";
 import { useHandelseOppnare } from "../lib/handelsekontext.js";
 import { LANGTRYCK_MS } from "../lib/talk.js";
@@ -1045,20 +1046,27 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
  * @param {(() => void) | undefined} props.onSkapa
  * @param {{ pa: boolean, onByt: (pa: boolean) => void } | undefined} props.tillganglighet
  */
-function Verktygsrad({ kalendrar, syn, sprak, kalendersektioner, onHanteraKalendrar, onVisaAret, arKnapp, veckonummer, onVeckonummer, typer, statusWords, typ, onTyp, status, onStatus, sokOppen, onSok, onSkapa, tillganglighet }) {
+function Verktygsrad({ kalendrar, syn, sprak: sprakProp, kalendersektioner, onHanteraKalendrar, onVisaAret, arKnapp, veckonummer, onVeckonummer, typer, statusWords, typ, onTyp, status, onStatus, sokOppen, onSok, onSkapa, tillganglighet }) {
+  // ⛔ 0.304.0 (cllp/lifehub.app#1111): RADEN PÅ PERSONENS SPRÅK. Här stod "Alla kalendrar", "Inga kalendrar", "N kalendrar" och
+  // "Kalenderverktyg" på svenska fast `sprak` skickades in, och listan under knappen var redan på engelska. Kalenderns `locale` går
+  // först (`sprak` "en"), annars språket ur `OpsSprakProvider`, som listan Kalendrar.
+  const kontextSprak = useOpsSprak();
+  const sprak = sprakProp ?? kontextSprak;
+  const o = forvalda(ORD_KALENDERVERKTYG, sprak ?? "");
   const statusar = Object.entries(statusWords);
   const harFilter = typer.length > 0 || statusar.length > 0;
   const synliga = (kalendrar || []).filter((k) => syn.arSynlig(k.id));
   // ⛔ "ALLA KALENDRAR" BETYDER ATT ALLT ÄR SOM DET VAR FRÅN START. En kalender personen slagit av, eller en som är av från start och slagits på, gör
   // att knappen säger vad som syns i stället: namnet om en, annars antalet. Ingen synlig alls heter "Inga kalendrar" och inte "Alla".
-  const etikett = syn.arForval ? "Alla kalendrar" : synliga.length === 0 ? "Inga kalendrar" : synliga.length === 1 ? synliga[0].namn : `${synliga.length} kalendrar`;
+  const etikett = syn.arForval ? o.allaKalendrar : synliga.length === 0 ? o.ingaKalendrar : synliga.length === 1 ? synliga[0].namn : `${synliga.length} ${o.kalendrarAntal}`;
+  const filtrerat = typ !== "alla" || status !== "alla";
 
   return (
-    <div role="toolbar" aria-label="Kalenderverktyg" data-kalender-verktyg="" className="flex shrink-0 items-center gap-1.5 pb-2 max-md:gap-0 md:justify-end">
+    <div role="toolbar" aria-label={o.verktyg} data-kalender-verktyg="" className="flex shrink-0 items-center gap-1.5 pb-2 max-md:gap-0 md:justify-end">
       {kalendrar ? (
         <Popover.Root>
           <Popover.Trigger
-            aria-label={`Kalendrar: ${etikett}`}
+            aria-label={`${o.kalendrar}: ${etikett}`}
             data-kalenderval=""
             className={cx(
               // ⛔ Under 768 px SS-appens piller till höger (rundat helt, text och ikon), från 768 SS webb.
@@ -1075,7 +1083,7 @@ function Verktygsrad({ kalendrar, syn, sprak, kalendersektioner, onHanteraKalend
             <ChevronNedIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="end" sideOffset={6} aria-label="Kalendrar" className={cx("z-(--z-dropdown) max-h-[70vh] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-1", radBehallare())}>
+            <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} className={cx("z-(--z-dropdown) max-h-[70vh] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-1", radBehallare())}>
               {/* ⛔ LISTAN ÄR EN KOMPONENT (0.134.0, cllp/lifehub.app#402): en rad per kalender med en växel, sektioner som appen namnger, och visningen under raden.
                   Till 0.133.0 stod här "visa bara"-rader, och 0.84.0:s regel om att en rubrik bara ritas med något under bor nu i `OpsKalenderLista`.
                   ⛔ GRUPPEN ÄR KALENDERN (0.120.0, cllp/lifehub.app#367): händelser utan kalenderId hör till gruppen och ingen rad styr dem (`filtreraPoster`). */}
@@ -1091,7 +1099,7 @@ function Verktygsrad({ kalendrar, syn, sprak, kalendersektioner, onHanteraKalend
                     <div className="mt-2 border-t border-line pt-1">
                       <Popover.Close asChild>
                         <button type="button" data-hantera-kalendrar="" onClick={onHanteraKalendrar} className={radKlass({ accentFarg: true })}>
-                          Hantera kalendrar
+                          {o.hantera}
                         </button>
                       </Popover.Close>
                     </div>
@@ -1111,7 +1119,7 @@ function Verktygsrad({ kalendrar, syn, sprak, kalendersektioner, onHanteraKalend
           type="button"
           data-verktyg-tillganglighet=""
           aria-pressed={tillganglighet.pa}
-          aria-label="Tillgänglighet"
+          aria-label={o.tillganglighet}
           onClick={() => tillganglighet.onByt(!tillganglighet.pa)}
           className={cx(VERKTYG, "max-md:order-first", tillganglighet.pa ? "bg-danger/20 text-danger md:border-danger md:bg-danger/14" : "text-ink-muted hover:text-ink-secondary md:border-line md:bg-surface")}
         >
@@ -1120,27 +1128,27 @@ function Verktygsrad({ kalendrar, syn, sprak, kalendersektioner, onHanteraKalend
       ) : null}
 
       {onVisaAret ? (
-        <button ref={arKnapp} type="button" aria-label={sprak === "en" ? "Show the year" : "Visa året"} title={sprak === "en" ? "Show the year" : "Visa året"} data-kalender-arsvy="" onClick={onVisaAret} className={verktygsklass(false)}>
+        <button ref={arKnapp} type="button" aria-label={o.visaAret} title={o.visaAret} data-kalender-arsvy="" onClick={onVisaAret} className={verktygsklass(false)}>
           <ArsvyIkon size={14} />
         </button>
       ) : null}
 
-      <button type="button" aria-pressed={veckonummer} aria-label="Veckonummer" onClick={onVeckonummer} className={verktygsklass(veckonummer)}>
+      <button type="button" aria-pressed={veckonummer} aria-label={o.veckonummer} onClick={onVeckonummer} className={verktygsklass(veckonummer)}>
         <VeckonummerIkon size={14} />
       </button>
 
       {harFilter ? (
         <Popover.Root>
-          <Popover.Trigger aria-label={typ !== "alla" || status !== "alla" ? "Typ och status, filtrerat" : "Typ och status"} aria-pressed={typ !== "alla" || status !== "alla"} className={verktygsklass(typ !== "alla" || status !== "alla")}>
+          <Popover.Trigger aria-label={filtrerat ? `${o.typOchStatus}, ${o.filtrerat}` : o.typOchStatus} aria-pressed={filtrerat} className={verktygsklass(filtrerat)}>
             <ReglageIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="end" sideOffset={6} aria-label="Typ och status" className={cx("z-(--z-dropdown) max-h-[70vh] w-56 overflow-y-auto p-1", radBehallare())}>
+            <Popover.Content align="end" sideOffset={6} aria-label={o.typOchStatus} className={cx("z-(--z-dropdown) max-h-[70vh] w-56 overflow-y-auto p-1", radBehallare())}>
               {typer.length > 0 ? (
                 <div className="flex flex-col">
-                  <p className={radRubrikKlass}>Typ</p>
+                  <p className={radRubrikKlass}>{o.typ}</p>
                   <ValRad chosen={typ === "alla"} onClick={() => onTyp("alla")}>
-                    Alla typer
+                    {o.allaTyper}
                   </ValRad>
                   {typer.map((t) => (
                     <ValRad key={t.id} chosen={typ === t.id} onClick={() => onTyp(t.id)}>
@@ -1151,9 +1159,9 @@ function Verktygsrad({ kalendrar, syn, sprak, kalendersektioner, onHanteraKalend
               ) : null}
               {statusar.length > 0 ? (
                 <div className={cx("flex flex-col", typer.length > 0 && "mt-1 border-t border-line pt-2")}>
-                  <p className={radRubrikKlass}>Status</p>
+                  <p className={radRubrikKlass}>{o.status}</p>
                   <ValRad chosen={status === "alla"} onClick={() => onStatus("alla")}>
-                    Alla statusar
+                    {o.allaStatusar}
                   </ValRad>
                   {statusar.map(([k, ord]) => (
                     <ValRad key={k} chosen={status === k} onClick={() => onStatus(k)}>
@@ -1167,19 +1175,40 @@ function Verktygsrad({ kalendrar, syn, sprak, kalendersektioner, onHanteraKalend
         </Popover.Root>
       ) : null}
 
-      <button type="button" aria-expanded={sokOppen} aria-label="Sök i kalendern" onClick={onSok} className={cx(verktygsklass(sokOppen), "max-md:order-first")}>
+      <button type="button" aria-expanded={sokOppen} aria-label={o.sok} onClick={onSok} className={cx(verktygsklass(sokOppen), "max-md:order-first")}>
         <SokIkon size={14} />
       </button>
 
       {onSkapa ? (
         // ⛔ Inget "+" i raden under 768 px, som SS-appen: där finns skalets plus i bottenraden och dagpanelens Skapa.
-        <button type="button" aria-label="Skapa" onClick={onSkapa} className={cx(VERKTYG, "text-accent hover:bg-accent-faint max-md:hidden md:border-line md:bg-surface")}>
+        <button type="button" aria-label={o.skapa} onClick={onSkapa} className={cx(VERKTYG, "text-accent hover:bg-accent-faint max-md:hidden md:border-line md:bg-surface")}>
           <PlusIkon size={16} />
         </button>
       ) : null}
     </div>
   );
 }
+
+/** Verktygsradens ord på svenska och engelska (0.304.0, cllp/lifehub.app#1111). Följer `sprak` som listan Kalendrar. */
+export const ORD_KALENDERVERKTYG = {
+  verktyg: { sv: "Kalenderverktyg", en: "Calendar tools" },
+  kalendrar: { sv: "Kalendrar", en: "Calendars" },
+  allaKalendrar: { sv: "Alla kalendrar", en: "All calendars" },
+  ingaKalendrar: { sv: "Inga kalendrar", en: "No calendars" },
+  kalendrarAntal: { sv: "kalendrar", en: "calendars" },
+  hantera: { sv: "Hantera kalendrar", en: "Manage calendars" },
+  tillganglighet: { sv: "Tillgänglighet", en: "Availability" },
+  visaAret: { sv: "Visa året", en: "Show the year" },
+  veckonummer: { sv: "Veckonummer", en: "Week numbers" },
+  typOchStatus: { sv: "Typ och status", en: "Type and status" },
+  filtrerat: { sv: "filtrerat", en: "filtered" },
+  typ: { sv: "Typ", en: "Type" },
+  allaTyper: { sv: "Alla typer", en: "All types" },
+  status: { sv: "Status", en: "Status" },
+  allaStatusar: { sv: "Alla statusar", en: "All statuses" },
+  sok: { sv: "Sök i kalendern", en: "Search the calendar" },
+  skapa: { sv: "Skapa", en: "Create" },
+};
 
 /** Höjden på ett band och luften mellan två filer, i px (SS `SPAN_CHIP_PX = 24` och `gap-0.5`). */
 const BANDHOJD = 20;

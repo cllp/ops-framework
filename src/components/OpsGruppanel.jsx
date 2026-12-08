@@ -12,6 +12,8 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { fargTillKulor } from "../lib/gruppfarg.js";
 import { useDraHoger } from "./useGruppkolumnGester.js";
+import { GruppanelExtraRad } from "./GruppanelExtraRad.jsx";
+import { valideraExtraRader } from "../lib/appensRader.js";
 
 /**
  * Grupp-panelen: SessionStudios arbetsytor, MÄTTA ur källan (#161).
@@ -503,9 +505,14 @@ function GruppanelRemsa({ grupper, aktiv, onValj, sprak, listEtikett }) {
  *   hus och samma `onValj` som växlarens rad. ⛔ CP 2026-11-14 lät huset gå till gruppens start (`grupper.hem` i `OpsAppShell`), och
  *   sa att vägen till Översikten går genom gruppväxlaren. Från `lg` ÄR panelen växlaren, och utan raden hade en dator saknat vägen.
  *   Skalet skickar den bara när `grupper.hem` är given. Utelämnad är panelen exakt som förut.
+ * @param {ReadonlyArray<import("../lib/appensRader.js").GruppanelExtraRad>} [props.extraRader] (0.304.0, cllp/lifehub.app#1232) Appens egna
+ *   rader efter "Skapa grupp", i samma streckade form, också i den infällda remsan: `{ id, etikett, hjalp?, busyLabel?, onValj }`. Ger
+ *   `onValj` ett löfte väntar raden med verbet (`busyLabel`, förval "Skapar…"). `hjalp` står bakom ett frågetecken under raden.
+ *   Utelämnad eller tom: inga rader. Se `lib/appensRader.js`.
  */
 export function OpsGruppanel({
   oversikt,
+  extraRader: extraRaderProp,
   grupper,
   aktiv,
   onValj,
@@ -546,6 +553,7 @@ export function OpsGruppanel({
   if (oversikt !== undefined && (!oversikt || typeof oversikt !== "object" || typeof oversikt.onValj !== "function")) {
     throw new Error("OpsGruppanel: oversikt ska vara { onValj, etikett? }, eller utelämnas. En rad Översikt som inte gör något är en knapp som ljuger.");
   }
+  const extraRader = valideraExtraRader(extraRaderProp);
   const oversiktNamn = oversikt ? oversikt.etikett || forvalda(ORD_OPSOVERSIKT, sprak ?? "").etikett : "";
   // ⛔ STYRD ELLER OSTYRD, SAMMA MÖNSTER SOM `OpsPanel`s `open`.
   const styrd = typeof infalld === "boolean";
@@ -592,11 +600,19 @@ export function OpsGruppanel({
         // SS infällda ram: en ruta med chevron, inte en naken pil). Utfälld är den full bredd överst (`AppSidebar.jsx:51-59`).
         className={cx(
           "flex items-center justify-center text-ink-secondary",
-          kollapsad ? cx(gruppRutaKlass(), "hover:text-ink") : "w-full rounded-base p-1.5 hover:bg-sunken hover:text-ink",
+          // ⛔ #838: utfälld behåller knappen full bredd och 26 px höjd (px-1.5 py-0.5 runt en ruta på 22 px), men hovringens
+          // bakgrund ritas bara runt pilen. En ram på 180 x 26 px med en pil på 14 px lästes som en tom ruta ovanför märket.
+          kollapsad ? cx(gruppRutaKlass(), "hover:text-ink") : "group w-full rounded-base px-1.5 py-0.5 hover:text-ink",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         )}
       >
-        {kollapsad ? <ChevronHogerIkon size={14} /> : <ChevronVansterIkon size={14} />}
+        {kollapsad ? (
+          <ChevronHogerIkon size={14} />
+        ) : (
+          <span data-pilruta className="inline-flex rounded-base p-1 group-hover:bg-sunken">
+            <ChevronVansterIkon size={14} />
+          </span>
+        )}
       </button>
 
       {/*
@@ -670,6 +686,20 @@ export function OpsGruppanel({
           </button>
         )
       ) : null}
+
+      {/* ⛔ 0.304.0 (cllp/lifehub.app#1232): APPENS EGNA RADER EFTER "SKAPA GRUPP", i samma streckade form och i samma remsa. */}
+      {extraRader.map((r) => (
+        <GruppanelExtraRad
+          key={r.id}
+          id={r.id}
+          etikett={r.etikett}
+          hjalp={r.hjalp}
+          busyLabel={r.busyLabel}
+          onValj={r.onValj}
+          kollapsad={kollapsad}
+          sprak={sprak}
+        />
+      ))}
     </nav>
   );
 }

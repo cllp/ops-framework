@@ -135,6 +135,17 @@ describe("OpsGruppanel", () => {
     });
   });
 
+  it("⛔ #838: utfälld får bara pilens ruta hovringens bakgrund, aldrig hela panelens bredd", () => {
+    // CP såg en tom ruta med hovringsram ovanför märket i Mac-appen. Den enda breda, nästan tomma ytan med hovring där var
+    // chevronens knapp: full bredd (180 x 26 px) med en pil på 14 px. Knappen behåller måttet, men bakgrunden ritas runt pilen.
+    render(<OpsGruppanel grupper={GRUPPER} aktiv="bolaget" onValj={() => {}} />);
+    const knapp = screen.getByRole("button", { name: "Fäll ihop grupplistan" });
+    expect(knapp.className).not.toMatch(/(^|\s)hover:bg-/);
+    const ruta = knapp.querySelector("[data-pilruta]");
+    expect(ruta).not.toBeNull();
+    expect(ruta.className).toMatch(/group-hover:bg-sunken/);
+  });
+
   describe("kollaps: styrt", () => {
     it("infalld=true ritar märkesremsan direkt, utan eget klick", () => {
       render(<OpsGruppanel grupper={GRUPPER} aktiv="bolaget" onValj={() => {}} infalld />);
