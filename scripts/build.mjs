@@ -46,6 +46,10 @@
  * ⛔ `maplibre-gl` är externt av samma skäl (0.223.0, #570). Kartan importerar det lat, och appens bundler lägger biblioteket och workern
  * (`new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url)` i `OpsKartaVy.jsx`) i biten som hämtas när en karta ritas.
  *
+ * ⛔ `libheif-js` är externt av samma skäl (cllp/ops-framework#572). HEIC-avkodaren (`lib/heicavkodare.js`) läses in lat av `lib/heic.js`, och
+ * appens bundler gör paketet till en egen bit. Buntat här hade varje fil som når avkodaren burit 2 MB WebAssembly i `dist`, och libheif (LGPL-3.0)
+ * hade inte längre varit en egen, utbytbar del.
+ *
  * Klassnamnssträngarna överlever bygget oförändrade, vilket är det Tailwinds
  * källscanning behöver. Därför pekar konsumentens `@source` på `dist`, som nu är en mapp.
  */
@@ -55,7 +59,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** Det konsumenten installerar själv. Buntas det in får appen två kopior (och React kastar "invalid hook call"). */
-const EXTERNA = ["react", "react-dom", "react/jsx-runtime", "@radix-ui/*", "react-day-picker", "react-day-picker/*", "date-fns", "date-fns/*", "@date-fns/*", "lucide-react", "pdfjs-dist", "pdfjs-dist/*", "maplibre-gl", "maplibre-gl/*"];
+const EXTERNA = ["react", "react-dom", "react/jsx-runtime", "@radix-ui/*", "react-day-picker", "react-day-picker/*", "date-fns", "date-fns/*", "@date-fns/*", "lucide-react", "pdfjs-dist", "pdfjs-dist/*", "maplibre-gl", "maplibre-gl/*", "libheif-js", "libheif-js/*"];
 
 const gemensamt = {
   bundle: true,

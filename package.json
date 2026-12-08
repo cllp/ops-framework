@@ -126,6 +126,7 @@
     "@radix-ui/react-tabs": "^1.1.21",
     "@radix-ui/react-toast": "^1.2.23",
     "@radix-ui/react-tooltip": "^1.2.16",
+    "libheif-js": "1.23.5",
     "maplibre-gl": "6.17.0",
     "react-day-picker": "^10.0.1"
   },

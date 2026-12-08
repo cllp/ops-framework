@@ -311,7 +311,7 @@ export const MAX_HANDELSEKOMMENTAR = 5000;
  * fillagring hade krävt en andra regeluppsättning för samma läsbehörighet, och en föräldralös fil när den andra skrivningen föll.
  *
  * ⛔ TYPERNA ÄR EN LISTA OCH INTE `image/*`. SVG är en bild som bär skript, och en okänd typ går inte att visa eller lita på.
- * Bilder krymps till `image/jpeg` av `readAttachment`, så en PNG eller en HEIC som webbläsaren kan läsa landar som JPEG. Listan och
+ * Bilder krymps till `image/jpeg` av `readAttachment`, så en PNG eller en HEIC landar som JPEG (#572: libheif läser den HEIC webbläsaren inte kan). Listan och
  * taket står både här och i den genererade regeln (`handelseregelfragment`), ur samma konstanter.
  */
 /**
