@@ -9,7 +9,11 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
-## Unreleased
+## 0.300.0
+
+En samlad utgåva av natten till 2026-12-08: läscachen efter en sparning (#699), TALK:s tystnadsmätning (#701), Biblioteket på engelska och gruppens create-regel (#691, #578), inbjudningar när en grupp skapas (#611), kartan ur startfilen (#596), HEIC i webbläsaren (#572) och minnets texter (lifehub.app#1156).
+
+⛔ **Brytande för en app som skapar grupper med inbjudningar:** `createGroupService` kräver nu appens `bjudIn` när `inbjudningar` skickas med (se #611 nedan). Ett anrop utan inbjudningar påverkas inte.
 
 **En sparning glömmer det den ändrar i läscachen** (cllp/ops-framework#699, upptäckt i cllp/lifehub.app#863: Bokföring sa "ingen bank vald" efter att Svea valts och sparats i Inställningar, tills sidan laddades om).
 
@@ -42,6 +46,61 @@ Inget brytande, och inga regler att deploya. En vy som är monterad när skrivni
 **Regler att deploya:** appens genererade `firestore.rules` (gruppens create). Inget brytande: ramverket och `skapaGrupp` skriver gruppen med Admin SDK, som går förbi reglerna, och ingen klient skapar en grupp med ett fält utanför listan.
 
 Prov: `bibliotek-sprak-691.test.jsx` (engelska och svenska för alla tre, och listvyn med engelska valt), `check-bibliotek-text.test.js` (ett fel utan märket räknas, ett med märket gör det inte, taket för `lib/bibliotek.js`), `grupp.test.js` (create-raden bär listan) och regelprovet `rules/__tests__/grupper.test.mjs` (en grupp som bär `hemFor` eller ett okänt fält skapas inte, en med bara listans fält skapas). Regelprovet körs mot emulatorn i CI, inte lokalt.
+
+**`createGroupService` bjuder in med appens `bjudIn`, så att varje inbjuden får sitt brev** (cllp/ops-framework#611, upptäckt i cllp/lifehub.app#865: fyra inbjudningar som skrevs när en grupp skapades stod på `antalSkickade: 0`, utan kod och utan mejlrad).
+
+### Tillagt
+- **`createGroupService({ bjudIn })`**: appens inbjudan, samma form som ramverkets (`{ avUid, groupId, epost, roll, skapadAv }` in, `{ resultat: "inbjudan" }` ut). Den anropas efter batchen, en gång per adress, i stället för den råa inbjudningstjänsten. Ett värde som inte är en funktion stoppar tjänsten när den byggs.
+
+### Ändrat
+- ⛔ **Brytande för en app som skickar `inbjudningar` till `skapaGrupp`:** utan `bjudIn` kastar anropet nu innan något skrivs ("inbjudningar kräver att appen ger createGroupService sin bjudIn"). Förut skrevs raderna utan kod och utan brev. En app som aldrig bjuder in vid skapandet påverkas inte.
+- `createGroupService` läser inte längre `nu` eller `samlingar.inbjudningar`, och kräver inte `createNew` och `updateIf` av källan: de hör till inbjudningstjänsten appens `bjudIn` bygger på.
+
+Inga regler att deploya. Appen ska ge sin `bjudIn` i samma omgång som den pinnar versionen (cllp/lifehub.app tar bort sitt omutskick efter skapandet då).
+
+Prov: `grupp-skapa.test.js` (varje adress går genom appens `bjudIn` efter att gruppen finns, inbjudningar utan `bjudIn` kastar och inget skrivs, ett felaktigt svar hamnar i `fel`, en `bjudIn` som inte är en funktion avvisas, källans krav ligger hos inbjudningstjänsten) och `inbjudan-klocka-511.test.js`. Röda utan ändringen: sju prov.
+
+**Kartans kod ut ur appens startfil, och filens typ i nodingången** (cllp/ops-framework#596, del av cllp/lifehub.app#1151).
+
+### Ändrat
+- **`lasGeojson`, `lasHuvud` och `KARTA_PALETT` bor i `lib/geojson.js`.** `arKartfil` i `bibliotek.js` frågar om en `.json` är GeoJSON, och sedan 0.228.0 importerade `bibliotek.js` läsningen ur `karta.js`. Bundlern delar på modulgränsen, så hela `karta.js` (stilen, penslarna, popupen, kartlänkarna och krediterna) låg i appens startfil, fast bara den lata kartvyn ritar den. Mätt i lifehub.app (main `4b87f7af`, samma träd, Node 22, `check-jsstorlek`): 798 828 byte gzip före första vyn med 0.299.0 och 794 442 med den här versionen, alltså 4 386 byte mindre. Kartans kod ligger nu i Bibliotekets lata bit.
+- `karta.js` ger samma namn vidare, och huvudingången exporterar samma namn som förut. Inget brytande.
+
+### Tillagt
+- **`mimeForFil`, `mimeUrFilnamn` och `GEOJSON_MIME` i `ops-framework/node`.** Appens API kunde inte använda `mimeForFil`, och en `.geojson` som laddades upp via API:t med typen `application/json` blev en JSON-fil och ingen karta. Samma funktion som Ny fil i Biblioteket (regel 2).
+- **`check:delbarhet` mäter kartfrågan:** en app vars startfil importerar `arKartfil` och vars lata sida importerar `kartansLager` och `objektId` ska ha `arKartfil` och `lasGeojson` i startfilen och `karta.js` utanför. Röd med importen ur `karta.js` (fyra brott), grön med `geojson.js`.
+
+Inga regler att deploya. Appen sänker sitt tak i `check-jsstorlek` vid ompinningen, och `functions/apifiler.js` använder `mimeForFil` ur nodingången i en egen PR.
+
+Prov: `nod-ren-ingang.test.js` (tre namn till i listan och `.geojson` med `application/json`, `application/octet-stream` och ingen typ). Röda utan exporten: fyra prov.
+
+**En HEIC blir en JPEG också i Chrome och Firefox** (cllp/ops-framework#572, skiva 1: avkodningen och bilagorna. Ur granskningen av cllp/lifehub.app#745: samma HEIC-kod fanns på tre ställen och hade börjat skilja sig åt).
+
+### Tillagt
+- **`arHeic(fil)`**, **`heicTillJpeg(fil, { kvalitet? })`**, `HEIC_TYPER`, `HEIC_MAX_PUNKTER` och `HEIC_AVKODAREN_SAKNAS` (`lib/heic.js`): ett hem för att känna igen en HEIC och göra den till en JPEG. `arHeic` tar typen, och ändelsen när typen är tom eller `application/octet-stream`. `heicTillJpeg` prövar webbläsaren först (Safari) och läser annars bilden med libheif, i full storlek upp till 4096 x 4096 bildpunkter med samma form, och svarar `null` för en bild som inte går att läsa, en tom fil eller en som inte blev JPEG. Bitmappen och duken släpps alltid.
+- **Nytt beroende: `libheif-js` 1.23.5** (LGPL-3.0, samma avkodare och version som lifehub.app kör på servern). ⛔ Läses in först när en HEIC som webbläsaren inte kan läsa väljs, som en egen bit (713 kB gzip i en Vite-byggd app), och aldrig i en startfil (`check:delbarhet`). Ramverket buntar inte in paketet (`EXTERNA` i `scripts/build.mjs`). ⛔ En app med `script-src` i sin Content-Security-Policy behöver `'wasm-unsafe-eval'`.
+
+### Ändrat
+- **`readAttachment` läser en HEIC som webbläsaren inte kan läsa** med libheif och krymper den till JPEG som vilken bild som helst. Det gäller `OpsFilePicker`, chatten, kommentarerna och bilden i en anteckning. Förut bifogades HEIC:en som den var i Chrome och Firefox (en fil bara Safari kunde visa), eller nekades. En .heic utan typ eller med `application/octet-stream` räknas nu som en bild.
+- **Bilden i en anteckning använder `arHeic`** i stället för en egen kopia, som bara godtog tom typ. Texten när en HEIC inte går att läsa säger inte längre att webbläsaren är skälet: "HEIC-bilden gick inte att läsa."
+
+Kvar i #572: formuläret Ny, Fil och ett släpp i Biblioteket nekar ännu en HEIC (nästa skiva), och lifehub.app:s kopia tas bort när appen pinnar en version med det här.
+
+Inget brytande, och inga regler att deploya. Prov: `heic-572.test.js` (13, med en riktig HEIC i `__fixturer__/liten.heic`), `anteckningsbild-696.test.jsx` och `attachment.test.jsx`.
+
+**Minnet och Lyft till minnet säger vad de är** (cllp/lifehub.app#1156, B14, ur QA-svepet #801: knappen hade ingen förklaring, och minnet förklarade sig bara när det var tomt).
+
+### Tillagt
+- **"Lyft till minnet" har en förklaring**, `lyftTillMinnetForklaring` i chattens texter (sv "Sparar raden i gruppens minne, så att agenten kan läsa den.", en "Saves the line to the group's memory, so the agent can read it."). Den är knappens `title` och beskrivning på dator och står under raden i meddelandets meny på telefon. Appen kan byta den som de andra texterna.
+- **`OpsMinne` har en rad under rubriken som alltid syns**: "Här står det gruppen lyft ur trådarna, och agenten kan läsa det." (en "This is what the group has saved from threads, and the agent can read it.").
+- **`beskrivning` på en rad i `OpsAtgardsblad`**: en mening under etiketten på en rad som går att välja, uppläst som radens beskrivning. En avstängd rad har `forklaring` som förut, och båda på samma rad kastar.
+- **`beskrivning` i `OpsHubTillbaka` och `modulTillbaka`**: en mening i `meta` direkt under modulens rubrik, bara när rubriken ritas.
+
+### Rättat
+- **`OpsMinne` på engelska.** Alla minnets texter (tomt läge, Ändra, Ta bort, Spara, Avbryt, källans namn, raderna som inte gick att läsa, rubriken) följer språket ur `OpsSprakProvider` (`ORD_OPSMINNE`). Väntläget visar "Hämtar minnet" i stället för ramens "Hämtar", som stod där eftersom texten gick till fel prop.
+- **Modulramens skärmläsarnamn "Var du är" heter "Where you are" på engelska** (`modulTillbaka`, `OpsHubTillbaka`), samma sorts miss som #1090. `check-sprak` sänkt till 95.
+
+Inget brytande, och inga regler att deploya. Appen får ändringen genom att pinna versionen; appens egen text `lyftTillMinnet` påverkas inte.
 
 ## 0.299.0
 
