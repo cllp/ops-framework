@@ -107,7 +107,6 @@ export function OpsViewHeader({ title, description, actions, hjalpHref, onNaviga
         title={<h1 className={VYRUBRIK_KLASS}>{title}</h1>}
         href={hjalpHref}
         onNavigate={onNavigate}
-        label={hjalpHref ? "Öppna hjälpen" : "Visa förklaring"}
       >
         {description}
       </OpsHelp>
