@@ -9,6 +9,19 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.302.0
+
+**Påminnelsen ur TALK säger vad som saknas och ger en väg på ett tryck** (cllp/lifehub.app#1218, CP 2026-12-08 17.45 i telefonen: "Kunde inte spara en påminnelse. Se gul."). Rutan sade "En synlig kalender och en händelsetyp behövs. Välj dem under Kalender och försök igen." och Spara var avstängd. Den sade inte vilket av de två som saknades, och "under Kalender" var en återvändsgränd för den som bara ville spara.
+
+### Tillagt
+- **`OpsTalkPaminnelse` tar `hinder: { text, atgard? }`.** Appen vet vad som saknas och säger det i rutan (`text`). `atgard` är antingen `{ etikett, spara }`, som ersätter Spara medan `kanSpara` är falskt (samma väntan och samma fel, och dialogen stängs när det lyckats), till exempel "Spara i Kalender och visa den", eller `{ etikett, onClick }`, en knapp i rutan, till exempel vägen till kalendrarna. Ramverket känner inga kalendrar eller samlingar: texten, etiketten och vad trycket gör är appens.
+- Ett hinder utan text, eller en åtgärd utan etikett eller med både eller ingen av `spara` och `onClick`, kastar.
+
+### Ändrat
+- Utan `hinder` säger rutan "En synlig kalender och en händelsetyp behövs." utan "Välj dem under Kalender och försök igen.".
+
+Prov: `talk-paminnelse-hinder-1218.test.jsx`, sju nya. Röda mot 0.301.0: sex av sju (det sjunde, väntan medan appen läser, är grönt på båda och vaktar att hindret inte visas för tidigt).
+
 ## 0.301.0
 
 **Varje hubb i Dina hubbar är en ruta med sin ikon och sitt namn under, som på en hemskärm** (cllp/lifehub.app#1101, CP 2026-12-08). CP med en skärmbild av piller som "MY HUB" och "SESSIONSTUDIO HUB": "gör lite större ikoner istället för texterna i versaler". Av fyra exempel valde han D: ikonen 56 px och namnet under.

@@ -17,34 +17,75 @@ const ORD = {
   timme: { sv: "Timme", en: "Hour" }, minut: { sv: "Minut", en: "Minute" },
   spara: { sv: "Spara", en: "Save" }, sparar: { sv: "Sparar…", en: "Saving…" }, avbryt: { sv: "Avbryt", en: "Cancel" },
   laser: { sv: "Läser kalendrar", en: "Loading calendars" },
-  saknas: { sv: "En synlig kalender och en händelsetyp behövs. Välj dem under Kalender och försök igen.", en: "A visible calendar and an event type are needed. Choose them in Calendar and try again." },
+  saknas: { sv: "En synlig kalender och en händelsetyp behövs.", en: "A visible calendar and an event type are needed." },
   falt: { sv: "Fyll i rubrik, dag och tid.", en: "Enter a title, date and time." },
   misslyckades: { sv: "Påminnelsen kunde inte sparas. Försök igen.", en: "The reminder could not be saved. Try again." },
 };
 
-/** @param {{text:string,onStang:()=>void,kanSpara:boolean,onSpara:(utkast:{rubrik:string,datum:string,tid:string})=>Promise<unknown>,nu?:Date,laddar?:boolean,lasfel?:string}} p */
-export function OpsTalkPaminnelse({ text, onStang, kanSpara, onSpara, nu, laddar = false, lasfel }) {
+/**
+ * @typedef {{ rubrik: string, datum: string, tid: string }} Paminnelseutkast
+ * @typedef {{ etikett: string, spara: (utkast: Paminnelseutkast) => Promise<unknown> } | { etikett: string, onClick: () => void }} Paminnelseatgard
+ * @typedef {{ text: string, atgard?: Paminnelseatgard }} Paminnelsehinder
+ */
+
+/**
+ * Påminnelsen ur TALK (0.294.0, cllp/lifehub.app#1118 del 1).
+ *
+ * ⛔ HINDRET SÄGER VAD SOM SAKNAS OCH GER EN VÄG PÅ ETT TRYCK (0.302.0, cllp/lifehub.app#1218). CP 2026-12-08 17.45 i telefonen: "Kunde inte spara
+ * en påminnelse. Se gul." Rutan sade "En synlig kalender och en händelsetyp behövs. Välj dem under Kalender och försök igen." och Spara var avstängd.
+ * Den sade inte vilket av de två som saknades, och "under Kalender" var en återvändsgränd för den som bara ville spara. Ramverket vet inte vad
+ * som saknas, appen vet. Därför ger appen `hinder`: texten, och en åtgärd. `atgard.spara` ersätter Spara (samma väntan, samma fel, dialogen stängs
+ * när den lyckats), till exempel "Spara i Kalender och visa den". `atgard.onClick` är en knapp i rutan, till exempel vägen till kalendrarna.
+ * Utan `hinder` står den allmänna texten kvar, utan återvändsgränden.
+ *
+ * @param {{text:string,onStang:()=>void,kanSpara:boolean,onSpara:(utkast:Paminnelseutkast)=>Promise<unknown>,nu?:Date,laddar?:boolean,lasfel?:string,hinder?:Paminnelsehinder}} p
+ */
+export function OpsTalkPaminnelse({ text, onStang, kanSpara, onSpara, nu, laddar = false, lasfel, hinder }) {
+  kontrolleraHinder(hinder);
   const sprak = useOpsSprak() === "en" ? "en" : "sv";
   const [utkast, setUtkast] = useState(() => tolkaTalkPaminnelse(text, nu));
   const [fel, setFel] = useState("");
   const [sparar, setSparar] = useState(false);
+  const visaHinder = !kanSpara && !laddar && !lasfel;
+  const atgard = visaHinder ? hinder?.atgard : undefined;
+  // Spara, eller hindrets sparande när Spara inte går (`atgard.spara`). `null`: inget att spara med.
+  const sparaMed = kanSpara ? onSpara : atgard && "spara" in atgard ? atgard.spara : null;
   const spara = async () => {
-    if (sparar || !kanSpara) return;
+    if (sparar || !sparaMed) return;
     if (!utkast.rubrik.trim() || !utkast.datum || !utkast.tid) { setFel(ordet(ORD, "falt", sprak)); return; }
     setSparar(true); setFel("");
-    try { await onSpara(utkast); onStang(); }
+    try { await sparaMed(utkast); onStang(); }
     catch (e) { rapporteraFel(e, { yta: "OpsTalkPaminnelse", steg: "spara" }); setFel(ordet(ORD, "misslyckades", sprak)); }
     finally { setSparar(false); }
   };
-  return <OpsModal open onOpenChange={open => { if (!open && !sparar) onStang(); }} title={ordet(ORD, "titel", sprak)} size="sm" footer={<><OpsButton variant="secondary" disabled={sparar} onClick={onStang}>{ordet(ORD, "avbryt", sprak)}</OpsButton><OpsButton variant="primary" disabled={!kanSpara} busy={sparar} busyLabel={ordet(ORD, "sparar", sprak)} onClick={spara}>{ordet(ORD, "spara", sprak)}</OpsButton></>}>
+  const sparaEtikett = !kanSpara && atgard && "spara" in atgard ? atgard.etikett : ordet(ORD, "spara", sprak);
+  const rutansKnapp = atgard && "onClick" in atgard ? <OpsButton variant="secondary" size="sm" onClick={atgard.onClick}>{atgard.etikett}</OpsButton> : undefined;
+  return <OpsModal open onOpenChange={open => { if (!open && !sparar) onStang(); }} title={ordet(ORD, "titel", sprak)} size="sm" footer={<><OpsButton variant="secondary" disabled={sparar} onClick={onStang}>{ordet(ORD, "avbryt", sprak)}</OpsButton><OpsButton variant="primary" disabled={!sparaMed} busy={sparar} busyLabel={ordet(ORD, "sparar", sprak)} onClick={spara}>{sparaEtikett}</OpsButton></>}>
     <div className="flex flex-col gap-4">
       <OpsField label={ordet(ORD, "rubrik", sprak)}><OpsInput value={utkast.rubrik} disabled={sparar} onChange={rubrik => setUtkast({ ...utkast, rubrik })} /></OpsField>
       <OpsField label={ordet(ORD, "dag", sprak)}><OpsDatePicker locale={sprak === "en" ? "en-GB" : "sv-SE"} placeholder={ordet(ORD, "valjDag", sprak)} value={utkast.datum} disabled={sparar} onChange={datum => setUtkast({ ...utkast, datum: datum ?? "" })} /></OpsField>
       <OpsField label={ordet(ORD, "tid", sprak)}><OpsTimePicker value={utkast.tid} disabled={sparar} timAriaLabel={ordet(ORD, "timme", sprak)} minutAriaLabel={ordet(ORD, "minut", sprak)} onChange={tid => setUtkast({ ...utkast, tid: tid ?? "" })} /></OpsField>
       {laddar ? <OpsVantar text={ordet(ORD, "laser", sprak)} /> : null}
       {lasfel ? <OpsBanner tone="danger" title={lasfel} /> : null}
-      {!kanSpara && !laddar && !lasfel ? <OpsBanner tone="warning" title={ordet(ORD, "saknas", sprak)} /> : null}
+      {visaHinder ? <OpsBanner tone="warning" title={hinder?.text ?? ordet(ORD, "saknas", sprak)} action={rutansKnapp} /> : null}
       {fel ? <p role="alert" className="text-etikett text-danger">{fel}</p> : null}
     </div>
   </OpsModal>;
+}
+
+/**
+ * ⛔ ETT HINDER UTAN TEXT ELLER MED EN ÅTGÄRD SOM INTE GÅR ATT TRYCKA PÅ KASTAR. En tom ruta, eller en knapp som varken sparar eller leder
+ * någonstans, hade varit samma återvändsgränd som #1218 tog bort.
+ * @param {Paminnelsehinder | undefined} hinder
+ */
+function kontrolleraHinder(hinder) {
+  if (hinder === undefined) return;
+  if (!hinder || typeof hinder.text !== "string" || !hinder.text.trim()) throw new Error("OpsTalkPaminnelse: hinder ska ha text, det som saknas sagt för den som ska spara.");
+  const a = hinder.atgard;
+  if (a === undefined) return;
+  const medSpara = typeof (/** @type {any} */ (a).spara) === "function";
+  const medKlick = typeof (/** @type {any} */ (a).onClick) === "function";
+  if (!a || typeof a.etikett !== "string" || !a.etikett.trim() || medSpara === medKlick) {
+    throw new Error("OpsTalkPaminnelse: hinder.atgard ska ha en etikett och precis en av spara (sparar i stället för Spara) och onClick (en knapp i rutan).");
+  }
 }
