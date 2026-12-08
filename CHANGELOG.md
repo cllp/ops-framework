@@ -26,21 +26,6 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 Inget brytande, och inga regler att deploya. En vy som är monterad när skrivningen sker hämtar inte om av sig själv: glömskan gäller nästa montering eller `update()`.
 
-**En HEIC blir en JPEG också i Chrome och Firefox** (cllp/ops-framework#572, skiva 1: avkodningen och bilagorna. Ur granskningen av cllp/lifehub.app#745: samma HEIC-kod fanns på tre ställen och hade börjat skilja sig åt).
-
-### Tillagt
-- **`arHeic(fil)`**, **`heicTillJpeg(fil, { kvalitet? })`**, `HEIC_TYPER`, `HEIC_MAX_PUNKTER` och `HEIC_AVKODAREN_SAKNAS` (`lib/heic.js`): ett hem för att känna igen en HEIC och göra den till en JPEG. `arHeic` tar typen, och ändelsen när typen är tom eller `application/octet-stream`. `heicTillJpeg` prövar webbläsaren först (Safari) och läser annars bilden med libheif, i full storlek upp till 4096 x 4096 bildpunkter med samma form, och svarar `null` för en bild som inte går att läsa, en tom fil eller en som inte blev JPEG. Bitmappen och duken släpps alltid.
-- **Nytt beroende: `libheif-js` 1.23.5** (LGPL-3.0, samma avkodare och version som lifehub.app kör på servern). ⛔ Läses in först när en HEIC som webbläsaren inte kan läsa väljs, som en egen bit (713 kB gzip i en Vite-byggd app), och aldrig i en startfil (`check:delbarhet`). Ramverket buntar inte in paketet (`EXTERNA` i `scripts/build.mjs`). ⛔ En app med `script-src` i sin Content-Security-Policy behöver `'wasm-unsafe-eval'`.
-
-### Ändrat
-- **`readAttachment` läser en HEIC som webbläsaren inte kan läsa** med libheif och krymper den till JPEG som vilken bild som helst. Det gäller `OpsFilePicker`, chatten, kommentarerna och bilden i en anteckning. Förut bifogades HEIC:en som den var i Chrome och Firefox (en fil bara Safari kunde visa), eller nekades. En .heic utan typ eller med `application/octet-stream` räknas nu som en bild.
-- **Bilden i en anteckning använder `arHeic`** i stället för en egen kopia, som bara godtog tom typ. Texten när en HEIC inte går att läsa säger inte längre att webbläsaren är skälet: "HEIC-bilden gick inte att läsa."
-
-Kvar i #572: formuläret Ny, Fil och ett släpp i Biblioteket nekar ännu en HEIC (nästa skiva), och lifehub.app:s kopia tas bort när appen pinnar en version med det här.
-
-Inget brytande, och inga regler att deploya. Prov: `heic-572.test.js` (13, med en riktig HEIC i `__fixturer__/liten.heic`), `anteckningsbild-696.test.jsx` och `attachment.test.jsx`.
-
-
 ## 0.299.0
 
 **Gästtaket är hubbens inställning** (cllp/lifehub.app#1067 skiva 7, CP 2026-12-02 beslut 1: taket blir en inställning per hubb, 30 för studieförbundet).
