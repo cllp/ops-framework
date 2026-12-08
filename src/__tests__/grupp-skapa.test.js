@@ -3,6 +3,7 @@ import { createMemorySource } from "../data/adapters.js";
 import { createGroupService } from "../node/grupp.js";
 import { createCatalogSource } from "../data/katalogkalla.js";
 import { medlemskapsId } from "../lib/grupp.js";
+import { createInvitationService } from "../node/inbjudan.js";
 
 /**
  * Vitlistan, skapa grupp och inbjudan vid skapandet (#160, #161, 0.32.0 #180).
@@ -14,6 +15,27 @@ import { medlemskapsId } from "../lib/grupp.js";
 const UID = "uid-vitlistad";
 const EPOST = "vitlistad@example.com";
 
+/**
+ * Appens inbjudan i provet (#611): ramverkets råa `bjudIn` för raden, och ett brev i en lista, som appens mejlkö.
+ *
+ * ⛔ BREVET OCH GRUPPEN SPARAS VID ANROPET. Provet ska kunna säga både att varje adress fick sitt brev och att gruppen
+ * redan fanns när brevet köades: ett brev före batchen hade pekat på en grupp som kanske aldrig blev av.
+ *
+ * @param {any} kalla
+ */
+const appensInbjudan = (kalla) => {
+  /** @type {any[]} */
+  const brev = [];
+  const ra = createInvitationService({ kalla });
+  /** @param {any} b */
+  const bjudIn = async (b) => {
+    const svar = await ra.bjudIn(b);
+    brev.push({ ...b, gruppFanns: Boolean(await kalla.read("groups", b.groupId)) });
+    return svar;
+  };
+  return { brev, bjudIn };
+};
+
 const bygg = (/** @type {{vitlista?: any[], memberships?: any[], groups?: any[], users?: any[]}} */ seed = {}) => {
   const kalla = createMemorySource({
     vitlista: seed.vitlista ?? [{ id: EPOST, epost: EPOST, tillagdAv: { uid: "uid-agare", namn: "Ägaren", typ: "manniska", kalla: "test" }, tid: "2026-09-28T00:00:00.000Z" }],
@@ -22,7 +44,8 @@ const bygg = (/** @type {{vitlista?: any[], memberships?: any[], groups?: any[],
     users: seed.users ?? [],
     invitations: [],
   });
-  return { kalla, tjanst: createGroupService({ kalla }) };
+  const { brev, bjudIn } = appensInbjudan(kalla);
+  return { kalla, brev, tjanst: createGroupService({ kalla, bjudIn }) };
 };
 
 const skapa = (/** @type {any} */ tjanst, /** @type {any} */ extra = {}, /** @type {any} */ grupp = { namn: "Mitt bolag" }) => tjanst.skapaGrupp({ uid: UID, epost: EPOST, grupp, ...extra });
@@ -165,9 +188,11 @@ describe("⛔ ATOMISKT: faller det andra skrivandet finns inget av det första (
 
   it("⛔ och inga inbjudningar skickas när gruppen föll", async () => {
     const { kalla, minne } = trasig();
-    const tjanst = createGroupService({ kalla });
-    await expect(tjanst.skapaGrupp({ uid: UID, epost: EPOST, grupp: { namn: "Halv" }, inbjudningar: [{ epost: "ny@example.com" }] })).rejects.toThrow();
+    const { brev, bjudIn } = appensInbjudan(minne);
+    const tjanst = createGroupService({ kalla, bjudIn });
+    await expect(tjanst.skapaGrupp({ uid: UID, epost: EPOST, grupp: { namn: "Halv" }, inbjudningar: [{ epost: "ny@example.com" }] })).rejects.toThrow(/finns-inte|finns inte/);
     expect(await minne.list("invitations")).toEqual([]);
+    expect(brev).toEqual([]);
   });
 
   it("minnesadapterns batch återställer HELA lagret, också det som fanns före", async () => {
@@ -247,11 +272,63 @@ describe("⛔ inbjudningarna vid skapandet: efter commit, best effort, ett svar 
         }),
       };
     })();
-    const tjanst = createGroupService({ kalla });
+    const tjanst = createGroupService({ kalla, bjudIn: appensInbjudan(kalla).bjudIn });
     const svar = await skapa(tjanst, { inbjudningar: [{ epost: "trasig@example.com" }, { epost: "hel@example.com" }] });
     expect(await minne.read("groups", svar.groupId)).toBeTruthy();
     expect(svar.inbjudna).toEqual(["hel@example.com"]);
     expect(svar.fel).toEqual([{ epost: "trasig@example.com", fel: "nätverket föll" }]);
+  });
+
+  it("⛔ varje inbjuden går genom appens bjudIn, en gång per adress och efter att gruppen finns, så att brevet köas (#611)", async () => {
+    const { tjanst, brev } = bygg();
+    const svar = await skapa(tjanst, { inbjudningar: [{ epost: "Kollega@Example.com", roll: "admin" }, { epost: "ny@example.com" }] });
+    expect(svar.inbjudna).toEqual(["kollega@example.com", "ny@example.com"]);
+    expect(svar.fel).toEqual([]);
+    expect(brev).toEqual([
+      { avUid: UID, groupId: svar.groupId, epost: "kollega@example.com", roll: "admin", skapadAv: expect.objectContaining({ uid: UID, kalla: "skapaGrupp" }), gruppFanns: true },
+      { avUid: UID, groupId: svar.groupId, epost: "ny@example.com", roll: "medlem", skapadAv: expect.objectContaining({ uid: UID, kalla: "skapaGrupp" }), gruppFanns: true },
+    ]);
+  });
+
+  /*
+   * ⛔ MOTPROVET TILL #611. Utan appens `bjudIn` skrev tjänsten raderna med den råa inbjudan, utan kod och utan brev
+   * (cllp/lifehub.app#865). Nu kastar anropet innan något skrivs, och det säger vad appen glömde.
+   */
+  it("⛔ inbjudningar utan appens bjudIn kastar, och varken grupp eller inbjudan skrivs (#611)", async () => {
+    const { kalla } = bygg();
+    const tjanst = createGroupService({ kalla });
+    await expect(skapa(tjanst, { inbjudningar: [{ epost: "ny@example.com" }] })).rejects.toThrow(/inbjudningar kräver att appen ger createGroupService sin bjudIn.*Inget har skrivits/);
+    expect(await kalla.list("groups")).toEqual([]);
+    expect(await kalla.list("memberships")).toEqual([]);
+    expect(await kalla.list("invitations")).toEqual([]);
+  });
+
+  it("utan inbjudningar behövs ingen bjudIn: gruppen skapas som förut (#611)", async () => {
+    const { kalla } = bygg();
+    const tjanst = createGroupService({ kalla });
+    const svar = await skapa(tjanst, { inbjudningar: [] });
+    expect(svar).toEqual({ groupId: expect.any(String), tillagda: [], inbjudna: [], fel: [] });
+    expect(await kalla.read("groups", svar.groupId)).toBeTruthy();
+  });
+
+  it("⛔ skaparens egen adress räknas inte som en inbjudan: den kräver ingen bjudIn (#611)", async () => {
+    const { kalla } = bygg();
+    const svar = await skapa(createGroupService({ kalla }), { inbjudningar: [{ epost: EPOST }] });
+    expect(svar.inbjudna).toEqual([]);
+  });
+
+  it("⛔ ett svar från appens bjudIn som inte är en inbjudan hamnar i fel, och gruppen står kvar (#611)", async () => {
+    const { kalla } = bygg();
+    const tjanst = createGroupService({ kalla, bjudIn: async () => /** @type {any} */ ({ resultat: "medlemskap" }) });
+    const svar = await skapa(tjanst, { inbjudningar: [{ epost: "ny@example.com" }] });
+    expect(svar.inbjudna).toEqual([]);
+    expect(svar.fel).toEqual([{ epost: "ny@example.com", fel: "oväntat svar från bjudIn: medlemskap" }]);
+    expect(await kalla.read("groups", svar.groupId)).toBeTruthy();
+  });
+
+  it("⛔ bjudIn som inte är en funktion avvisas när tjänsten byggs (#611)", () => {
+    const { kalla } = bygg();
+    expect(() => createGroupService({ kalla, bjudIn: /** @type {any} */ ("ja") })).toThrow(/bjudIn måste vara appens funktion/);
   });
 
   it("⛔ en adress som inte är en adress kastar FÖRE första skrivningen", async () => {
@@ -536,15 +613,16 @@ describe("⛔ moduler: apparna en ny grupp börjar med (0.51.0)", () => {
 });
 
 /*
- * ⛔ FELET NAMNGER createGroupService NÄR DET ÄR DEN SOM BYGGS (0.80.1, granskningen av PR 308, K4). Tjänsten
- * bygger inbjudningarna inuti sig, och ett fel som sade `createInvitationService` pekade på en fabrik appen aldrig
- * anropat.
+ * ⛔ INBJUDNINGARNAS KRAV PÅ KÄLLAN ÄR APPENS INBJUDANS SEDAN #611. Före #611 byggde tjänsten den råa inbjudningstjänsten
+ * inuti sig, och en källa utan `createNew` eller `updateIf` nekades då med createGroupService i felet (0.80.1, granskningen
+ * av PR 308, K4). Nu skriver appens `bjudIn` raden, och den bär kraven: `createInvitationService` nekar samma källa.
  */
-describe("⛔ createGroupService och inbjudningarnas krav på källan", () => {
+describe("⛔ inbjudningarnas krav på källan ligger hos appens bjudIn (#611)", () => {
   for (const op of ["createNew", "updateIf"]) {
-    it(`en källa utan ${op} nekas med createGroupService i felet`, () => {
+    it(`en källa utan ${op} bygger createGroupService, men inte inbjudningstjänsten appens bjudIn står på`, () => {
       const { [op]: _bort, ...utan } = /** @type {any} */ (createMemorySource());
-      expect(() => createGroupService({ kalla: utan })).toThrow(new RegExp(`^createGroupService: datakällan saknar ${op}`));
+      expect(() => createGroupService({ kalla: utan })).not.toThrow();
+      expect(() => createInvitationService({ kalla: utan })).toThrow(new RegExp(`^createInvitationService: datakällan saknar ${op}`));
     });
   }
 });

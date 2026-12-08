@@ -975,7 +975,11 @@ precis vilka adresser det är värt att gissa lösenord för.
 ```js
 import { createGroupService } from "ops-framework/node";
 
-const tjanst = createGroupService({ kalla, kataloger: { handelsetyper: HANDELSETYPER, sorter: { standard: SORTER, faser: false, farger: false } } }); // kalla MÅSTE ha batch
+const tjanst = createGroupService({
+  kalla, // MÅSTE ha batch
+  kataloger: { handelsetyper: HANDELSETYPER, sorter: { standard: SORTER, faser: false, farger: false } },
+  bjudIn: (b) => appensInbjudan(b), // raden OCH brevet, samma som appens knapp Bjud in (#611)
+});
 const svar = await tjanst.skapaGrupp({
   uid,
   epost,
@@ -992,7 +996,9 @@ const svar = await tjanst.skapaGrupp({
 3. Härleder ett grupp-id ur namnet (en slug plus en kort svans, så "Bolaget" och "Bolaget" inte krockar och den ena tyst ersätter den andra, se `DataSource.create`).
 4. Skriver gruppen, ägarens medlemskap (roll `agare`, personens `namn` och `bild` ur `users`) OCH gruppens kataloger ur appens standardvärden (`kataloger`, om appen angav dem) i EN `kalla.batch`, allt eller inget (0.33.0). Varje kategori byggs med gruppens `groupId` och nyckeln `katalognyckel(groupId, id)` innan batchen, så en trasig standardkategori kastar innan något är skrivet. Den nya gruppen har alltså sina kategorier i databasen innan `skapaGrupp` svarar, och första vyn läser dem därifrån. ⛔ Ramverket ändrar aldrig en grupps kategorier i efterhand: standardvärdena är startpunkten, gruppen äger sin kopia. `kataloger` prövas redan när tjänsten byggs.
 5. (Före 0.33.0 seedades katalogerna här, efter commit och en skrivning i taget: föll en fanns gruppen med en halv katalog.)
-6. Bjuder in var och en via `bjudIn`, EFTER commit och best effort: varje adress blir en väntande inbjudan (`inbjudna`), också en med konto. `tillagda` är alltid tom sedan 0.82.0 (#313): den bar adresser som fick sitt medlemskap direkt, och den vägen litade på `users.epost`. Fältet står kvar så att svaret har samma form. En inbjudan som faller hamnar i `fel` med skälet och gör inte att gruppen faller. ⛔ **Tomhet är ett svar:** utan inbjudningar är alla tre listorna tomma, aldrig utelämnade.
+6. Bjuder in var och en via appens `bjudIn` (`createGroupService({ bjudIn })`, #611), EFTER commit och best effort: varje adress blir en väntande inbjudan (`inbjudna`), också en med konto. `tillagda` är alltid tom sedan 0.82.0 (#313): den bar adresser som fick sitt medlemskap direkt, och den vägen litade på `users.epost`. Fältet står kvar så att svaret har samma form. En inbjudan som faller hamnar i `fel` med skälet och gör inte att gruppen faller. ⛔ **Tomhet är ett svar:** utan inbjudningar är alla tre listorna tomma, aldrig utelämnade.
+
+⛔ **INBJUDAN ÄR APPENS `bjudIn` (cllp/ops-framework#611).** Före #611 bjöd `skapaGrupp` in med ramverkets råa `bjudIn` (`createInvitationService`), som skriver raden men varken sätter en kod (`tokenHash`) eller köar ett brev. Mätt i cllp/lifehub.app#865: fyra inbjudningar i två hubbar stod på `antalSkickade: 0`, utan kod och utan mejlrad, alla skrivna när gruppen skapades. Nu tar tjänsten appens inbjudan, `bjudIn({ avUid, groupId, epost, roll, skapadAv })`, och anropar den en gång per adress efter batchen. Svaret ska ha samma form som ramverkets (`resultat: "inbjudan"`); ett annat svar eller ett kast hamnar i `fel`. Valideringen före skrivningen ligger kvar i ramverket. ⛔ **Ett anrop med inbjudningar och ingen `bjudIn` kastar innan något skrivs** (efter vitlistan): ett tyst fall tillbaka på den råa inbjudan vore raden ingen kan mejla. Utan inbjudningar behövs ingen `bjudIn`. `nu` och `samlingar.inbjudningar` hör nu till appens `bjudIn` och läses inte av `createGroupService`, och källan behöver `createNew` och `updateIf` bara för den inbjudningstjänst appen själv bygger.
 
 ⛔ **EN PERSON KAN SKAPA FLERA GRUPPER (0.32.0).** Spärren "en grupp per person, tills [#162](https://github.com/cllp/ops-framework/issues/162)" är borttagen: gruppanelen, växlaren och plusset har ytan för fler än en. Vitlistan är fortfarande grinden, när den krävs.
 
