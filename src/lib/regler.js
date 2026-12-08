@@ -1134,7 +1134,8 @@ export function tradskiljeTeckenklass(t) {
  *   - LÄST-STATUS: bara personen själv, och bara i ett samtal hen får läsa.
  *   - TRÅDAR (0.68.0, lifehub.app#60): bara i gruppchatten. Läsa: den som får läsa gruppchatten. Starta: en aktiv
  *     person i gruppen, ur ett meddelande som finns i samma samtal (trådens nyckel ÄR rotmeddelandets id), som sig
- *     själv. Döpa om: vem som helst av gruppens personer, och bara `namn`. Trådens meddelanden har samtalets form och
+ *     själv. Döpa om (lifehub.app#1156, B13): bara den som startade tråden, den som skrev rotmeddelandet och gruppens
+ *     admin (`opsFarDopaOmTrad`), som en aktiv person, och bara `namn`. Trådens meddelanden har samtalets form och
  *     samma krav. Aldrig radering. ⛔ EN KLIENT SKRIVER ALDRIG SOM AGENT här heller.
  *
  * ⛔ `tid` OCH `skapad` ÄR MILLISEKUNDER, OCH REGELN JÄMFÖR DEM MED SERVERNS KLOCKA (inom fem minuter). Annars kan
@@ -1468,9 +1469,17 @@ export function samtalsregelfragment(namn = {}) {
       return opsISamtal(sid) && get(opsSamtalet(sid)).data.slag == '${GRUPPSAMTAL}';
     }
 
-    // En aktiv person i gruppchatten s: den som får starta, döpa om och skriva i en tråd.
+    // En aktiv person i gruppchatten s: den som får starta och skriva i en tråd. Döpa om får bara den opsFarDopaOmTrad släpper in.
     function opsPersonIGruppchatten(sid) {
       return opsIGruppchatten(sid) && ${somPerson};
+    }
+
+    // Den som får döpa om tråden t (cllp/lifehub.app#1156, B13): den som startade den, den som skrev rotmeddelandet och gruppens admin.
+    // Före den här regeln fick alla i gruppchatten döpa om, och en tråd kunde byta namn under den som startade den.
+    function opsFarDopaOmTrad(sid, tid, t) {
+      return t.skapadAv == request.auth.uid
+        || get(/databases/$(database)/documents/${samtal}/$(sid)/${meddelanden}/$(tid)).data.av == request.auth.uid
+        || opsArAdmin(get(opsSamtalet(sid)).data.groupId);
     }
 
     // Ett trådnamn: saknas (det härledda gäller) eller text inom taket.
@@ -1540,6 +1549,7 @@ export function samtalsregelfragment(namn = {}) {
           && opsNu(request.resource.data.skapad)
           && opsGiltigtTradnamn(request.resource.data);
         allow update: if opsPersonIGruppchatten(sid)
+          && opsFarDopaOmTrad(sid, tid, resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["namn"])
           && opsGiltigtTradnamn(request.resource.data);
         allow delete: if false;

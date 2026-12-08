@@ -8,7 +8,7 @@ import { readAttachment, sizeText } from "../lib/file.js";
 import { TEXTFIL_FRAN, textSomBilaga } from "../lib/textfil.js";
 import { arGastId } from "../lib/gast.js";
 import { arRelativAppadress } from "../lib/applank.js";
-import { AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
+import { AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, kanRedigeras, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
 import { SVARAR_INTE, useSamtal } from "../data/useSamtal.jsx";
 import { harAmnen, harBilagor, harCitat, harFasta, harOmnamnanden, harOmrostningar, harProjekt, harReaktioner, harStatus, harTradar, harTyst } from "../data/samtalskalla.js";
 import { BilagaVisning } from "./BilagaVisning.jsx";
@@ -180,6 +180,11 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [kopierat] Raden efter en lyckad kopiering. Förval "Kopierat".
  * @property {string} [kopieraFel] När webbläsaren inte släpper in urklippet. Förval "Texten kunde inte kopieras.".
  * @property {string} [gorTillArende] (lifehub.app#1000, punkt 4) Posten "Gör till ärende" i meddelandets meny. Ritas bara när appen skickar in `onGorTillArende`. Förval "Gör till ärende".
+ * @property {string} [redigera] (lifehub.app#1156, A03) Raden i meddelandets meny. Ritas bara med `onRedigera`, på eget textmeddelande inom `REDIGERINGSFONSTER`. Förval "Redigera".
+ * @property {string} [redigeraMeddelandet] (lifehub.app#1156) Redigeringsfältets etikett för skärmläsaren. Förval "Redigera meddelandet".
+ * @property {string} [sparar] (lifehub.app#1156) Spara medan redigeringen väntar på appen. Förval "Sparar…".
+ * @property {string} [redigeraFel] (lifehub.app#1156) Raden när ändringen nekas. Förval "Meddelandet ändrades inte".
+ * @property {string} [redigerat] (lifehub.app#1156) Markeringen under ett meddelande som redigerats (`redigerad`). Förval "(redigerat)".
  * @property {string} [kopieraLank] (lifehub.app#712) Posten "Kopiera länk" i meddelandets meny. Ritas bara när appen skickar in `meddelandeHref`. Förval "Kopiera länk".
  * @property {string} [lankKopierad] Raden efter en lyckad "Kopiera länk". Förval "Länken är kopierad".
  * @property {string} [kopieraLankFel] När länken inte kunde kopieras. Förval "Länken kunde inte kopieras.".
@@ -403,6 +408,11 @@ const ORD_MEDDELANDEN = {
   kopierat: { sv: "Kopierat", en: "Copied" },
   kopieraFel: { sv: "Texten kunde inte kopieras.", en: "The text could not be copied." },
   kopieraLank: { sv: "Kopiera länk", en: "Copy link" },
+  redigera: { sv: "Redigera", en: "Edit" },
+  redigeraMeddelandet: { sv: "Redigera meddelandet", en: "Edit the message" },
+  sparar: { sv: "Sparar…", en: "Saving…" },
+  redigeraFel: { sv: "Meddelandet ändrades inte", en: "The message was not changed" },
+  redigerat: { sv: "(redigerat)", en: "(edited)" },
   gorTillArende: { sv: "Gör till ärende", en: "Make a task" },
   lankKopierad: { sv: "Länken är kopierad", en: "The link is copied" },
   kopieraLankFel: { sv: "Länken kunde inte kopieras.", en: "The link could not be copied." },
@@ -888,6 +898,13 @@ export function texterPa(sprak, texter) {
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende]
  *   (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny, i samtalet och i en tråd. Ramverket skapar inget ärende: appen gör det av raden (samtalet, tråden,
  *   meddelandets id, texten och vem som skrev) och länkar tillbaka till meddelandet. Utan den finns inte raden.
+ * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string }) => Promise<unknown>} [props.onRedigera] (cllp/lifehub.app#1156, A03)
+ *   Redigera eget meddelande. Med den har ett eget textmeddelande (utan bilaga och omröstning) raden Redigera i menyn i 15 minuter (`kanRedigeras`,
+ *   `REDIGERINGSFONSTER`), i samtalet och i en tråd. Spara väntar på löftet, och ett nej står vid fältet. `trad` är tom utanför en tråd och för trådens rot.
+ *   ⛔ RAMVERKET SKRIVER INGENTING: meddelandets regel står kvar på `update: if false`. Appens server prövar avsändaren och tiden mot det LAGRADE meddelandet
+ *   (`kanRedigeras` finns på nodsidan), skriver `text` och `redigerad` och sparar originalet där bara servern läser det. Utan den finns inte raden.
+ * @param {boolean} [props.arAdmin] (cllp/lifehub.app#1156, B13) Den inloggade är ägare eller admin i gruppen. Pennan som döper om en tråd står bara för den som
+ *   startade tråden, den som skrev rotmeddelandet och admin, samma tre som reglerna släpper in (`opsFarDopaOmTrad`). Utelämnad: inte admin.
  * @param {import("react").ComponentProps<typeof OpsHubTillbaka>} [props.tillbaka] (0.88.1) Tillbaka-raden överst i listan, samma som modulernas (`modulTillbaka` med `modulId`).
  *   Står modulen i huvudmenyn ritas ingen rad: en fäst modul är inbyggd. Samtalets egen rad tillbaka till listan på telefon berörs inte.
  * @param {string} [props.minneHref] (0.86.0) Adressen till gruppens minnesvy. Utan den ritas ingen länk. Ramverket känner inte appens rutter.
@@ -915,7 +932,7 @@ export function texterPa(sprak, texter) {
  *   ⛔ INGENTING SKICKAS: personen trycker Skicka själv. Samma omgång och igenkänning som TALK (skalets `useTalk`), så det kräver ett skal med
  *   TALK och valen, som mikrofonen. En tråd följer sitt samtals slag. Förval tom: mikrofonen öppnar TALK:s yta, som före 0.252.0.
  */
-export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, medlemmar, valt, nytt, valtAgent, onValj, onOlasta, valtTrad, onValjTrad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga, franBiblioteket, mejl, onLyftTillMinnet, onGorTillArende, minneHref, tillbaka, ram = null, activeHref, modul = null, onVisaAgent, onForslag, nyttUtkast, meddelandeHref, flerOmnamnbara, skrivfaltTillagg, talIFaltet: talIFaltetProp }) {
+export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, medlemmar, valt, nytt, valtAgent, onValj, onOlasta, valtTrad, onValjTrad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga, franBiblioteket, mejl, onLyftTillMinnet, onGorTillArende, onRedigera, arAdmin = false, minneHref, tillbaka, ram = null, activeHref, modul = null, onVisaAgent, onForslag, nyttUtkast, meddelandeHref, flerOmnamnbara, skrivfaltTillagg, talIFaltet: talIFaltetProp }) {
   kravRam(ram, "OpsMeddelanden");
   const talIFaltet = kontrolleraTalIFaltet(talIFaltetProp, "OpsMeddelanden");
   kontrolleraTillagg(skrivfaltTillagg, "OpsMeddelanden: skrivfaltTillagg", true);
@@ -1403,7 +1420,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             groupId={groupId}
             agent={nyAgent}
             utkast={nyttUtkast}
-            samtalsprops={{ postkort, onStoppaAgent, namnFor, medlemmar, sprak, texter: t, onBifoga, franBiblioteket, mejl, onVisaAgent, onForslag, meddelandeHref, flerOmnamnbara, talIFaltet }}
+            samtalsprops={{ postkort, onStoppaAgent, namnFor, medlemmar, sprak, texter: t, onBifoga, franBiblioteket, mejl, onVisaAgent, onForslag, onRedigera, meddelandeHref, flerOmnamnbara, talIFaltet }}
             marke={<OpsIdentity name={namn.get(nyAgent)?.namn || t.agent} seed={nyAgent} size="md" icon={AgentIkon} rund />}
             onTillbaka={() => valj(null, { agent: nyAgent })}
             onSkapat={(s, m) => {
@@ -1453,6 +1470,8 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             mejl={mejl}
             onLyftTillMinnet={onLyftTillMinnet}
             onGorTillArende={onGorTillArende}
+            onRedigera={onRedigera}
+            arAdmin={arAdmin}
             minneHref={minneHref}
             onVisaAgent={onVisaAgent}
             meddelandeHref={meddelandeHref}
@@ -1492,6 +1511,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             onVisaAgent={onVisaAgent}
             onForslag={onForslag}
             onGorTillArende={onGorTillArende}
+            onRedigera={onRedigera}
             meddelandeHref={meddelandeHref}
             flerOmnamnbara={flerOmnamnbara}
             talIFaltet={talIFaltet}
@@ -2808,8 +2828,9 @@ function kontrolleraTillagg(varde, vem, medSamtal) {
  *   med ett mellanslag när fältet inte är tomt, och fältet får fokus. Läggs in när `nyckel` ändras och första gången den finns: samma nyckel
  *   två gånger lägger in texten en gång. ⛔ INGENTING SKICKAS: personen trycker Skicka själv.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende] (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny. Utan den finns inte raden.
+ * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string }) => Promise<unknown>} [props.onRedigera] (cllp/lifehub.app#1156, A03) Redigera eget meddelande, se `OpsMeddelanden`. Utan den finns inte raden.
  */
-export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastTill: lastTillProp, namnFor, medlemmar, onLast, onSkickat, utkast, onOppnaTrad, tradminne, fokusRot, onFokuserad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onVisaAgent, onForslag, onGorTillArende, meddelandeHref, flerOmnamnbara, amne: amneProp, ny = false, onSkapat, tillagg, talIFaltet: talIFaltetProp }) {
+export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastTill: lastTillProp, namnFor, medlemmar, onLast, onSkickat, utkast, onOppnaTrad, tradminne, fokusRot, onFokuserad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onVisaAgent, onForslag, onGorTillArende, onRedigera, meddelandeHref, flerOmnamnbara, amne: amneProp, ny = false, onSkapat, tillagg, talIFaltet: talIFaltetProp }) {
   const talIFaltet = kontrolleraTalIFaltet(talIFaltetProp, "OpsSamtal");
   kontrolleraTillagg(tillagg, "OpsSamtal: tillagg", false);
   // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
@@ -3170,6 +3191,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
           onForslag={onForslag}
           meddelandeHref={meddelandeHref}
           flerOmnamnbara={flerOmnamnbara}
+          redigera={onRedigera ? (m, text) => onRedigera({ samtal: samtal.id, trad: "", meddelande: m.id, text }) : undefined}
           uid={uid}
           namnFor={namnFor}
           medlemmar={medlemmar}
@@ -3494,8 +3516,10 @@ function sammaVia(a, b) {
  * @param {string | null} [props.nyttFran] (0.106.0) Meddelandet som avdelaren "Nytt sedan sist" står före.
  * @param {MeddelandeHref} [props.meddelandeHref] (lifehub.app#712) Adressen till ett meddelande. Med den har menyn "Kopiera länk"; utan den finns inte raden.
  * @param {ReadonlyArray<Omnamnbar>} [props.flerOmnamnbara] (lifehub.app#723) Fler som går att nämna med @, utöver de aktiva medlemmarna: appens API-agenter, vars medlemskap står som "avslutad". De läggs bara till @-listan och påverkar aldrig agentval, mottagare eller medlemslistor. Nämnandet skrivs som vanligt i `namner` (id). Utan den är listan exakt som förut.
+ * @param {(m: import("../lib/samtal.js").Meddelande & { id: string }, text: string) => Promise<unknown>} [props.redigera] (lifehub.app#1156, A03) Sparar en redigerad text.
+ *   Med den har ett eget textmeddelande raden Redigera i menyn så länge `kanRedigeras` säger ja. Utan den finns inte raden, och vyn är som förut.
  */
-export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlemmar, locale, visaNamn, efter, merFor, forraTid, reakt, omrostning, texter = TEXTER, citat, traffar, fasta, postkort, kalla, sid, trad, onVisaAgent, onForslag, nyttFran = null, meddelandeHref, flerOmnamnbara }) {
+export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlemmar, locale, visaNamn, efter, merFor, forraTid, reakt, omrostning, texter = TEXTER, citat, traffar, fasta, postkort, kalla, sid, trad, onVisaAgent, onForslag, nyttFran = null, meddelandeHref, flerOmnamnbara, redigera }) {
   const bredd = useBredd();
   // ⛔ EN GÄSTS NAMN STÅR PÅ MEDDELANDET (`avNamn`, satt av servern när gästen skriver), för gästen är ingen medlem och har ingen rad i medlemslistan. Märket "Gäst" härleds ur `av` (`arGastId`),
   // eller ur `gast: true` i gästens egen vy (där `av` är ett namn): inget annat fält, så märket kan inte saknas på ett meddelande en gäst skrev och inte sitta på en medlems.
@@ -3539,9 +3563,54 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
    * Pekaren eller fokuset (som bubblar upp från meddelandets knappar) avgör vilket meddelande som har den. På telefon och pekskärm gäller menyn som förut.
    */
   const [aktivRad, setAktivRad] = useState(/** @type {string | null} */ (null));
+  /*
+   * ⛔ REDIGERA EGET MEDDELANDE (lifehub.app#1156, A03). CP 2026-12-08, svaren på fråga 1 till 3: inom 15 minuter, med "(redigerat)", originalet sparat bara
+   * för servern, och admin redigerar inte andras. Vem och när avgör `kanRedigeras` (ett hem, som appens server prövar mot det lagrade meddelandet). Ramverket
+   * skriver ingenting: meddelandets regel står kvar på `update: if false`, och `redigera` är appens väg till servern. Bubblan blir ett fält med samma tak som
+   * skrivfältet (`MAX_MEDDELANDE`), och Spara väntar på appen.
+   * ⛔ DEN NYA TEXTEN STÅR DIREKT EFTER ETT JA (`andrade`), som det egna svaret i en tråd (0.203.0): en källa utan lyssnare hade annars visat den gamla tills
+   * nästa läsning. Det är ingen andra sanning: raden går bort så snart källans meddelande har den nya texten eller en ny `redigerad`.
+   */
+  const redigeraId = useId();
+  const [redigerar, setRedigerar] = useState(/** @type {{ id: string, text: string, sparar: boolean, fel: string | null } | null} */ (null));
+  const [andrade, setAndrade] = useState(/** @type {Map<string, { text: string, fore: number | null }>} */ (new Map()));
+  useEffect(() => {
+    if (andrade.size === 0) return;
+    const kvar = new Map(andrade);
+    for (const m of meddelanden) {
+      const a = kvar.get(m.id);
+      if (a && (m.text === a.text || (typeof m.redigerad === "number" ? m.redigerad : null) !== a.fore)) kvar.delete(m.id);
+    }
+    if (kvar.size !== andrade.size) setAndrade(kvar);
+  }, [meddelanden, andrade]);
+  const stangRedigering = () => setRedigerar((r) => (r?.sparar ? r : null));
+  /** @param {import("../lib/samtal.js").Meddelande & { id: string }} m */
+  const sparaRedigering = async (m) => {
+    if (!redigera || !redigerar || redigerar.id !== m.id || redigerar.sparar) return;
+    const ny = redigerar.text.trim();
+    if (ny === "") return;
+    // Oförändrat är inget att spara: fältet stängs utan anrop.
+    if (ny === (typeof m.text === "string" ? m.text.trim() : "")) {
+      setRedigerar(null);
+      return;
+    }
+    setRedigerar({ ...redigerar, sparar: true, fel: null });
+    try {
+      await redigera(m, ny);
+      setAndrade((a) => new Map(a).set(m.id, { text: ny, fore: typeof m.redigerad === "number" ? m.redigerad : null }));
+      setRedigerar(null);
+    } catch (e) {
+      // ⛔ Ett nej sväljs inte (regel 5): fältet står kvar med texten och raden säger varför.
+      setRedigerar((r) => (r && r.id === m.id ? { ...r, sparar: false, fel: e instanceof Error ? e.message : String(e) } : r));
+    }
+  };
   return (
     <>
-      {meddelanden.map((m, i, alla) => {
+      {meddelanden.map((lagrat, i, alla) => {
+        const andring = andrade.get(lagrat.id);
+        const m = andring ? { ...lagrat, text: andring.text } : lagrat;
+        const redigerat = typeof m.redigerad === "number" || Boolean(andring);
+        const iRedigering = redigerar?.id === m.id ? redigerar : null;
         const egen = m.av === uid;
         const forra = alla[i - 1];
         const fore = forra ? forra.tid : forraTid;
@@ -3555,6 +3624,10 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
         // ⛔ (0.203.0) Ett eget svar som ännu inte är skrivet (`OpsTrad`) har inga åtgärder: en reaktion, en fästning eller ett citat hade pekat på ett meddelande
         // som inte finns i källan än. Kopiera står kvar, den läser bara texten.
         const vantar = /** @type {any} */ (m).vantar === true;
+        /** @type {import("./OpsAtgardsblad.jsx").Atgard[]} */
+        const redigeraRad = redigera && !vantar && kanRedigeras(lagrat, uid)
+          ? [{ id: "redigera", etikett: texter.redigera, ikon: <AndraIkon size={16} />, onValj: () => setRedigerar({ id: m.id, text: typeof m.text === "string" ? m.text : "", sparar: false, fel: null }) }]
+          : [];
         return (
           <div key={m.id}>
             {nyDag ? (
@@ -3635,7 +3708,49 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
                 {m.svarPa && citat ? <Citat mid={m.svarPa} uppslag={citat.uppslag} egen={egen} uid={uid} namnFor={namnFor} texter={texter} /> : null}
                 {/* ⛔ EN LÄNK SOM BLEV ETT KORT STÅR INTE OCKSÅ I BUBBLAN (0.196.0, cllp/ops-framework#527): `visad` är texten utan de länkar som slogs upp till ett kort. Var länken allt som stod blir
                     det ingen bubbla, bara kortet. Ett uppslag som gav `null` eller föll lämnar länken kvar (regel 5). Den lagrade texten är orörd. */}
-                {m.omrostning && omrostning?.pa ? (
+                {iRedigering ? (
+                  <form
+                    data-redigera={m.id}
+                    className="flex w-80 max-w-full flex-col gap-1.5"
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        e.preventDefault();
+                        stangRedigering();
+                      }
+                    }}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      sparaRedigering(lagrat);
+                    }}
+                  >
+                    <label htmlFor={`${redigeraId}-${m.id}`} className="sr-only">
+                      {texter.redigeraMeddelandet}
+                    </label>
+                    <textarea
+                      id={`${redigeraId}-${m.id}`}
+                      value={iRedigering.text}
+                      onChange={(e) => setRedigerar({ ...iRedigering, text: e.target.value, fel: null })}
+                      maxLength={MAX_MEDDELANDE}
+                      rows={3}
+                      autoFocus
+                      readOnly={iRedigering.sparar}
+                      className="min-h-20 w-full resize-y rounded-base border border-line bg-canvas px-2.5 py-2 text-etikett leading-relaxed text-ink outline-none focus-visible:border-accent"
+                    />
+                    {iRedigering.fel ? (
+                      <p role="alert" data-redigera-fel="" className="m-0 text-meta text-danger">
+                        {texter.redigeraFel}: {iRedigering.fel}
+                      </p>
+                    ) : null}
+                    <span className="flex justify-end gap-2">
+                      <OpsButton size="sm" variant="ghost" disabled={iRedigering.sparar} onClick={stangRedigering}>
+                        {texter.avbryt}
+                      </OpsButton>
+                      <OpsButton size="sm" type="submit" busy={iRedigering.sparar} busyLabel={texter.sparar} disabled={iRedigering.text.trim() === ""}>
+                        {texter.spara}
+                      </OpsButton>
+                    </span>
+                  </form>
+                ) : m.omrostning && omrostning?.pa ? (
                   <Omrostningskort m={m} omr={omrostning} namnFor={namnFor} bildFor={medlemsbild} texter={texter} />
                 ) : (
                 <MedPostkort text={m.text} postkort={postkort} egen={egen} texter={texter}>
@@ -3675,13 +3790,19 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
                   )}
                 </MedPostkort>
                 )}
+                {/* ⛔ (lifehub.app#1156) Ett redigerat meddelande säger det, för alla som läser: `redigerad` skrivs av servern, och den egna ändringen syns direkt. */}
+                {redigerat && !iRedigering ? (
+                  <span data-redigerat="" className={cx("text-liten text-ink-muted", egen ? "mr-1" : "ml-1")}>
+                    {texter.redigerat}
+                  </span>
+                ) : null}
                 {/* ⛔ BARA UNDER EN AGENTS SVAR (0.105.0). Ett meddelande från en person som bär `forslag` (en klient skrev förbi
                     reglerna, eller ett fält med samma namn) får inga knappar: ett förslag är något agenten lägger fram. */}
                 {onForslag && !egen && sid && medlemstyp(m.av) === "agent" && /** @type {any} */ (m).forslag !== undefined ? (
                   <AgentensForslag varde={/** @type {any} */ (m).forslag} sid={sid} mid={m.id} onForslag={onForslag} />
                 ) : null}
                 {reakt?.pa && !vantar ? <Reaktionschips m={m} egen={egen} reakt={reakt} texter={texter} /> : null}
-                <Meddelandemeta m={m} egen={egen} bredd={bredd} menyPa={menyPa} pekskarm={pekskarm} oppnadVid={meny?.id === m.id ? meny.punkt : null} onOppnadVid={(v) => { if (!v) setMeny(null); }} extra={extra} mer={vantar ? [] : merFor?.(m) ?? []} namn={egen ? texter.dittMeddelande : `${texter.svarPa} ${avNamnFor(namnFor, m, uid, texter.du, sprak)}`} reakt={vantar ? undefined : reakt} fasta={vantar ? null : fasta} citat={vantar ? null : citat} texter={texter} visaKopior={aktivRad === m.id} lank={meddelandeHref && !vantar ? meddelandeHref({ meddelandeId: m.id, ...(sid ? { samtalId: sid } : {}), ...(trad ? { tradId: trad } : {}) }) : null} />
+                <Meddelandemeta m={m} egen={egen} bredd={bredd} menyPa={menyPa} pekskarm={pekskarm} oppnadVid={meny?.id === m.id ? meny.punkt : null} onOppnadVid={(v) => { if (!v) setMeny(null); }} extra={extra} mer={vantar ? [] : [...redigeraRad, ...(merFor?.(m) ?? [])]} namn={egen ? texter.dittMeddelande : `${texter.svarPa} ${avNamnFor(namnFor, m, uid, texter.du, sprak)}`} reakt={vantar ? undefined : reakt} fasta={vantar ? null : fasta} citat={vantar ? null : citat} texter={texter} visaKopior={aktivRad === m.id} lank={meddelandeHref && !vantar ? meddelandeHref({ meddelandeId: m.id, ...(sid ? { samtalId: sid } : {}), ...(trad ? { tradId: trad } : {}) }) : null} />
               </div>
             </div>
           </div>
@@ -3728,8 +3849,12 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
  * @param {ReadonlyArray<Omnamnbar>} [props.flerOmnamnbara] (lifehub.app#723) Fler som går att nämna med @, utöver de aktiva medlemmarna: appens API-agenter, vars medlemskap står som "avslutad". De läggs bara till @-listan och påverkar aldrig agentval, mottagare eller medlemslistor. Nämnandet skrivs som vanligt i `namner` (id). Utan den är listan exakt som förut.
  * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalens slag vars skrivfält visar det sagda i fältet. Se `OpsMeddelanden`.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende] (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny. Utan den finns inte raden.
+ * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string }) => Promise<unknown>} [props.onRedigera] (cllp/lifehub.app#1156, A03) Redigera eget meddelande, se `OpsMeddelanden`. Roten bär `trad: ""`
+ *   (den står i gruppchatten), svaren trådens id. Utan den finns inte raden.
+ * @param {boolean} [props.arAdmin] (cllp/lifehub.app#1156, B13) Den inloggade är ägare eller admin i gruppen. Pennan Döp om står för den som startade tråden
+ *   (`skapadAv`), den som skrev rotmeddelandet och admin, samma tre som reglerna släpper in. Utelämnad: inte admin.
  */
-export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, medlemmar, onStang, onSvarat, onDopt, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onLyftTillMinnet, onGorTillArende, minneHref, onVisaAgent, meddelandeHref, flerOmnamnbara, talIFaltet: talIFaltetProp }) {
+export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, medlemmar, onStang, onSvarat, onDopt, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onLyftTillMinnet, onGorTillArende, onRedigera, arAdmin = false, minneHref, onVisaAgent, meddelandeHref, flerOmnamnbara, talIFaltet: talIFaltetProp }) {
   const talIFaltet = kontrolleraTalIFaltet(talIFaltetProp, "OpsTrad");
   if (!harTradar(kallan)) throw new Error("OpsTrad: källan har inga trådar. Skicka `tradar` till createSamtalskalla, med samma namn som till samtalsregelfragment.");
   const kalla = kallan;
@@ -3828,6 +3953,11 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   const lasposition = useLasposition({ logg: tradlogg, alla: visade, uid, laddat: svar !== null });
 
   const namn = tradensNamn(trad, [...(rot ? [rot] : []), ...historik.alla]);
+  // ⛔ PENNAN BARA FÖR DE TRE SOM FÅR (lifehub.app#1156, B13): den som startade tråden, den som skrev roten och admin, samma tre som `opsFarDopaOmTrad`.
+  // En penna som reglerna sedan nekar hade varit ett löfte vyn inte kan hålla.
+  const farDopaOm = Boolean(trad) && (trad?.skapadAv === uid || rot?.av === uid || arAdmin === true);
+  /** @param {string} tradId @returns {((m: import("../lib/samtal.js").Meddelande & { id: string }, text: string) => Promise<unknown>) | undefined} */
+  const redigeraI = (tradId) => (onRedigera ? (m, text) => onRedigera({ samtal: samtal.id, trad: tradId, meddelande: m.id, text }) : undefined);
   /** @param {import("../lib/samtal.js").Meddelande & { id: string }} m */
   const lyft = async (m) => {
     if (!onLyftTillMinnet || lyfter !== null) return;
@@ -4029,7 +4159,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
                 <span>{t.tradRad}</span>
               </p>
             </div>
-            {trad ? (
+            {farDopaOm ? (
               <button
                 ref={dopKnapp}
                 type="button"
@@ -4089,7 +4219,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
         ) : null}
         <div data-rotmeddelande="" className="border-b border-line pb-2">
           {rot ? (
-            <Meddelanderader meddelanden={[rot]} efter={lyftEfter} merFor={lyftMer} kalla={kalla} sid={samtal.id} uid={uid} namnFor={namnFor} medlemmar={medlemmar} locale={locale} visaNamn texter={t} onVisaAgent={onVisaAgent} meddelandeHref={meddelandeHref} flerOmnamnbara={flerOmnamnbara} />
+            <Meddelanderader meddelanden={[rot]} efter={lyftEfter} merFor={lyftMer} redigera={redigeraI("")} kalla={kalla} sid={samtal.id} uid={uid} namnFor={namnFor} medlemmar={medlemmar} locale={locale} visaNamn texter={t} onVisaAgent={onVisaAgent} meddelandeHref={meddelandeHref} flerOmnamnbara={flerOmnamnbara} />
           ) : rot === null ? (
             <p className="m-0 py-3 text-meta text-ink-muted">{t.rotSaknas}</p>
           ) : null}
@@ -4099,7 +4229,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
         </p>
         <VisaAldre historik={historik} texter={t} />
         <Reaktionslage reakt={reakt} texter={t} />
-        <Meddelanderader meddelanden={visade} efter={skickasEfter} merFor={lyftMer} reakt={reakt} texter={t} postkort={postkort} kalla={kalla} sid={samtal.id} trad={tid} traffar={sok.oppen ? { ids: sok.traffar, aktuell: sok.aktuell } : null} uid={uid} namnFor={namnFor} medlemmar={medlemmar} locale={locale} visaNamn forraTid={rot?.tid} onVisaAgent={onVisaAgent} meddelandeHref={meddelandeHref} flerOmnamnbara={flerOmnamnbara} />
+        <Meddelanderader meddelanden={visade} efter={skickasEfter} merFor={lyftMer} redigera={redigeraI(tid)} reakt={reakt} texter={t} postkort={postkort} kalla={kalla} sid={samtal.id} trad={tid} traffar={sok.oppen ? { ids: sok.traffar, aktuell: sok.aktuell } : null} uid={uid} namnFor={namnFor} medlemmar={medlemmar} locale={locale} visaNamn forraTid={rot?.tid} onVisaAgent={onVisaAgent} meddelandeHref={meddelandeHref} flerOmnamnbara={flerOmnamnbara} />
         <Agentrad lage={agentlage} vaknar={vakna.vaknar} texter={t} />
       </div>
       <TillSenaste lage={lasposition} arbetar={arbetsord(agentlage)} texter={t} />
@@ -5154,8 +5284,8 @@ function absolutAdress(href) {
   }
 }
 
-/** Åtgärderna ur `merFor` som står i menyn också på dator, där de andra är egna knappar vid hovring (Svara i tråd, Lyft till minnet). */
-const MENY_PA_DATOR = new Set(["arende"]);
+/** Åtgärderna ur `merFor` som står i menyn också på dator, där de andra är egna knappar vid hovring (Svara i tråd, Lyft till minnet). Redigera (lifehub.app#1156) har ingen egen knapp. */
+const MENY_PA_DATOR = new Set(["arende", "redigera"]);
 
 /**
  * Raden under bubblan: tiden, vyns innehåll (trådens märke), och meddelandets åtgärder.

@@ -301,7 +301,9 @@ describe("OpsMeddelanden: trådar i gruppchatten", { timeout: 20000 }, () => {
 
   it("⛔ döp om: Spara behåller fokus i rubriken, Escape avbryter, och det automatiska namnet kommer tillbaka (KAN 6)", async () => {
     const { samtal, grupp, rot } = await underlag();
-    render(<OpsMeddelanden kalla={samtal} uid="anna" groupId="g" gruppNamn="Alfa AB" medlemmar={MEDLEMMAR} valt={grupp.id} valtTrad={rot.id} />);
+    // ⛔ Som Bo, som startade tråden (det första svaret): sedan lifehub.app#1156 (B13) står pennan bara för den som startade tråden, den som skrev
+    // roten och admin. Vilka som ser den mäts i `redigera-1156.test.jsx`.
+    render(<OpsMeddelanden kalla={samtal} uid="bo" groupId="g" gruppNamn="Alfa AB" medlemmar={MEDLEMMAR} valt={grupp.id} valtTrad={rot.id} />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Döp om" }));
     const falt = screen.getByRole("textbox", { name: "Trådens namn" });

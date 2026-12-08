@@ -7,6 +7,10 @@
  * och ingen klient skriver i agentens namn. Rollerna: en medlem, en främling (medlem i en ANNAN grupp), en borttagen
  * medlem, en klient inloggad som agenten, och deltagarna i ett privat samtal.
  *
+ * ⛔ DÖPA OM (cllp/lifehub.app#1156, B13). CP 2026-12-08, svaret på fråga 4: bara den som startade tråden, den som skrev
+ * rotmeddelandet och gruppens admin får byta namn. Tråden `m-rot3` har en rot skriven av en person och startades av en annan,
+ * så att de två villkoren mäts var för sig. Rollerna utöver: en admin i gruppen och en admin i en ANNAN grupp.
+ *
  * Proven skrevs först i lifehub.app (PR 65) mot appens block och flyttades hit som kontrakt när reglerna flyttade in i
  * `samtalsregelfragment()`: samtalen är ramverkets, och två hem för samma regel hade glidit isär (regel 2).
  *
@@ -39,6 +43,11 @@ export const MUTATIONER = {
   "utan-persontyp": ["return opsIGruppchatten(sid) && opsArAktivTyp(request.auth.uid, get(opsSamtalet(sid)).data.groupId, 'person');", "return opsIGruppchatten(sid);"],
   "utan-rotmeddelande": ["&& exists(/databases/$(database)/documents/samtal/$(sid)/meddelanden/$(tid))\n", ""],
   "skapad-av-vem-som-helst": ["&& request.resource.data.skapadAv == request.auth.uid\n", ""],
+  "dopa-om-vem-som-helst": ["&& opsFarDopaOmTrad(sid, tid, resource.data)\n", ""],
+  // De tre som får döpa om, var för sig (#1156): utan sin gren nekas just den, så varje tillåtet fall mäter sitt villkor.
+  "dopa-om-utan-startaren": ["return t.skapadAv == request.auth.uid\n        || ", "return "],
+  "dopa-om-utan-rotens-skribent": ["|| get(/databases/$(database)/documents/samtal/$(sid)/meddelanden/$(tid)).data.av == request.auth.uid\n", ""],
+  "dopa-om-utan-admin": ["\n        || opsArAdmin(get(opsSamtalet(sid)).data.groupId);", ";"],
   "uppdatera-allt": ["&& request.resource.data.diff(resource.data).affectedKeys().hasOnly([\"namn\"])\n", ""],
   "namn-utan-tak": ["d.namn.size() <= 80", "true"],
   "meddelande-utan-trad": ["&& exists(/databases/$(database)/documents/samtal/$(sid)/tradar/$(tid))\n", ""],
@@ -72,6 +81,8 @@ const CECILIA = "uid-cecilia";
 const DAVID = "uid-david"; // borttagen
 const AGENT = "uid-agent"; // medlem av typen agent
 const FRAMLING = "uid-framling"; // medlem i en annan grupp
+const ERIK = "uid-erik"; // admin i gruppen
+const ANNAN_ADMIN = "uid-annan-admin"; // admin i en annan grupp
 
 const nu = () => Date.now();
 const grupp = samtalsnyckel({ groupId: G, slag: "grupp" });
@@ -80,6 +91,7 @@ const annanGrupp = samtalsnyckel({ groupId: ANNAN_G, slag: "grupp" });
 
 const ROT = "m-rot"; // meddelandet tråden startades ur, med en tråd
 const ROT2 = "m-rot2"; // ett meddelande utan tråd
+const ROT3 = "m-rot3"; // en rot skriven av Bo, vars tråd Cecilia startade (#1156)
 const tradVag = (sid = grupp, tid = ROT) => `samtal/${sid}/tradar/${tid}`;
 const tradMsgVag = (sid = grupp, tid = ROT) => `${tradVag(sid, tid)}/meddelanden`;
 
@@ -95,14 +107,16 @@ before(async () => {
   });
   await miljo.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    const medlem = (/** @type {string} */ uid, /** @type {string} */ gid, typ = "person", status = "aktiv") =>
-      setDoc(doc(db, `memberships/${medlemskapsId(uid, gid)}`), { userId: uid, groupId: gid, roll: "medlem", typ, status });
+    const medlem = (/** @type {string} */ uid, /** @type {string} */ gid, typ = "person", status = "aktiv", roll = "medlem") =>
+      setDoc(doc(db, `memberships/${medlemskapsId(uid, gid)}`), { userId: uid, groupId: gid, roll, typ, status });
     await medlem(ANNA, G);
     await medlem(BO, G);
     await medlem(CECILIA, G);
     await medlem(DAVID, G, "person", "avslutad");
     await medlem(AGENT, G, "agent");
     await medlem(FRAMLING, ANNAN_G);
+    await medlem(ERIK, G, "person", "aktiv", "admin");
+    await medlem(ANNAN_ADMIN, ANNAN_G, "person", "aktiv", "admin");
     await setDoc(doc(db, `samtal/${grupp}`), { groupId: G, slag: "grupp", skapad: nu(), skapadAv: ANNA });
     await setDoc(doc(db, `samtal/${annaBo}`), { groupId: G, slag: "personer", deltagare: [ANNA, BO].sort(), skapad: nu(), skapadAv: ANNA });
     await setDoc(doc(db, `samtal/${annanGrupp}`), { groupId: ANNAN_G, slag: "grupp", skapad: nu(), skapadAv: FRAMLING });
@@ -110,6 +124,8 @@ before(async () => {
     await setDoc(doc(db, `samtal/${annaBo}/meddelanden/p1`), { text: "Bara till dig", av: ANNA, tid: nu() });
     await setDoc(doc(db, `samtal/${annanGrupp}/meddelanden/x1`), { text: "Annan grupp", av: FRAMLING, tid: nu() });
     await setDoc(doc(db, tradVag()), { skapad: nu(), skapadAv: ANNA });
+    await setDoc(doc(db, `samtal/${grupp}/meddelanden/${ROT3}`), { text: "Vem bokar lokalen?", av: BO, tid: nu() });
+    await setDoc(doc(db, tradVag(grupp, ROT3)), { skapad: nu(), skapadAv: CECILIA });
     await setDoc(doc(db, `${tradMsgVag()}/t1`), { text: "Ser tight ut", av: BO, tid: nu() });
     // En tråd skriven förbi reglerna i ett privat samtal, för att mäta att den inte går att läsa för en tredje person.
     await setDoc(doc(db, tradVag(annaBo, "p1")), { skapad: nu(), skapadAv: ANNA });
@@ -192,20 +208,33 @@ describe("⛔ starta en tråd: en person i gruppen, ur ett meddelande som finns,
   });
 });
 
-describe("⛔ döpa om: vem som helst i gruppen, bara namnet", () => {
-  it("en annan medlem än skaparen döper om tråden och tar bort namnet igen", async () => {
-    await assertSucceeds(updateDoc(doc(som(BO), tradVag()), { namn: "Budget Q3" }));
-    await assertSucceeds(updateDoc(doc(som(CECILIA), tradVag()), { namn: deleteField() }));
+describe("⛔ döpa om: den som startade tråden, den som skrev roten och admin, bara namnet (#1156)", () => {
+  it("den som startade tråden döper om den och tar bort namnet igen", async () => {
+    await assertSucceeds(updateDoc(doc(som(CECILIA), tradVag(grupp, ROT3)), { namn: "Lokalen" }));
+    await assertSucceeds(updateDoc(doc(som(CECILIA), tradVag(grupp, ROT3)), { namn: deleteField() }));
   });
-  it("⛔ inte skaparen eller tiden", async () => {
-    await assertFails(updateDoc(doc(som(BO), tradVag()), { skapadAv: BO }));
-    await assertFails(updateDoc(doc(som(BO), tradVag()), { namn: "x", skapad: nu() }));
+  it("den som skrev rotmeddelandet döper om tråden, fast någon annan startade den", async () => {
+    await assertSucceeds(updateDoc(doc(som(BO), tradVag(grupp, ROT3)), { namn: "Lokal i maj" }));
+  });
+  it("gruppens admin döper om en tråd hen varken startade eller skrev roten till", async () => {
+    await assertSucceeds(updateDoc(doc(som(ERIK), tradVag(grupp, ROT3)), { namn: "Lokalbokning" }));
+  });
+  it("⛔ en vanlig medlem som varken startade tråden eller skrev roten döper inte om", async () => {
+    await assertFails(updateDoc(doc(som(ANNA), tradVag(grupp, ROT3)), { namn: "Kapad" }));
+    await assertFails(updateDoc(doc(som(ANNA), tradVag(grupp, ROT3)), { namn: deleteField() }));
+  });
+  it("⛔ inte en admin i en annan grupp", async () => {
+    await assertFails(updateDoc(doc(som(ANNAN_ADMIN), tradVag(grupp, ROT3)), { namn: "Kapad" }));
+  });
+  it("⛔ inte skaparen eller tiden, ens för den som startade tråden", async () => {
+    await assertFails(updateDoc(doc(som(CECILIA), tradVag(grupp, ROT3)), { skapadAv: ANNA }));
+    await assertFails(updateDoc(doc(som(CECILIA), tradVag(grupp, ROT3)), { namn: "x", skapad: nu() }));
   });
   it("⛔ inte för en främling, en borttagen medlem eller en klient som agenten", async () => {
     for (const u of [FRAMLING, DAVID, AGENT]) await assertFails(updateDoc(doc(som(u), tradVag()), { namn: "Kapad" }));
   });
   it("⛔ inte ett namn över taket", async () => {
-    await assertFails(updateDoc(doc(som(BO), tradVag()), { namn: "x".repeat(81) }));
+    await assertFails(updateDoc(doc(som(CECILIA), tradVag(grupp, ROT3)), { namn: "x".repeat(81) }));
   });
   it("⛔ ingen tar bort en tråd", async () => {
     await assertFails(deleteDoc(doc(som(ANNA), tradVag())));
