@@ -734,6 +734,17 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   /** Filer som släpps på listan (#870): om något dras över, vad som laddas upp nu, och beskeden efteråt. */
   const [drarFil, setDrarFil] = useState(false);
   const [slappLage, setSlappLage] = useState(/** @type {{ text: string, pagar: boolean, fel: string[] } | null} */ (null));
+  /*
+   * ⛔ KVITTOT EFTER ETT SLÄPP FÖRSVINNER AV SIG SJÄLV (0.304.0, lifehub.app#1090). Testsvepet: "2 filer är tillagda." stod kvar efter
+   * uppladdningen, tills fliken byttes. Samma form som kvittot på en kopierad länk (#801, `KVITTO_MS`): bara kvittot släcks, och ett fel
+   * från samma släpp står kvar tills personen gör något annat.
+   */
+  useEffect(() => {
+    if (!slappLage || slappLage.pagar || !slappLage.text) return undefined;
+    const kvitto = slappLage;
+    const tid = setTimeout(() => setSlappLage((l) => (l === kvitto ? (l.fel.length > 0 ? { ...l, text: "" } : null) : l)), KVITTO_MS);
+    return () => clearTimeout(tid);
+  }, [slappLage]);
   /**
    * ⛔ EN I TAGET ÄVEN NÄR MAN SLÄPPER IGEN (granskningen av 0.236.0): ett andra släpp medan det första laddas upp startade en egen omgång
    * parallellt, raden "x av y" växlade mellan dem och den som blev klar sist skrev över den förras fel. Nu går alla släpp genom samma kö.
