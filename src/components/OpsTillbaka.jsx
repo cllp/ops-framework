@@ -89,20 +89,24 @@ export const VYIKON_KLASS = "inline-flex shrink-0 text-accent [&>svg]:size-[18px
  * @param {ReadonlyArray<{ href: string, label: string }>} [props.steg] Mellanliggande sidor mellan Hub och den nuvarande. Länken leder till den sista.
  * @param {string} [props.hubEtikett] Förval "Verktyg" (0.227.0; "Appar" sedan 0.50.0, tidigare "Hub"). Ingår i skärmläsarnamnet när länken leder till Hub.
  * @param {(href: string, event: any) => void} [props.onNavigate]
- * @param {string} [props.brodsmulaEtikett] Skärmläsarnamn på raden. Förval "Var du är".
+ * @param {string} [props.brodsmulaEtikett] Skärmläsarnamn på raden. Förval "Var du är" ("Where you are" på engelska, lifehub.app#1156).
  * @param {string} [props.tillbakaEtikett] Ordet på länken. Förval "Tillbaka".
  * @param {string} [props.tillbakaTillEtikett] Skärmläsarens "Tillbaka till". Förval "Tillbaka till".
  * @param {boolean} [props.rubrik] Rita sidans rubrik under länken. Förval falskt.
  * @param {string} [props.modul] (0.88.1) Modulens id. Står modulen i huvudmenyn (`OpsHuvudmenyProvider`) ritas ingen länk, bara rubriken: en fäst modul är inbyggd.
  * @param {import("react").ReactNode} [props.atgard] (0.89.0) Något till höger om rubriken, på samma rad. Kugghjulet i modulramen. Utan rubrik och utan åtgärd ritas ingenting när modulen är fäst.
  * @param {import("react").ReactNode} [props.ikon] (0.102.0) Modulens ikon före namnet, i accent, som i Meddelanden.
+ * @param {string} [props.beskrivning] (lifehub.app#1156, B14) En mening under rubriken som alltid syns, i `meta`. Bara med `rubrik`: utan rubrik
+ *   finns inget att beskriva. För en sida vars namn inte säger vad som står där (Minne: vad är det, och vem läser det?). Längre än en
+ *   mening hör bakom frågetecknet (`OpsHelp`), inte här.
  */
-export function OpsHubTillbaka({ hubHref, etikett, steg = [], hubEtikett: hubEtikettProp, onNavigate, brodsmulaEtikett = "Var du är", tillbakaEtikett: tillbakaEtikettProp, tillbakaTillEtikett: tillbakaTillEtikettProp, rubrik = false, modul, atgard = null, ikon = null }) {
+export function OpsHubTillbaka({ hubHref, etikett, steg = [], hubEtikett: hubEtikettProp, onNavigate, brodsmulaEtikett: brodsmulaEtikettProp, tillbakaEtikett: tillbakaEtikettProp, tillbakaTillEtikett: tillbakaTillEtikettProp, rubrik = false, modul, atgard = null, ikon = null, beskrivning }) {
   const sprak = useOpsSprak();
   const forval = modulTillbaka({ namn: etikett, hubHref, sprak });
   const hubEtikett = hubEtikettProp ?? forval.hubEtikett;
   const tillbakaEtikett = tillbakaEtikettProp ?? forval.tillbakaEtikett;
   const tillbakaTillEtikett = tillbakaTillEtikettProp ?? forval.tillbakaTillEtikett;
+  const brodsmulaEtikett = brodsmulaEtikettProp ?? forval.brodsmulaEtikett;
   const fast = useIHuvudmenyn(modul);
   if (typeof hubHref !== "string" || hubHref === "") {
     throw new Error("OpsHubTillbaka: hubHref krävs. Tillbaka-raden är ett steg upp till Hub, och en rad som inte vet vart den leder är en knapp som inte gör något.");
@@ -143,10 +147,16 @@ export function OpsHubTillbaka({ hubHref, etikett, steg = [], hubEtikett: hubEti
   ) : atgard ? (
     <div className={VYHUVUD_KLASS}>{atgardsplats}</div>
   ) : null;
+  // ⛔ BESKRIVNINGEN STÅR I HUVUDET, INTE FÖRST I SIDANS INNEHÅLL (lifehub.app#1156, B14). Där hade vyns `gap-4` skilt den från rubriken
+  // den beskriver, och en rad från appen hade hamnat ovanför rubriken. Här står den 4 px under, som en del av samma huvud.
+  const beskrivningsrad = rubrik && beskrivning ? (
+    <p data-vyhuvud-beskrivning="" className="m-0 max-w-prose text-meta text-ink-secondary">{beskrivning}</p>
+  ) : null;
   return (
     <div className="flex w-full flex-col gap-1" data-tillbaka-fast={fast ? "" : undefined} data-modul-huvud={atgard ? "" : undefined}>
       {lank}
       {rubrikrad}
+      {beskrivningsrad}
     </div>
   );
 }
