@@ -9,6 +9,19 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.305.0
+
+**Biblioteket söker på gruppens andra platser** (Del av cllp/lifehub.app#952, skiva 2, CP 2026-11-24). Sökfältet sökte bara den plats som visas, och den som inte visste om kravspecen låg i gruppen eller i ett projekt fick byta plats och söka igen, en plats i taget. Appen frågar servern (lifehub.app `data/biblioteksokPlatser.js`), och ramverket frågar med sökordet och ritar svaret under listan.
+
+### Tillagt
+- **`sokAndraPlatser(sok)` på `OpsBibliotek`**, som löser till `{ traffar: [{ id, rubrik, typ, plats, platsNamn, href, dag }], avkortat }`. Anropas cirka 300 ms efter sista tecknet när fältet har text, listan inte är inbäddad och ingen tagg är vald. Ett svar på en äldre fråga, eller på en annan plats, släpps aldrig in.
+- **Sektionen "På andra platser i gruppen" / "In other places in the group"** under listan: en rad per träff med typens ikon, rubriken och platsens namn som metarad. Raden är en länk till `href`, och ett vanligt klick går genom `onNavigate` (mellanklick och Ctrl- eller Cmd+klick öppnar en ny flik). Träffarna följer den aktiva fliken genom `typ`: `anteckning`, `lank`, `lista` och `fil` som postens typ, och en app som vet sorten får skicka `ljud`, `bild` eller `pdf`. Stjärnmärkta visar träffarna personen stjärnmärkt. Med `avkortat` står "Fler träffar finns, skriv fler ord.", ett avvisat löfte är en rad med felets text, och utan träffar ritas ingen sektion. Medan svaret väntar står "Söker på gruppens andra platser." i ett väntläge (`OpsVantar`).
+- **Tomraden när bara de andra platserna har träffar:** "Inget på den här platsen matchar "…"." i stället för "Inga träffar." ovanför dem.
+
+Utan `sokAndraPlatser` är allt som förut.
+
+Prov: `bibliotek-sok-platser-952.test.jsx`, tolv nya. Röda mot 0.304.0: tio av tolv (de två gröna vaktar att ingen fråga går med en vald tagg eller ett tomt fält, och att inget ändras utan propen).
+
 ## 0.304.0
 
 **Appens egna rader i gruppanelen och pluset** (Del av cllp/lifehub.app#1232, skiva 0). Appen behövde "+ Min privata yta" för den som saknar ett hem, efter "Skapa grupp" i sidomenyn och efter "Ny grupp" i pluset. Pluset tog appens rader bara ur modulernas `skapa.rad`, så appen bar raden i en låtsasmodul, och sidomenyn hade ingen plats alls.
