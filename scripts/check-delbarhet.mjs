@@ -58,6 +58,15 @@
  * En startfil som importerar `OpsKarta` får inte innehålla `OpsKartaVy` eller importen av `maplibre-gl`, och någon bit utanför startfilen ska göra det.
  * Workern mäts i ett bygge där Vite får bunta `maplibre-gl`: `new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url)` i `OpsKartaVy` ska bli en egen fil som bara den lata biten pekar på.
  *
+ * ══ ⛔ KARTANS KOD OCH BIBLIOTEKETS KARTFRÅGA (cllp/ops-framework#596) ═══════════════════════════════════════
+ *
+ * `arKartfil` i `bibliotek.js` frågar om en `.json` är GeoJSON, och `bibliotek.js` ligger i appens startfil. 0.228.0 importerade `lasGeojson` ur `karta.js`, och
+ * då kom hela `karta.js` (stilen, penslarna, popupen, kartlänkarna) med i lifehub.app:s startfil, 2 999 byte gzip över taket. Läsningen bor nu i `geojson.js`.
+ * ⛔ BUNDLERN DELAR PÅ MODULGRÄNSEN: en modul som startfilen behöver EN funktion ur ligger i startfilen med allt som någon annan bit använder ur den. Så kom kartans
+ * stil in, fast bara den lata kartvyn ritar den. Därför mäts en app vars startfil importerar `arKartfil` och vars lata sida importerar `kartansLager` och `objektId`
+ * ur `karta.js`: de får inte ligga i startfilen, och den lata sidan ska ha dem (golv). Golv åt andra hållet också: startfilen ska ha `arKartfil` och `lasGeojson`,
+ * annars har provet inte mätt kontrollen.
+ *
  * ⛔ RÖTT UTAN DELNINGEN, GRÖNT MED DEN (arbetsreglernas punkt 4): `--bevisa` slår ihop samma `dist` till en enda fil (som före 0.156.0) och kör
  * samma mätning. Den ska ge rött på punkt 2 för båda komponenterna. Är den grön mäter provet ingenting.
  *
@@ -110,6 +119,15 @@ const SKALEN = [
   { skal: "OpsAppShell", lata: ["OpsInspelning", "OpsTalkYta", "slutordSist", "utanSlutord", "arKlarfras", "talkBekraftelse", "upplasningsdel", "webblasarensUpplasning", "lasIOrdning"], via: "OpsTalkRostdel (laddaRostdelen i OpsTalk.jsx)" },
 ];
 
+/**
+ * (cllp/ops-framework#596) Delningar som mäts med en startfil och en lat sida som båda importerar ur paketet: `start` är det startfilen importerar och som SKA ligga där
+ * (golv), `sida` det den lata sidan importerar, och `lata` det som bara får ligga utanför startfilen (golv: den lata sidan har det).
+ * @type {ReadonlyArray<{ namn: string, start: readonly string[], iStart: readonly string[], sida: readonly string[], lata: readonly string[] }>}
+ */
+const DELNINGAR = [
+  { namn: "Bibliotekets kartfråga", start: ["arKartfil"], iStart: ["arKartfil", "lasGeojson"], sida: ["kartansLager", "objektId"], lata: ["kartansLager", "objektId"] },
+];
+
 /** En import av paketet (statisk eller dynamisk) i en bit. Ett namn i en kommentar eller en text räknas inte. @param {string} kod @param {string} paket */
 const importerar = (kod, paket) => new RegExp(`(?:\\bimport\\s*\\(\\s*|\\bfrom\\s*)["']${paket.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:/[^"']*)?["']`).test(kod);
 
@@ -130,13 +148,15 @@ process.on("exit", () => fs.rmSync(arbete, { recursive: true, force: true }));
  * Bygger en tillfällig app mot ett paket och svarar vad startfilen respektive den lata sidan innehåller.
  * @param {string} paketmapp mappen som `node_modules/ops-framework` länkas till
  * @param {string} namn arbetsmapp för just det här utfallet
+ * @param {readonly string[]} [startnamn] det startfilen importerar (förval `OpsButton`)
+ * @param {readonly string[]} [sida] det den lata sidan importerar (förval `OpsMeddelanden` och `OpsBibliotek`)
  */
-async function mat(paketmapp, namn) {
+async function mat(paketmapp, namn, startnamn = [START], sida = LATA) {
   const app = path.join(arbete, namn);
   fs.mkdirSync(path.join(app, "node_modules"), { recursive: true });
   fs.symlinkSync(paketmapp, path.join(app, "node_modules", "ops-framework"), "dir");
-  fs.writeFileSync(path.join(app, "start.js"), `import { ${START} } from "ops-framework";\nglobalThis.__start = ${START};\nglobalThis.__laddaSidan = () => import("./sida.js");\n`);
-  fs.writeFileSync(path.join(app, "sida.js"), `import { ${LATA.join(", ")} } from "ops-framework";\nexport default { ${LATA.join(", ")} };\n`);
+  fs.writeFileSync(path.join(app, "start.js"), `import { ${startnamn.join(", ")} } from "ops-framework";\nglobalThis.__start = [${startnamn.join(", ")}];\nglobalThis.__laddaSidan = () => import("./sida.js");\n`);
+  fs.writeFileSync(path.join(app, "sida.js"), `import { ${sida.join(", ")} } from "ops-framework";\nexport default { ${sida.join(", ")} };\n`);
   const ut = /** @type {import("rollup").RollupOutput} */ (
     await vite({
       root: app,
@@ -316,6 +336,18 @@ function brott(m) {
   return fel;
 }
 
+/** @param {Awaited<ReturnType<typeof mat>>} m @param {(typeof DELNINGAR)[number]} d @returns {string[]} */
+function delningsbrott(m, d) {
+  /** @type {string[]} */
+  const fel = [];
+  for (const n of d.iStart) if (!harFunktion(m.kodStart, n)) fel.push(`GOLV (${d.namn}): startfilen innehåller inte ${n}. Provet har inte mätt det startfilen behöver.`);
+  for (const n of d.lata) {
+    if (!harFunktion(m.kodLat, n)) fel.push(`GOLV (${d.namn}): den lata sidan innehåller inte ${n}, och "startfilen innehåller den inte" är då sant av fel skäl.`);
+    if (harFunktion(m.kodStart, n)) fel.push(`${n} ligger i startfilen (${d.namn}: ${m.bitarStart} bit(ar), ${m.bytesStart} tecken) fast startfilen bara importerar ${d.start.join(" och ")}. Kontrollen drar med sig kartans kod.`);
+  }
+  return fel;
+}
+
 if (bevisa) {
   // Samma paket som en enda modul, som före 0.156.0: dist/index.js buntad med alla sina egna moduler.
   const enkel = path.join(arbete, "enkel-paket");
@@ -344,6 +376,16 @@ if (bevisa) {
       process.exit(1);
     }
   }
+  // (#596) Delningarna mot samma enda modul: allt ligger i startfilen, och varje lat namn ska ge rött.
+  for (const [i, d] of DELNINGAR.entries()) {
+    const f = delningsbrott(await mat(enkel, `enkel-delning-${i}`, d.start, d.sida), d);
+    felSkal.push(...f);
+    const saknas = d.lata.filter((n) => !f.some((x) => x.startsWith(`${n} ligger i startfilen`)));
+    if (saknas.length) {
+      console.error(`check-delbarhet --bevisa: PROVET FÅNGAR INGET FÖR ${d.namn}. Mot samma paket som EN modul skulle ${saknas.join(" och ")} ligga i startfilen, men provet sade inget.`);
+      process.exit(1);
+    }
+  }
   console.log(`check-delbarhet --bevisa: RÖTT som väntat mot en enda modul (${fel.length + felSkal.length} brott, startfilen ${m.bytesStart} tecken), och det är beviset att provet biter.`);
   process.exit(0);
 }
@@ -354,9 +396,12 @@ const matta = [];
 for (const [i, s] of SKALEN.entries()) matta.push({ s, ms: await matSkal(rot, `delat-${i}-${s.skal}`, s.skal) });
 const w = await matWorker();
 const karta = await matKarta();
-const fel = [...brott(m), ...matta.flatMap(({ s, ms }) => skalBrott(ms, s)), ...w.fel, ...karta.fel];
+/** @type {Array<{ d: (typeof DELNINGAR)[number], md: Awaited<ReturnType<typeof mat>> }>} */
+const delningar = [];
+for (const [i, d] of DELNINGAR.entries()) delningar.push({ d, md: await mat(rot, `delning-${i}`, d.start, d.sida) });
+const fel = [...brott(m), ...matta.flatMap(({ s, ms }) => skalBrott(ms, s)), ...w.fel, ...karta.fel, ...delningar.flatMap(({ d, md }) => delningsbrott(md, d))];
 if (fel.length) {
   console.error(`check-delbarhet: RÖTT. ${fel.length} brott:\n${fel.map((f) => `  - ${f}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`check-delbarhet: GRÖNT. ${LATA.join(" och ")} ligger i den lata sidans bit och inte i startfilen (${m.bitarStart} bit(ar), ${m.bytesStart} tecken före första vyn), och ${START} ligger i startfilen. ${matta.map(({ s, ms }) => `${s.skal} (${ms.bitarStart} bit(ar), ${ms.bytesStart} tecken före första vyn) har ${s.lata.join(" och ")}${s.paket ? ` och importen av ${s.paket.join(" och ")}` : ""} i en egen bit`).join(", och ")}. pdf.js-workern blir en egen fil i appens bygge (${w.worker}), och bara den lata biten pekar på den. Kartans worker blir en egen fil (${karta.worker}), och bara den lata biten pekar på den.`);
+console.log(`check-delbarhet: GRÖNT. ${LATA.join(" och ")} ligger i den lata sidans bit och inte i startfilen (${m.bitarStart} bit(ar), ${m.bytesStart} tecken före första vyn), och ${START} ligger i startfilen. ${matta.map(({ s, ms }) => `${s.skal} (${ms.bitarStart} bit(ar), ${ms.bytesStart} tecken före första vyn) har ${s.lata.join(" och ")}${s.paket ? ` och importen av ${s.paket.join(" och ")}` : ""} i en egen bit`).join(", och ")}. pdf.js-workern blir en egen fil i appens bygge (${w.worker}), och bara den lata biten pekar på den. Kartans worker blir en egen fil (${karta.worker}), och bara den lata biten pekar på den. ${delningar.map(({ d, md }) => `${d.namn}: ${d.lata.join(", ")} ligger utanför startfilen (${md.bitarStart} bit(ar), ${md.bytesStart} tecken), och ${d.iStart.join(" och ")} i den`).join(". ")}.`);

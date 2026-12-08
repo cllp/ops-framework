@@ -89,7 +89,9 @@ export { OpsPdfVy } from "./components/OpsPdfVy.jsx";
 export { OpsKarta, ORD_OPSKARTA } from "./components/OpsKarta.jsx";
 // (0.258.0, cllp/lifehub.app#950 skiva 0) Kartans kontrakt: GeoJSON med ett valfritt huvud i `karta`, lagret är `typ`, och ett objekts id är
 // bara det som står i filen. Appen och agentens kartverktyg läser och skriver samma form som kartan ritar.
-export { KARTA_PALETT, kartansLager, lasGeojson, lasHuvud, objektId } from "./lib/karta.js";
+// (cllp/ops-framework#596) Läsningen bor i `geojson.js`, så att en app som läser en karta utan att rita den inte får med `karta.js`.
+export { KARTA_PALETT, lasGeojson, lasHuvud } from "./lib/geojson.js";
+export { kartansLager, objektId } from "./lib/karta.js";
 // ⛔ SIE (0.268.0, cllp/lifehub.app#884): samma tolkning i Biblioteket och i appens API, också genom `ops-framework/node`.
 export { SIE_ANDELSER, SIE_MIME, avkodaSie, sieDatum, sieFalt, sieOre, tolkaSie } from "./lib/sie.js";
 export { SIE_BYTE, SIE_VER_VISAS, SieForhandsvisning } from "./components/SieForhandsvisning.jsx";
