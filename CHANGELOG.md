@@ -26,6 +26,23 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 Inget brytande, och inga regler att deploya. En vy som är monterad när skrivningen sker hämtar inte om av sig själv: glömskan gäller nästa montering eller `update()`.
 
+**Biblioteket på engelska också i felen och i ljudets namn, och gruppens create-regel tar bara gruppens fält** (cllp/ops-framework#691 punkt 1 till 3, cllp/ops-framework#578).
+
+### Rättat
+- **Tre svenska texter med engelska valt i Biblioteket** (#691). `laggTillPost(poster, id, sprak?)` kastar "The list is full: at most 200 items.", `sparaOchVanta(onSpara, inmatning, felText, sprak?)` "Saving is not connected. Nothing was changed.", och `ljudRubrik(post, sprak?)` ger "Voice recording" med en engelsk månad för ett ljud utan rubrik, i listan, detaljen, menyn och spelaren. Förvalet är svenska, så en app som inte skickar språket får samma text som förut. Servern (en delad sida, `src/node/delning.js`) anropar `ljudRubrik` utan språk och får svenska som förut.
+- ⛔ **Gruppens create-regel bär `keys().hasOnly(GRUPPFALT)`** (#578). Förut släppte create igenom vilket fält som helst på en ny grupp, bland dem `hemFor`, som bara servern skriver. Det gick inte att utnyttja (create kräver ett ägarmedlemskap som bara servern skriver), men regeln nekar nu på egen hand. Listan är härledd ur samma källa som `GRUPPFALT`.
+
+### Tillagt
+- **`listaFullText(sprak?)`**: texten för en full lista, samma ord i listvyn och i felet från `laggTillPost`. Ordet står i `ORD_LISTRAD.full`.
+
+### Ändrat
+- ⛔ **`check-bibliotek-text` räknar texten i ett `throw`** (#691). Förut hoppades allt i ett `throw` och i `new Error(...)` över, och två av felen ovan visades för personen. Nu hoppas bara ett fel med utvecklarmärket över, ett kodnamn och ett kolon först (`OpsBibliotek: ...`, `laggTillPost: ...`). Vakten läser också `lib/bibliotek.js`, med taket satt till antalet i dag (84), som bara får sjunka: `inmatningsfel` och `postFel` är kvar på svenska (#691 punkt 4, ett eget arbete).
+- Felet från `laggTillPost` för ett id som inte är ett postid börjar med `laggTillPost:`.
+
+**Regler att deploya:** appens genererade `firestore.rules` (gruppens create). Inget brytande: ramverket och `skapaGrupp` skriver gruppen med Admin SDK, som går förbi reglerna, och ingen klient skapar en grupp med ett fält utanför listan.
+
+Prov: `bibliotek-sprak-691.test.jsx` (engelska och svenska för alla tre, och listvyn med engelska valt), `check-bibliotek-text.test.js` (ett fel utan märket räknas, ett med märket gör det inte, taket för `lib/bibliotek.js`), `grupp.test.js` (create-raden bär listan) och regelprovet `rules/__tests__/grupper.test.mjs` (en grupp som bär `hemFor` eller ett okänt fält skapas inte, en med bara listans fält skapas). Regelprovet körs mot emulatorn i CI, inte lokalt.
+
 ## 0.299.0
 
 **Gästtaket är hubbens inställning** (cllp/lifehub.app#1067 skiva 7, CP 2026-12-02 beslut 1: taket blir en inställning per hubb, 30 för studieförbundet).

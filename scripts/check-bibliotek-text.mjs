@@ -17,7 +17,8 @@
  * "Listan är tom.", dialogen "Lägg i lista" och raden "Finns inte längre". Mätt med vaktens egen `rakna`: 34 texter i `BibliotekLista.jsx`
  * och 4 i `lib/biblioteklista.js` (`LISTRADTEXT.saknas`, `LISTRADTEXT.lista`, `LISTA_I_LISTA_TEXT`, `LISTA_FLYTT_TEXT`). Dessutom skrev
  * dialogen för en delad länk "Valid until" följt av en svensk månad, eftersom `ljudDatum` anropades utan språket. Taket var noll och vakten
- * grön hela tiden, för den mätte inte filerna där texten stod. Nu läser den alla tre, med taket noll för var och en.
+ * grön hela tiden, för den mätte inte filerna där texten stod. Nu läser den alla tre, med taket noll för var och en. Sedan #691 läser den
+ * också `lib/bibliotek.js`, med taket satt till antalet (se `FILER`).
  *
  * ══ ⛔ ETT TAK SOM BARA FÅR SJUNKA ═══════════════════════════════════════
  *
@@ -32,8 +33,8 @@
  * - En sträng eller mallsträng som innehåller å, ä eller ö, eller ett vanligt svenskt ord och samtidigt ett mellanslag eller en versal
  *   först. Det andra villkoret skiljer "Ny" och "Spara" (text) från "ny" och "alla" (interna värden som jämförs och skickas runt).
  *
- * Räknas inte: allt inuti ett objekt som har både en `sv`- och en `en`-nyckel (en ordpost), allt inuti `new XxxError(...)` och `throw`
- * (riktat till en utvecklare), argumenten till `console.*`, värdet i ett `data-*`- eller `className`-attribut, en sträng som börjar på `data-` eller innehåller `[data-` (en väljare),
+ * Räknas inte: allt inuti ett objekt som har både en `sv`- och en `en`-nyckel (en ordpost), allt inuti ett `new XxxError(...)` vars text
+ * börjar med ett kodnamn och ett kolon (`OpsBibliotek: ...`, riktat till en utvecklare, #691), argumenten till `console.*`, värdet i ett `data-*`- eller `className`-attribut, en sträng som börjar på `data-` eller innehåller `[data-` (en väljare),
  * importer och exporter.
  *
  * ⛔ VAKTEN SER INTE ALLT: ett ensamt ord utan å, ä eller ö som inte står i ordlistan (`SVENSKA_ORD`) släpps igenom. Hittar du ett sådant,
@@ -64,6 +65,13 @@ export const FILER = [
   { fil: "src/components/OpsBibliotek.jsx", tak: TAK, golvJsx: GOLV_JSX, golvOrd: 0 },
   { fil: "src/components/BibliotekLista.jsx", tak: 0, golvJsx: 300, golvOrd: 0 },
   { fil: "src/lib/biblioteklista.js", tak: 0, golvJsx: 0, golvOrd: 8 },
+  /*
+   * ⛔ lib/bibliotek.js MED TAKET SATT TILL ANTALET (cllp/ops-framework#691). `ljudRubrik` stod här och gav "Röstinspelning" med engelska valt,
+   * och vakten läste inte filen. Filen bär också `inmatningsfel` och `postFel`, valideringen som servern och API:et använder, med sina svenska
+   * texter: de är ett eget arbete (#691, punkt 4), eftersom frågan följer med vilket språk ett fel från API:et ska ha. Taket är därför antalet
+   * mätt 2026-12-07 med `ljudRubrik` på ordpost, 84, och inte noll. Det FÅR BARA SJUNKA: en ny svensk text här gör vakten röd.
+   */
+  { fil: "src/lib/bibliotek.js", tak: 84, golvJsx: 0, golvOrd: 10 },
 ];
 
 const SVENSKA_TECKEN = /[åäöÅÄÖ]/;
@@ -97,12 +105,29 @@ function arOrdpost(n) {
   return nycklar.has("sv") && nycklar.has("en");
 }
 
-/** @param {any} n */
+/**
+ * Märket på ett fel som bara riktar sig till en utvecklare: texten börjar med ett kodnamn och ett kolon, `OpsBibliotek: ...` eller
+ * `laggTillPost: ...` (cllp/ops-framework#691). Det är formen ramverkets utvecklarfel redan har, och ett namn i koden är inget en person
+ * som använder appen ska läsa.
+ */
+const UTVECKLARMARKE = /^[A-Za-z_$][\w$.]*: /;
+
+/**
+ * Ett `new XxxError(...)` vars text bär utvecklarmärket.
+ *
+ * ⛔ ETT THROW RÄKNAS (cllp/ops-framework#691). Före #691 hoppade vakten över allt i ett `throw` och i `new Error(...)`, med skälet att felet
+ * är riktat till en utvecklare. Det var inte sant för alla: `laggTillPost` kastade "Listan är full" och `sparaOchVanta` "Sparandet är inte
+ * kopplat", och vyn visar `e.message` för personen. Båda stod på svenska med engelska valt, och vakten var grön. Nu hoppas bara ett fel med
+ * märket över, och allt annat i ett `throw` räknas som text som kan nå användaren.
+ * @param {any} n
+ */
 function arFelForUtvecklare(n) {
-  if (n.type === "ThrowStatement") return true;
   if (n.type !== "NewExpression") return false;
   const namn = n.callee?.type === "Identifier" ? n.callee.name : n.callee?.type === "MemberExpression" ? n.callee.property?.name : "";
-  return typeof namn === "string" && /Error$/.test(namn);
+  if (typeof namn !== "string" || !/Error$/.test(namn)) return false;
+  const forsta = n.arguments?.[0];
+  const text = forsta?.type === "StringLiteral" ? forsta.value : forsta?.type === "TemplateLiteral" ? (forsta.quasis[0]?.value.cooked ?? "") : "";
+  return UTVECKLARMARKE.test(text);
 }
 
 /** @param {any} n */
