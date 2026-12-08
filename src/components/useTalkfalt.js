@@ -4,6 +4,7 @@ import { arTextfalt } from "../lib/tangentbord.js";
 import { TALK_MAL, UTAN_TAL, registreraTalkfalt } from "../lib/talkfalt.js";
 import { Faltknapp } from "./Faltknapp.jsx";
 import { MikrofonIkon } from "./icons.jsx";
+import { rapporteraFel } from "../lib/felrapport.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
@@ -17,9 +18,14 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  * fältet avmonterats, så att skalets yta tar över.
  * (cllp/ops-framework#677) `forberedRost()` börjar hämta TALK:s röstdel utan att vänta. Chatten anropar den när vågikonen ritas, så att
  * uppläsningen kan låsas upp i trycket (`OpsTalk.jsx`, `laddaRostdelen`).
- * @type {import("react").Context<{ tala: (el: Element, val?: { iFaltet?: boolean }) => boolean, slapp?: (el: Element) => void, upptagen: boolean, rostSamtal?: (vidare: import("../lib/talkrost.js").Talkrost["vidare"]) => boolean, forberedRost?: () => void } | null>}
+ * (cllp/lifehub.app#1218) `varforInte(el)` säger varför `tala(el)` svarade `false`, för felrapporten från fältets mikrofon (`useTalk().varforInteFalt`).
+ * @type {import("react").Context<Talkfaltkontext | null>}
  */
-export const TalkfaltKontext = createContext(/** @type {{ tala: (el: Element, val?: { iFaltet?: boolean }) => boolean, slapp?: (el: Element) => void, upptagen: boolean, rostSamtal?: (vidare: import("../lib/talkrost.js").Talkrost["vidare"]) => boolean, forberedRost?: () => void } | null} */ (null));
+export const TalkfaltKontext = createContext(/** @type {Talkfaltkontext | null} */ (null));
+
+/**
+ * @typedef {{ tala: (el: Element, val?: { iFaltet?: boolean }) => boolean, varforInte?: (el: Element) => { skal: string, lage?: string }, slapp?: (el: Element) => void, upptagen: boolean, rostSamtal?: (vidare: import("../lib/talkrost.js").Talkrost["vidare"]) => boolean, forberedRost?: () => void }} Talkfaltkontext
+ */
 
 /**
  * ⛔ DET SAGDA I FÄLTET, INTE PÅ TALK:S YTA (0.252.0, cllp/lifehub.app#915). CP 2026-11-20 i telefonen: "Via Fråga agenten gick det inte att
@@ -138,6 +144,31 @@ export function useTalkfalt(ref, f) {
   namnRef.current = namn;
   const medOmslag = kontext !== null;
   const medMik = kan && medOmslag;
+  /**
+   * ⛔ ETT TRYCK SOM INTE STARTAR NÅGON OMGÅNG RAPPORTERAS (cllp/lifehub.app#1218, fel 2). CP 2026-12-08 i iOS-appen: mikrofonen i fältet Rubrik i
+   * påminnelsens dialog gjorde ingenting. I jsdom och i Chrome startar omgången, och på telefonen kan vi inte mäta, så trycket som inte startade
+   * något var tyst. Skälet är ett av `inte-registrerat` (inget element, eller fältet saknas i registret), `valen-saknas` (TALK utan `onAgent`),
+   * `upptagen` (en omgång pågår, med TALK:s läge), `nej` (`tala` sa nej utan ett känt skäl) och `kastade` (starten kastade, med felet självt).
+   * ⛔ INGET AV FÄLTETS TEXT OCH INGA PERSONUPPGIFTER: bara skälet, läget, fältets slag, etiketten (`etikett`, den synliga etiketten, aldrig
+   * `ariaLabel` eller `placeholder`, som kan bära ett namn som "Till Anna") och elementets id.
+   * ⛔ INGEN RAD VID FÄLTET. Ramverket har inget mönster där fältets egen knapp sätter en rad under fältet: felet under fältet (`OpsField error`)
+   * är appens, en toast får aldrig vara enda platsen för ett fel som hör till ett fält (`OpsToast`), och TALK:s fel-läge nås bara ur en omgång
+   * som startat. Medan en omgång pågår står TALK:s yta redan framme och visar den. En ny kanal för en rad vid fältet är ett eget beslut.
+   * @param {unknown} fel @param {string} skal @param {Element | null} el @param {string} [lageNu]
+   */
+  const rapporteraUtanOmgang = (fel, skal, el, lageNu) => {
+    const etikett = lage.current.etikett;
+    rapporteraFel(fel, {
+      yta: "useTalkfalt",
+      steg: "mik",
+      skal,
+      ...(lageNu ? { lage: lageNu } : {}),
+      upptagenIRitningen: Boolean(kontext?.upptagen),
+      slag: lage.current.slag,
+      ...(typeof etikett === "string" && etikett.trim() ? { falt: etikett.trim() } : {}),
+      ...(el && el.id ? { faltId: el.id } : {}),
+    });
+  };
   /** @param {"falt" | "rad-falt" | "plats" | "rad"} placering */
   const mik = (placering) => {
     if (!medMik || !kontext) return null;
@@ -155,10 +186,25 @@ export function useTalkfalt(ref, f) {
       onMouseDown: ner,
       onClick: (/** @type {import("react").MouseEvent<HTMLButtonElement>} */ e) => {
         const el = ref.current;
-        if (!el) return;
+        if (!el) {
+          rapporteraUtanOmgang(new Error("TALK: mikrofonen i fältet startade ingen omgång (inte-registrerat)."), "inte-registrerat", null);
+          return;
+        }
         const knappHadeFokus = document.activeElement === e.currentTarget;
-        // Ingen omgång startade (en pågår redan): ingenting ändras, och fokus står kvar där det stod.
-        if (!kontext.tala(el, lage.current.iFaltet ? { iFaltet: true } : undefined)) return;
+        /** @type {boolean} */
+        let startad;
+        try {
+          startad = kontext.tala(el, lage.current.iFaltet ? { iFaltet: true } : undefined);
+        } catch (fel) {
+          rapporteraUtanOmgang(fel, "kastade", el);
+          return;
+        }
+        // Ingen omgång startade: ingenting ändras, och fokus står kvar där det stod. ⛔ (#1218) Men trycket lämnar ett spår, med skälet.
+        if (!startad) {
+          const varfor = kontext.varforInte?.(el);
+          rapporteraUtanOmgang(new Error(`TALK: mikrofonen i fältet startade ingen omgång (${varfor?.skal ?? "nej"}).`), varfor?.skal ?? "nej", el, varfor?.lage);
+          return;
+        }
         // ⛔ (granskningen av PR 606) Det fält som har fokus släpps, inte bara det här. Hade ett annat fält fokus stod tangentbordet kvar uppe och
         // markören blinkade i ett fält som inte fick texten: samma läge som CP:s "TALK kommer inte upp".
         const aktivt = document.activeElement;

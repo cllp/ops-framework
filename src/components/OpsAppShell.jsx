@@ -2201,6 +2201,9 @@ function OpsAppShellRitad({
    */
   const tillFaltRef = useRef(talkStyr.tillFalt);
   tillFaltRef.current = talkStyr.tillFalt;
+  // (cllp/lifehub.app#1218) Skälet när fältets mikrofon inte startade någon omgång, för felrapporten (`useTalkfalt`).
+  const varforInteFaltRef = useRef(talkStyr.varforInteFalt);
+  varforInteFaltRef.current = talkStyr.varforInteFalt;
   const rostSamtalRef = useRef(talkStyr.rostSamtal);
   rostSamtalRef.current = talkStyr.rostSamtal;
   // `upptagen` (granskningen av PR 605): mikrofonen bär `aria-disabled` medan en omgång pågår, så att den inte lovar något den inte gör.
@@ -2226,6 +2229,7 @@ function OpsAppShellRitad({
               if (startad && val?.iFaltet === true && medTextRef.current) setIFaltetEl(el);
               return startad;
             },
+            varforInte: (/** @type {Element} */ el) => varforInteFaltRef.current(el),
             slapp: (/** @type {Element} */ el) => setIFaltetEl((nu) => (nu === el ? null : nu)),
             upptagen: talkStyr.upptagen,
             rostSamtal: (/** @type {import("../lib/talkrost.js").Talkrost["vidare"]} */ v) => rostSamtalRef.current(v),
