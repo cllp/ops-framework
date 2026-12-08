@@ -1,4 +1,16 @@
 import { cx } from "../lib/cx.js";
+import { forvalda } from "../lib/ord.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
+
+/**
+ * Frågetecknets ord för skärmläsaren (0.304.0, lifehub.app#1090). Förut stod "Visa förklaring" som svenskt förval i parameterlistan, och
+ * vyhuvudet skickade "Öppna hjälpen" och "Visa förklaring" själv, så en app på engelska fick dem på svenska.
+ * @type {import("../lib/ord.js").Ordbok}
+ */
+const ORD_OPSHELP = {
+  visaForklaring: { sv: "Visa förklaring", en: "Show explanation" },
+  oppnaHjalpen: { sv: "Öppna hjälpen", en: "Open help" },
+};
 
 /**
  * En rubrik med sin förklaring bakom ett frågetecken.
@@ -46,11 +58,14 @@ import { cx } from "../lib/cx.js";
  * @param {object} props
  * @param {import("react").ReactNode} props.title Rubriken. Ett rubrikelement, inte en sträng.
  * @param {import("react").ReactNode} [props.children] Förklaringen. Saknas den (och `href`) ritas ingen knapp.
- * @param {string} [props.label] Skärmläsarens ord för tecknet.
+ * @param {string} [props.label] Skärmläsarens ord för tecknet. Förval "Visa förklaring", och "Öppna hjälpen" när `href` finns, på språket ur
+ *   `OpsSprakProvider` (0.304.0, lifehub.app#1090: förvalet stod på svenska också i en app på engelska).
  * @param {string} [props.href] (0.92.1) När satt är frågetecknet en länk till hjälpsidan (djuplänk), inte en hopfällning.
  * @param {(href: string, event: any) => void} [props.onNavigate]
  */
-export function OpsHelp({ title, children, label = "Visa förklaring", href, onNavigate }) {
+export function OpsHelp({ title, children, label: labelProp, href, onNavigate }) {
+  const o = forvalda(ORD_OPSHELP, useOpsSprak());
+  const label = labelProp ?? (href ? o.oppnaHjalpen : o.visaForklaring);
   const ring = (/** @type {boolean} */ oppen) => (
     <span
       aria-hidden="true"
