@@ -9,6 +9,17 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.301.0
+
+**Varje hubb i Dina hubbar är en ruta med sin ikon och sitt namn under, som på en hemskärm** (cllp/lifehub.app#1101, CP 2026-12-08). CP med en skärmbild av piller som "MY HUB" och "SESSIONSTUDIO HUB": "gör lite större ikoner istället för texterna i versaler". Av fyra exempel valde han D: ikonen 56 px och namnet under.
+
+### Ändrat
+- **`HubbRader` (profilens Dina hubbar och `OpsHubblista`) ritar en ruta per hubb:** ikonen 56 px med rundade hörn först, namnet i en egen rad under. Den hubb man står i är markerad med kant i accentfärg och svag bakgrund, och är ingen länk (`aria-current`). Bocken från pillret är borta: markeringen syns på hela rutan. "Alla hubbar" står kvar som länk sist.
+- **En hubb utan ikon, eller vars ikon inte går att ladda, får en ruta i samma storlek med namnets första bokstav** (`data-hubbikon-reserv`), i stället för bara namnet. Raden hoppar inte och ingen ruta blir tom. Förut försvann bilden och namnet stod ensamt.
+- Namnet ger appen som förut (`lista[].namn`). Ramverket sätter bara formen.
+
+Prov: `hubbar.test.jsx`, tre nya (ruta, markerad ruta, reservruta) och två ändrade (en ikon som inte laddas och en otillåten adress ger reservrutan). Röda mot 0.300.0: fyra av tjugo.
+
 ## 0.300.0
 
 En samlad utgåva av natten till 2026-12-08: läscachen efter en sparning (#699), TALK:s tystnadsmätning (#701), Biblioteket på engelska och gruppens create-regel (#691, #578), inbjudningar när en grupp skapas (#611), kartan ur startfilen (#596), HEIC i webbläsaren (#572) och minnets texter (lifehub.app#1156).
