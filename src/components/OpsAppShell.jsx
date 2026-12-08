@@ -55,6 +55,7 @@ import { flytandeSkapaPa } from "../lib/flytandeSkapa.js";
 import { OpsSnabbmenyLat } from "./OpsSnabbmenyLat.jsx";
 import { apparSnabbPoster, skapaSnabbPoster } from "../lib/snabbmeny.js";
 import { arkRader } from "../lib/apparark.js";
+import { valideraExtraRader, valideraSkapaRader } from "../lib/appensRader.js";
 import { OVANFOR_PANEL, useRotmarke } from "../lib/panellager.js";
 
 /**
@@ -656,6 +657,9 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
  * @property {(arg: { formId: string, groupId: string, onKlar: () => void }) => import("react").ReactNode} [redigeraGrupp] (0.32.0, #180 G2) Formuläret i REDIGERINGSLÄGE
  *   (`OpsGruppFormular grupp={...}`), öppnat av pennan på gruppkortet i gruppanelen. Med den ritar skalet pennan och öppnar samma panel-form som "Ny grupp"
  *   (`?skapa=redigera-grupp&grupp=<id>`, smal kolumn). Utan den anropas `grupper.onRedigera` i stället, om appen gav en.
+ * @property {ReadonlyArray<import("../lib/appensRader.js").SkapaAppRad>} [rader] (0.304.0, cllp/lifehub.app#1232) Appens egna rader i pluset
+ *   och snabbmenyn, som inte kräver en modul: `{ id, etikett, ikon, onSkapa }`. De står efter "Ny grupp" och före modulernas `skapa.rad`.
+ *   Listan stängs först och `onSkapa({ grupp })` anropas i nästa varv, med `aktivGrupp` eller `null`. Utelämnad eller tom: inga rader.
  * @property {ReadonlyArray<import("../lib/modul.js").Skaparregistrering & { modulId: string }>} [registreringar] Ur `skaparFor` (#150).
  * @property {string | null} [lage] Den aktiva gruppens id, se `skapalaget`. `null` bara när personen inte är med i någon grupp.
  * @property {ReadonlyArray<import("../lib/modul.js").Modul>} [moduler] (0.60.0, #251) Appens moduler, ur `validateModuler`. Deras tillägg på platsen
@@ -691,6 +695,8 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
  * @property {string} aktiv
  * @property {(id: string) => void} onValj
  * @property {() => void} [onSkapa]
+ * @property {ReadonlyArray<import("../lib/appensRader.js").GruppanelExtraRad>} [extraRader] (0.304.0, cllp/lifehub.app#1232) Appens egna rader
+ *   i gruppanelen efter "Skapa grupp", i samma streckade form, också infälld: `{ id, etikett, hjalp?, busyLabel?, onValj }`. Se `OpsGruppanel`.
  * @property {(id: string) => void} [onInfo] (0.32.0, G2) Info-knappen på gruppkortet: appen öppnar gruppens detaljsida (`OpsGruppSida`). Utelämnad: ingen knapp.
  * @property {(id: string) => void} [onRedigera] (0.32.0, G2) Pennan på gruppkortet, bara för `roll` `agare` eller `admin`. `skapa.redigeraGrupp` går före den. Samma penna finns i växlarens ark (0.58.0).
  * @property {boolean} [infalld]
@@ -1248,6 +1254,9 @@ function OpsAppShellRitad({
     const okanda = Object.keys(h).filter((k) => k !== "onValj" && k !== "etikett");
     if (okanda.length > 0) throw new Error(`OpsAppShell: grupper.hem har okända nycklar: ${okanda.join(", ")}. Tillåtna: onValj, etikett.`);
   }
+  // ⛔ (0.304.0, cllp/lifehub.app#1232) Appens egna rader prövas när de ges, också när panelen inte ritas på den här bredden.
+  valideraExtraRader(grupper?.extraRader, "OpsAppShell: grupper.extraRader");
+  const skapaAppRader = valideraSkapaRader(skapa?.rader);
   if (typeof snabbmenyer !== "boolean") {
     throw new Error("OpsAppShell: snabbmenyer måste vara true eller false. Utelämnad är false, och då är pluset och Appar som förut.");
   }
@@ -1752,7 +1761,7 @@ function OpsAppShellRitad({
   // (`spara` är en funktion) nås bara genom modulens egen rad, Röstinspelning i Ny-menyn (`useOppnaInspelning`), som öppnar fältet
   // låst till målet och utan val. Listan och dess kontrakt är oförändrade: det är skalet som delar den.
   const appInspelningsMal = inspelningsMal.filter((m) => typeof m.spara !== "function");
-  const harRamverksrader = Boolean(talk) || inspelningsMal.length > 0 || Boolean(skapa?.handelse) || handelseAtgarder.length > 0 || skapaRader.length > 0 || Boolean(skapa?.arende) || typeof skapa?.grupp === "function" || typeof skapa?.nyttMeddelande === "function";
+  const harRamverksrader = Boolean(talk) || inspelningsMal.length > 0 || Boolean(skapa?.handelse) || handelseAtgarder.length > 0 || skapaRader.length > 0 || skapaAppRader.length > 0 || Boolean(skapa?.arende) || typeof skapa?.grupp === "function" || typeof skapa?.nyttMeddelande === "function";
   // ⛔ TOMHET ÄR ETT SVAR: INGET PLUS ALLS NÄR DET INTE FINNS NÅGOT ATT VISA.
   // En knapp som öppnar en tom popover är sämre än ingen knapp, den lär den
   // som trycker att plusset i den här appen inte gör något.
@@ -2379,6 +2388,21 @@ function OpsAppShellRitad({
           {typeof skapa?.grupp === "function" ? (
             <OpsPanelRow icon={<GruppIkon size={18} />} label={nyGruppEtikett} accent onClick={() => oppna({ kind: "grupp" })} />
           ) : null}
+          {/* ⛔ 0.304.0 (cllp/lifehub.app#1232): APPENS EGNA RADER (`skapa.rader`), efter "Ny grupp" och före modulernas. De kräver ingen modul.
+              Listan stängs och `onSkapa` anropas i nästa tick, som modulernas rader. */}
+          {skapaAppRader.map((r) => (
+            <OpsPanelRow
+              key={`app:${r.id}`}
+              icon={r.ikon}
+              label={text(r.etikett, skapa?.sprak ?? sprak)}
+              accent
+              onClick={() => {
+                stang();
+                const grupp = skapa?.aktivGrupp ?? null;
+                setTimeout(() => r.onSkapa({ grupp }), 0);
+              }}
+            />
+          ))}
           {/* ⛔ PLATSEN `skapa.rad` (0.155.0, lifehub.app#491): modulernas egna rader, efter ramverkets. Listan stängs först och modulens `onSkapa` anropas i nästa tick, som ramverkets rader gör för arket
               (en yta som stängs och en modal som öppnas i samma tick gick bra för en popover men inte för ett ark). En avslagen moduls rad ritas inte och dess funktion anropas inte. */}
           {skapaRader.map((t) => (
@@ -2447,6 +2471,7 @@ function OpsAppShellRitad({
     Boolean(skapa?.handelse) ||
     handelseAtgarder.length > 0 ||
     skapaRader.length > 0 ||
+    skapaAppRader.length > 0 ||
     Boolean(skapa?.arende) ||
     typeof skapa?.grupp === "function" ||
     typeof skapa?.nyttMeddelande === "function" ||
@@ -2751,7 +2776,17 @@ function OpsAppShellRitad({
   // fasta raderna, i pluset, långtrycket och den flytande knappen: en modul som registrerat en rad syntes i arket och aldrig här. Raderna står
   // efter de fasta, i modulordning, med samma grind (`tillaggFor`, gruppens påslagna moduler) och samma anrop som arket: `onSkapa({ grupp })`.
   // Menyn stänger först och anropar i nästa tick (`OpsSnabbmeny`, `stang("val", ...)`).
+  // ⛔ 0.304.0 (cllp/lifehub.app#1232): appens egna rader (`skapa.rader`) efter de fasta och före modulernas, som i arket.
   if (snabbmenyer) {
+    for (const r of skapaAppRader) {
+      skapaSnabb.push({
+        id: `app:${r.id}`,
+        etikett: text(r.etikett, skapa?.sprak ?? sprak),
+        ikon: null,
+        ikonNod: r.ikon,
+        onValj: () => r.onSkapa({ grupp: skapa?.aktivGrupp ?? null }),
+      });
+    }
     for (const t of skapaRader) {
       skapaSnabb.push({
         id: `modul:${t.modulId}:${t.id}`,
@@ -3210,6 +3245,7 @@ function OpsAppShellRitad({
               aktiv={grupper.aktiv}
               onValj={grupper.onValj}
               onSkapa={grupperOnSkapa}
+              extraRader={grupper.extraRader}
               onInfo={grupper.onInfo}
               onRedigera={grupperOnRedigera}
               infalld={grupper.infalld}

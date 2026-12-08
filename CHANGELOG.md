@@ -9,6 +9,17 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.304.0
+
+**Appens egna rader i gruppanelen och pluset** (Del av cllp/lifehub.app#1232, skiva 0). Appen behövde "+ Min privata yta" för den som saknar ett hem, efter "Skapa grupp" i sidomenyn och efter "Ny grupp" i pluset. Pluset tog appens rader bara ur modulernas `skapa.rad`, så appen bar raden i en låtsasmodul, och sidomenyn hade ingen plats alls.
+
+### Tillagt
+- **`grupper.extraRader: [{ id, etikett, hjalp?, busyLabel?, onValj }]` på `OpsAppShell`, och `extraRader` på `OpsGruppanel`.** Raderna står efter "Skapa grupp" i samma streckade form (`skapaNyttKlass`), också som en ruta med plus i den infällda remsan. Ger `onValj` ett löfte väntar raden med snurra, verbet (`busyLabel`, förval "Skapar…" / "Creating…"), `aria-busy` och spärr mot ett andra tryck. Avvisas löftet står "Det gick inte. Försök igen." vid raden och den går att trycka igen. `hjalp` står bakom ett frågetecken (`OpsHelp`) under raden.
+- **`skapa.rader: [{ id, etikett, ikon, onSkapa }]` på `OpsAppShell`.** Appens rader i pluset, långtrycket och snabbmenyn (id `app:<id>`), efter "Ny grupp" och före modulernas `skapa.rad`. Listan stängs och `onSkapa({ grupp })` anropas i nästa varv. Raderna räcker ensamma för att pluset ska synas.
+- **`valideraExtraRader` och `valideraSkapaRader`** (`src/lib/appensRader.js`): fel form kastar, med fältet och radens id i felet.
+
+Prov: `appens-rader-1232.test.jsx`, tio nya.
+
 ## 0.303.0
 
 **Trådens namn byts bara av den som startade tråden, den som skrev rotmeddelandet och admin, och ett eget meddelande går att redigera i 15 minuter** (Del av cllp/lifehub.app#1156, B13 och A03 ur QA-svepet #801). CP 2026-12-08 svarade på fråga 1 till 4: 15 minuter, markeringen "(redigerat)", originalet sparat bara för servern, admin redigerar inte andras, och trådnamnet för de tre.
