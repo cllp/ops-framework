@@ -9,6 +9,25 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.303.0
+
+**Trådens namn byts bara av den som startade tråden, den som skrev rotmeddelandet och admin, och ett eget meddelande går att redigera i 15 minuter** (Del av cllp/lifehub.app#1156, B13 och A03 ur QA-svepet #801). CP 2026-12-08 svarade på fråga 1 till 4: 15 minuter, markeringen "(redigerat)", originalet sparat bara för servern, admin redigerar inte andras, och trådnamnet för de tre.
+
+⛔ **Brytande för en app med trådar:** reglerna är snävare (se Ändrat). En app som vill att gruppens admin ska se pennan skickar `arAdmin`.
+
+### Ändrat
+- **Regeln för trådens namn (`samtalsregelfragment` med `tradar`):** `update` kräver nu `opsFarDopaOmTrad`: den som startade tråden (`skapadAv`), den som skrev rotmeddelandet (`av` på meddelandet med trådens id) eller ägare och admin i samtalets grupp (`opsArAdmin`). Förut fick alla aktiva personer i gruppchatten döpa om. Läsregeln och resten av blocket är oförändrade.
+- **Pennan Döp om i `OpsTrad` står bara för samma tre:** `trad.skapadAv === uid`, `rot.av === uid` eller `arAdmin`.
+
+### Tillagt
+- **`arAdmin` (boolean) på `OpsMeddelanden` och `OpsTrad`.** Den inloggade är ägare eller admin i gruppen. Utelämnad: inte admin.
+- **`onRedigera({ samtal, trad, meddelande, text })` på `OpsMeddelanden`, `OpsSamtal` och `OpsTrad`.** Med den har ett eget textmeddelande (utan bilaga och omröstning) raden Redigera i meddelandets meny i 15 minuter, i samtalet och i en tråd (trådens rot med `trad` tom). Bubblan blir ett fält med samma tak som skrivfältet (`MAX_MEDDELANDE`), Spara väntar på löftet ("Sparar…") medan Avbryt är avstängd, Escape stänger, och ett nej står vid fältet. Den nya texten står direkt efter ett ja, tills källan har den. Utan `onRedigera` finns inte raden.
+- **"(redigerat)" / "(edited)" under ett meddelande som bär `redigerad`.** Texterna `redigera`, `redigeraMeddelandet`, `sparar`, `redigeraFel` och `redigerat`, på svenska och engelska.
+- **`kanRedigeras(m, uid, nu?)` och `REDIGERINGSFONSTER`** (15 minuter), också på nodsidan, så att appens server prövar samma regel mot det lagrade meddelandet.
+- **Fältet `redigerad` (millisekunder) i typen `Meddelande`.** ⛔ Bara servern skriver det, som `via`: det står inte i `MEDDELANDEFALT` eller i reglernas fältlistor, och meddelandenas regel står kvar på `update: if false`.
+
+Prov: `redigera-1156.test.jsx`, tolv nya. Röda mot 0.302.0: tio av tolv (de två gröna vaktar det som inte ska ändras: ingen Redigera på andras, gamla eller utan `onRedigera`, och pennan står kvar för de tre). `tradar.test.jsx`: omdöpningsprovet körs som den som startade tråden. Fixturen för trådblocket heter nu `samtalsregelfragment-0.303.0-tradar.rules` (förut `-0.68.0-tradar`), med exakt de tre ändrade raderna, och `chatt-status.test.jsx` mäter mot den. Regelprov i `rules/__tests__/tradar.test.mjs`: fyra fall (startaren, rotens skribent och admin släpps in, en vanlig medlem nekas) och en admin i en annan grupp; röda med villkoret borttaget, och var och en av de tre tillåtna röd utan sin gren.
+
 ## 0.302.0
 
 **Påminnelsen ur TALK säger vad som saknas och ger en väg på ett tryck** (cllp/lifehub.app#1218, CP 2026-12-08 17.45 i telefonen: "Kunde inte spara en påminnelse. Se gul."). Rutan sade "En synlig kalender och en händelsetyp behövs. Välj dem under Kalender och försök igen." och Spara var avstängd. Den sade inte vilket av de två som saknades, och "under Kalender" var en återvändsgränd för den som bara ville spara.
