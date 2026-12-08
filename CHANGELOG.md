@@ -39,6 +39,9 @@ Prov: `bibliotek-sok-platser-952.test.jsx`, tolv nya. Röda mot 0.304.0: tio av 
 
 - **Kalenderns verktygsrad på personens språk** (Del av cllp/lifehub.app#1111). "Alla kalendrar", "Inga kalendrar", "N kalendrar" och radens namn "Kalenderverktyg" stod på svenska fast `sprak` skickades in, och listan under knappen var redan på engelska. Nu följer hela raden språket ("All calendars", "No calendars", "2 calendars", "Calendar tools"), också "Kalendrar:" i knappens namn, Hantera kalendrar, Tillgänglighet, Visa året, Veckonummer, Typ och status med Alla typer och Alla statusar, Sök i kalendern och Skapa. Kalenderns `locale` går först, annars `OpsSprakProvider`. Orden står i `ORD_KALENDERVERKTYG`. ⛔ En app som letar efter "Kalendrar: …" under en engelsk locale hittar nu "Calendars: …".
 
+### Rättat
+- **"1 conversations" på agentens rad i Meddelanden** (Del av cllp/lifehub.app#1090). Antalet samtal hade bara flertalsformen, så ett samtal stod "1 conversations" på engelska. Nu "1 conversation" och "2 conversations", på svenska "1 samtal" och "2 samtal". Ny text `antalSamtalEtt` i `Meddelandetexter`. Prov: `antal-samtal-1090.test.jsx`, fyra, det engelska entalet rött mot 0.304.0 utan rättningen.
+
 Prov: `appens-rader-1232.test.jsx`, tio nya, alla röda mot 0.303.0. `agenter-manifest-1151.test.js`, tre nya: importgrafen från manifestets fil når ingen komponent (rött med en import av vyn inplanterad), `index.js` tar manifestet ur den filen, och samma funktion och manifest från alla tre ställen. Röda mot 0.303.0: alla tre (filen finns inte). `kalender-verktyg-sprak-1111.test.jsx`, tre nya: de två engelska röda mot 0.303.0, det svenska grönt i båda (det vaktar förvalet). `kalenderlista-visabara.test.jsx`: provet för engelsk locale letar nu efter "Calendars: " och listan "Calendars", där det förut stod de svenska orden.
 
 ## 0.303.0
