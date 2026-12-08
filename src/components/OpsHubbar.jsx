@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from "react";
 import { cx } from "../lib/cx.js";
 import { text } from "../lib/sprak.js";
-import { BockIkon, ChevronHogerIkon } from "./icons.jsx";
+import { ChevronHogerIkon } from "./icons.jsx";
 
 /**
  * Hubbarna: instanserna personen får öppna (0.52.0, cllp/lifehub.app#27). Sedan 0.289.0 i profilen, inte i Byt grupp.
@@ -97,15 +97,27 @@ export function useSkaletsHubbar() {
   return useContext(HubbarKontext);
 }
 
-const RAD = cx(
-  "inline-flex min-h-11 items-center gap-2 rounded-base border px-3 py-2 text-etikett font-medium",
+/*
+ * ══ ⛔ VARJE HUBB ÄR EN RUTA MED SIN IKON OCH SITT NAMN UNDER, SOM PÅ EN HEMSKÄRM (0.301.0, CP 2026-12-08) ═════════════════════════════
+ *
+ * CP med en skärmbild av Identitys Hubbar, där de tre hubbarna ritades med var sin bred loggbild i olika format, och av appens Dina hubbar med
+ * piller "MY HUB", "SESSIONSTUDIO HUB": "Låt loggorna vara samma som här", "gör lite större ikoner istället för texterna i versaler" och
+ * "Iallafall kan vi ta bort Hub i texten". Av fyra exempel valde han D: ikonen 56 px och namnet under. Namnen (LifeHub, SessionStudio,
+ * DemoHub) ger appen; här står bara formen, så att Identity och varje app kan rita samma ruta.
+ *
+ * ⛔ IKONEN FÖRST, NAMNET UNDER. Ikonen är det man känner igen; namnet skiljer två hubbar med samma tecken (LifeHub och DemoHub har samma
+ * LH-tecken i omvända färger). Därför står namnet alltid, också när ikonen finns.
+ */
+const RUTA = cx(
+  "flex w-24 flex-col items-center gap-2 rounded-xl border px-1 py-2.5 text-center text-meta text-ink no-underline",
   "transition-colors duration-(--duration-fast) ease-standard",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
 );
+const IKON_RUTA = "size-14 shrink-0 rounded-[22%]";
 
 /**
  * Hubbens ikon, om adressen går att lita på. Bara `https:` eller den egna webbplatsen: en `javascript:`- eller `data:`-adress i katalogen ritas
- * aldrig, och då står namnet ensamt.
+ * aldrig, och då står reservrutan med namnets första bokstav.
  *
  * @param {unknown} ikon
  */
@@ -117,51 +129,67 @@ export function hubbIkonAdress(ikon) {
 }
 
 /**
- * ⛔ EN BILD SOM INTE GÅR ATT LADDA RITAS INTE. En hubb utan ikon på sin adress, eller ett nät som faller, hade annars gett webbläsarens
- * trasiga bild bredvid namnet. Då står namnet ensamt, som utan `ikon`.
+ * ⛔ EN BILD SOM INTE GÅR ATT LADDA RITAS INTE, OCH RUTAN BLIR ALDRIG TOM (regel 5). En hubb utan ikon på sin adress, eller ett nät som faller,
+ * hade annars gett webbläsarens trasiga bild. Då står en ruta i samma storlek med namnets första bokstav, så att raden inte hoppar och hubben
+ * fortfarande syns som en hubb.
  *
- * @param {{ ikon?: string }} props
+ * @param {{ ikon?: string, namn: string }} props
  */
-function HubbIkon({ ikon }) {
+function HubbIkon({ ikon, namn }) {
   const src = hubbIkonAdress(ikon);
   const [fel, setFel] = useState("");
-  if (!src || fel === src) return null;
-  return <img src={src} alt="" width={20} height={20} data-hubbikon="" onError={() => setFel(src)} className="size-5 shrink-0 rounded-sm object-cover" />;
+  if (!src || fel === src) {
+    return (
+      <span aria-hidden="true" data-hubbikon-reserv="" className={cx(IKON_RUTA, "flex items-center justify-center bg-sunken text-rubrik font-medium text-ink-secondary")}>
+        {(namn.trim()[0] ?? "?").toLocaleUpperCase("sv")}
+      </span>
+    );
+  }
+  return <img src={src} alt="" width={56} height={56} data-hubbikon="" onError={() => setFel(src)} className={cx(IKON_RUTA, "object-cover")} />;
 }
 
 /**
- * Raderna: hubbarna på en rad som bryts, och "Alla hubbar" sist. Delas av `OpsHubblista` och profilen, så en hubb ser
+ * Rutorna: hubbarna på en rad som bryts, och "Alla hubbar" sist. Delas av `OpsHubblista` och profilen, så en hubb ser
  * likadan ut var den än står. Prövar inte själv: den som ritar har redan gått genom `provaHubbar` eller `visaHubbar`.
+ *
+ * ⛔ DEN HUBB MAN STÅR I ÄR MARKERAD OCH ÄR INGEN LÄNK (`aria-current`): kant i accentfärg och svag bakgrund. Bocken som stod i pillret behövs
+ * inte i en ruta: markeringen syns på hela rutan.
  *
  * @param {{ hubbar: OpsHubbarna, allaEtikett: string, sprak?: string, etikett?: string }} props
  */
 export function HubbRader({ hubbar, allaEtikett, sprak, etikett }) {
   const sprakNu = hubbar.sprak ?? sprak;
   return (
-    <ul aria-label={etikett} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+    <ul aria-label={etikett} className="m-0 flex list-none flex-wrap items-start gap-2 p-0">
       {hubbar.lista.map((h) => {
         const namn = text(h.namn, sprakNu);
         const vald = h.id === hubbar.aktiv;
+        const innehall = (
+          <>
+            <HubbIkon ikon={h.ikon} namn={namn} />
+            <span data-hubbnamn="" className="w-full truncate font-medium">{namn}</span>
+          </>
+        );
         return (
           <li key={h.id}>
             {vald ? (
-              <span aria-current="true" className={cx(RAD, "border-accent bg-accent/10 text-ink")}>
-                <HubbIkon ikon={h.ikon} />
-                {namn}
-                <BockIkon size={14} />
+              <span aria-current="true" className={cx(RUTA, "border-accent bg-accent/10")}>
+                {innehall}
               </span>
             ) : (
-              <a href={h.href} className={cx(RAD, "border-line text-ink hover:bg-sunken")}>
-                <HubbIkon ikon={h.ikon} />
-                {namn}
+              <a href={h.href} aria-label={namn} className={cx(RUTA, "border-transparent hover:bg-sunken")}>
+                {innehall}
               </a>
             )}
           </li>
         );
       })}
       {hubbar.allaHref ? (
-        <li>
-          <a href={hubbar.allaHref} className={cx(RAD, "border-transparent text-accent hover:bg-sunken")}>
+        <li className="self-center">
+          <a
+            href={hubbar.allaHref}
+            className="inline-flex min-h-11 items-center gap-2 rounded-base px-3 py-2 text-etikett font-medium text-accent no-underline hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
             {hubbar.allaEtikett ?? allaEtikett}
             <ChevronHogerIkon size={14} />
           </a>
