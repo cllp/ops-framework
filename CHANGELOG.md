@@ -26,20 +26,6 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 Inget brytande, och inga regler att deploya. En vy som är monterad när skrivningen sker hämtar inte om av sig själv: glömskan gäller nästa montering eller `update()`.
 
-**Minnet och Lyft till minnet säger vad de är** (cllp/lifehub.app#1156, B14, ur QA-svepet #801: knappen hade ingen förklaring, och minnet förklarade sig bara när det var tomt).
-
-### Tillagt
-- **"Lyft till minnet" har en förklaring**, `lyftTillMinnetForklaring` i chattens texter (sv "Sparar raden i gruppens minne, så att agenten kan läsa den.", en "Saves the line to the group's memory, so the agent can read it."). Den är knappens `title` och beskrivning på dator och står under raden i meddelandets meny på telefon. Appen kan byta den som de andra texterna.
-- **`OpsMinne` har en rad under rubriken som alltid syns**: "Här står det gruppen lyft ur trådarna, och agenten kan läsa det." (en "This is what the group has saved from threads, and the agent can read it.").
-- **`beskrivning` på en rad i `OpsAtgardsblad`**: en mening under etiketten på en rad som går att välja, uppläst som radens beskrivning. En avstängd rad har `forklaring` som förut, och båda på samma rad kastar.
-- **`beskrivning` i `OpsHubTillbaka` och `modulTillbaka`**: en mening i `meta` direkt under modulens rubrik, bara när rubriken ritas.
-
-### Rättat
-- **`OpsMinne` på engelska.** Alla minnets texter (tomt läge, Ändra, Ta bort, Spara, Avbryt, källans namn, raderna som inte gick att läsa, rubriken) följer språket ur `OpsSprakProvider` (`ORD_OPSMINNE`). Väntläget visar "Hämtar minnet" i stället för ramens "Hämtar", som stod där eftersom texten gick till fel prop.
-- **Modulramens skärmläsarnamn "Var du är" heter "Where you are" på engelska** (`modulTillbaka`, `OpsHubTillbaka`), samma sorts miss som #1090. `check-sprak` sänkt till 95.
-
-Inget brytande, och inga regler att deploya. Appen får ändringen genom att pinna versionen; appens egen text `lyftTillMinnet` påverkas inte.
-
 ## 0.299.0
 
 **Gästtaket är hubbens inställning** (cllp/lifehub.app#1067 skiva 7, CP 2026-12-02 beslut 1: taket blir en inställning per hubb, 30 för studieförbundet).
