@@ -6,7 +6,7 @@ import gammal from "./__fixturer__/marke-utan-bild-0305.json";
 
 /**
  * 0.306.0 (cllp/lifehub.app#1239, CP 2026-12-09): märket kan vara en bild. Loggan i den utfällda formen, ikonen i den
- * infällda och på telefon, med strecket och gruppens namn bredvid. Utan `bild` är märket text, exakt som förut.
+ * infällda, med strecket och gruppens namn bredvid. Telefonens huvud är som förut (0.306.1). Utan `bild` är märket text, exakt som förut.
  *
  * Det som mäts här är vad som ritas och med vilka klasser (jsdom kör ingen CSS). "Exakt som förut" mäts mot en fixtur:
  * `__fixturer__/marke-utan-bild-0305.json` är HTML:en som `OpsBrand` ur origin/main (0.305.0) ritade för samma tre fall,
@@ -110,24 +110,20 @@ describe("bild.ikon: ikonen i stället för monogrammet", () => {
     expect(container.querySelector('[data-marke="rad1"]')?.textContent).toBe("LIFE HUB");
   });
 
-  it("gruppens namn och strecket visas under md (telefon), både med panelen infälld och utfälld i state", () => {
-    for (const panelInfalld of [true, false]) {
-      const { container, unmount } = render(<OpsBrand namn="LIFE HUB" panelInfalld={panelInfalld} undertext="Travel" bild={BILD} />);
-      const namn = container.querySelector('[data-marke="gruppnamn"]');
-      expect(namn?.textContent).toBe("Travel");
-      expect(namn?.className).toContain("max-md:flex");
-      expect(namn?.querySelector(".w-px")).not.toBeNull();
-      unmount();
+  it("gruppens namn visas aldrig under md, med eller utan ikon (0.306.1: telefonen är som i dag)", () => {
+    for (const bild of [BILD, { logga: BILD.logga }]) {
+      for (const panelInfalld of [true, false]) {
+        const { container, unmount } = render(<OpsBrand namn="LIFE HUB" panelInfalld={panelInfalld} undertext="Travel" bild={bild} />);
+        const namn = container.querySelector('[data-marke="gruppnamn"]');
+        expect(namn?.className).toMatch(/(^| )hidden( |$)/);
+        expect(namn?.className).not.toContain("max-md:flex");
+        unmount();
+      }
     }
-  });
-
-  it("utan ikon visas gruppens namn inte under md (bara loggan ändrar inte telefonen)", () => {
-    const { container } = render(<OpsBrand namn="LIFE HUB" panelInfalld undertext="Travel" bild={{ logga: BILD.logga }} />);
-    expect(container.querySelector('[data-marke="gruppnamn"]')?.className).not.toContain("max-md:flex");
   });
 });
 
-describe("i skalet: bild följer med klonen, och telefonen visar ikon, streck och grupp", () => {
+describe("i skalet: bild följer med klonen, och telefonens huvud är som förut", () => {
   const GRUPPER = [{ id: "g1", namn: "Travel" }];
   /** @param {any} brand @param {any} grupper */
   const skal = (brand, grupper) =>
@@ -145,19 +141,9 @@ describe("i skalet: bild följer med klonen, och telefonen visar ikon, streck oc
     expect(lank?.querySelector('[data-marke="gruppnamn"]')?.textContent).toBe("TRAVEL");
   });
 
-  it("med ikon och vald grupp är länken synlig under md, dold mellan md och lg och synlig från lg", () => {
-    const { container } = skal(<OpsBrand namn="LIFE HUB" bild={BILD} />, { lista: GRUPPER, aktiv: "g1", onValj: () => {} });
-    const klass = container.querySelector('header a[href="/"]')?.className ?? "";
-    expect(klass).not.toMatch(/(^| )hidden( |$)/);
-    expect(klass).toMatch(/(^| )flex( |$)/);
-    expect(klass).toContain("md:hidden");
-    expect(klass).toContain("lg:flex");
-    expect(klass).toContain("max-md:min-h-11");
-    expect(container.querySelector('header [data-marke="gruppnamn"]')?.className).toContain("max-md:flex");
-  });
-
-  it("utan vald grupp, i översikten och utan ikon står länken dold under lg som förut", () => {
+  it("med eller utan ikon, vald grupp eller inte, står länken dold under lg (0.306.1, CP: telefonen blir exakt som idag)", () => {
     const fall = [
+      skal(<OpsBrand namn="LIFE HUB" bild={BILD} />, { lista: GRUPPER, aktiv: "g1", onValj: () => {} }),
       skal(<OpsBrand namn="LIFE HUB" bild={BILD} />, { lista: [], aktiv: "", onValj: () => {} }),
       skal(<OpsBrand namn="LIFE HUB" bild={BILD} />, { lista: GRUPPER, aktiv: "g1", onValj: () => {}, oversikt: { aktiv: true, onValj: () => {} } }),
       skal(<OpsBrand namn="LIFE HUB" bild={{ logga: BILD.logga }} />, { lista: GRUPPER, aktiv: "g1", onValj: () => {} }),
@@ -165,7 +151,8 @@ describe("i skalet: bild följer med klonen, och telefonen visar ikon, streck oc
     for (const { container, unmount } of fall) {
       const klass = container.querySelector('header a[href="/"]')?.className ?? "";
       expect(klass).toMatch(/(^| )hidden( |$)/);
-      expect(klass).not.toContain("md:hidden");
+      expect(klass).not.toContain("max-md:");
+      expect(container.querySelector('header [data-marke="gruppnamn"]')?.className ?? "").not.toContain("max-md:flex");
       unmount();
     }
   });

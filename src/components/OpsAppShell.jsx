@@ -2569,12 +2569,9 @@ function OpsAppShellRitad({
       : isValidElement(brand) && brand.type === OpsBrand
         ? cloneElement(/** @type {any} */ (brand), { ...(gruppUndertext ? { undertext: gruppUndertext } : {}), ...panelProp })
         : brand;
-  // ⛔ 0.306.0 (cllp/lifehub.app#1239): MED EN IKON I APPENS `OpsBrand` (`bild.ikon`) STÅR MÄRKET KVAR PÅ TELEFON, när en grupp är vald:
-  // ikonen, strecket och gruppens namn uppe till vänster (se `OpsBrand`s filhuvud). Utan ikon är mobilhuvudet som i 0.31.1, utan märke.
-  // `bild` följer med i klonen ovan, eftersom `cloneElement` behåller appens props; här läses bara om ikonen finns.
-  const markeIkonPaTelefon = Boolean(
-    grupper && !iOversikt && gruppUndertext && isValidElement(brand) && brand.type === OpsBrand && /** @type {any} */ (brand.props)?.bild?.ikon,
-  );
+  // ⛔ 0.306.1 (cllp/lifehub.app#1239): TELEFONENS HUVUD ÄR SOM I 0.31.1, ÄVEN MED EN IKON I APPENS `OpsBrand`. 0.306.0 lät ikonen, strecket
+  // och gruppens namn stå kvar uppe till vänster på telefon, och då fick knapparna till höger inte plats på 390 px. CP 2026-12-09: "Ja,
+  // telefonen blir exakt som idag." Ikonen och gruppens namn hör till dator och iPad med grupplistan infälld, där panelen finns (`lg`).
 
   /** @param {string} href @param {any} e */
   const onActivate = (href, e) => {
@@ -2866,7 +2863,7 @@ function OpsAppShellRitad({
             synka mot `--panel-bredd`/`--panel-bredd-infalld`, den panelen
             själv redan äger (`OpsGruppanel`). Cellen är bara en flex-rad.
           */}
-          <div className={cx("flex min-w-0 shrink-0 items-center gap-2", markeIkonPaTelefon && "max-md:shrink")}>
+          <div className="flex min-w-0 shrink-0 items-center gap-2">
             {/* ⛔ 0.30.1: INGEN `px-1`. Märkesrutan ska stå på panelens vänsterkant
                 (SS `AppHeader.jsx:173`, loggan i en ruta utan egen luft), och 4 px
                 padding på länken flyttade den 4 px in. Fokusringen ritas ändå
@@ -2884,13 +2881,9 @@ function OpsAppShellRitad({
                 "shrink-0 rounded-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 iOversikt
                   ? "hidden"
-                  : markeIkonPaTelefon
-                    // ⛔ 0.306.0: synlig under `md` (ikon, streck, gruppnamn), dold mellan `md` och `lg` som förut (#262), och får krympa under
-                    // `md` så att ett långt gruppnamn kortas av i stället för att trycka knapparna till höger ut ur huvudet. Minst 44 px hög (6b).
-                    ? "flex min-w-0 items-center gap-2 max-md:min-h-11 max-md:shrink md:hidden lg:flex"
-                    : grupper
-                      ? "hidden lg:flex lg:items-center lg:gap-2"
-                      : "flex min-h-11 min-w-11 items-center md:block md:min-h-0 md:min-w-0",
+                  : grupper
+                    ? "hidden lg:flex lg:items-center lg:gap-2"
+                    : "flex min-h-11 min-w-11 items-center md:block md:min-h-0 md:min-w-0",
               )}
             >
               {varumarke}
