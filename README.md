@@ -3050,10 +3050,12 @@ CP 2026-10-09, med en bild av Outlook på telefonen. Ett tryck på Appar (sedan 
 
 CP 2026-10-10: hjälpen ska ha grundfunktioner som alltid finns, och ett avsnitt per installerad app.
 
-- **`GENERELL_HJALP`** / **`GENERELL_OMRADEN`** / **`GRUND_ID`**: Kom igång, Kalender, Ärenden och inkorg, Grupper och medlemmar, Inställningar och konto. Texten är svensk och bor i ramverket. `GRUND_ID` är `grund` i djuplänken.
-- **`hjalp` på modulen**: `{ rubrik, avsnitt: [{ id, fraga, svar, sokord }] }`. Utelämnat blir `null`. En avinstallerad app (inte i `groups.moduler`) syns inte. ⛔ Inte samma sak som `kallor.hjalp`. **`byggModulHjalp`** bygger fältet; **`MAX_HJALP_AVSNITT`** är taket.
-- **`OpsHjalpSida`**: tar `moduler` och `grupp`, söker över båda lagren, ritar Grundfunktioner först och sedan apparna i gruppens ordning. `hash` aktiverar djuplänk.
-- **`hjalpSektioner`**, **`sokHjalp`**, **`sokAvsnitt`**, **`hjalpUtdrag`**, **`aktivHjalpSektion`**: sektionerna ur grupp + moduler, sökning och aktiv djuplänk.
+- **`GENERELL_HJALP`** / **`GENERELL_OMRADEN`** / **`GRUND_ID`**: Kom igång, Kalender, Ärenden och inkorg, Grupper och medlemmar, Inställningar och konto. Texten bor i ramverket och bär båda språken (0.307.0): rubrik, fråga och svar som `{ sv, en }`, sökorden som `{ sv: [...], en: [...] }`. `GRUND_ID` är `grund` i djuplänken.
+- **`hjalp` på modulen**: `{ rubrik, avsnitt: [{ id, fraga, svar, sokord }] }`. Utelämnat blir `null`. En avinstallerad app (inte i `groups.moduler`) syns inte. ⛔ Inte samma sak som `kallor.hjalp`. **`byggModulHjalp`** bygger fältet; **`MAX_HJALP_AVSNITT`** är taket. Två former, och `rubrik` avgör (0.307.0): tvåspråkig, där varje fält är `{ sv, en }` och ett saknat språk kastar med sökvägen (`hjalp.avsnitt[0].fraga.en`), eller utlagd, där fälten är strängar som appen redan lagt ut på ett språk. Ett avsnitt blandar inte formerna. Agenters manifest är tvåspråkigt.
+- **`hjalpPaSprak(kalla, sprak, prefix?)`**: lägger ut en tvåspråkig källa (`{ rubrik, avsnitt }` eller `{ rubrik, omraden }`) på ett språk. Ingen tyst reserv: ett fält utan språket kastar med sökvägen. En utlagd källa lämnas som den är.
+- **`saknadeHjalpsprak(kalla, prefix?)`**: vakten, sökvägarna som saknar ett språk (`agenter.avsnitt.vad-ar-agent.fraga.en`). En sträng räknas som saknad. Tom lista: allt finns på båda språken.
+- **`OpsHjalpSida`**: tar `moduler` och `grupp`, söker över båda lagren, ritar Grundfunktioner först och sedan apparna i gruppens ordning. `hash` aktiverar djuplänk. Sidans ord kommer ur **`ORD_OPSHJALPSIDA`** på språket ur `OpsSprakProvider` (eller `sprak`), och sektionerna läggs ut på samma språk; appens `title`, `description` och `sokHint` går före ordboken.
+- **`hjalpSektioner({ moduler, grupp, sprak })`**, **`sokHjalp`**, **`sokAvsnitt`**, **`hjalpUtdrag`**, **`aktivHjalpSektion`**: sektionerna ur grupp + moduler, sökning och aktiv djuplänk.
 - **`hjalpAnkare` / `hjalpAdress` / `lasHjalpAnkare`**: `#hjalp/<modulId>` (grund är `GRUND_ID`).
 - **Modulramen** visar frågetecknet när `modul.hjalp` finns, och leder till hjälpsidan. **`OpsViewHeader`** tar `hjalpHref` för samma gest i vanliga vyer.
 - **Agenter** bär hjälp i `agenterManifest`. Övriga appar deklarerar `hjalp` i sitt eget manifest.

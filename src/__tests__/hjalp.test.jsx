@@ -282,7 +282,9 @@ describe("frågetecknet i modulramen och vyn", () => {
   it("⛔ rollerna i hjälpen säger bara det reglerna och servern säger: varje påstående har en grund", () => {
     const roller = GENERELL_OMRADEN.flatMap((o) => o.avsnitt).find((v) => v.id === "roller");
     expect(roller).toBeTruthy();
-    const svar = roller?.svar ?? "";
+    // ⛔ Båda språken säger samma sak (0.307.0, #719): den engelska texten prövas mot samma grund nedan.
+    const svar = roller?.svar.sv ?? "";
+    const en = roller?.svar.en ?? "";
     // Grunden för "ägaren arkiverar och godkänner externa datakällor, en admin inte": fälten är ägarfält och inga adminfält. Det är
     // listorna reglerna byggs ur (`diff().affectedKeys().hasOnly(...)`).
     for (const falt of ["arkiverad", "externaDatakallor", "typavvikelser"]) {
@@ -307,5 +309,12 @@ describe("frågetecknet i modulramen och vyn", () => {
     expect(svar).toMatch(/bjuder in någon som ägare/);
     expect(svar).not.toMatch(/ändrar roller/);
     expect(svar).not.toMatch(/överlåt/);
+    expect(en).toMatch(/Owner[^.]*does everything an admin does, and also archives the group/);
+    expect(en).toMatch(/approves external data sources/);
+    expect(en).toMatch(/Admin[^.]*changes the group's appearance and details, turns the group's tools on and off, changes their order, chooses what is shown in the main menu/);
+    expect(en).toMatch(/invites someone as owner/);
+    expect(en).not.toMatch(/only the owner installs/i);
+    expect(en).not.toMatch(/changes roles/);
+    expect(en).not.toMatch(/transfer/i);
   });
 });
