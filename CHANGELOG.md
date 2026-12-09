@@ -9,6 +9,25 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.307.0
+
+**Hjälpsidan på personens språk** (#719, Del av cllp/lifehub.app#1111). Med engelska valt stod hjälpsidan på svenska. Appens avsnitt rättades i lifehub.app PR 1253, men det som är ramverkets stod kvar: sökfältets etikett "Sök i hjälpen", "N träffar", tomtexten, bannern "Inga verktyg i hjälpen ännu", grundfunktionerna och Agenters avsnitt. Nu står hela sidan på engelska med engelska valt, och på svenska som förut.
+
+### Ändrat
+- **`OpsHjalpSida` tar sina ord ur ordboken `ORD_OPSHJALPSIDA`** på språket ur `OpsSprakProvider`, eller ur ett `sprak` som appen skickar. Sökfältets etikett, antalet träffar, tomtexten och bannern utan verktyg följer språket, och rubriken, beskrivningen och sökhjälpen är förval där appens `title`, `description` och `sokHint` går före som i dag.
+- **Grundfunktionerna (`GENERELL_HJALP`, `GENERELL_OMRADEN`) och Agenters avsnitt (`agenterManifest().hjalp`) bär båda språken**, i samma form som appens avsnitt: rubrik, fråga och svar som `{ sv, en }` och sökorden som `{ sv: [...], en: [...] }`. Den svenska texten är oförändrad utom två ord som `check-utvecklarord` nu läser, eftersom texten står i `sv:`: "det modulerna erbjuder" blev "det verktygen erbjuder" och "sina egna samlingar" blev "sin egen data". Den engelska är ny: fem områden och tolv avsnitt i grundfunktionerna, tre avsnitt i Agenter. ⛔ En läsare av `GENERELL_OMRADEN` som väntar sig strängar får nu objekt; lägg ut dem med `hjalpPaSprak`.
+- **`hjalpSektioner({ moduler, grupp, sprak })` lägger ut sektionerna på `sprak`** (svenska utan `sprak`, som förut), så att sökningen letar i texten på personens språk.
+- **`byggModulHjalp` tar två former, och `rubrik` avgör vilken.** Tvåspråkig: varje fält är `{ sv, en }`, och ett fält som saknar ett språk kastar med sökvägen (`hjalp.avsnitt[0].fraga.en`). Utlagd: strängar som appen redan lagt ut på ett språk, som alla manifest före 0.307.0 och som lifehub.app gör sedan PR 1253. Ett avsnitt som blandar formerna kastar.
+
+### Tillagt
+- **`hjalpPaSprak(kalla, sprak, prefix?)`**, som lägger ut en hjälpkälla på ett språk. Ingen tyst reserv: saknas språket i ett fält kastar den med fältets sökväg i stället för att visa svenska. En utlagd källa lämnas som den är.
+- **`saknadeHjalpsprak(kalla, prefix?)`**, vakten: sökvägarna som saknar ett språk, med samma sökvägar som appens vakt i PR 1253, för både `{ rubrik, avsnitt }` och `{ rubrik, omraden }`. En sträng räknas som saknad.
+
+Prov: `hjalp-sprak-719.test.jsx`, sexton nya. Röda mot 0.306.1: tolv av sexton. De fyra gröna i båda vaktar det som inte ska ändras: sökningen på svenska, sidan utan språk, att appens rubrik går före ordboken och att ett manifest i den utlagda formen ritas som det är. `hjalp.test.jsx` prövar rollernas påståenden på båda språken.
+
+### Ändrat (också i 0.307.0)
+- **Den valda hubben i Dina hubbar markeras diskret** (Del av cllp/lifehub.app#1101). CP 2026-12-09: "ramen runt den valda hubben är lite för framträdande. Kan du göra den mer subtil?" Rutan har nu en tunn neutral linje (`border-line`) och en svag yta (`bg-sunken`) i stället för en ram i accentfärgen. Namnet och `aria-current` säger fortfarande vilken hubb man står i. Prov: `hubbar.test.jsx`.
+
 ## 0.306.2
 
 **TALK läser inte upp länkar** (Del av cllp/lifehub.app#1250). mac2023 provade TALK i iOS-simulatorn 2026-12-09 och hörde uppläsningen läsa "https://my.life-hub.app/kalender?handelse=..." tecken för tecken. Agenten länkar till det den gjort i nästan varje svar, så uppläsningen blev lång och oläslig.
