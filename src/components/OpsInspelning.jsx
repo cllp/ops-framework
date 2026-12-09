@@ -55,6 +55,8 @@ const STATUSKLASS = {
   kopierat: "m-0 flex min-h-12 items-center gap-2 text-etikett font-medium text-ink",
   kvitto: "m-0 flex items-start gap-3 text-etikett text-ink [overflow-wrap:anywhere]",
   rost: "m-0 flex min-h-12 items-center gap-2 text-etikett text-ink-secondary",
+  // (0.307.0, cllp/lifehub.app#957) En kort rad under texten, inte en ruta: texten man sagt står kvar ovanför.
+  anslutning: "m-0 flex items-center gap-2 text-etikett text-ink-secondary",
 };
 /** Så många pixlar från slutet räknas som längst ner (0.115.0). Webbläsare avrundar `scrollTop`, och en fingerrullning slutar sällan på pixeln. */
 const RULL_TOLERANS_PX = 8;
@@ -84,7 +86,7 @@ const VALEN = /** @type {const} */ ([
  * innehåller det synliga ordet går inte att säga åt en röststyrning, och det gäller på båda språken.
  */
 
-const INSPELNING_PROPS = ["lage", "fel", "niva", "sekunder", "tak", "framsteg", "kanIgen", "text", "textFel", "medText", "skickarText", "kvitto", "onAngra", "onKlar", "onAvbryt", "onIgen", "onStart", "onTillatMikrofon", "onInstallningar", "marke", "mal", "valt", "onValj", "vidare", "onAgent", "onAnteckning", "samtalet", "textVantar", "utskriftFel", "onSkrivUt", "kanSpelaIStallet", "onSpelaIStallet", "onLank", "klarEtikett", "vy", "rost", "onSamtal"];
+const INSPELNING_PROPS = ["lage", "fel", "niva", "sekunder", "tak", "framsteg", "kanIgen", "text", "textFel", "ansluterIgen", "medText", "skickarText", "kvitto", "onAngra", "onKlar", "onAvbryt", "onIgen", "onStart", "onTillatMikrofon", "onInstallningar", "marke", "mal", "valt", "onValj", "vidare", "onAgent", "onAnteckning", "samtalet", "textVantar", "utskriftFel", "onSkrivUt", "kanSpelaIStallet", "onSpelaIStallet", "onLank", "klarEtikett", "vy", "rost", "onSamtal"];
 
 /**
  * ⛔ VALET "FORTSÄTT MED" ÄR DET FÖRVALDA (0.226.0, cllp/ops-framework#592): hela raden och accentfärgen, så att det syns som det man
@@ -126,6 +128,8 @@ const NAGOT_ANNAT = "inline-flex min-h-11 shrink-0 cursor-pointer items-center r
  * @param {boolean} [props.medText] (0.97.0) Text kan komma (`useTalk().medText`). Då ritas textytan med sin fasta höjd, och
  *   platstexten `TALK_PLATSTEXT` står i den tills något hörts. Utan den ritas ytan bara när det finns text.
  * @param {string} [props.textFel] (0.99.0) Texten uteblir (`useTalk().textFel`). Fältet säger det i stället för att stå med sin platstext.
+ * @param {boolean} [props.ansluterIgen] (0.307.0, cllp/lifehub.app#957) Igenkänningens anslutning försöker igen (`useTalk().ansluterIgen`). Medan
+ *   man pratar står "Ansluter igen…" med en snurra i statusraden, och raden går när strömmen är tillbaka.
  * @param {string} [props.skickarText] (0.97.0) Statusraden medan det sparas. Förval `TALK_SKICKAR_TEXT`.
  * @param {import("./OpsTalk.jsx").TalkKvittoVy | null} [props.kvitto] (0.97.0) Kvittot i läget sparat.
  * @param {() => void} [props.onAngra] (0.97.0) Ångra på kvittot.
@@ -171,7 +175,7 @@ export function OpsInspelning(props) {
   if (okanda.length > 0) {
     throw new Error(`OpsInspelning: okända props ${okanda.join(", ")}. Tillåtna: ${INSPELNING_PROPS.join(", ")}.`);
   }
-  const { lage, fel, niva, sekunder, tak, framsteg, kanIgen, text = "", textFel = "", medText = false, skickarText = TALK_SKICKAR_TEXT, kvitto = null, onAngra, onKlar, onAvbryt, onIgen, onStart, onTillatMikrofon, onInstallningar, marke, mal = [], valt = null, onValj, vidare, onAgent, onAnteckning, samtalet: samtaletProp, textVantar = false, utskriftFel = "", onSkrivUt, kanSpelaIStallet = false, onSpelaIStallet, onLank, klarEtikett: klarEtikettProp, vy, rost, onSamtal } = props;
+  const { lage, fel, niva, sekunder, tak, framsteg, kanIgen, text = "", textFel = "", ansluterIgen = false, medText = false, skickarText = TALK_SKICKAR_TEXT, kvitto = null, onAngra, onKlar, onAvbryt, onIgen, onStart, onTillatMikrofon, onInstallningar, marke, mal = [], valt = null, onValj, vidare, onAgent, onAnteckning, samtalet: samtaletProp, textVantar = false, utskriftFel = "", onSkrivUt, kanSpelaIStallet = false, onSpelaIStallet, onLank, klarEtikett: klarEtikettProp, vy, rost, onSamtal } = props;
   if (onSamtal !== undefined && typeof onSamtal !== "function") {
     throw new Error(`OpsInspelning: onSamtal ska vara en funktion, fick ${onSamtal === null ? "null" : typeof onSamtal}. Vågikonen utan mottagare hade inte gjort något.`);
   }
@@ -451,7 +455,8 @@ export function OpsInspelning(props) {
   /** Statusraden medan det sparas. TALK:s eget "Sparar…" på språket som gäller, appens text som den är. */
   const skickarVisas = talkTextPa(skickarText, sprak);
   /** Vad statusregionen säger. `null`: tom och dold. */
-  const statusLage = lage === "rost" && rost ? "rost" : lyssnar && rost?.steg === "lyssnar" ? "rost" : lage === "skickar" ? "skickar" : lage === "sparat" ? (kvitto ? "kvitto" : "sparat") : hort && kopierat ? "kopierat" : hort && textVantar && !text ? "utskrift" : null;
+  // ⛔ (0.307.0, cllp/lifehub.app#957) "Ansluter igen…" går i samma statusregion som allt annat, så att den läses upp (se regionen nedan).
+  const statusLage = lyssnar && ansluterIgen ? "anslutning" : lage === "rost" && rost ? "rost" : lyssnar && rost?.steg === "lyssnar" ? "rost" : lage === "skickar" ? "skickar" : lage === "sparat" ? (kvitto ? "kvitto" : "sparat") : hort && kopierat ? "kopierat" : hort && textVantar && !text ? "utskrift" : null;
   const valtId = valt ?? (mal[0] ? mal[0].id : null);
   const visaTextyta = (lyssnar && (medText || Boolean(text))) || ((lage === "skickar" || hort) && Boolean(text));
   /**
@@ -555,6 +560,13 @@ export function OpsInspelning(props) {
           <span data-talk-rost={rost.steg} className="flex items-center gap-2">
             {rost.steg === "vantar" ? <OpsSpinner size="sm" decorative /> : null}
             {o(rost.steg === "vantar" ? "rostVantar" : rost.steg === "laser" ? "rostLaser" : "rostLyssnar")}
+          </span>
+        ) : null}
+        {statusLage === "anslutning" ? (
+          // ⛔ VÄNTAN SYNS (skills/interaktionsdesign avsnitt 7): igenkänningen ansluter igen och spelar upp det som missades. Raden går när strömmen är tillbaka.
+          <span data-talk-anslutning="" className="flex items-center gap-2">
+            <OpsSpinner size="sm" decorative />
+            {o("ansluterIgen")}
           </span>
         ) : null}
         {statusLage === "utskrift" ? (

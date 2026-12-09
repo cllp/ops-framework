@@ -2171,7 +2171,9 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
         <>
           {/* ⛔ Texten medan den växer, i brödtextens storlek som i fältet. Skärmläsaren får en fast rad och inte varje nytt ord. */}
           <div data-diktering={diktering.lage} className="min-h-11 min-w-0 flex-1 px-3.5 py-2.5 text-brod md:text-etikett">
-            <span className="sr-only" role="status">{talkOrd("iFaltetLyssnar", rostSprak)}</span>
+            {/* ⛔ (0.307.0, cllp/lifehub.app#957) Samma region säger "Ansluter igen…" medan igenkänningen ansluter igen, så att raden under fältet
+                läses upp utan en andra statusregion. */}
+            <span className="sr-only" role="status">{talkOrd(diktering.ansluterIgen ? "ansluterIgen" : "iFaltetLyssnar", rostSprak)}</span>
             {diktering.text ? <span data-diktering-text="" className="whitespace-pre-wrap break-words text-ink">{diktering.text}</span> : <span aria-hidden="true" className="text-ink-muted">{talkOrd("platstext", rostSprak)}</span>}
           </div>
           <span data-diktering-vag="" className="flex h-11 w-16 shrink-0 items-center">
@@ -2259,6 +2261,14 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
     {diktering?.textFel ? (
       <p data-diktering-fel="" role="alert" className="m-0 shrink-0 px-4 pb-1.5 text-liten text-danger">
         {diktering.textFel}
+      </p>
+    ) : null}
+    {/* ⛔ (0.307.0, cllp/lifehub.app#957) "Ansluter igen…" medan igenkänningen ansluter igen, som på TALK:s yta. Skärmläsaren får raden ur fältets
+        egen statusregion ovan, som står kvar medan det sagda visas och byter text, så den synliga raden är dold för den. */}
+    {diktering?.ansluterIgen ? (
+      <p data-diktering-anslutning="" aria-hidden="true" className="m-0 flex shrink-0 items-center gap-2 px-4 pb-1.5 text-liten text-ink-secondary">
+        <OpsSpinner size="sm" decorative />
+        {talkOrd("ansluterIgen", rostSprak)}
       </p>
     ) : null}
     {visaRaknare ? (

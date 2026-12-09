@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { LANGTRYCK_MS, MAX_SEKUNDER, SPARAT_MS, TALK_SKICKAR_TEXT, TALK_INGET_LJUD, TALK_INGET_TAL, barTystnad, TALK_TEXTFEL, ORD_TALK, igenkanningensSprak, kontrolleraSamtalet, kontrolleraSkickarText, talkFeltext, talkKvitto, talkMiljo, talkKnappNamn, talkNasta, talkOrd, webblasarensIgenkanning, arWebKit, webblasarensInspelare, skapaIgenkanningsniva, talkAnteckningsLank } from "../lib/talk.js";
+import { LANGTRYCK_MS, MAX_SEKUNDER, SPARAT_MS, TALK_SKICKAR_TEXT, TALK_INGET_LJUD, TALK_INGET_TAL, barTystnad, TALK_TEXTFEL, TALK_ANSLUTNING_TAPPAD, ORD_TALK, igenkanningensSprak, kontrolleraSamtalet, kontrolleraSkickarText, talkFeltext, talkKvitto, talkMiljo, talkKnappNamn, talkNasta, talkOrd, webblasarensIgenkanning, arWebKit, webblasarensInspelare, skapaIgenkanningsniva, talkAnteckningsLank } from "../lib/talk.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { TALK_MAL, fangaTalkfalt, lyssnaPaTryck, tagFangst } from "../lib/talkfalt.js";
 import { OVANFOR_PANEL } from "../lib/panellager.js";
@@ -492,6 +492,8 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
   const [text, setText] = useState("");
   /** (0.99.0) Igenkänningen föll eller gick inte att starta: fältet säger det i stället för att ligga tyst med sin platstext. */
   const [textFel, setTextFel] = useState("");
+  /** (0.307.0, cllp/lifehub.app#957) Igenkänningens anslutning försöker igen (`onAnslutning("ansluter-igen")`). Gäller bara medan man pratar. */
+  const [ansluterIgen, setAnsluterIgen] = useState(false);
   /**
    * ⛔ KVITTOT (0.97.0, lifehub.app#219). Finns bara i läget sparat, och nollas av varje händelse som lämnar det: Stäng, en ny
    * inspelning, ett långtryck. `angraForsok` räknas upp samtidigt, så att en Ångra som svarar efter att kvittot försvunnit
@@ -918,19 +920,24 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
    *
    * ⛔ MEN EN EGEN IGENKÄNNING FRÅN APPEN RAPPORTERAR INGENTING SJÄLV (granskningen av 0.213.0). För den skrivs raden här, med steget
    * `igenkanning`, koden den gav och samma sammanhang som ramverkets egen rad (`egenIgenkanning: true`). Annars hade den vägen inte lämnat någon rad.
+   *
+   * ⛔ (0.307.0, cllp/lifehub.app#957) ANSLUTNINGEN SOM GAV UPP (`onAnslutning("tappad")`) är ett eget fel: det som saknades var nätet, så raden
+   * säger att det man sa inte kom fram och läget ger "Spela in igen" (`kanSpelaInIgen`), inte "Spela in i stället".
    * @param {number} mitt
    * @param {string} [kod] Koden igenkänningen gav `onFel`.
+   * @param {boolean} [anslutning] Anslutningen gav upp.
    */
-  const igenkanningenFoll = (mitt, kod) => {
+  const igenkanningenFoll = (mitt, kod, anslutning = false) => {
     const l = lageRef.current.lage;
     if (mitt !== forsok.current || !monterad.current || (l !== "haller" && l !== "lyssnar")) return;
     if (egenIgenkanning.current) {
       const k = typeof kod === "string" && kod ? kod : "okand";
-      rapporteraFel(new Error(`Taligenkänningen föll: ${k}`), { yta: "OpsTalk", steg: "igenkanning", kod: k, egenIgenkanning: true, ...igenkanningensSammanhang(true) });
+      rapporteraFel(new Error(`Taligenkänningen föll: ${k}`), { yta: "OpsTalk", steg: "igenkanning", kod: k, egenIgenkanning: true, ...(anslutning ? { anslutning: "tappad" } : {}), ...igenkanningensSammanhang(true) });
     }
     noteraSlut("fel");
-    setReserv(true);
-    skicka({ typ: "fel", text: ORD_TALK.felIgenkanning.sv });
+    setAnsluterIgen(false);
+    if (!anslutning) setReserv(true);
+    skicka({ typ: "fel", text: anslutning ? TALK_ANSLUTNING_TAPPAD : ORD_TALK.felIgenkanning.sv });
   };
 
   /**
@@ -1031,6 +1038,7 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
         setFramsteg(null);
         setText("");
         setTextFel("");
+        setAnsluterIgen(false);
         nollaUtskrift();
         kastaText();
         // ⛔ (0.155.0) BARA EN OMGÅNG SOM PÅGICK KASTAS I LOGGEN: efter ett lyckat val (Agent, Stäng) kastas fältet också, och då får det inte skriva över hur omgången gick.
@@ -1050,6 +1058,7 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
         // (Svara) hade den gamla texten legat kvar under den nya frågan i den tid mikrofonprompten tog.
         setText("");
         setTextFel("");
+        setAnsluterIgen(false);
         nollaUtskrift();
         setReserv(false);
         // ⛔ (0.226.0) Varje ny omgång börjar med appens `samtalet.direkt`: Något annat gällde den förra.
@@ -1190,6 +1199,18 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
                   // ⛔ (0.244.0) Igenkänningen hörde själv att personen pratat klart: i ett röstsamtal går det sagda vidare direkt (se `rostSlut`).
                   onSlut: () => {
                     if (mitt === forsok.current && monterad.current) rostSlutRef.current();
+                  },
+                  // ⛔ (0.307.0, cllp/lifehub.app#957) Igenkänningens anslutning: "Ansluter igen…" medan den försöker, och en rad när den gett upp.
+                  // Ett okänt läge gör ingenting. Med inspelare spelas ljudet in ändå, så där säger textraden det, som vid `onFel`.
+                  onAnslutning: (/** @type {import("../lib/talk.js").Igenkanningsanslutning} */ anslutning) => {
+                    if (mitt !== forsok.current || !monterad.current) return;
+                    if (anslutning === "ansluter-igen") setAnsluterIgen(true);
+                    else if (anslutning === "ansluten") setAnsluterIgen(false);
+                    else if (anslutning === "tappad") {
+                      setAnsluterIgen(false);
+                      if (bara) igenkanningenFoll(mitt, "anslutning-tappad", true);
+                      else setTextFel(TALK_TEXTFEL);
+                    }
                   },
                   // ⛔ (0.213.0) Igenkänningens rapport bär omgången och förra omgången, så att den räcker ensam (se `igenkanningenFoll`).
                   sammanhang: () => igenkanningensSammanhang(bara),
@@ -1864,6 +1885,11 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
     text,
     /** (0.99.0) Texten uteblir: igenkänningen föll eller gick inte att starta. Tom när allt är som det ska. */
     textFel,
+    /**
+     * (0.307.0, cllp/lifehub.app#957) Igenkänningens anslutning försöker igen medan man pratar (`onAnslutning`). Ytan säger "Ansluter igen…".
+     * Falskt i alla andra lägen, också om omgången slutade mitt i ett försök.
+     */
+    ansluterIgen: ansluterIgen && (tillstand.lage === "haller" || tillstand.lage === "lyssnar"),
     /** (0.97.0) Om texten kan komma alls: igenkänningen är påslagen och finns i webbläsaren. Fältet ritar då textytan. */
     // (0.114.0) Efter första starten är det omgångens egen igenkänning som gäller: "Spela in i stället" har ingen, och TALK med valen på WebKit har en.
     medText: omgangsText ?? ((typeof onAgent === "function" && arWebKit() && kanLyssnaI(igk(true), true, false)) || kanLyssnaI(igk(), false, false)),
@@ -2049,6 +2075,7 @@ const FELKNAPP = "inline-flex min-h-12 min-w-12 flex-1 cursor-pointer items-cent
  *   kanIgen?: boolean,
  *   text?: string,
  *   textFel?: string,
+ *   ansluterIgen?: boolean,
  *   medText?: boolean,
  *   skickarText?: string,
  *   kvitto?: TalkKvittoVy | null,
