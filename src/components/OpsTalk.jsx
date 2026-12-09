@@ -492,7 +492,7 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
   const [text, setText] = useState("");
   /** (0.99.0) Igenkänningen föll eller gick inte att starta: fältet säger det i stället för att ligga tyst med sin platstext. */
   const [textFel, setTextFel] = useState("");
-  /** (0.307.0, cllp/lifehub.app#957) Igenkänningens anslutning försöker igen (`onAnslutning("ansluter-igen")`). Gäller bara medan man pratar. */
+  /** (0.308.0, cllp/lifehub.app#957) Igenkänningens anslutning försöker igen (`onAnslutning("ansluter-igen")`). Gäller bara medan man pratar. */
   const [ansluterIgen, setAnsluterIgen] = useState(false);
   /**
    * ⛔ KVITTOT (0.97.0, lifehub.app#219). Finns bara i läget sparat, och nollas av varje händelse som lämnar det: Stäng, en ny
@@ -921,7 +921,7 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
    * ⛔ MEN EN EGEN IGENKÄNNING FRÅN APPEN RAPPORTERAR INGENTING SJÄLV (granskningen av 0.213.0). För den skrivs raden här, med steget
    * `igenkanning`, koden den gav och samma sammanhang som ramverkets egen rad (`egenIgenkanning: true`). Annars hade den vägen inte lämnat någon rad.
    *
-   * ⛔ (0.307.0, cllp/lifehub.app#957) ANSLUTNINGEN SOM GAV UPP (`onAnslutning("tappad")`) är ett eget fel: det som saknades var nätet, så raden
+   * ⛔ (0.308.0, cllp/lifehub.app#957) ANSLUTNINGEN SOM GAV UPP (`onAnslutning("tappad")`) är ett eget fel: det som saknades var nätet, så raden
    * säger att det man sa inte kom fram och läget ger "Spela in igen" (`kanSpelaInIgen`), inte "Spela in i stället".
    * @param {number} mitt
    * @param {string} [kod] Koden igenkänningen gav `onFel`.
@@ -1200,7 +1200,7 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
                   onSlut: () => {
                     if (mitt === forsok.current && monterad.current) rostSlutRef.current();
                   },
-                  // ⛔ (0.307.0, cllp/lifehub.app#957) Igenkänningens anslutning: "Ansluter igen…" medan den försöker, och en rad när den gett upp.
+                  // ⛔ (0.308.0, cllp/lifehub.app#957) Igenkänningens anslutning: "Ansluter igen…" medan den försöker, och en rad när den gett upp.
                   // Ett okänt läge gör ingenting. Med inspelare spelas ljudet in ändå, så där säger textraden det, som vid `onFel`.
                   onAnslutning: (/** @type {import("../lib/talk.js").Igenkanningsanslutning} */ anslutning) => {
                     if (mitt !== forsok.current || !monterad.current) return;
@@ -1886,7 +1886,7 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
     /** (0.99.0) Texten uteblir: igenkänningen föll eller gick inte att starta. Tom när allt är som det ska. */
     textFel,
     /**
-     * (0.307.0, cllp/lifehub.app#957) Igenkänningens anslutning försöker igen medan man pratar (`onAnslutning`). Ytan säger "Ansluter igen…".
+     * (0.308.0, cllp/lifehub.app#957) Igenkänningens anslutning försöker igen medan man pratar (`onAnslutning`). Ytan säger "Ansluter igen…".
      * Falskt i alla andra lägen, också om omgången slutade mitt i ett försök.
      */
     ansluterIgen: ansluterIgen && (tillstand.lage === "haller" || tillstand.lage === "lyssnar"),

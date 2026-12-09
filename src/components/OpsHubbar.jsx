@@ -173,7 +173,10 @@ export function HubbRader({ hubbar, allaEtikett, sprak, etikett }) {
         return (
           <li key={h.id}>
             {vald ? (
-              <span aria-current="true" className={cx(RUTA, "border-accent bg-accent/10")}>
+              // ⛔ 0.307.0 (cllp/lifehub.app#1101, CP 2026-12-09): DISKRET MARKERING. En ram i accentfärgen var för framträdande ("ramen runt
+              // den valda hubben är lite för framträdande. Kan du göra den mer subtil?"). Nu en tunn neutral linje och en svag yta, som valda rader
+              // i resten av ramverket. Namnet och aria-current säger vilken hubb man står i.
+              <span aria-current="true" className={cx(RUTA, "border-line bg-sunken")}>
                 {innehall}
               </span>
             ) : (

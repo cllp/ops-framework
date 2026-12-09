@@ -6,7 +6,7 @@ import { Skrivfalt, texterPa } from "../components/OpsMeddelanden.jsx";
 import { ORD_TALK, TALK_ANSLUTNING_TAPPAD, kanSpelaInIgen, talkOrd, talkTextPa } from "../lib/talk.js";
 
 /*
- * Igenkänningens anslutning syns i TALK (0.307.0, cllp/lifehub.app#957).
+ * Igenkänningens anslutning syns i TALK (0.308.0, cllp/lifehub.app#957).
  *
  * ⛔ HÄNDELSEN: TALK med Soniox ansluter igen när nätet blinkar (`auto_reconnect` i appens `sonioxRost.js`, PR 991), men personen såg ingenting.
  * GPT 2026-12-06: "reconnecting loggas men når ingen synlig Ansluter igen-text. Igenkänningens nuvarande kontrakt har ingen anslutningsstatus

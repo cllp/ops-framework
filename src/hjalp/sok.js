@@ -3,11 +3,15 @@
  *
  * ⛔ EN STRÄNG PER AVSNITT. Samma `svar` (eller `md`) ritas och söks. En andra
  * kopia för sökningen hade glidit isär första gången någon rättade en mening.
+ *
+ * ⛔ PÅ ETT SPRÅK (0.307.0, #719). `hjalpSektioner` lägger ut grundfunktionerna och varje tvåspråkig modulhjälp på personens språk,
+ * så att sökningen och sidan ser samma strängar. Sökning på engelska letar alltså i den engelska texten.
  */
 
 import { GENERELL_HJALP, GRUND_ID } from "./generell.js";
-import { lasHjalpAnkare } from "../lib/modilhjalp.js";
+import { hjalpPaSprak, lasHjalpAnkare } from "../lib/modilhjalp.js";
 import { medKarna } from "../lib/karna.js";
+import { RESERVSPRAK } from "../lib/sprak.js";
 
 /**
  * @typedef {import("../lib/modilhjalp.js").HjalpAvsnitt} HjalpAvsnitt
@@ -92,13 +96,16 @@ export function sokAvsnitt(avsnitt, fraga, sektionId = "", omradeId = "") {
 }
 
 /**
- * En sektion ur en modul som redan har `hjalp` (anroparen har kollat).
+ * En sektion ur en modul som redan har `hjalp` (anroparen har kollat), utlagd på `sprak`.
  *
  * @param {import("../lib/modul.js").Modul} modul
+ * @param {string} sprak
  * @returns {HjalpSektion}
  */
-function sektionFranModul(modul) {
-  const hjalp = /** @type {NonNullable<import("../lib/modul.js").Modul["hjalp"]>} */ (modul.hjalp);
+function sektionFranModul(modul, sprak) {
+  const kalla = /** @type {NonNullable<import("../lib/modul.js").Modul["hjalp"]>} */ (modul.hjalp);
+  /** @type {{ rubrik: string, avsnitt: ReadonlyArray<HjalpAvsnitt> }} */
+  const hjalp = hjalpPaSprak(kalla, sprak, modul.id);
   return {
     id: modul.id,
     rubrik: hjalp.rubrik,
@@ -126,19 +133,26 @@ function sektionFranModul(modul) {
  * gruppen, den installeras inte. Utan det här steget skulle texten i
  * `agenterManifest` aldrig nå hjälpsidan.
  *
+ * ⛔ PÅ PERSONENS SPRÅK (0.307.0, #719). Grundfunktionerna och varje tvåspråkig modulhjälp läggs ut på `sprak`. Saknas ett språk i ett
+ * fält kastar `hjalpPaSprak` med fältets sökväg: ingen svenska i stället för engelska utan att någon märker det. Utan `sprak` blir
+ * det svenska, som förut.
+ *
  * @param {object} arg
  * @param {ReadonlyArray<import("../lib/modul.js").Modul> | null | undefined} arg.moduler
  * @param {{ moduler?: ReadonlyArray<string> } | null | undefined} arg.grupp
+ * @param {string} [arg.sprak] Språket sektionerna läggs ut på.
  * @returns {ReadonlyArray<HjalpSektion>}
  */
-export function hjalpSektioner({ moduler, grupp }) {
+export function hjalpSektioner({ moduler, grupp, sprak = RESERVSPRAK }) {
+  /** @type {{ id: string, rubrik: string, omraden: ReadonlyArray<HjalpOmrade> }} */
+  const grund = hjalpPaSprak(GENERELL_HJALP, sprak, GRUND_ID);
   /** @type {HjalpSektion[]} */
   const ut = [
     {
-      id: GENERELL_HJALP.id,
-      rubrik: GENERELL_HJALP.rubrik,
+      id: grund.id,
+      rubrik: grund.rubrik,
       slag: "grund",
-      omraden: GENERELL_HJALP.omraden,
+      omraden: grund.omraden,
     },
   ];
 
@@ -150,13 +164,13 @@ export function hjalpSektioner({ moduler, grupp }) {
   for (const id of pa) {
     const modul = kanda.get(id);
     if (!modul?.hjalp) continue;
-    ut.push(sektionFranModul(modul));
+    ut.push(sektionFranModul(modul, sprak));
     lagda.add(modul.id);
   }
 
   for (const modul of moduler || []) {
     if (!modul?.hjalp || modul.hubb !== null || lagda.has(modul.id)) continue;
-    ut.push(sektionFranModul(modul));
+    ut.push(sektionFranModul(modul, sprak));
     lagda.add(modul.id);
   }
 
