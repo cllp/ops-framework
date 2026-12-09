@@ -57,6 +57,27 @@ import { gruppRutaKlass } from "../lib/radKlass.js";
  * mitten, och CP:s krav är att mittlinjerna stämmer inom 1 px. Därför bär varje
  * rad lika mycket `padding-left` som den har spärrning.
  *
+ * ── ⛔ BILDEN, NÄR HUBBEN HAR EN (cllp/lifehub.app#1239, CP 2026-12-09) ───────
+ *
+ * CP 08.05: "Här är det bra om vi använder loggan [LIFE HUB-ordmärket]. Bara när vi skall använda ikoner kör vi LH-loggan."
+ * Texten ovan är fortfarande märket för en hubb som inte har någon bild, och det är reservfallet: utan `bild` ritas
+ * exakt det som ritades före 0.306.0. Med `bild` byts bara INNEHÅLLET i de två formerna, aldrig deras rutor:
+ *
+ *   - `bild.logga` ritas i ordmärkets ruta (180 x 40 px, `object-contain`, centrerad som texten) i stället för raderna.
+ *   - `bild.ikon` ritas i monogramrutans mått (40 x 40 px, samma rundning som remsans rutor) i stället för monogrammet.
+ *     Ingen kant och ingen platta (CP 08.50: "Ingen ikon behöver någon kant"), ikonen är sin egen ruta.
+ *
+ * En bild per tema, som inloggningen och de publika sidorna (`.ops-ordmarke-ljus` och `.ops-ordmarke-mork` i
+ * `tokens.css`, som följer både systemet och temaväxlaren). Den ljusa loggan ritas med `mix-blend-multiply`, som i
+ * `PublikMarke`, så att en vit bakgrund i bilden blir toppradens. Ikonen blandas inte: dess ruta är en färg CP valt.
+ * Bilderna har `alt=""`, eftersom namnet redan står en gång som `sr-only` (se nedan). Crossfaden, rutornas mått och
+ * gruppnamnet bredvid (#203) är desamma med och utan bild.
+ *
+ * ⛔ PÅ TELEFON VISAS IKONEN, STRECKET OCH GRUPPENS NAMN NÄR HUBBEN HAR EN IKON. 0.31.1 tog bort märket ur mobilhuvudet
+ * när `grupper` finns ("Header i mobil skall vi ta bort texten helt"), eftersom texten inte ryms. En ikon på 40 px ryms,
+ * och då står den uppe till vänster med gruppens namn bredvid, som i den infällda panelen på dator. Utan `bild.ikon` är
+ * mobilhuvudet som förut. Skalet (`OpsAppShell`, `varumarke`) visar länken under `md` bara i det fallet.
+ *
  * ── Tillgänglighet ─────────────────────────────────────────────────────────
  *
  * Ordmärket och monogrammet är `aria-hidden` och namnet står EN gång som
@@ -64,7 +85,47 @@ import { gruppRutaKlass } from "../lib/radKlass.js";
  * formerna finns i DOM:en) och en tredje gång i länkens namn.
  *
  * @typedef {string | { forsta: string, andra?: string }} MarkeNamn
+ * @typedef {{ ljus: string, mork: string }} MarkeBildPar En bild per tema: `ljus` visas i ljust tema, `mork` i mörkt.
+ * @typedef {{ logga?: MarkeBildPar, ikon?: MarkeBildPar }} MarkeBild
  */
+
+/**
+ * Prövar `bild` och kastar med ett namn på det som är fel. Ett halvt par (bara `ljus`) hade gett en tom ruta i det ena temat.
+ * @param {unknown} bild
+ * @returns {MarkeBild | undefined}
+ */
+export function provaMarkeBild(bild) {
+  if (bild === undefined || bild === null) return undefined;
+  if (typeof bild !== "object" || Array.isArray(bild)) {
+    throw new Error("OpsBrand: bild är { logga?: { ljus, mork }, ikon?: { ljus, mork } }, där ljus och mork är bildernas adresser.");
+  }
+  const b = /** @type {Record<string, unknown>} */ (bild);
+  for (const nyckel of Object.keys(b)) {
+    if (nyckel !== "logga" && nyckel !== "ikon") throw new Error(`OpsBrand: okänd nyckel "${nyckel}" i bild. Giltiga: logga, ikon.`);
+  }
+  for (const nyckel of /** @type {const} */ (["logga", "ikon"])) {
+    const par = b[nyckel];
+    if (par === undefined) continue;
+    const p = /** @type {Record<string, unknown> | null} */ (typeof par === "object" ? par : null);
+    if (!p || typeof p.ljus !== "string" || !p.ljus.trim() || typeof p.mork !== "string" || !p.mork.trim()) {
+      throw new Error(`OpsBrand: bild.${nyckel} är { ljus, mork }: en bild per tema, båda adresser.`);
+    }
+  }
+  return /** @type {MarkeBild} */ (b);
+}
+
+/**
+ * Ett bildpar, en bild per tema. Klasserna `ops-ordmarke-*` (tokens.css) döljer den som inte hör till temat.
+ * @param {{ par: MarkeBildPar, className: string, blandaLjus?: boolean }} props
+ */
+function BildPar({ par, className, blandaLjus = false }) {
+  return (
+    <>
+      <img src={par.ljus} alt="" className={cx("ops-ordmarke-ljus", className, blandaLjus && "mix-blend-multiply")} />
+      <img src={par.mork} alt="" className={cx("ops-ordmarke-mork", className)} />
+    </>
+  );
+}
 
 /**
  * Delar ett namn i första ordet och resten. `{ forsta, andra }` används som det är.
@@ -163,8 +224,15 @@ function Monogram({ tecken }) {
  * @param {string} [props.monogram] Tecknen i monogramrutan. Förval: första bokstaven i varje ord i `namn` ("OH").
  * @param {boolean} [props.panelInfalld] Grupp-panelens läge, NÄR `OpsAppShell`s `grupper`-panel finns (skalet sätter den). Given: båda formerna är monterade och växlar med en crossfade på 200 ms i en ruta som är 180 px (utfälld, från `md`) eller 40 px (infälld, alltid under `md`). Utelämnad: monogramrutan under `md`, ordmärket från `md`.
  * @param {"topp" | "stor"} [props.storlek] `"topp"` (förval): toppradens storlek, ryms i 56 px. `"stor"`: inloggningens (rad 1 32 px), bara ordmärket, centrerat, aldrig något monogram.
+ * @param {MarkeBild} [props.bild] (0.306.0, cllp/lifehub.app#1239) Hubbens bilder, en per tema: `{ logga?: { ljus, mork }, ikon?: { ljus, mork } }`.
+ *   `logga` ritas i ordmärkets ruta (180 x 40 px, `object-contain`, centrerad) i stället för raderna, `ikon` i monogramrutans mått
+ *   (40 x 40 px) i stället för monogrammet. `ljus` visas i ljust tema och `mork` i mörkt. Rutorna, crossfaden och gruppens namn
+ *   bredvid den infällda formen är oförändrade, och `namn` står kvar som skärmläsarens namn (bilderna har `alt=""`). Med `ikon`
+ *   visar skalet ikonen, strecket och gruppens namn också på telefon (under `md`) när en grupp är vald. Utelämnad, eller utan en
+ *   av nycklarna: den formen är text som förut. Gäller toppraden; `storlek="stor"` ritar alltid text (inloggningens bild är
+ *   `OpsInloggning`s `ordmarke`).
  */
-export function OpsBrand({ namn = "OPS HUB", undertext, monogram, panelInfalld, storlek = "topp" }) {
+export function OpsBrand({ namn = "OPS HUB", undertext, monogram, panelInfalld, storlek = "topp", bild }) {
   const { forsta, andra } = delaNamn(namn);
   if (!forsta) {
     throw new Error("OpsBrand: namn får inte vara tomt. Märket är text, och utan text är det ingenting att rita. Utelämna propen för förvalet \"OPS HUB\".");
@@ -172,6 +240,7 @@ export function OpsBrand({ namn = "OPS HUB", undertext, monogram, panelInfalld, 
   if (storlek !== "topp" && storlek !== "stor") {
     throw new Error(`OpsBrand: okänd storlek "${storlek}". Giltiga: topp, stor.`);
   }
+  const bilder = provaMarkeBild(bild);
   const under = typeof undertext === "string" && undertext.trim() !== "" ? undertext.trim() : undefined;
   const heltNamn = [forsta, andra].filter(Boolean).join(" ");
 
@@ -186,12 +255,24 @@ export function OpsBrand({ namn = "OPS HUB", undertext, monogram, panelInfalld, 
 
   const tecken = monogram ?? standardMonogram(forsta, andra);
   const namnForSkarmlasare = under ? `${heltNamn}, ${under}` : heltNamn;
-  const ordmarke = (
+  // Loggan i ordmärkets ruta: hela rutan, bilden ryms i den och står mitt i, som texten. `data-marke="bild"` som inloggningens.
+  const loggaBild = bilder?.logga ? (
+    <span data-marke="bild" className="flex size-full items-center justify-center">
+      <BildPar par={bilder.logga} blandaLjus className="size-full object-contain" />
+    </span>
+  ) : null;
+  const ordmarke = loggaBild ?? (
     <Kolumn className="size-full">
       <Rader forsta={forsta} andra={andra} undertext={under} />
     </Kolumn>
   );
-  const monogramRuta = (
+  // Ikonen i monogramrutans mått (`size-10`, `rounded-base` som `gruppRutaKlass`), utan kant och platta. Samma `data-marke="ruta"`,
+  // så att mätningen av rutans läge över panelen (`check-skalyta` 10) gäller med och utan bild.
+  const monogramRuta = bilder?.ikon ? (
+    <span data-marke="ruta" data-marke-ikon="" className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-base">
+      <BildPar par={bilder.ikon} className="size-full object-contain" />
+    </span>
+  ) : (
     <span data-marke="ruta" className={cx(gruppRutaKlass({ interaktiv: false }), "font-marke")}>
       <Monogram tecken={tecken} />
     </span>
@@ -234,13 +315,16 @@ export function OpsBrand({ namn = "OPS HUB", undertext, monogram, panelInfalld, 
           plats i raden så att flikarna flyttas undan i stället för att läggas under det. Utfälld syns namnet redan som
           rad 2 i ordmärket, så här ritas det bara när panelen är infälld, och bara från `lg` (där panelen finns; under
           `lg` bär gruppväxlaren namnet). Avkortningen är CSS, inte en `slice` av strängen, så hela namnet finns kvar för
-          `title` och skärmläsare. */}
+          `title` och skärmläsare.
+          ⛔ 0.306.0 (cllp/lifehub.app#1239): MED `bild.ikon` OCKSÅ UNDER `md` (`max-md:flex`), bredvid ikonen, som på dator infälld.
+          Mellan `md` och `lg` döljer skalet hela märket som förut (#262). Utfälld med `bild.logga` har ordmärket ingen rad 2:
+          loggan är bilden, och den aktiva gruppen står vald i panelen bredvid. */}
       {under ? (
         <span
           data-marke="gruppnamn"
           aria-hidden="true"
           title={under}
-          className={cx("hidden min-w-0 items-center gap-2 font-marke uppercase", panelInfalld && "lg:flex")}
+          className={cx("hidden min-w-0 items-center gap-2 font-marke uppercase", panelInfalld && "lg:flex", bilder?.ikon && "max-md:flex")}
         >
           <span className="h-4 w-px shrink-0 bg-line-strong" />
           <span
@@ -262,9 +346,13 @@ export function OpsBrand({ namn = "OPS HUB", undertext, monogram, panelInfalld, 
         {monogramRuta}
       </span>
       <span data-marke="ordmarke" aria-hidden="true" className="hidden md:flex md:h-full md:items-center">
-        <Kolumn className="px-1">
-          <Rader forsta={forsta} andra={andra} undertext={under} />
-        </Kolumn>
+        {loggaBild ? (
+          <span className="block h-10 w-(--logo-bredd)">{loggaBild}</span>
+        ) : (
+          <Kolumn className="px-1">
+            <Rader forsta={forsta} andra={andra} undertext={under} />
+          </Kolumn>
+        )}
       </span>
     </span>
   );

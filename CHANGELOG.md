@@ -9,6 +9,18 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.306.0
+
+**Märket kan vara en bild** (Del av cllp/lifehub.app#1239, CP 2026-12-09). My och Demo ska visa LIFE HUB-loggan uppe till vänster i stället för texten "LIFEHUB", och LH-ikonen när grupplistan är infälld. CP 08.05: "Bara när vi skall använda ikoner kör vi LH-loggan." Märket var bara text sedan 0.31.0, så appen hade ingen väg att skicka en bild.
+
+### Tillagt
+- **`bild: { logga?: { ljus, mork }, ikon?: { ljus, mork } }` på `OpsBrand`.** `logga` ritas i ordmärkets ruta (180 x 40 px, `object-contain`, centrerad som texten) i stället för raderna, och `ikon` i monogramrutans mått (40 x 40 px, remsans rundning, ingen kant eller platta) i stället för monogrammet. En bild per tema med `.ops-ordmarke-ljus` och `.ops-ordmarke-mork`, som inloggningen och de publika sidorna, så att temaväxlaren styr vilken som syns. Den ljusa loggan ritas med `mix-blend-multiply` som i `PublikMarke`. Bilderna har `alt=""` och namnet står kvar en gång som skärmläsartext. Rutorna, crossfaden på 200 ms och gruppens namn bredvid den infällda formen (#203) är oförändrade. Ett halvt par, en okänd nyckel eller fel typ kastar med ett fel som säger vad som saknas.
+- **Ikonen, strecket och gruppens namn på telefon.** Med `bild.ikon` och en vald grupp visar `OpsAppShell` märket också under `md`: ikonen, ett tunt streck och gruppens namn, som i den infällda panelen på dator. Länken är minst 44 px hög och får krympa, så ett långt namn kortas av i stället för att trycka knapparna ut ur huvudet. Mellan `md` och `lg` är märket dolt som förut (#262), och i översikten och utan vald grupp är mobilhuvudet som i 0.31.1. `bild` följer med när skalet klonar appens `<OpsBrand />`.
+
+Utan `bild` är märket text och ritar samma HTML som 0.305.0, och mobilhuvudet är oförändrat.
+
+Prov: `marke-bild-1239.test.jsx`, tolv nya. Röda mot 0.305.0: sju av tolv. De fem gröna i båda vaktar det som inte ska ändras: samma HTML som 0.305.0 utan `bild` (mot fixturen `__fixturer__/marke-utan-bild-0305.json`, genererad ur 0.305.0:s källa och röd med en inplanterad klass), skalets dolda länk utan bild, skärmläsarnamnet, att bara en logga inte ändrar telefonen, och att länken är dold utan vald grupp, i översikten och utan ikon.
+
 ## 0.305.0
 
 **Biblioteket söker på gruppens andra platser** (Del av cllp/lifehub.app#952, skiva 2, CP 2026-11-24). Sökfältet sökte bara den plats som visas, och den som inte visste om kravspecen låg i gruppen eller i ett projekt fick byta plats och söka igen, en plats i taget. Appen frågar servern (lifehub.app `data/biblioteksokPlatser.js`), och ramverket frågar med sökordet och ritar svaret under listan.

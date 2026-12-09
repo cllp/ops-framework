@@ -1046,7 +1046,7 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
 
 /**
  * @param {object} props
- * @param {import("react").ReactNode} [props.brand] Märket (0.31.0: TEXT, inga bilder). En sträng blir märkets `namn` (rad 1, förval "OPS HUB", första ordet ljusgrått och resten gråorange); en egen `<OpsBrand namn undertext monogram />` används som den är, med panelläget inklonat. Rad 2 är den aktiva gruppens namn när `grupper` finns och en grupp är vald, annars `undertext` på appens egen `OpsBrand`. Länkar till startsidan. ⛔ Före 0.31.0 var `brand` appens namn och ritades under en bild; nu är den märket självt, så en app som vill ha "OPS HUB" utelämnar propen.
+ * @param {import("react").ReactNode} [props.brand] Märket (0.31.0: TEXT, inga bilder). En sträng blir märkets `namn` (rad 1, förval "OPS HUB", första ordet ljusgrått och resten gråorange); en egen `<OpsBrand namn undertext monogram />` används som den är, med panelläget inklonat. Rad 2 är den aktiva gruppens namn när `grupper` finns och en grupp är vald, annars `undertext` på appens egen `OpsBrand`. Länkar till startsidan. ⛔ Före 0.31.0 var `brand` appens namn och ritades under en bild; nu är den märket självt, så en app som vill ha "OPS HUB" utelämnar propen. ⛔ 0.306.0 (cllp/lifehub.app#1239): en hubb med bilder skickar `<OpsBrand namn bild={{ logga: { ljus, mork }, ikon: { ljus, mork } }} />`; loggan står i den utfällda formen och ikonen i den infällda, och med `bild.ikon` och en vald grupp visas ikonen, strecket och gruppens namn också under `md`. Utan `bild` är märket text som förut.
  * @param {import("../lib/nav.js").NavPost[]} [props.nav] Toppdestinationer, den GAMLA modellen. `{ href, label }` räcker; `icon`, `badge` och `children` (en nivå) är valfria tillägg. ⛔ Krävs när `fasta` saknas, och FÅR INTE skickas tillsammans med `fasta` (två modeller för samma rad är två sanningar, skalet kastar).
  * @param {import("./fasta.jsx").FastaKonfiguration} [props.fasta] (0.30.0, #173) NYA modellen: de tre fasta posterna
  *   `{ idag: { href }, kalender: { href }, hub: { href } }`. Ramverket äger ordning (Idag, Kalender, Hub), namn
@@ -2569,6 +2569,12 @@ function OpsAppShellRitad({
       : isValidElement(brand) && brand.type === OpsBrand
         ? cloneElement(/** @type {any} */ (brand), { ...(gruppUndertext ? { undertext: gruppUndertext } : {}), ...panelProp })
         : brand;
+  // ⛔ 0.306.0 (cllp/lifehub.app#1239): MED EN IKON I APPENS `OpsBrand` (`bild.ikon`) STÅR MÄRKET KVAR PÅ TELEFON, när en grupp är vald:
+  // ikonen, strecket och gruppens namn uppe till vänster (se `OpsBrand`s filhuvud). Utan ikon är mobilhuvudet som i 0.31.1, utan märke.
+  // `bild` följer med i klonen ovan, eftersom `cloneElement` behåller appens props; här läses bara om ikonen finns.
+  const markeIkonPaTelefon = Boolean(
+    grupper && !iOversikt && gruppUndertext && isValidElement(brand) && brand.type === OpsBrand && /** @type {any} */ (brand.props)?.bild?.ikon,
+  );
 
   /** @param {string} href @param {any} e */
   const onActivate = (href, e) => {
@@ -2860,7 +2866,7 @@ function OpsAppShellRitad({
             synka mot `--panel-bredd`/`--panel-bredd-infalld`, den panelen
             själv redan äger (`OpsGruppanel`). Cellen är bara en flex-rad.
           */}
-          <div className="flex min-w-0 shrink-0 items-center gap-2">
+          <div className={cx("flex min-w-0 shrink-0 items-center gap-2", markeIkonPaTelefon && "max-md:shrink")}>
             {/* ⛔ 0.30.1: INGEN `px-1`. Märkesrutan ska stå på panelens vänsterkant
                 (SS `AppHeader.jsx:173`, loggan i en ruta utan egen luft), och 4 px
                 padding på länken flyttade den 4 px in. Fokusringen ritas ändå
@@ -2874,7 +2880,18 @@ function OpsAppShellRitad({
             <a
               href="/"
               onClick={(e) => onActivate("/", e)}
-              className={cx("shrink-0 rounded-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", iOversikt ? "hidden" : grupper ? "hidden lg:flex lg:items-center lg:gap-2" : "flex min-h-11 min-w-11 items-center md:block md:min-h-0 md:min-w-0")}
+              className={cx(
+                "shrink-0 rounded-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                iOversikt
+                  ? "hidden"
+                  : markeIkonPaTelefon
+                    // ⛔ 0.306.0: synlig under `md` (ikon, streck, gruppnamn), dold mellan `md` och `lg` som förut (#262), och får krympa under
+                    // `md` så att ett långt gruppnamn kortas av i stället för att trycka knapparna till höger ut ur huvudet. Minst 44 px hög (6b).
+                    ? "flex min-w-0 items-center gap-2 max-md:min-h-11 max-md:shrink md:hidden lg:flex"
+                    : grupper
+                      ? "hidden lg:flex lg:items-center lg:gap-2"
+                      : "flex min-h-11 min-w-11 items-center md:block md:min-h-0 md:min-w-0",
+              )}
             >
               {varumarke}
             </a>
