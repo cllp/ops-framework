@@ -227,8 +227,8 @@ function Monogram({ tecken }) {
  * @param {MarkeBild} [props.bild] (0.306.0, cllp/lifehub.app#1239) Hubbens bilder, en per tema: `{ logga?: { ljus, mork }, ikon?: { ljus, mork } }`.
  *   `logga` ritas i ordmärkets ruta (180 x 40 px, `object-contain`, centrerad) i stället för raderna, `ikon` i monogramrutans mått
  *   (40 x 40 px) i stället för monogrammet. `ljus` visas i ljust tema och `mork` i mörkt. Rutorna, crossfaden och gruppens namn
- *   bredvid den infällda formen är oförändrade, och `namn` står kvar som skärmläsarens namn (bilderna har `alt=""`). Med `ikon`
- *   visar skalet ikonen, strecket och gruppens namn också på telefon (under `md`) när en grupp är vald. Utelämnad, eller utan en
+ *   bredvid den infällda formen är oförändrade, och `namn` står kvar som skärmläsarens namn (bilderna har `alt=""`). Telefonens
+ *   huvud ändras inte av `bild` (0.306.1, CP 2026-12-09: "telefonen blir exakt som idag"). Utelämnad, eller utan en
  *   av nycklarna: den formen är text som förut. Gäller toppraden; `storlek="stor"` ritar alltid text (inloggningens bild är
  *   `OpsInloggning`s `ordmarke`).
  */
@@ -316,15 +316,16 @@ export function OpsBrand({ namn = "OPS HUB", undertext, monogram, panelInfalld, 
           rad 2 i ordmärket, så här ritas det bara när panelen är infälld, och bara från `lg` (där panelen finns; under
           `lg` bär gruppväxlaren namnet). Avkortningen är CSS, inte en `slice` av strängen, så hela namnet finns kvar för
           `title` och skärmläsare.
-          ⛔ 0.306.0 (cllp/lifehub.app#1239): MED `bild.ikon` OCKSÅ UNDER `md` (`max-md:flex`), bredvid ikonen, som på dator infälld.
-          Mellan `md` och `lg` döljer skalet hela märket som förut (#262). Utfälld med `bild.logga` har ordmärket ingen rad 2:
+          ⛔ 0.306.1 (cllp/lifehub.app#1239): ALDRIG UNDER `md`, inte ens med `bild.ikon`. 0.306.0 visade ikon, streck och gruppnamn på
+          telefon, och då fick toppradens knappar inte plats på 390 px. CP 2026-12-09: "telefonen blir exakt som idag". Under `lg` döljer
+          skalet hela märket som förut (#262). Utfälld med `bild.logga` har ordmärket ingen rad 2:
           loggan är bilden, och den aktiva gruppen står vald i panelen bredvid. */}
       {under ? (
         <span
           data-marke="gruppnamn"
           aria-hidden="true"
           title={under}
-          className={cx("hidden min-w-0 items-center gap-2 font-marke uppercase", panelInfalld && "lg:flex", bilder?.ikon && "max-md:flex")}
+          className={cx("hidden min-w-0 items-center gap-2 font-marke uppercase", panelInfalld && "lg:flex")}
         >
           <span className="h-4 w-px shrink-0 bg-line-strong" />
           <span

@@ -9,6 +9,16 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.306.1
+
+**Telefonens huvud är som förut, även med en ikon** (Del av cllp/lifehub.app#1239, CP 2026-12-09). 0.306.0 visade ikonen, strecket och gruppens namn uppe till vänster på telefon när appens `OpsBrand` hade `bild.ikon`. På 390 px fick toppradens knappar då inte plats, och appens kontroll av rubriken blev röd. CP 12.25: "Ja, telefonen blir exakt som idag." CP före: "Vill att det skall vara tillgängligt och inte att allt tas upp av logo."
+
+### Ändrat
+- **`OpsAppShell` ritar inget märke under `lg` när `grupper` finns, med eller utan `bild.ikon`**, som i 0.31.1. Gruppväxlaren står längst till vänster på telefon, och alla knappar i toppraden står kvar. Loggan när grupplistan är utfälld och ikonen med gruppens namn när den är infälld gäller dator och iPad, där panelen finns.
+- **`OpsBrand` visar inte gruppens namn under `md`** (klassen `max-md:flex` är borta).
+
+Prov: `marke-bild-1239.test.jsx`, de två telefonproven omskrivna: gruppens namn är dolt under `md` med och utan ikon, och skalets länk är dold under `lg` med ikon och vald grupp. Båda är röda mot 0.306.0.
+
 ## 0.306.0
 
 **Märket kan vara en bild** (Del av cllp/lifehub.app#1239, CP 2026-12-09). My och Demo ska visa LIFE HUB-loggan uppe till vänster i stället för texten "LIFEHUB", och LH-ikonen när grupplistan är infälld. CP 08.05: "Bara när vi skall använda ikoner kör vi LH-loggan." Märket var bara text sedan 0.31.0, så appen hade ingen väg att skicka en bild.
