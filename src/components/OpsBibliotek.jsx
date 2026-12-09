@@ -1,4 +1,4 @@
-import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { sparaSomFil, sparaText } from "../lib/sparaFil.js";
 import { anteckningFilnamn, arMarkdownFilnamn } from "../lib/anteckningsnamn.js";
 // ⛔ LÄSES IN NÄR DE BEHÖVS (0.209.1): tolkningen av en .md och anteckningen som HTML-sida används bara när någon lägger in en .md eller laddar ned som HTML eller PDF.
@@ -303,6 +303,12 @@ const ORD_BIBLIOTEKLISTA = {
   ingetMatchar: { sv: "Inget matchar \"{sok}\".", en: "Nothing matches \"{sok}\"." },
   ingetMatcharMed: { sv: "Inget matchar \"{sok}\" med {taggar}.", en: "Nothing matches \"{sok}\" with {taggar}." },
   ingetHarTaggar: { sv: "Inget här har {taggar}.", en: "Nothing here has {taggar}." },
+  // ⛔ SÖKNINGEN PÅ GRUPPENS ANDRA PLATSER (0.305.0, cllp/lifehub.app#952 skiva 2): sektionen under listan, och tomraden när bara de andra platserna har träffar.
+  andraPlatser: { sv: "På andra platser i gruppen", en: "In other places in the group" },
+  andraPlatserSoker: { sv: "Söker på gruppens andra platser.", en: "Searching the group's other places." },
+  andraPlatserFler: { sv: "Fler träffar finns, skriv fler ord.", en: "There are more matches, type more words." },
+  andraPlatserFel: { sv: "Sökningen på gruppens andra platser gick inte.", en: "The search in the group's other places failed." },
+  ingetHarMatchar: { sv: "Inget på den här platsen matchar \"{sok}\".", en: "Nothing in this place matches \"{sok}\"." },
   // Bindeordet mellan taggarna i meningarna ovan, med mellanslagen.
   och: { sv: " och ", en: " and " },
   laggTillNagot: { sv: "Lägg till en anteckning, en länk, ett ljud eller en fil.", en: "Add a note, a link, a recording or a file." },
@@ -620,8 +626,16 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  *   inte Dela länk, inte Flytta eller Kopiera, inte Nåla fast och inte Arkivera, eftersom gästens tjänst bara har de två (`bytNamnPost`, `taBortPost`). Dialogerna är medlemmens (samma fråga före Radera, samma fält
  *   för namnet) och väntar på löftet; ett fel står i dialogen. ⛔ BARA MED `jag: null`: gästen är ingen medlem, och att ge hen ett påhittat medlemskap hade öppnat varje meny som `farAndra` släpper in, utan någon
  *   tjänst bakom dem. Utelämnad: som förut.
+ * @param {(sok: string) => Promise<{ traffar: readonly AndraPlatsTraff[], avkortat: boolean }>} [props.sokAndraPlatser] (0.305.0, cllp/lifehub.app#952 skiva 2, CP 2026-11-24) Söker det som står i sökfältet
+ *   på gruppens ANDRA platser, normalt appens fråga till serverns sökning (lifehub.app `data/biblioteksokPlatser.js`). Anropas med fältets text (utan blanksteg runt) cirka 300 ms
+ *   (`SOK_ANDRA_FORDROJNING_MS`) efter sista tecknet, bara när fältet har text, listan inte är inbäddad och ingen tagg är vald. Ett svar på en äldre fråga, eller på en annan plats, släpps
+ *   aldrig in. Under listan står då sektionen "På andra platser i gruppen" med en rad per träff (typens ikon, rubriken och platsens namn), och ett tryck går till `href` genom
+ *   `onNavigate` (utan den följer länken sin adress). Träffarna följer den aktiva fliken genom `typ` (se `AndraPlatsTraff`). `avkortat` ger raden "Fler träffar finns, skriv fler ord.",
+ *   ett avvisat löfte en rad med felets text (aldrig en tom lista: den hade lästs som att inget finns på de andra platserna), och utan träffar ritas ingen sektion. Medan svaret väntar
+ *   står ett väntläge med text. Har bara de andra platserna träffar står "Inget på den här platsen matchar ..." i stället för det tomma läget. Ramverket känner inga platser: vilka
+ *   som söks, och vägen dit, är appens. Utelämnad: som förut.
  */
-export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, trasiga: trasigaProp = [], laddar: laddarProp = false, vald = null, skapar = null, jag, onOppna, onStang, onSkapa, onSpara, onRadera, onLaddaUpp, onFyllLjud, onSpelaIn, inspelare, filUrl, hamtaAdress, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, grupper = [], onDela, platser = [], plats, onPlats, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, onGorForslag, delningar = [], delningGruppdel, gruppnamn: gruppnamnProp, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank, onLankInfo, githubLasare, repoLasare, onLaggRepoFil, hubHref, hubEtikett, onNavigate, modulId = "bibliotek", ram = null, activeHref, modul = null, inbaddad = false, tomText, utanHubb = false, adresserPaBegaran = false, gruppTaggar = [], egnaPlatser = null, stjarnor, onStjarna, huvudRad, utanNedladdning = false, kommentarer = null, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, postlank, gastAndring = null }) {
+export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, trasiga: trasigaProp = [], laddar: laddarProp = false, vald = null, skapar = null, jag, onOppna, onStang, onSkapa, onSpara, onRadera, onLaddaUpp, onFyllLjud, onSpelaIn, inspelare, filUrl, hamtaAdress, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, grupper = [], onDela, platser = [], plats, onPlats, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, onGorForslag, delningar = [], delningGruppdel, gruppnamn: gruppnamnProp, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank, onLankInfo, githubLasare, repoLasare, onLaggRepoFil, hubHref, hubEtikett, onNavigate, modulId = "bibliotek", ram = null, activeHref, modul = null, inbaddad = false, tomText, utanHubb = false, adresserPaBegaran = false, gruppTaggar = [], egnaPlatser = null, stjarnor, onStjarna, huvudRad, utanNedladdning = false, kommentarer = null, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, postlank, gastAndring = null, sokAndraPlatser }) {
   if (kalla !== undefined && (posterProp !== undefined || felProp !== null || laddarProp !== false || (Array.isArray(trasigaProp) && trasigaProp.length > 0))) {
     throw new Error("OpsBibliotek: kalla och poster/fel/trasiga/laddar kan inte ges tillsammans. Med kalla läser vyn själv, och två sanningar om samma lista hade låtit den ena vinna tyst.");
   }
@@ -720,6 +734,17 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   /** Filer som släpps på listan (#870): om något dras över, vad som laddas upp nu, och beskeden efteråt. */
   const [drarFil, setDrarFil] = useState(false);
   const [slappLage, setSlappLage] = useState(/** @type {{ text: string, pagar: boolean, fel: string[] } | null} */ (null));
+  /*
+   * ⛔ KVITTOT EFTER ETT SLÄPP FÖRSVINNER AV SIG SJÄLV (0.304.0, lifehub.app#1090). Testsvepet: "2 filer är tillagda." stod kvar efter
+   * uppladdningen, tills fliken byttes. Samma form som kvittot på en kopierad länk (#801, `KVITTO_MS`): bara kvittot släcks, och ett fel
+   * från samma släpp står kvar tills personen gör något annat.
+   */
+  useEffect(() => {
+    if (!slappLage || slappLage.pagar || !slappLage.text) return undefined;
+    const kvitto = slappLage;
+    const tid = setTimeout(() => setSlappLage((l) => (l === kvitto ? (l.fel.length > 0 ? { ...l, text: "" } : null) : l)), KVITTO_MS);
+    return () => clearTimeout(tid);
+  }, [slappLage]);
   /**
    * ⛔ EN I TAGET ÄVEN NÄR MAN SLÄPPER IGEN (granskningen av 0.236.0): ett andra släpp medan det första laddas upp startade en egen omgång
    * parallellt, raden "x av y" växlade mellan dem och den som blev klar sist skrev över den förras fel. Nu går alla släpp genom samma kö.
@@ -1630,6 +1655,10 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   const synligaFlikar = flikLista.filter((f) => ("alltid" in f && f.alltid) || antal[f.id] > 0);
   const aktivFlik = synligaFlikar.some((f) => f.id === flik) ? flik : "alla";
   const synliga = filtreraBibliotek(posterHar, { ...flikVal(aktivFlik), sok, taggar: valda });
+  // ⛔ GRUPPENS ANDRA PLATSER (0.305.0, cllp/lifehub.app#952 skiva 2): bara med text i fältet, i det fristående biblioteket och utan vald tagg. Taggarna är den här platsens: en tagg
+  // på en annan plats är inte samma urval, och ett filter som bara gäller halva sidan hade sett ut som att det gällde allt.
+  const andraLage = useSokAndraPlatser(sokAndraPlatser, !inbaddad && valda.length === 0 ? sok.trim() : "", plats ?? "");
+  const andraTraffar = andraLage?.lage === "klar" ? andraLage.traffar.filter((t) => traffIFlik(t, aktivFlik, stjarnMangd)) : [];
   const installningar = Boolean(ram && modul && arInstallningslage(/** @type {string} */ (activeHref)));
   if (installningar && modul) {
     // ⛔ PLATSERNA UNDER KUGGHJULET (0.155.0): avsnittet Platser står först i "Egna inställningar", före appens egen slot. Utan `egnaPlatser` är `ram` som förut.
@@ -1905,6 +1934,9 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
                 <p role="alert" data-bibliotek-fel="">{fel}</p>
               ) : laddar ? (
                 <OpsEmpty busy title={lord(inbaddad ? "hamtarFilerna" : "hamtarBiblioteket")} />
+              ) : synliga.length === 0 && andraTraffar.length > 0 ? (
+                // ⛔ BARA DE ANDRA PLATSERNA HAR TRÄFFAR (0.305.0, #952): "Inga träffar." ovanför träffarna hade sagt emot dem. Raden säger var det inte finns något.
+                <p role="status" data-bibliotek-inget-har="" className="m-0 text-etikett text-ink-secondary wrap-anywhere">{listord("ingetHarMatchar", sprak, { sok })}</p>
               ) : synliga.length === 0 ? (
                 <OpsEmpty
                   icon={inbaddad || sok || valda.length > 0 ? null : <IKON_FOR.bibliotek size={28} />}
@@ -1959,6 +1991,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
                   })}
                 </ul>
               )}
+              {andraLage ? <AndraPlatser lage={andraLage} traffar={andraTraffar} onNavigate={onNavigate} sprak={sprak} /> : null}
             </Tabs.Content>
             </Tabs.Root>
             {/* ⛔ "I REPOT" (0.205.0, cllp/lifehub.app#653 skiva 3): bara med `repoLasare` och aldrig i en inbäddad lista. Nyckeln är platsen, så att en annan plats börjar i sin egen mapp och med sitt eget minne av utfällningen (0.209.0).
@@ -2322,6 +2355,158 @@ function useFilAdresser(poster, vald, filUrl, hamtaAdress, paBegaran = false, be
 /**
  * @typedef {"alla" | "ljud" | "anteckning" | "bild" | "fil" | "lank" | "lista" | "stjarna"} Flik
  */
+
+/**
+ * En träff på en av gruppens andra platser (0.305.0, cllp/lifehub.app#952 skiva 2), som appens `sokAndraPlatser` ger den.
+ *
+ * `typ` är postens typ (`anteckning`, `lank`, `fil` eller `lista`). En app som vet mer om en fil får ge sorten i stället: `ljud`, `bild` eller `pdf`. Fliken Ljud och Bilder
+ * visar bara träffar med `ljud` respektive `bild`, Dokument visar `fil` och `pdf`. ⛔ En träff som bara säger `fil` står alltså under Dokument också när den är ett ljud:
+ * ramverket gissar inte sorten ur namnet.
+ *
+ * @typedef {{ id: string, rubrik: string, typ: string, plats: string, platsNamn: string, href: string, dag: string }} AndraPlatsTraff
+ */
+
+/** Hur länge sökningen på de andra platserna väntar efter sista tecknet (0.305.0). Den går till servern, så den ska inte gå för varje bokstav. */
+const SOK_ANDRA_FORDROJNING_MS = 300;
+
+/**
+ * Om en träff på en annan plats hör till fliken (0.305.0). Samma uppdelning som `filtreraBibliotek`, med de ord träffen har (`AndraPlatsTraff`).
+ * Stjärnmärkta är personens egna stjärnor, som gäller poster på alla platser.
+ *
+ * @param {AndraPlatsTraff} t
+ * @param {Flik} flik
+ * @param {Set<string> | null} stjarnor
+ */
+function traffIFlik(t, flik, stjarnor) {
+  if (flik === "alla") return true;
+  if (flik === "stjarna") return Boolean(stjarnor && stjarnor.has(t.id));
+  if (flik === "fil") return t.typ === "fil" || t.typ === "pdf";
+  return t.typ === flik;
+}
+
+/**
+ * Träffen i den form `TypIkon` och `plattKlass` läser (0.305.0): sorterna `ljud`, `bild` och `pdf` blir en fil med en MIME av samma sort.
+ * @param {AndraPlatsTraff} t
+ */
+function traffSomPost(t) {
+  if (t.typ === "ljud") return { typ: "fil", fil: { mime: "audio/*" } };
+  if (t.typ === "bild") return { typ: "fil", fil: { mime: "image/*" } };
+  if (t.typ === "pdf") return { typ: "fil", fil: { mime: "application/pdf" } };
+  return { typ: t.typ };
+}
+
+/**
+ * Felets text, eller ordet för ett fel utan text. @param {unknown} e @param {string} sprak
+ */
+function felTextAndra(e, sprak) {
+  const m = e instanceof Error ? e.message : typeof e === "string" ? e : "";
+  return m || ordet(ORD_BIBLIOTEKLISTA, "andraPlatserFel", sprak);
+}
+
+/**
+ * Sökningen på gruppens andra platser (0.305.0, cllp/lifehub.app#952 skiva 2).
+ *
+ * ⛔ ETT SVAR GÄLLER EN FRÅGA PÅ EN PLATS. Varje ny fråga (ny text eller en annan plats) får ett nummer, och ett svar som kommer med ett äldre nummer släpps inte in: den som skrev
+ * "krav" och sedan "kravspec" hade annars kunnat få svaret på "krav" sist, under fältet där det står "kravspec". Svaret bär dessutom sin fråga, och en fråga som inte är den i
+ * fältet ritas som väntan, så att en rad från förra frågan aldrig står kvar medan nästa går.
+ *
+ * Funktionen läses ur en ref: appen ger en ny funktion vid varje ritning, och den ska inte starta om fördröjningen.
+ *
+ * @param {((sok: string) => Promise<{ traffar: readonly AndraPlatsTraff[], avkortat: boolean }>) | undefined} sokAndraPlatser
+ * @param {string} fraga Fältets text, eller tom när ingen fråga ska gå.
+ * @param {string} plats Platsen som visas.
+ * @returns {null | { lage: "vantar" } | { lage: "klar", traffar: AndraPlatsTraff[], avkortat: boolean } | { lage: "fel", fel: string }}
+ */
+function useSokAndraPlatser(sokAndraPlatser, fraga, plats) {
+  const sprak = useOpsSprak();
+  const har = typeof sokAndraPlatser === "function";
+  const funktion = useRef(sokAndraPlatser);
+  funktion.current = sokAndraPlatser;
+  const senaste = useRef(0);
+  const nyckel = `${plats}\n${fraga}`;
+  const [svar, setSvar] = useState(/** @type {null | { nyckel: string, traffar: AndraPlatsTraff[], avkortat: boolean, fel: string | null }} */ (null));
+  useEffect(() => {
+    senaste.current += 1;
+    const nr = senaste.current;
+    if (!har || !fraga) return undefined;
+    const t = setTimeout(() => {
+      /** @type {Promise<any>} */
+      let lofte;
+      try {
+        lofte = Promise.resolve(/** @type {NonNullable<typeof sokAndraPlatser>} */ (funktion.current)(fraga));
+      } catch (e) {
+        lofte = Promise.reject(e);
+      }
+      lofte.then(
+        (s) => {
+          if (nr !== senaste.current) return;
+          if (!s || !Array.isArray(s.traffar)) {
+            setSvar({ nyckel, traffar: [], avkortat: false, fel: ordet(ORD_BIBLIOTEKLISTA, "andraPlatserFel", sprak) });
+            return;
+          }
+          setSvar({ nyckel, traffar: s.traffar.filter((/** @type {any} */ x) => x && typeof x.id === "string" && typeof x.href === "string"), avkortat: Boolean(s.avkortat), fel: null });
+        },
+        (e) => {
+          if (nr !== senaste.current) return;
+          setSvar({ nyckel, traffar: [], avkortat: false, fel: felTextAndra(e, sprak) });
+        },
+      );
+    }, SOK_ANDRA_FORDROJNING_MS);
+    return () => clearTimeout(t);
+    // `nyckel` är `plats` och `fraga`; `sprak` påverkar bara felets reservord.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [har, nyckel]);
+  if (!har || !fraga) return null;
+  if (!svar || svar.nyckel !== nyckel) return { lage: "vantar" };
+  if (svar.fel !== null) return { lage: "fel", fel: svar.fel };
+  return { lage: "klar", traffar: svar.traffar, avkortat: svar.avkortat };
+}
+
+/**
+ * Sektionen "På andra platser i gruppen" under listan (0.305.0, cllp/lifehub.app#952 skiva 2): väntan, felet eller träffarna. Utan träffar i fliken ritas ingenting.
+ *
+ * ⛔ EN TRÄFF ÄR EN RIKTIG LÄNK, så att mellanklick och Ctrl- eller Cmd+klick öppnar den i en ny flik. Bara ett vanligt klick går genom `onNavigate`.
+ *
+ * @param {{ lage: NonNullable<ReturnType<typeof useSokAndraPlatser>>, traffar: readonly AndraPlatsTraff[], onNavigate?: (href: string, event: any) => void, sprak: string }} props
+ */
+function AndraPlatser({ lage, traffar, onNavigate, sprak }) {
+  const rubrikId = useId();
+  const o = (/** @type {keyof typeof ORD_BIBLIOTEKLISTA} */ nyckel) => ordet(ORD_BIBLIOTEKLISTA, nyckel, sprak);
+  if (lage.lage === "vantar") return <div data-bibliotek-andra-platser="vantar"><OpsVantar storlek="sm" text={o("andraPlatserSoker")} /></div>;
+  if (lage.lage === "fel") return <p role="alert" data-bibliotek-andra-platser="fel" className="m-0 text-etikett text-danger wrap-anywhere">{lage.fel}</p>;
+  if (traffar.length === 0) return null;
+  return (
+    <section aria-labelledby={rubrikId} data-bibliotek-andra-platser="" className="flex min-w-0 flex-col gap-2">
+      <h3 id={rubrikId} className="m-0 text-etikett font-medium text-ink-secondary">{o("andraPlatser")}</h3>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {traffar.map((t) => {
+          const som = traffSomPost(t);
+          return (
+            <li key={`${t.plats}:${t.id}`}>
+              <a
+                href={t.href}
+                data-bibliotek-andra-traff={t.id}
+                onClick={(e) => {
+                  if (typeof onNavigate !== "function" || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  onNavigate(t.href, e);
+                }}
+                className="flex min-w-0 items-center gap-3 rounded-lg p-1 no-underline hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span aria-hidden="true" className={cx("flex size-11 shrink-0 items-center justify-center rounded-full", plattKlass(som))}><TypIkon post={som} /></span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="block truncate text-etikett font-medium text-ink">{t.rubrik || o("post")}</span>
+                  <span data-bibliotek-andra-plats="" className="block truncate text-meta text-ink-muted">{t.platsNamn}</span>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      {lage.lage === "klar" && lage.avkortat ? <p role="status" data-bibliotek-andra-platser-fler="" className="m-0 text-meta text-ink-muted">{o("andraPlatserFler")}</p> : null}
+    </section>
+  );
+}
 
 /**
  * Flikarna i SessionStudios ordning (0.102.0): Allt, Inspelningar, Anteckningar, Bilder, Dokument och Länkar. "Ljud" heter så här

@@ -104,7 +104,7 @@ export function Ursprungsrad({ skapadAv, skapad, ursprung, skapadAvEtikett, iMod
   if (skapare && (skapare.typ === "manniska" || skapare.typ === "agent")) {
     return (
       <span data-ursprungsrad="" className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-        <OpsProvenance kind={skapare.typ === "agent" ? "agent" : "human"} label={vem} />
+        <OpsProvenance kind={skapare.typ === "agent" ? "agent" : "human"} label={vem} sprak={sprak} />
         {modul ? (
           <span className="text-hjalp text-ink-muted">
             {iModulEtikett} {modul}

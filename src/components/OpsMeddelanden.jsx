@@ -283,6 +283,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [nyttSamtal] (0.106.0, #386) Knappen och det nya ämnets rubrik innan något skickats. Förval "Nytt samtal".
  * @property {string} [gruppensAgent] Raden under agentens namn. Förval "gruppens agent".
  * @property {string} [antalSamtal] `{n}` byts mot antalet. Förval "{n} samtal".
+ * @property {string} [antalSamtalEtt] (0.304.0, lifehub.app#1090) Samma rad när det finns ett samtal. Förval "1 samtal", engelska "1 conversation".
  * @property {string} [senast] Förled till tiden. Förval "senast".
  * @property {string} [ingaSamtalAgent] Förval "Inga samtal än. Börja ett nytt.".
  * @property {string} [samtalUtanText] Ett ämnes rubrik när ingen text finns att härleda den ur. Förval "Samtal utan text".
@@ -490,6 +491,7 @@ const ORD_MEDDELANDEN = {
   nyttSamtal: { sv: "Nytt samtal", en: "New conversation" },
   gruppensAgent: { sv: "gruppens agent", en: "the group's agent" },
   antalSamtal: { sv: "{n} samtal", en: "{n} conversations" },
+  antalSamtalEtt: { sv: "1 samtal", en: "1 conversation" },
   senast: { sv: "senast", en: "latest" },
   ingaSamtalAgent: { sv: "Inga samtal än. Börja ett nytt.", en: "No conversations yet. Start a new one." },
   samtalUtanText: { sv: "Samtal utan text", en: "Conversation without text" },
@@ -1311,7 +1313,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                             {post.senaste ? <span data-tid="" className="shrink-0 text-liten tabular-nums text-ink-muted">{radtid(post.senaste.tid, nu, locale)}</span> : null}
                           </span>
                           <span data-agentrad-antal="" className="mt-0.5 block truncate text-meta text-ink-muted">
-                            {post.rader.length === 0 ? t.ingaSamtalAgent : `${t.antalSamtal.replace("{n}", String(post.rader.length))}${post.senaste ? `, ${t.senast} ${radtid(post.senaste.tid, nu, locale)}` : ""}`}
+                            {post.rader.length === 0 ? t.ingaSamtalAgent : `${post.rader.length === 1 ? t.antalSamtalEtt : t.antalSamtal.replace("{n}", String(post.rader.length))}${post.senaste ? `, ${t.senast} ${radtid(post.senaste.tid, nu, locale)}` : ""}`}
                           </span>
                         </span>
                       </button>
