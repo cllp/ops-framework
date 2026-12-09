@@ -9,6 +9,17 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.306.2
+
+**TALK läser inte upp länkar** (Del av cllp/lifehub.app#1250). mac2023 provade TALK i iOS-simulatorn 2026-12-09 och hörde uppläsningen läsa "https://my.life-hub.app/kalender?handelse=..." tecken för tecken. Agenten länkar till det den gjort i nästan varje svar, så uppläsningen blev lång och oläslig.
+
+### Ändrat
+- **`upplasningsdel` tar bort länkar ur det som läses upp** (ny `utanLankar` i `talkrost.js`). En Markdown-länk `[text](adress)` läses som sin text, och en naken adress (`http://`, `https://`, `www.`) eller en inom vinkelparenteser tas bort. Bara det adressen lämnar efter sig städas: parentesen runt den, mellanslaget före och ett kolon eller komma framför när den stod sist i meningen. Text utan länk är orörd. Båda uppläsarna (webbläsarens röst och appens) får texten härifrån.
+- **Rutan och chatten visar länken som förut.** `talkBekraftelse` får den oförändrade texten.
+- **`useTalk` räknar det som redan lästs i uppläsningens text, inte i utkastet.** Annars hade en länk i en mening som redan lästs medan agenten skrev gjort att hela svaret lästes om när det var färdigt.
+
+Prov: `talk-bekraftelse-945.test.jsx` (tre nya) och `talk-utkast-896.test.jsx` (ett nytt genom skalet: en adress i ett utkast som strömmar läses inte, meningen som redan lästs läses inte om, och rutan visar länken). Fyra röda mot 0.306.1.
+
 ## 0.306.1
 
 **Telefonens huvud är som förut, även med en ikon** (Del av cllp/lifehub.app#1239, CP 2026-12-09). 0.306.0 visade ikonen, strecket och gruppens namn uppe till vänster på telefon när appens `OpsBrand` hade `bild.ikon`. På 390 px fick toppradens knappar då inte plats, och appens kontroll av rubriken blev röd. CP 12.25: "Ja, telefonen blir exakt som idag." CP före: "Vill att det skall vara tillgängligt och inte att allt tas upp av logo."

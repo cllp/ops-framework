@@ -680,16 +680,19 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
       setRostSvar(utkast);
       // ⛔ ETT NYTT VARV BÖRJAR OM. Agenten kan skriva en text före ett verktyg ("Jag kollar kalendern.") och sedan börja om i nästa varv: det
       // som redan lästs var då en inledning, och läsningen följer det nya utkastet från början.
-      if (lastText && !utkast.startsWith(lastText)) {
+      // ⛔ 0.306.2 (cllp/lifehub.app#1250): JÄMFÖRELSEN GÖRS I DET SOM LÄSES UPP, inte i utkastet. Uppläsningen tar bort länkar, så `lastTill`
+      // räknas i den texten, och det som redan lästs (`lastText`) är en bit av den.
+      const del = upplasningsdel(utkast).las;
+      if (lastText && !del.startsWith(lastText)) {
         lastTill = 0;
         lastText = "";
       }
-      const { meningar, till } = helaMeningar(upplasningsdel(utkast).las, lastTill);
+      const { meningar, till } = helaMeningar(del, lastTill);
       if (meningar.length === 0) return;
       const k = koNu();
       if (!k) return;
       lastTill = till;
-      lastText = utkast.slice(0, till);
+      lastText = del.slice(0, till);
       for (const m of meningar) k.lagg(m);
       setRostSteg("laser");
     };

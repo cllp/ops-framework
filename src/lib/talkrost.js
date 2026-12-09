@@ -286,11 +286,35 @@ const LISTRAD = /^[ \t]*(?:[-*•]|\d{1,3}[.)])[ \t]+\S/m;
  * @returns {{ las: string, lista: boolean }}
  */
 export function upplasningsdel(text) {
-  const t = String(text ?? "");
+  const t = utanLankar(String(text ?? ""));
   const m = LISTRAD.exec(t);
   if (!m) return { las: t, lista: false };
   if (m.index > 0 && t.slice(0, m.index).trim()) return { las: t.slice(0, m.index), lista: true };
   return { las: talkBekraftelse(t).text, lista: true };
+}
+
+/**
+ * Texten utan länkar, för uppläsningen (0.306.2, cllp/lifehub.app#1250). ⛔ EN ADRESS LÄSES INTE UPP. mac2023 hörde TALK läsa
+ * "https://my.life-hub.app/kalender?handelse=..." tecken för tecken, och agenten länkar till det den gjort i nästan varje svar. Länken står
+ * kvar i chatten och i rutan (`talkBekraftelse` får den oförändrade texten), här tas den bara bort ur det som sägs:
+ * - en Markdown-länk `[text](adress)` läses som sin text, och en bild `![text](adress)` likadant,
+ * - en adress inom vinkelparenteser, och en naken adress som börjar med `http://`, `https://` eller `www.`, tas bort. Ett skiljetecken
+ *   direkt efter adressen står kvar, så att meningen fortfarande slutar där den slutade (`helaMeningar` bryter vid den).
+ * - bara det som adressen lämnar efter sig städas: en parentes runt den, mellanslaget före den, och ett kolon eller komma framför när adressen
+ *   stod sist i meningen. Text utan länk är orörd, tecken för tecken.
+ * Städningen är lokal i varje mening, så en mening som redan lästs medan agenten skriver ser likadan ut när svaret är färdigt.
+ * @param {string} text
+ * @returns {string}
+ */
+export function utanLankar(text) {
+  const M = "\u0000";
+  return String(text ?? "")
+    .replace(/!?\[([^\]]*)\]\(\s*<?[^)\s>]*>?(?:\s+"[^"]*")?\s*\)/g, "$1")
+    .replace(/<(?:https?:\/\/|www\.)[^>\s]*>/gi, M)
+    .replace(/\b(?:https?:\/\/|www\.)[^\s<>()[\]]*[^\s<>()[\].,;:!?"'»”]/gi, M)
+    .replace(/\([ \t]*\u0000[ \t]*\)/g, M)
+    .replace(/[ \t]*[,;:]?[ \t]*\u0000(?=[ \t]*(?:[.!?]|$))/gm, "")
+    .replace(/[ \t]*\u0000/g, "");
 }
 
 /**
