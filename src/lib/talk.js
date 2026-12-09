@@ -144,6 +144,11 @@ export const ORD_TALK = {
   ingetTal: { sv: "Inget tal hördes i inspelningen, bara tystnad. Ingenting skickades. Tryck på Spela in igen och prata närmare mikrofonen.", en: "No speech was heard in the recording, only silence. Nothing was sent. Press Record again and speak closer to the microphone." },
   ingetLjud: { sv: "Mikrofonen gav inget ljud, och inget hördes som text. Ingenting skickades. Tryck på Spela in igen och prata en gång till.", en: "The microphone gave no audio, and nothing was heard as text. Nothing was sent. Press Record again and speak once more." },
   textFel: { sv: "Texten kan inte visas just nu. Det du säger spelas in ändå och sparas som ljud.", en: "The text can't be shown right now. What you say is still recorded and saved as audio." },
+  // ⛔ (0.308.0, cllp/lifehub.app#957) IGENKÄNNINGENS ANSLUTNING SYNS. En igenkänning över nätet (appens Soniox) ansluter igen när strömmen
+  // bryts, och spelar upp det som missades. Medan den gör det står en kort rad i ytan, och ger den upp säger TALK att rösten tappades och hur man
+  // gör om: aldrig ett tyst stopp (regel 5). Ramverket känner inte Soniox, bara de tre lägena i `onAnslutning` (`Igenkanning` nedan).
+  ansluterIgen: { sv: "Ansluter igen…", en: "Reconnecting…" },
+  felAnslutning: { sv: "Anslutningen bröts, så det du sa kom inte fram. Tryck på Spela in igen och säg det en gång till.", en: "The connection dropped, so what you said did not get through. Press Record again and say it once more." },
   // ⛔ TALK PRATAR TILLBAKA (lifehub.app#870 skiva 4, `src/lib/talkrost.js`). Väntan syns (skills/interaktionsdesign avsnitt 7), och varje
   // slut på samtalet säger varför, lugnt och med att svaret står i chatten: uppläsningen är ett tillägg till texten, aldrig i stället för den.
   rostVantar: { sv: "Väntar på svaret…", en: "Waiting for the answer…" },
@@ -606,7 +611,7 @@ export function barTystnad(toppNiva) {
  * @returns {boolean}
  */
 export function kanSpelaInIgen(feltext) {
-  return feltext === TALK_INGET_LJUD || feltext === TALK_INGET_TAL;
+  return feltext === TALK_INGET_LJUD || feltext === TALK_INGET_TAL || feltext === TALK_ANSLUTNING_TAPPAD;
 }
 
 /**
@@ -1148,7 +1153,12 @@ export function skapaIgenkanningsniva({ nu = () => Date.now() } = {}) {
 
 /**
  * @typedef {object} Igenkanning
- * @property {(val: { sprak: string, onText: (text: string) => void, onFel?: (kod: string) => void, onLjud?: (typ: "ljud" | "tal" | "tystnad") => void, onSlut?: () => void, sammanhang?: () => Record<string, unknown> }) => void} starta Börjar lyssna. `onText` får hela texten hittills.
+ * @property {(val: { sprak: string, onText: (text: string) => void, onFel?: (kod: string) => void, onLjud?: (typ: "ljud" | "tal" | "tystnad") => void, onSlut?: () => void, onAnslutning?: (lage: Igenkanningsanslutning) => void, sammanhang?: () => Record<string, unknown> }) => void} starta Börjar lyssna. `onText` får hela texten hittills.
+ *   `onAnslutning` (0.308.0, cllp/lifehub.app#957) får igenkänningens anslutning, för en igenkänning över nätet som ansluter igen själv när strömmen
+ *   bryts (appens Soniox). `ansluter-igen` när den försöker, `ansluten` när strömmen är tillbaka, och `tappad` när den gett upp. Medan den
+ *   försöker står "Ansluter igen…" i ytan. `tappad` slutar omgången som ett fel med en egen rad om att det man sa inte kom fram: utan inspelare
+ *   läget `fel` med "Spela in igen", med inspelare `textFel` som vid `onFel`, eftersom ljudet då spelas in ändå. Anropa den före `onFel`, som
+ *   igenkänningen gärna anropar också: ett andra fel i samma omgång ändrar ingenting. Valfri: webbläsarens igenkänning har ingen anslutning att visa.
  *   `onSlut` (0.244.0, cllp/lifehub.app#896) anropas när igenkänningen själv hör att personen pratat klart (Sonioxs `endpoint`). I ett
  *   röstsamtal går det sagda då vidare direkt, i stället för efter `ROST_TYSTNAD_MS` tystnad. Valfri: utan den väntar fältet på tystnaden som förut.
  *   `onFel` (0.99.0) får en kod när igenkänningen inte går att starta eller faller med ett riktigt fel, så att fältet kan säga det.
@@ -1172,6 +1182,11 @@ export function skapaIgenkanningsniva({ nu = () => Date.now() } = {}) {
  *   helt: `abort()` om den inte redan sagt `end`, och väntar på `end`, högst `IGENKANNING_SLAPP_MS`. ⛔ ETT LÖFTE BARA NÄR DET FINNS
  *   NÅGOT ATT VÄNTA PÅ: annars svaret direkt (`null` när ingen igenkännare funnits), så att mikrofonen öppnas i samma tryck som förut.
  *   `useTalk` väntar på den innan nästa omgång öppnar mikrofonen. En app som ger en egen igenkänning utan `slapp` får ingen väntan.
+ */
+
+/**
+ * Igenkänningens anslutning (0.308.0, cllp/lifehub.app#957), som `onAnslutning` får den. Se `Igenkanning`.
+ * @typedef {"ansluter-igen" | "ansluten" | "tappad"} Igenkanningsanslutning
  */
 
 /**
@@ -1221,6 +1236,12 @@ const TYSTA_FEL = ["no-speech"];
  * Ljudet spelas in och sparas ändå, så meningen är sann.
  */
 export const TALK_TEXTFEL = ORD_TALK.textFel.sv;
+/**
+ * (0.308.0, cllp/lifehub.app#957) Felet när igenkänningens anslutning gav upp (`onAnslutning("tappad")`) i en omgång utan inspelare. Det finns
+ * inget ljud att falla tillbaka på, så läget `fel` säger det och ger "Spela in igen" (`kanSpelaInIgen`), inte "Spela in i stället": det som
+ * saknades var nätet, inte igenkänningen.
+ */
+export const TALK_ANSLUTNING_TAPPAD = ORD_TALK.felAnslutning.sv;
 
 /** Så många SNABBA omstarter i rad innan igenkänningen räknas som trasig (#253). En snabb omstart är en igenkännare som levt kortare än {@link OMSTART_SNABB_MS}: en som tar slut direkt efter start loopar annars. */
 const MAX_SNABBA_OMSTARTER = 3;

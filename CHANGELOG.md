@@ -9,6 +9,19 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.308.0
+
+**TALK säger när rösten ansluter igen** (Del av cllp/lifehub.app#957). Appens Soniox ansluter igen när strömmen bryts, till exempel när telefonen byter från wifi till mobildata, och spelar upp det som missades (lifehub.app PR 991). Personen såg ingenting, för igenkänningen hade inget sätt att säga det till TALK. Ger anslutningen upp hade omgången bara felraden om att talet inte kunde skrivas ut, med "Spela in i stället".
+
+### Tillagt
+- **`onAnslutning` i `Igenkanning.starta`**, valfri, med tre lägen (typen `Igenkanningsanslutning`): `ansluter-igen` när igenkänningen försöker, `ansluten` när strömmen är tillbaka och `tappad` när den gett upp. Ramverket känner inte Soniox: appen översätter sin SDK:s händelser till lägena. Ett okänt läge gör ingenting, och ett besked från en omgång som slutat ritar ingenting.
+- **"Ansluter igen…" / "Reconnecting…"** med en liten snurra i ytans statusrad medan man pratar (`useTalk().ansluterIgen`, propen `ansluterIgen` på `OpsTalk`, `OpsTalkYta` och `OpsInspelning`). Raden står i den statusregion som redan finns i ytan, så att den läses upp, och den går när strömmen är tillbaka eller omgången slutar. Texten man sagt står kvar ovanför. Samma rad under chattens skrivfält när det sagda visas i fältet (`Talkdiktering.ansluterIgen`).
+- **`tappad` är ett eget fel.** Utan inspelare (TALK med valen på WebKit) blir läget `fel` med raden "Anslutningen bröts, så det du sa kom inte fram. Tryck på Spela in igen och säg det en gång till." (`TALK_ANSLUTNING_TAPPAD`, `felAnslutning` i `ORD_TALK`) och knappen Spela in igen (`kanSpelaInIgen`), inte Spela in i stället: det som saknades var nätet. Med inspelare står `textFel` som vid `onFel`, eftersom ljudet spelas in ändå. En igenkänning som också anropar `onFel` efteråt ändrar ingenting, och ramverkets rapport för appens igenkänning bär `anslutning: "tappad"`.
+
+Utan `onAnslutning` är allt som förut.
+
+Prov: `talk-anslutning-957.test.jsx`, åtta. Fem röda mot 0.307.0 utan ändringen i `OpsTalk.jsx`, och provet för chattens fält rött utan ändringen i `OpsMeddelanden.jsx`; de två gröna vaktar det som inte ska ändras (ett vanligt fel ger Spela in i stället) och orden. I fältet säger fältets egen statusregion "Ansluter igen…", så att det fortfarande finns en enda statusregion där (`tal-i-faltet-915.test.jsx`).
+
 ## 0.307.0
 
 **Hjälpsidan på personens språk** (#719, Del av cllp/lifehub.app#1111). Med engelska valt stod hjälpsidan på svenska. Appens avsnitt rättades i lifehub.app PR 1253, men det som är ramverkets stod kvar: sökfältets etikett "Sök i hjälpen", "N träffar", tomtexten, bannern "Inga verktyg i hjälpen ännu", grundfunktionerna och Agenters avsnitt. Nu står hela sidan på engelska med engelska valt, och på svenska som förut.

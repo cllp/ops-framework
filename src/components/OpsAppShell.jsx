@@ -2248,9 +2248,9 @@ function OpsAppShellRitad({
   const dikteringVarde = useMemo(
     () =>
       dikteringLage && iFaltetEl
-        ? { el: iFaltetEl, lage: dikteringLage, text: talkStyr.text, textFel: talkStyr.textFel, niva: talkStyr.niva, klar: () => klarRef.current(), avbryt: () => avbrytRef.current() }
+        ? { el: iFaltetEl, lage: dikteringLage, text: talkStyr.text, textFel: talkStyr.textFel, ansluterIgen: talkStyr.ansluterIgen, niva: talkStyr.niva, klar: () => klarRef.current(), avbryt: () => avbrytRef.current() }
         : null,
-    [dikteringLage, iFaltetEl, talkStyr.text, talkStyr.textFel, talkStyr.niva],
+    [dikteringLage, iFaltetEl, talkStyr.text, talkStyr.textFel, talkStyr.ansluterIgen, talkStyr.niva],
   );
   /**
    * ⛔ VALET GÄLLER EN INSPELNING, INTE SESSIONEN (0.94.3, lifehub.app#187). `valtInspelning` sattes av
@@ -3405,6 +3405,7 @@ function OpsAppShellRitad({
           kanIgen={talkStyr.kanIgen}
           text={talkStyr.text}
           textFel={talkStyr.textFel}
+          ansluterIgen={talkStyr.ansluterIgen}
           medText={talkStyr.medText}
           skickarText={talkStyr.skickarText}
           kvitto={talkStyr.kvitto}

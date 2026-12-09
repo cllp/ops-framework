@@ -51,6 +51,7 @@ export const TalkfaltDiktering = createContext(/** @type {Talkdiktering | null} 
  * @property {"lyssnar" | "skickar"} lage `lyssnar` medan man pratar, `skickar` medan det sagda skrivs in.
  * @property {string} text Texten hittills.
  * @property {string} textFel Igenkänningens fel medan man pratar, eller tom.
+ * @property {boolean} [ansluterIgen] (0.308.0, cllp/lifehub.app#957) Igenkänningens anslutning försöker igen (`useTalk().ansluterIgen`).
  * @property {() => number} niva Nivån 0 till 1 för ljudvågen.
  * @property {() => void} klar Skriver in det sagda i fältet (TALK:s Klar).
  * @property {() => void} avbryt Slänger det sagda (TALK:s Avbryt).
