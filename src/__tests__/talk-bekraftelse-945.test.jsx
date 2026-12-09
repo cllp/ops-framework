@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { OpsAppShell } from "../components/OpsAppShell.jsx";
-import { ROST_TYSTNAD_MS, SLUTORD_VANTA_MS, slutordSist, talkBekraftelse, talkrostUr, upplasningsdel, utanSlutord } from "../lib/talkrost.js";
+import { ROST_TYSTNAD_MS, SLUTORD_VANTA_MS, slutordSist, talkBekraftelse, talkrostUr, upplasningsdel, utanLankar, utanSlutord } from "../lib/talkrost.js";
 
 /*
  * TALK: bekräftelse i rutan, svaret i chatten, och slutord avslutar turen (cllp/lifehub.app#945). CP 2026-11-22: "Lilla textrutan blir för
@@ -249,5 +249,26 @@ describe("slutord avslutar turen (#945)", () => {
     await flush();
     expect(SLUTORD_VANTA_MS + 50).toBeLessThan(ROST_TYSTNAD_MS);
     expect(vidare).toHaveBeenCalledWith("Och färjan i morgon");
+  });
+});
+
+describe("utanLankar och upplasningsdel utan länkar (0.306.2, cllp/lifehub.app#1250)", () => {
+  it("tar bort nakna adresser, vinkeladresser och Markdown-länkens adress, och städar det som blir kvar", () => {
+    expect(utanLankar("Mötet är flyttat till fredag: https://my.life-hub.app/kalender?handelse=abc123.")).toBe("Mötet är flyttat till fredag.");
+    expect(utanLankar("Se [Mötet med Lars](https://my.life-hub.app/k?h=1) i kalendern.")).toBe("Se Mötet med Lars i kalendern.");
+    expect(utanLankar("Länken (https://a.se/x) står här.")).toBe("Länken står här.");
+    expect(utanLankar("Öppna <https://a.se/b> för mer.")).toBe("Öppna för mer.");
+    expect(utanLankar("Klart. www.life-hub.app\nVill du mer?")).toBe("Klart.\nVill du mer?");
+  });
+
+  it("rör inte text utan länkar", () => {
+    for (const t of ["Klart, det tog 3.5 timmar.", "Kl. 10:30 i morgon.", "Tre saker:\n1. Boka\n2. Ring", "e-post: lars@example.se."]) expect(utanLankar(t)).toBe(t);
+  });
+
+  it("upplasningsdel läser utan länken men talkBekraftelse, rutans text, behåller den", () => {
+    const svar = "Jag har lagt in mötet: https://my.life-hub.app/kalender?handelse=x. Vill du något mer?";
+    expect(upplasningsdel(svar)).toEqual({ las: "Jag har lagt in mötet. Vill du något mer?", lista: false });
+    expect(talkBekraftelse(svar).text).toContain("https://my.life-hub.app/kalender?handelse=x");
+    expect(upplasningsdel("Jag har grupperat raderna: https://a.se/x.\n- Kravmatris\n- GSEMS")).toEqual({ las: "Jag har grupperat raderna.\n", lista: true });
   });
 });

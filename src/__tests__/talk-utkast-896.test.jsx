@@ -434,3 +434,34 @@ describe("tystnad efter ett svar avslutar röstsamtalet, utan fel (CP:s video 20
   });
 });
 
+
+describe("TALK läser inte upp länkar (0.306.2, cllp/lifehub.app#1250)", () => {
+  it("⛔ en adress i svaret läses inte, meningen som redan lästs läses inte om, och rutan visar länken", async () => {
+    const u = falskUpplasning();
+    /** @type {(t: string) => void} */
+    let utkast = () => {};
+    /** @type {(t: string) => void} */
+    let losSvar = () => {};
+    const svar = vi.fn((/** @type {any} */ opt) => {
+      utkast = opt.onUtkast;
+      return new Promise((losa) => {
+        losSvar = losa;
+      });
+    });
+    Skal({ talk: { onAgent: async () => ({ svar, vidare: vi.fn() }) }, igenkanning: falskIgenkanning("Flytta mötet"), upplasning: u });
+    await tillAgenten();
+    act(() => utkast("Jag har flyttat mötet till fredag: https://my.life-hub.app/kalender?handelse=abc123. Vill"));
+    await flush();
+    expect(u.las).toHaveBeenCalledTimes(1);
+    expect(u.las).toHaveBeenLastCalledWith("Jag har flyttat mötet till fredag.", { sprak: "sv-SE" });
+    // Rutan visar svaret som det är, med länken.
+    expect(document.querySelector("[data-talk-rost-svar] p")?.textContent).toContain("https://my.life-hub.app/kalender?handelse=abc123");
+    await act(async () => losSvar("Jag har flyttat mötet till fredag: https://my.life-hub.app/kalender?handelse=abc123. Vill du att jag säger till Lars?"));
+    await flush();
+    await act(async () => u.pagar()?.losa());
+    await flush();
+    expect(u.las).toHaveBeenLastCalledWith("Vill du att jag säger till Lars?", { sprak: "sv-SE" });
+    expect(u.las).toHaveBeenCalledTimes(2);
+    for (const [text] of u.las.mock.calls) expect(String(text)).not.toMatch(/https?:|www\./);
+  });
+});
