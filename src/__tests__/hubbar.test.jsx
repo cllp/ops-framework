@@ -252,7 +252,9 @@ describe("⛔ 0.301.0: varje hubb är en ruta med ikonen 56 px och namnet under"
     const aktiv = Array.from(container.querySelectorAll("[data-hubbnamn]")).find((n) => n.textContent === "LifeHub")?.closest("[aria-current]");
     expect(aktiv).not.toBeNull();
     expect(aktiv?.tagName).toBe("SPAN");
-    expect(aktiv).toHaveClass("flex-col", "border-accent");
+    // 0.307.0: diskret, en neutral linje och en svag yta, inte accentfärgen (CP 2026-12-09).
+    expect(aktiv).toHaveClass("flex-col", "border-line", "bg-sunken");
+    expect(aktiv).not.toHaveClass("border-accent");
     expect(aktiv?.querySelector("[data-hubbikon]")).toHaveAttribute("width", "56");
   });
 

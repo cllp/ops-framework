@@ -25,6 +25,9 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 Prov: `hjalp-sprak-719.test.jsx`, sexton nya. Röda mot 0.306.1: tolv av sexton. De fyra gröna i båda vaktar det som inte ska ändras: sökningen på svenska, sidan utan språk, att appens rubrik går före ordboken och att ett manifest i den utlagda formen ritas som det är. `hjalp.test.jsx` prövar rollernas påståenden på båda språken.
 
+### Ändrat (också i 0.307.0)
+- **Den valda hubben i Dina hubbar markeras diskret** (Del av cllp/lifehub.app#1101). CP 2026-12-09: "ramen runt den valda hubben är lite för framträdande. Kan du göra den mer subtil?" Rutan har nu en tunn neutral linje (`border-line`) och en svag yta (`bg-sunken`) i stället för en ram i accentfärgen. Namnet och `aria-current` säger fortfarande vilken hubb man står i. Prov: `hubbar.test.jsx`.
+
 ## 0.306.1
 
 **Telefonens huvud är som förut, även med en ikon** (Del av cllp/lifehub.app#1239, CP 2026-12-09). 0.306.0 visade ikonen, strecket och gruppens namn uppe till vänster på telefon när appens `OpsBrand` hade `bild.ikon`. På 390 px fick toppradens knappar då inte plats, och appens kontroll av rubriken blev röd. CP 12.25: "Ja, telefonen blir exakt som idag." CP före: "Vill att det skall vara tillgängligt och inte att allt tas upp av logo."
