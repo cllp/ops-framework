@@ -252,6 +252,22 @@ describe("Huvudet blir inte fullt: budgeten med hemikon (0.138.0)", () => {
     expect(iMenyn()).toEqual(["Fråga", "Bibliotek", "Meddelanden"]);
   });
 
+  it("⛔ med huset tar surfplattan en åtgärd mindre (#727): mellan md och lg står bara den första åtgärden i huvudet", () => {
+    // Mätt i check-skalyta --bara-surfplatta: med två åtgärder och huset överlappade gruppnamnet Idag vid 768 px i scenen talk.
+    const omslag = (/** @type {string} */ n) => within(huvud()).getByRole("link", { name: n, hidden: true }).parentElement?.className ?? "";
+    const { unmount } = render(<Skal />);
+    expect(omslag("Tema")).not.toMatch(/(^|\s)md:hidden/);
+    expect(omslag("Inkorg")).toMatch(/(^|\s)md:hidden/);
+    unmount();
+    // Utan grupper (inget hus) är surfplattans budget två som förut.
+    render(
+      <OpsAppShell brand="Ops" fasta={fasta} activeHref="/idag" actions={sex} meny={meny}>
+        <p>x</p>
+      </OpsAppShell>,
+    );
+    expect(omslag("Inkorg")).not.toMatch(/(^|\s)md:hidden/);
+  });
+
   it("i översikten ritas inga åtgärder alls, och budgeten rör dem inte", () => {
     render(<Skal oversikt={{ aktiv: true, onValj: () => {} }} />);
     expect(within(huvud()).queryByRole("link", { name: "Inkorg", hidden: true })).toBeNull();

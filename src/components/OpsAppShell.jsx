@@ -204,6 +204,14 @@ const ATGARDER_SMAL_HEM = 2;
 const ATGARDER_SURF = 2;
 
 /**
+ * ⛔ 0.312.0 (#727): MED HUSET I HÖGERKLUNGAN TAR SURFPLATTAN EN ÅTGÄRD MINDRE. Huset står alltid i huvudet när appen ger `grupper`,
+ * och förut ritades det inte där appen saknade `oversikt` och `hem`. Mätt 2026-12-10 mot byggd dist, scenen `talk`, 768 px
+ * (`check-skalyta --bara-surfplatta`): med två åtgärder och huset låg gruppnamnet 1,4 px över Idag och Verktygs pil 1,4 px över plusset.
+ * Med en åtgärd mellan `md` och `lg` ryms det, och den andra är en rad i menyn där, som de andra som flyttar.
+ */
+const ATGARDER_SURF_HEM = 1;
+
+/**
  * `actions` som en platt lista, fragment uppvikta. En app skickar ofta
  * `<>...</>`, och skalet måste se varje ikon för sig för att kunna flytta den.
  * @param {import("react").ReactNode} nod
@@ -2048,6 +2056,7 @@ function OpsAppShellRitad({
   // ⛔ #727: huset står alltid i huvudet när appen ger `grupper`, och tar då alltid en plats.
   const harHemikon = Boolean(grupper) && !grupper?.oversikt?.aktiv;
   const atgSmal = harHemikon ? ATGARDER_SMAL_HEM : ATGARDER_SMAL;
+  const atgSurf = harHemikon ? ATGARDER_SURF_HEM : ATGARDER_SURF;
   const flyttbara = atgardsLista.filter((a, i) => i >= atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a));
   /** @type {import("../lib/nav.js").NavPost[]} */
   const flyttadeRader = flyttbara.map((a) => {
@@ -2059,7 +2068,7 @@ function OpsAppShellRitad({
   // De som redan flyttats ur telefonhuvudet (`flyttadeRader`) bor i `meny.app` när `meny` finns, och i
   // bottenradens ark annars. Arkets är `md:hidden`, så utan `meny` följer de med hit, bara på surfplatta.
   /** @type {import("../lib/nav.js").NavPost[]} */
-  const surfMellan = atgardsLista.filter((a, i) => i >= ATGARDER_SURF && i < atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a)).map((a) => {
+  const surfMellan = atgardsLista.filter((a, i) => i >= atgSurf && i < atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a)).map((a) => {
     const p = /** @type {any} */ (a.props);
     return { href: p.href, label: p.label, icon: p.icon, ...(typeof p.badge === "number" ? { badge: p.badge } : {}) };
   });
@@ -2122,7 +2131,7 @@ function OpsAppShellRitad({
         </span>
       );
     }
-    if (i >= ATGARDER_SURF) {
+    if (i >= atgSurf) {
       // Syns på telefon (under md) och från lg. Mellan dem ligger den i menyn.
       return (
         <span key={a.key ?? i} className="max-md:contents md:hidden lg:contents">

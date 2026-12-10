@@ -2901,7 +2901,8 @@ rätt om att den krockar. VI kan skita i svepet").
   ett val körs först när posten är borta). Fokus flyttas in till den aktiva gruppen och går tillbaka till gruppikonen.
 - **Huset står först bland ikonerna till höger, alltid när appen ger `grupper`** (efter plusset och TALK på dator, som på telefonen
   står i bottenraden). Ett tryck går till `grupper.hem`, annars till `grupper.oversikt` (hemgruppens start). Med ingen av dem står
-  personen redan på hemgruppens start: huset står kvar markerat (`aria-current="page"`) och ett tryck gör ingenting.
+  personen redan på hemgruppens start: huset står kvar markerat (`aria-current="page"`) och ett tryck gör ingenting. Huset tar en
+  plats: under `md` står två ikonåtgärder (`ATGARDER_SMAL_HEM`) och mellan `md` och `lg` en (`ATGARDER_SURF_HEM`), resten är rader i menyn.
 - **Ett tryck på bottenfliken man står i** rullar upp om sidan är rullad, och navigerar annars till flikens adress, alltså flikens
   start (`rullaUppForst` i `OpsBottomNav`). Inte för Idag/Kalender-fliken med `dagvy` (cllp/lifehub.app#1276), där trycket byter vy.
 - **Appens egna långtryck:** `langtryck: { etikett, onLangtryck }` på en nav-post eller på `fasta.idag`, `fasta.kalender` och

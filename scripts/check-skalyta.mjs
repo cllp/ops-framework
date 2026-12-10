@@ -2150,7 +2150,9 @@ await surfplattaOchAktivitet();
   const ut = m.poster.filter((p) => p.r > 390.5 || p.x < -0.5);
   krav(ut.length === 0, `mobilhuvudet 390 px: ${ut.map((p) => p.namn).join(", ")} ligger utanför skärmen.`);
   matt.push(`mobilhuvudet 390 px: märkeselement ${m.ordmarke}, "OPS HUB" synligt ${m.synligText}, först "${m.forsta}", växlare ${m.grupp?.w}x${m.grupp?.h}, gruppmärke ${m.marke?.w}x${m.marke?.h}`);
-  krav(m.gruppNamnSynligt === false, "mobilhuvudet 390 px: gruppväxlaren visar gruppnamnet i klartext. Under md visas bara märket (SS har ingen namnrad i mobilhuvudet).");
+  // ⛔ 0.312.0 (#727): under md är gruppikonen en egen knapp som öppnar gruppanelen, och namnet finns bara i dess `aria-label` (`null`: ingen
+  // namnrad alls). Att knappen och märket finns kräver raderna ovan, så `null` här är inte ett tomt underlag.
+  krav(m.gruppNamnSynligt !== true, "mobilhuvudet 390 px: gruppväxlaren visar gruppnamnet i klartext. Under md visas bara märket (SS har ingen namnrad i mobilhuvudet).");
   krav(m.fraga === false, "mobilhuvudet 390 px: Fråga ligger kvar i huvudet. Väntat: åtgärder utöver de tre som ryms flyttar till menyn under md.");
   if (bildmapp) await page.screenshot({ path: path.join(bildmapp, "mobilhuvud-390.png"), clip: { x: 0, y: 0, width: 390, height: 140 } });
   await context.close();
@@ -4244,32 +4246,8 @@ for (const tema of /** @type {const} */ (["light", "dark"])) {
   }
   await context.close();
 }
-// ⛔ 0.37.0: VÄXLARENS ARK PÅ TELEFON HAR INGEN "Skapa grupp" LÄNGRE. CP 2026-09-30: knappen i arket "Byt grupp" var en
-// tredje väg till samma panel, och på telefonen finns redan plusset med "Ny grupp" (mätt i avsnitt 22 vid 390 px). Arket
-// ska bara byta grupp. Gruppanelen på dator behåller sin knapp (mätt ovan). Golv: arket har minst två grupprader.
-{
-  const { page, context } = await oppna("nygrupp", { width: 390, height: 844 });
-  try {
-    await page.getByRole("button", { name: /^Byt grupp, nu:/ }).click({ timeout: 3000 });
-    await page.getByRole("dialog").waitFor({ timeout: 3000 });
-    await page.waitForTimeout(200);
-    const d = await page.evaluate(() => {
-      const ark = /** @type {HTMLElement} */ (document.querySelector('[role="dialog"]'));
-      const knappar = [...ark.querySelectorAll("button")].map((x) => (x.getAttribute("aria-label") || x.textContent || "").trim());
-      return { knappar, skapa: knappar.filter((k) => /Skapa grupp/i.test(k)).length, rader: ark.querySelectorAll('[role="option"], [aria-pressed], [aria-current]').length };
-    });
-    matt.push(`växlarens ark 390 px: knapparna ${JSON.stringify(d.knappar)}`);
-    krav(d.knappar.length >= 3, `växlarens ark 390 px: ${d.knappar.length} knappar, väntat minst 3 (golv: två grupper och stäng).`);
-    krav(d.skapa === 0, `växlarens ark 390 px: "Skapa grupp" står ${d.skapa} gång(er) i arket, väntat 0 (CP 2026-09-30, plusset har "Ny grupp").`);
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Skapa", exact: true }).last().click({ timeout: 3000 });
-    const ny = await page.getByRole("button", { name: "Ny grupp" }).count();
-    krav(ny >= 1, `växlarens ark 390 px: plusset saknar "Ny grupp" (${ny}), så telefonen har ingen väg till en ny grupp.`);
-  } catch (e) {
-    krav(false, `växlarens ark 390 px: provet avbröts (${String(/** @type {Error} */ (e).message).split("\n")[0]}).`);
-  }
-  await context.close();
-}
+// ⛔ 0.312.0 (#727): ARKET "Byt grupp" PÅ TELEFON (0.37.0, utan "Skapa grupp") ÄR ERSATT AV GRUPPANELEN, som har "Ny grupp" sist. Mätt i
+// avsnitt 68 (`skalytaGruppanelen.mjs`, `nyGruppIPanelen`), som också körs ensamt med `--bara-gruppanelen`.
 
 // ══ 23. GRUPPKORTET OCH GRUPPENS DETALJSIDA MOT SS (0.32.0, #180 G2) ══════════════════════════════════════════════
 // CP 2026-09-29 23:30: "Gruppkortet skall ha lite mer info i sig som i SessionStudio." Kortet (SS `GroupCard.jsx`) mäts på dator, där gruppanelen finns (från 1024 px):

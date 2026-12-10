@@ -21,6 +21,8 @@ import path from "node:path";
  *   (7) ETT NYTT TRYCK PÅ GRUPPIKONEN stänger panelen.
  *   (8) INGET SVEP: ett svep åt höger i nedre tredjedelen öppnar ingenting.
  *   (9) VID 1280 PX står huset i högerklungan, och grupplistan är den fasta panelen som förut (ingen glaspanel).
+ *  (10) NY GRUPP SIST i panelen öppnar formuläret "Ny grupp" och stänger panelen, och plusset har kvar sin rad. Ersätter 0.37.0 i check-skalyta
+ *       (arket utan "Skapa grupp"): CP 2026-12-10, skissen v1.1 har Ny grupp sist.
  *
  * Med `--bilder` sparas panelen stängd och öppen vid 390 px och huvudet vid 1280 px, i båda temana.
  *
@@ -242,10 +244,50 @@ async function dator({ oppna, krav, matt, bildmapp }, tema) {
   await context.close();
 }
 
+/** (10) Ny grupp i panelen. @param {Verktyg} verktyg */
+async function nyGruppIPanelen({ oppna, krav, matt }) {
+  const namn = "68 gruppanelen 390 ny grupp";
+  const { page, context } = await oppna("nygrupp", VY);
+  let steg = "start";
+  try {
+    steg = "öppna panelen";
+    await page.locator("header [data-gruppvaxlare]").click({ timeout: 3000 });
+    await page.waitForSelector("[data-gruppanel-glas]", { timeout: 3000 });
+    await page.waitForTimeout(300);
+    const d = await page.evaluate(() => {
+      const p = /** @type {HTMLElement} */ (document.querySelector("[data-gruppanel-glas]"));
+      const knappar = [...p.querySelectorAll("button")].map((x) => (x.querySelector(".truncate")?.textContent || "").trim());
+      return { knappar, rader: p.querySelectorAll("[data-gruppanel-glas-rad]").length, sist: knappar[knappar.length - 1] ?? null };
+    });
+    matt.push(`${namn}: raderna ${JSON.stringify(d.knappar)}`);
+    krav(d.rader >= 2, `${namn}: ${d.rader} grupprader, väntat minst 2 (golv).`);
+    krav(d.sist === "Ny grupp", `${namn}: sista raden är "${d.sist}", väntat "Ny grupp".`);
+    steg = "Ny grupp";
+    await page.locator("[data-gruppanel-glas-ny]").click({ timeout: 3000 });
+    await page.waitForSelector("[data-gruppformular]", { timeout: 3000 });
+    const efter = await page.evaluate(() => ({ panel: document.querySelector("[data-gruppanel-glas]") !== null, rubrik: (document.querySelector("[data-skapa-panel] h2") || {}).textContent }));
+    krav(!efter.panel && efter.rubrik === "Ny grupp", `${namn}: Ny grupp öppnade ${efter.rubrik ? `"${efter.rubrik}"` : "inget formulär"} och panelen ${efter.panel ? "står kvar" : "stängdes"}, väntat formuläret "Ny grupp" och panelen stängd.`);
+  } catch (err) {
+    krav(false, `${namn}: provet avbröts vid "${steg}" (${String(/** @type {Error} */ (err).message).split("\n")[0]}).`);
+  }
+  await context.close();
+  // Plusset har kvar sin rad Ny grupp: en egen sida, så att formuläret ovan inte står i vägen.
+  const ny = await oppna("nygrupp", VY);
+  try {
+    await ny.page.getByRole("button", { name: "Skapa", exact: true }).last().click({ timeout: 3000 });
+    const antal = await ny.page.getByRole("button", { name: "Ny grupp" }).count();
+    krav(antal >= 1, `${namn}: plusset saknar "Ny grupp" (${antal}).`);
+  } catch (err) {
+    krav(false, `${namn}: plusset gick inte att öppna (${String(/** @type {Error} */ (err).message).split("\n")[0]}).`);
+  }
+  await ny.context.close();
+}
+
 /** @param {Verktyg} verktyg */
 export async function gruppanelen(verktyg) {
   for (const tema of /** @type {const} */ (["light", "dark"])) {
     await telefon(verktyg, tema);
     await dator(verktyg, tema);
   }
+  await nyGruppIPanelen(verktyg);
 }
