@@ -929,12 +929,16 @@ export function texterPa(sprak, texter) {
  *   läggs till i skrivfältet i samtalet med id `samtal`, när det står valt (`OpsSamtal`, `tillagg`). Till exempel det man sade i TALK i en
  *   tråd med människor. ⛔ INGENTING SKICKAS: personen läser och trycker Skicka själv. Ett felhört ord i en grupp går inte att ta tillbaka.
  *   `nyckel` skiljer ett tillägg från nästa: samma nyckel läggs in en gång, också när samtalet öppnas igen.
+ * @param {import("react").ReactNode} [props.tillTillagg] (0.310.0, cllp/lifehub.app#946 skiva 4) Appens innehåll överst under Till i läget "nytt",
+ *   före listan med Hela gruppen och medlemmarna. Till exempel appens rad "Sök person", som hittar någon utanför gruppen på en hel adress.
+ *   ⛔ RAMVERKET VET INTE VAD RADEN GÖR: den söker, visar och öppnar själv. Ramverket ger bara platsen, så att raden står där CP pekade
+ *   (lifehub.app#946, 2026-11-23: "ett sökfält överst i den listan") och inte ovanför hela Meddelanden. Utan den är läget som förut.
  * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalen vars skrivfält
  *   visar det sagda i fältet: mikrofonen i fältet ritar ljudvågen och texten medan man pratar, i stället för TALK:s yta, och Klar skriver in det.
  *   ⛔ INGENTING SKICKAS: personen trycker Skicka själv. Samma omgång och igenkänning som TALK (skalets `useTalk`), så det kräver ett skal med
  *   TALK och valen, som mikrofonen. En tråd följer sitt samtals slag. Förval tom: mikrofonen öppnar TALK:s yta, som före 0.252.0.
  */
-export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, medlemmar, valt, nytt, valtAgent, onValj, onOlasta, valtTrad, onValjTrad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga, franBiblioteket, mejl, onLyftTillMinnet, onGorTillArende, onRedigera, arAdmin = false, minneHref, tillbaka, ram = null, activeHref, modul = null, onVisaAgent, onForslag, nyttUtkast, meddelandeHref, flerOmnamnbara, skrivfaltTillagg, talIFaltet: talIFaltetProp }) {
+export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, medlemmar, valt, nytt, valtAgent, onValj, onOlasta, valtTrad, onValjTrad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga, franBiblioteket, mejl, onLyftTillMinnet, onGorTillArende, onRedigera, arAdmin = false, minneHref, tillbaka, ram = null, activeHref, modul = null, onVisaAgent, onForslag, nyttUtkast, meddelandeHref, flerOmnamnbara, skrivfaltTillagg, tillTillagg, talIFaltet: talIFaltetProp }) {
   kravRam(ram, "OpsMeddelanden");
   const talIFaltet = kontrolleraTalIFaltet(talIFaltetProp, "OpsMeddelanden");
   kontrolleraTillagg(skrivfaltTillagg, "OpsMeddelanden: skrivfaltTillagg", true);
@@ -1395,6 +1399,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
           <NyttSamtal
             key={groupId}
             utkast={nyttUtkast}
+            tillTillagg={tillTillagg}
             gruppMarke={<OpsIdentity name={gruppNamn} seed={groupId} size="sm" icon={GruppIkon} />}
             kalla={kalla}
             uid={uid}
@@ -1765,9 +1770,11 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, marke, rader, t
  *
  * ⛔ DET MAN SKRIVIT INNAN VALET FÖLJER MED, och ett Skicka utan mottagare säger vad som saknas i stället för att inte göra något.
  *
- * @param {{ kalla: ReturnType<typeof import("../data/samtalskalla.js").createSamtalskalla>, uid: string, groupId: string, medlemmar: ReadonlyArray<Medlemsrad>, texter: Required<Meddelandetexter>, gruppMarke: import("react").ReactNode, onOppnat: (samtal: import("../lib/samtal.js").Samtal, text: string) => void, utkast?: string }} props
+ * ⛔ `tillTillagg` (0.310.0) ÄR APPENS: den står överst under Till, före listan, och ramverket varken läser eller styr den.
+ *
+ * @param {{ kalla: ReturnType<typeof import("../data/samtalskalla.js").createSamtalskalla>, uid: string, groupId: string, medlemmar: ReadonlyArray<Medlemsrad>, texter: Required<Meddelandetexter>, gruppMarke: import("react").ReactNode, onOppnat: (samtal: import("../lib/samtal.js").Samtal, text: string) => void, utkast?: string, tillTillagg?: import("react").ReactNode }} props
  */
-function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onOppnat, utkast = "" }) {
+function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onOppnat, utkast = "", tillTillagg = null }) {
   const [mottagare, setMottagare] = useState(/** @type {import("../lib/samtal.js").Mottagare | null} */ (null));
   const [text, setTextState] = useState(utkast);
   // ⛔ Texten läses ur en ref när samtalet öppnats, inte ur stängningen: det man skrev MEDAN `oppnaPrivat` pågick följer med.
@@ -1826,6 +1833,7 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
         <span id={tillId} className="text-meta font-medium text-ink-secondary">
           {t.till}
         </span>
+        {tillTillagg ? <div data-ops-till-tillagg="">{tillTillagg}</div> : null}
         <OpsMottagare lage="person" helaGruppen={t.helaGruppen} gruppMarke={gruppMarke} medlemmar={medlemmar} uid={uid} value={mottagare} onChange={/** @type {(m: import("../lib/samtal.js").Arendemottagare) => void} */ (/** @type {unknown} */ (oppna))} ariaLabel={t.till} tomText={t.ingenAnnan} />
         {/*
           ⛔ RADEN FÖLJER VALET, OCH FINNS INTE INNAN NÅGOT ÄR VALT (0.68.0, omgranskningen av PR 268, A6). Förut stod "Bara ni två
