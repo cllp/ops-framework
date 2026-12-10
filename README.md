@@ -2897,14 +2897,17 @@ långpress action." Arket Byt grupp står kvar som i dag.
 - **Panelen är halvgenomskinlig** (CP 2026-12-04 08.40): `bg-surface/80` med oskärpa bakom, och täckande med
   `prefers-reduced-transparency`.
 - **Tre vägar in, under 1024 px:** långtryck på Meny i bottenraden (samma `useLangtryck` och samma hålltid, `LANGTRYCK_MS`, som
-  alla andra långtryck), ett svep åt höger som börjar minst 24 px in från vänsterkanten och i nedre tredjedelen
-  (`KANTSVEP_MARGINAL_PX`, `KANTSVEP_NEDRE_ANDEL`; kanten är Androids och Safaris tillbaka), och ett drag åt höger på gruppikonen
-  uppe till vänster (`OpsGruppvaxlare onDraHoger`, minst `DRAG_MIN_PX` 48).
+  alla andra långtryck), ett svep åt höger som börjar minst 24 px in från vänsterkanten, var som helst på höjden
+  (`KANTSVEP_MARGINAL_PX`; kanten är Androids och Safaris tillbaka), och ett drag åt höger på gruppikonen uppe till vänster
+  (`OpsGruppvaxlare onDraHoger`, minst `DRAG_MIN_PX` 48). ⛔ Till 0.310.0 räknades svepet bara i nedre tredjedelen, och CP
+  2026-12-10 i iPhone-appen: "Svep till höger funkar inte." Beslutet 00.30 var "nånstans".
 - ⛔ **Den fladdrar inte upp av misstag** (CP 08.40: "vi måste se till att den inte fladdrar upp för mkt av misstag"). Svepet
   räknas först när fingret lyfts, och bara om det är minst 72 px åt höger (`KANTSVEP_MIN_PX`) och tre gånger så vågrätt som
-  lodrätt (`KANTSVEP_RIKTNING`). Det får aldrig gå mer än 24 px lodrätt på vägen, och sidan får inte rulla under tiden
-  (`KANTSVEP_LODRAT_TOLERANS_PX`). Det måste ta högst 800 ms (`KANTSVEP_MAX_MS`). Inget svep öppnar kolumnen de första 800 ms
-  efter att den stängts (`KANTSVEP_SPARR_MS`). Ett vanligt tryck på gruppikonen öppnar arket som förut. ⛔ Svepet ger vika för
+  lodrätt (`KANTSVEP_RIKTNING`). Det får aldrig gå mer än 24 px lodrätt på vägen, och sidan får inte rulla mer än så under
+  tiden (`KANTSVEP_LODRAT_TOLERANS_PX`; till 0.310.0 räckte en pixels rullning, och i Safari på iPhone följer sidan fingrets
+  lodräta del). Det måste ta högst 800 ms (`KANTSVEP_MAX_MS`). Inget svep öppnar kolumnen de första 800 ms efter att den stängts
+  (`KANTSVEP_SPARR_MS`). Ett ark, en panel eller kolumnen som står öppen och syns tar svepet; en dialog som ligger dold i DOM:en
+  gör det inte (0.311.0). Ett vanligt tryck på gruppikonen öppnar arket som förut. ⛔ Svepet ger vika för
   det som själv äger ett vågrätt svep: samma lista som `useSidsvep` (fält, `OpsSvepRad`, rader som rullar i sidled,
   `data-ingen-sidsvep`), och ytor som bär `useSidsvep` (de märks nu med `data-ops-sidsvep`). I Dagen byter alltså ett svep åt
   höger dag, inte grupp.
@@ -2921,6 +2924,11 @@ långpress action." Arket Byt grupp står kvar som i dag.
   | Verktyg | De tre senast använda verktygen | appen, `fasta.hub.langtryck` |
   | Meny | Gruppkolumnen | ramverket, med tre grupper eller fler |
   | Mikrofonen | Som i dag | ramverket |
+
+- ⛔ **Svepets senaste beslut står på `<html data-ops-kantsvep>`** (0.311.0): `oppnade dx=118 dy=6 ms=240`, eller `nej:<skäl>`
+  (`kanten`, `egen-gest`, `lager`, `sparr`, `bred`, `fingrar`, `lodratt`, `rullade`, `kort`, `snett`, `langsamt`, `avbrutet`)
+  med rörelsens mått. Svepet mäts i Chrome med låtsade fingrar, och det som skiljer en riktig tumme och WebKit på iPhone syns bara
+  i telefonen: läs `document.documentElement.dataset.opsKantsvep` i Safaris webbinspektör efter ett svep.
 
 Mätt i `check-skalyta.mjs` avsnitt 68 (`--bara-gruppkolumn`, `--film <mapp>` spelar in) och i `gruppkolumn-685.test.jsx`.
 

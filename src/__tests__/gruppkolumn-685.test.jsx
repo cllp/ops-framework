@@ -59,9 +59,14 @@ function peka(el, typ, x = 40, y = 40) {
   });
 }
 
-/** Ett finger: `touchstart` på målet, sedan `touchmove` och `touchend` som webbläsaren skickar dem (till samma mål). */
-function svep(/** @type {Element} */ mal, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ dx, /** @type {number} */ dy = 0, /** @type {number} */ ms = 0) {
+/**
+ * Ett finger: `touchstart` på målet, sedan `touchmove` och `touchend` som webbläsaren skickar dem (till samma mål).
+ * `rull` är hur mycket sidan har rullat när fingret lyfts, jämnt fördelat på rörelserna: så gör Safari på iPhone, där sidan följer
+ * fingrets lodräta del (orsak 2 nedan). `window.scrollY` lämnas där den hamnade; provet som rullar återställer den.
+ */
+function svep(/** @type {Element} */ mal, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ dx, /** @type {number} */ dy = 0, /** @type {number} */ ms = 0, /** @type {number} */ rull = 0) {
   if (ms > 0) vi.useFakeTimers({ toFake: ["Date"] });
+  const fran = window.scrollY;
   const skicka = (/** @type {string} */ typ, /** @type {number} */ px, /** @type {number} */ py, /** @type {boolean} */ med = true) => {
     const ev = new Event(typ, { bubbles: true, cancelable: true });
     Object.defineProperty(ev, "touches", { value: med ? [{ clientX: px, clientY: py }] : [] });
@@ -72,6 +77,7 @@ function svep(/** @type {Element} */ mal, /** @type {number} */ x, /** @type {nu
   skicka("touchstart", x, y);
   for (let i = 1; i <= 4; i += 1) {
     if (ms > 0) vi.setSystemTime(Date.now() + ms / 4);
+    if (rull) Object.defineProperty(window, "scrollY", { value: fran + (rull * i) / 4, configurable: true, writable: true });
     skicka("touchmove", x + (dx * i) / 4, y + (dy * i) / 4);
   }
   skicka("touchend", x + dx, y + dy, false);
@@ -115,7 +121,7 @@ describe("gruppkolumnen (#685)", () => {
     expect(within(k).getByRole("button", { name: "Beta" }).getAttribute("aria-current")).toBe("true");
   });
 
-  it("⛔ ett svep från kanten öppnar inte, ett svep som börjar 24 px in i nedre tredjedelen gör det, och högre upp inte", () => {
+  it("⛔ ett svep från kanten öppnar inte, och ett som börjar 24 px in gör det i nedre tredjedelen", () => {
     render(<Skal />);
     const yta = screen.getByText("innehåll");
     const nere = Math.round(window.innerHeight * 0.85);
@@ -123,13 +129,100 @@ describe("gruppkolumnen (#685)", () => {
     // Mätt genom mutation: med konstanten importerad överlevde marginalen 0 provet.
     svep(yta, 10, nere, 120);
     expect(kolumn()).toBeNull();
-    svep(yta, 60, Math.round(window.innerHeight * 0.3), 120);
-    expect(kolumn()).toBeNull();
     // Snett, mer lodrätt än vågrätt: en rullning, inget svep.
     svep(yta, 60, nere, 50, -80);
     expect(kolumn()).toBeNull();
     svep(yta, 40, nere, 120);
     expect(kolumn()).not.toBeNull();
+  });
+
+  /*
+   * ⛔ CP 2026-12-10, i iPhone-appen: "Svep till höger funkar inte." Tre orsaker, ett prov var. Alla tre är röda mot 0.310.0.
+   */
+  it("⛔ orsak 1: ett svep mitt på och högt upp på skärmen öppnar också (beslutet 00.30: \"svep till höger nånstans, men inte kanten\")", async () => {
+    render(<Skal />);
+    const yta = screen.getByText("innehåll");
+    // Mitt på: där tummen landar när telefonen hålls i en hand och sidan läses. Till 0.310.0 räknades bara nedre tredjedelen.
+    svep(yta, 60, Math.round(window.innerHeight * 0.5), 120);
+    expect(kolumn()).not.toBeNull();
+    await vanta(0);
+    fireEvent.pointerDown(document.body);
+    await vanta(850);
+    expect(kolumn()).toBeNull();
+    svep(yta, 60, Math.round(window.innerHeight * 0.2), 120);
+    expect(kolumn()).not.toBeNull();
+  });
+
+  it("⛔ orsak 2: sidan får rulla några pixlar under svepet, som den gör i Safari när tummen går i en båge, men inte mer än fingret får gå lodrätt", async () => {
+    render(<Skal />);
+    const yta = screen.getByText("innehåll");
+    const nere = Math.round(window.innerHeight * 0.85);
+    try {
+      // 40 px rullning: en rullning, inget svep (golvet, så att ja:et nedan inte beror på att rullningen aldrig lästs).
+      svep(yta, 40, nere, 120, 0, 0, 40);
+      expect(kolumn()).toBeNull();
+      // 4 px rullning under ett rakt svep: till 0.310.0 räckte en pixel för att släppa svepet.
+      svep(yta, 40, nere, 120, 6, 0, 4);
+      expect(kolumn()).not.toBeNull();
+    } finally {
+      Object.defineProperty(window, "scrollY", { value: 0, configurable: true, writable: true });
+    }
+  });
+
+  it("⛔ orsak 3: en dold dialog som ligger kvar i DOM:en stoppar inte svepet, en som syns gör det", async () => {
+    render(<Skal />);
+    const yta = screen.getByText("innehåll");
+    const nere = Math.round(window.innerHeight * 0.85);
+    const synlig = document.createElement("div");
+    synlig.setAttribute("role", "dialog");
+    document.body.appendChild(synlig);
+    const dold = document.createElement("div");
+    dold.innerHTML = '<div role="dialog" aria-label="Kvar"></div>';
+    dold.hidden = true;
+    document.body.appendChild(dold);
+    try {
+      // Golvet: en dialog som syns stoppar svepet, så att ja:et nedan inte beror på att lagret aldrig lästes.
+      svep(yta, 40, nere, 120);
+      expect(kolumn()).toBeNull();
+      synlig.remove();
+      svep(yta, 40, nere, 120);
+      expect(kolumn()).not.toBeNull();
+    } finally {
+      synlig.remove();
+      dold.remove();
+    }
+  });
+
+  it("⛔ beslutet står på <html data-ops-kantsvep> med rörelsens mått, så att det går att läsa i en riktig iPhone", async () => {
+    render(<Skal />);
+    const yta = screen.getByText("innehåll");
+    const nere = Math.round(window.innerHeight * 0.85);
+    const beslut = () => document.documentElement.dataset.opsKantsvep;
+    svep(yta, 10, nere, 120);
+    expect(beslut()).toBe(`nej:kanten x=10 y=${nere}`);
+    const lager = document.createElement("div");
+    lager.setAttribute("role", "dialog");
+    document.body.appendChild(lager);
+    svep(yta, 40, nere, 120);
+    lager.remove();
+    expect(beslut()).toBe("nej:lager");
+    svep(yta, 40, nere, 60);
+    expect(beslut()).toMatch(/^nej:kort dx=60 dy=0 ms=\d+$/);
+    svep(yta, 40, nere, 100, 30);
+    expect(beslut()).toMatch(/^nej:lodratt dx=\d+ dy=30 /);
+    svep(yta, 40, nere, 120, 0, 1200);
+    expect(beslut()).toBe("nej:langsamt dx=120 dy=0 ms=1200");
+    // Släpps vid första rörelsen som rullat mer än 24 px: 30 av 40.
+    svep(yta, 40, nere, 120, 0, 0, 40);
+    expect(beslut()).toMatch(/^nej:rullade dx=90 dy=0 ms=\d+ rull=30$/);
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true, writable: true });
+    svep(yta, 40, nere, 120, 4, 300);
+    expect(beslut()).toBe("oppnade dx=120 dy=4 ms=300");
+    await vanta(0);
+    fireEvent.pointerDown(document.body);
+    await vanta(0);
+    svep(yta, 40, nere, 120);
+    expect(beslut()).toBe("nej:sparr");
   });
 
   /*

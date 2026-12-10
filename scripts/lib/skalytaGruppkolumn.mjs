@@ -16,7 +16,9 @@ import fs from "node:fs";
  *   (4) ORDNINGEN NERIFRÅN OCH UPP: första gruppen i listan står längst ner, och varje följande högre upp. Den nedersta ikonen står i nedre
  *       tredjedelen, inom tummens räckvidd. Den aktiva gruppen bär `aria-current`.
  *   (5) ETT TRYCK PÅ EN GRUPP: kolumnen stängs och gruppknappen i huvudet säger den nya gruppen.
- *   (6) SVEPET: från x = 8 öppnar det inte (kanten), högt upp öppnar det inte, från x = 60 i nedre tredjedelen öppnar det.
+ *   (6) SVEPET: från x = 8 öppnar det inte (kanten), från x = 60 öppnar det högt upp, mitt på och i nedre tredjedelen (0.311.0).
+ *   (6b) SIDAN RULLAR UNDER SVEPET, som i Safari på iPhone: 16 px öppnar, 48 px gör det inte. Chromes egen rullning under ett snett svep
+ *       står som mått.
  *   (7) ETT TRYCK UTANFÖR stänger kolumnen, och trycket når inte sidan under.
  *   (8) DRAGET på gruppikonen uppe till vänster öppnar kolumnen, och ett vanligt tryck på den öppnar arket Byt grupp och inte kolumnen.
  *
@@ -72,11 +74,15 @@ function finger(cdp) {
       await new Promise((r) => setTimeout(r, 60));
       await skicka("touchEnd", []);
     },
-    /** @param {{ x: number, y: number }} fran @param {number} dx @param {number} [dy] */
-    async svep(fran, dx, dy = 0) {
+    /**
+     * `underTiden` körs före varje rörelse: (6b) rullar sidan där, som Safari på iPhone gör när fingret går lite lodrätt.
+     * @param {{ x: number, y: number }} fran @param {number} dx @param {number} [dy] @param {() => Promise<unknown>} [underTiden]
+     */
+    async svep(fran, dx, dy = 0, underTiden) {
       await skicka("touchStart", [fran]);
       for (let i = 1; i <= 8; i += 1) {
         await new Promise((r) => setTimeout(r, 16));
+        if (underTiden) await underTiden();
         await skicka("touchMove", [{ x: fran.x + Math.round((dx * i) / 8), y: fran.y + Math.round((dy * i) / 8) }]);
       }
       await skicka("touchEnd", []);
@@ -175,9 +181,52 @@ export async function gruppkolumnen({ oppna, krav, matt, bildmapp, film }) {
     await f.svep({ x: 8, y: 700 }, 160);
     await vanta(200);
     krav(!(await oppenNu(page)), `${namn} (6): ett svep från kanten (x 8) öppnade kolumnen. Kanten är Androids och Safaris tillbaka.`);
-    await f.svep({ x: 60, y: 250 }, 160);
-    await vanta(200);
-    krav(!(await oppenNu(page)), `${namn} (6): ett svep högt upp (y 250) öppnade kolumnen. Bara nedre tredjedelen räknas.`);
+    // ⛔ 0.311.0: högt upp och mitt på öppnar också (beslutet 00.30: "svep till höger nånstans, men inte kanten"; CP 2026-12-10: "Svep
+    // till höger funkar inte"). Till 0.310.0 räknades bara nedre tredjedelen.
+    for (const y of [250, 420]) {
+      await f.svep({ x: 60, y }, 160);
+      await vanta(300);
+      krav(await oppenNu(page), `${namn} (6): ett svep åt höger från x 60, y ${y} öppnade inte kolumnen. Svepet räknas på hela höjden.`);
+      await f.tryck({ x: 300, y: 300 });
+      await vanta(900);
+    }
+    // (6b) ⛔ SIDAN RULLAR UNDER SVEPET. I Safari på iPhone följer sidan fingrets lodräta del. Här rullas sidan 2 px före varje rörelse,
+    // 16 px på hela svepet (under fingrets gräns på 24). Till 0.310.0 släppte en enda pixel svepet. Chromes egen låsning mäts först.
+    steg = "6b rullning";
+    const rullbar = await page.evaluate(() => {
+      const extra = document.createElement("div");
+      extra.setAttribute("data-prov-hojd", "");
+      extra.style.height = "2000px";
+      document.querySelector("main")?.appendChild(extra);
+      window.scrollTo(0, 300);
+      return window.scrollY;
+    });
+    krav(rullbar === 300, `${namn} (6b): sidan gick inte att rulla till 300 (${rullbar}). Golv: provet måste kunna rulla.`);
+    const chromeFore = await page.evaluate(() => window.scrollY);
+    await f.svep({ x: 60, y: 500 }, 160, 12);
+    await vanta(300);
+    const chromeRull = (await page.evaluate(() => window.scrollY)) - chromeFore;
+    matt.push(`${namn}: Chrome rullade ${chromeRull} px under ett svep 160 åt höger och 12 ned (sidan låst i sidled om 0)`);
+    if (await oppenNu(page)) {
+      await f.tryck({ x: 300, y: 300 });
+      await vanta(900);
+    }
+    await f.svep({ x: 60, y: 500 }, 160, 0, () => page.evaluate(() => window.scrollBy(0, 2)));
+    await vanta(300);
+    const besked = await page.evaluate(() => document.documentElement.dataset.opsKantsvep ?? null);
+    krav(await oppenNu(page), `${namn} (6b): ett svep medan sidan rullade 16 px öppnade inte kolumnen (${besked}).`);
+    if (await oppenNu(page)) {
+      await f.tryck({ x: 300, y: 300 });
+      await vanta(900);
+    }
+    await f.svep({ x: 60, y: 500 }, 160, 0, () => page.evaluate(() => window.scrollBy(0, 6)));
+    await vanta(300);
+    krav(!(await oppenNu(page)), `${namn} (6b): ett svep medan sidan rullade 48 px öppnade kolumnen. Det var en rullning.`);
+    await page.evaluate(() => {
+      document.querySelector("[data-prov-hojd]")?.remove();
+      window.scrollTo(0, 0);
+    });
+    steg = "6 svepet";
     // ⛔ Fladdrar inte upp av misstag (CP 08.40). Med ett riktigt finger: för kort, och för snett.
     await f.svep({ x: 60, y: 700 }, 60);
     await vanta(200);

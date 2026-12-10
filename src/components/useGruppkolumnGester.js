@@ -2,16 +2,18 @@ import { useEffect, useRef } from "react";
 import { arUndantaget } from "./useSidsvep.js";
 
 /**
- * De två gesterna som öppnar gruppkolumnen utan Meny: svepet åt höger nere på skärmen och draget på gruppikonen (cllp/ops-framework#685).
+ * De två gesterna som öppnar gruppkolumnen utan Meny: svepet åt höger en bit in från kanten och draget på gruppikonen (cllp/ops-framework#685).
  * Långtrycket på Meny är den tredje vägen och går genom `useLangtryck`, samma krok som alla andra långtryck i raden.
  *
- * ══ ⛔ SVEPET BÖRJAR EN BIT IN, I NEDRE TREDJEDELEN ═══════════════════════════════════════════════════════════════════════════════════════
+ * ══ ⛔ SVEPET BÖRJAR EN BIT IN, VAR SOM HELST PÅ HÖJDEN ══════════════════════════════════════════════════════════════════════════════
  *
  * CP 2026-12-04 00.20: "Men finns det nåt sätt man kan nå den utan att behöva navigera med en andra hand med tummen?" Och 00.30, beslutet:
  * "Ja svep till höger nånstans, men inte kanten." Kanten är upptagen: på Android betyder ett svep från kanten tillbaka i hela telefonen,
- * och i Safari på webben likaså. Därför räknas ett svep bara när det börjar minst `KANTSVEP_MARGINAL_PX` in från vänsterkanten. Och bara
- * i nedre tredjedelen, där tummen ligger när telefonen hålls i en hand: högre upp är det en sida som rullas eller läses, och ett svep där
- * är oftare ett försök att rulla en rad i sidled än ett försök att byta grupp.
+ * och i Safari på webben likaså. Därför räknas ett svep bara när det börjar minst `KANTSVEP_MARGINAL_PX` in från vänsterkanten.
+ *
+ * ⛔ INGEN GRÄNS PÅ HÖJDEN (0.311.0). Till 0.310.0 räknades svepet bara i nedre tredjedelen, som förslaget 00.20 sa. Beslutet 00.30 sa
+ * "nånstans", och CP 2026-12-10 i telefonen: "Svep till höger funkar inte." Ett svep mitt på skärmen, där tummen landar när telefonen hålls
+ * i en hand och sidan läses, gjorde ingenting alls. Skydden mot att den fladdrar upp av misstag (nedan) är rörelsens form, inte var den börjar.
  *
  * ⛔ SVEPET LYSSNAR PÅ `touch*`, INTE PÅ `pointer*`. Sidan har `touch-action: auto`, och då skickar webbläsaren `pointercancel` så fort en
  * rörelse liknar en panorering: svepet hade försvunnit innan det räknats. `touchmove` fortsätter komma medan sidan rullar. Ytor som själva
@@ -29,8 +31,6 @@ import { arUndantaget } from "./useSidsvep.js";
 
 /** Hur långt in från vänsterkanten ett svep måste börja. Androids och Safaris tillbaka-svep börjar inom kanten. */
 export const KANTSVEP_MARGINAL_PX = 24;
-/** Var på skärmen ett svep måste börja, som andel av höjden uppifrån: nedre tredjedelen. */
-export const KANTSVEP_NEDRE_ANDEL = 2 / 3;
 /*
  * ══ ⛔ DEN FLADDRAR INTE UPP AV MISSTAG ═══════════════════════════════════════════════════════════════════════════════════════════════
  *
@@ -39,7 +39,12 @@ export const KANTSVEP_NEDRE_ANDEL = 2 / 3;
  * sned rörelse på några centimeter, och då öppnades kolumnen innan fingret lyfts. Nu krävs alla fyra:
  *   1. **Längre:** minst `KANTSVEP_MIN_PX` åt höger, en och en halv gång Dagens svep.
  *   2. **Rakare:** vågrätt minst `KANTSVEP_RIKTNING` gånger det lodräta, och aldrig mer än `KANTSVEP_LODRAT_TOLERANS_PX` lodrätt på vägen.
- *      Rullar sidan under tiden räknas det inte heller: då var rörelsen en rullning.
+ *      Rullar sidan mer än lika mycket under tiden räknas det inte heller: då var rörelsen en rullning.
+ *      ⛔ SIDAN FÅR RULLA LITE (0.311.0). Till 0.310.0 räckte en enda pixels rullning för att svepet skulle släppas (`scrollY !== start`).
+ *      I Chrome låser ett nästan vågrätt drag rullningen i sidled (mätt: 0 px rullning under ett svep 160 åt höger och 12 ned,
+ *      check-skalyta 6b), så sidan står still och svepet gick igenom i alla prov. Hypotes, inte mätt i telefon: Safari och WKWebView på
+ *      iPhone låser inte, sidan följer fingrets lodräta del några pixlar för en tumme som går i en båge, och svepet släpptes. Det mäts
+ *      med `data-ops-kantsvep` nedan (`nej:rullade`). Gränsen för rullningen är samma som för fingret, så en riktig rullning släpps ändå.
  *   3. **Rappt och avslutat:** svepet räknas först när fingret lyfts, och bara om det tog högst `KANTSVEP_MAX_MS`. Ett långsamt drag över
  *      skärmen är någon som läser eller markerar, inte ett svep.
  *   4. **Inte direkt igen:** när kolumnen har stängts öppnar inget svep den förrän `KANTSVEP_SPARR_MS` har gått. Annars kunde svepet
@@ -64,12 +69,68 @@ export const DRAG_MIN_PX = 48;
  * @param {{ dx: number, dy: number, ms: number }} r @returns {boolean}
  */
 export function arKantsvep({ dx, dy, ms }) {
-  return dx >= KANTSVEP_MIN_PX && dx > KANTSVEP_RIKTNING * Math.abs(dy) && ms <= KANTSVEP_MAX_MS;
+  return varforInte({ dx, dy, ms }) === null;
 }
 /** Hur länge efter ett drag klicket från samma tryck sväljs. */
 const DRAG_KLICK_MS = 600;
 /** Det som äger en tryckgest själv och aldrig ska bli början på ett svep: TALK-knappen håller och glider. */
 const EGEN_GEST = '[data-talk-knapp], [data-ops-sidsvep], [role="dialog"]';
+/** Ett lager som svepet ska ge vika för när det syns. */
+const LAGER = '[role="dialog"], [role="alertdialog"]';
+
+/**
+ * Syns elementet? `checkVisibility` där den finns (Safari från 17.4, Chrome från 105), annars `display: none` uppåt och `visibility` på
+ * elementet (jsdom har ingen `checkVisibility`). @param {Element} el @returns {boolean}
+ */
+function syns(el) {
+  if (typeof (/** @type {any} */ (el).checkVisibility) === "function") return /** @type {any} */ (el).checkVisibility({ visibilityProperty: true });
+  for (let n = /** @type {Element | null} */ (el); n; n = n.parentElement) {
+    if (getComputedStyle(n).display === "none") return false;
+  }
+  return getComputedStyle(el).visibility !== "hidden";
+}
+
+/**
+ * Står ett ark, en panel eller kolumnen själv öppen? Då hör svepet till den. Exporterad för proven.
+ * ⛔ BARA ETT LAGER SOM SYNS (0.311.0). Till 0.310.0 räckte vilket `[role="dialog"]` som helst i DOM:en, också ett som låg kvar dolt
+ * (`hidden`, `display: none`), och då gjorde svepet ingenting på någon sida så länge det låg där.
+ * @param {ParentNode} [rot] @returns {boolean}
+ */
+export function oppetLager(rot = document) {
+  return [...rot.querySelectorAll(LAGER)].some(syns);
+}
+
+/**
+ * ══ ⛔ VARFÖR SVEPET INTE ÖPPNADE, PÅ `<html data-ops-kantsvep>` ══════════════════════════════════════════════════════════════════════════
+ *
+ * Svepet mäts i Chrome med låtsade fingrar, och där gick det igenom medan det inte gjorde någonting på CP:s iPhone (2026-12-10). Det som skiljer
+ * en riktig tumme och en riktig WebKit går bara att se i telefonen. Därför skriver kroken sitt senaste beslut på `<html>`, med rörelsens mått:
+ * `oppnade dx=118 dy=6 ms=240`, eller `nej:<skäl>` med samma mått där de finns. Skälen: `kanten`, `egen-gest`, `lager`, `sparr`, `bred`,
+ * `fingrar`, `lodratt`, `rullade`, `kort`, `snett`, `langsamt` och `avbrutet` (`touchcancel`, systemet tog gesten). Läses i Safaris
+ * webbinspektör med `document.documentElement.dataset.opsKantsvep`. Det är bara en rad text: inget ritas, inget skickas.
+ */
+const SPAR = "opsKantsvep";
+/** @param {string} besked */
+function spara(besked) {
+  try {
+    document.documentElement.dataset[SPAR] = besked;
+  } catch {
+    // Ett beslut som inte kan skrivas ska aldrig stoppa svepet.
+  }
+}
+/** @param {number} dx @param {number} dy @param {number} ms */
+const matt = (dx, dy, ms) => `dx=${Math.round(dx)} dy=${Math.round(dy)} ms=${Math.round(ms)}`;
+
+/**
+ * Varför öppnar rörelsen inte kolumnen? `null` när den gör det. Samma villkor som `arKantsvep`, i den ordning de prövas.
+ * @param {{ dx: number, dy: number, ms: number }} r @returns {null | "kort" | "snett" | "langsamt"}
+ */
+function varforInte({ dx, dy, ms }) {
+  if (dx < KANTSVEP_MIN_PX) return "kort";
+  if (!(dx > KANTSVEP_RIKTNING * Math.abs(dy))) return "snett";
+  if (ms > KANTSVEP_MAX_MS) return "langsamt";
+  return null;
+}
 
 /** Från `lg` är gruppanelen framme, och kolumnen behövs inte. @returns {boolean} */
 function bredSkarm() {
@@ -81,21 +142,29 @@ function bredSkarm() {
 }
 
 /**
- * Får ett svep som börjar här öppna kolumnen? Exporterad för proven.
- * @param {{ x: number, y: number, hojd: number, mal: EventTarget | null }} start
- * @returns {boolean}
+ * Får ett svep som börjar här öppna kolumnen? `null` när det får, annars skälet. Ingen gräns på höjden (0.311.0, se huvudet).
+ * @param {{ x: number, mal: EventTarget | null }} start
+ * @returns {null | "kanten" | "egen-gest"}
  */
-export function kanBorjaKantsvep({ x, y, hojd, mal }) {
-  if (x < KANTSVEP_MARGINAL_PX) return false;
-  if (y < hojd * KANTSVEP_NEDRE_ANDEL) return false;
-  if (!(mal instanceof Element)) return false;
-  if (mal.closest(EGEN_GEST)) return false;
-  if (arUndantaget(mal, null)) return false;
-  return true;
+function varforInteHar({ x, mal }) {
+  if (x < KANTSVEP_MARGINAL_PX) return "kanten";
+  if (!(mal instanceof Element)) return "egen-gest";
+  if (mal.closest(EGEN_GEST)) return "egen-gest";
+  if (arUndantaget(mal, null)) return "egen-gest";
+  return null;
 }
 
 /**
- * Svepet åt höger i nedre tredjedelen. Lyssnar på dokumentet medan `pa` är sant.
+ * Får ett svep som börjar här öppna kolumnen? Exporterad för proven.
+ * @param {{ x: number, mal: EventTarget | null }} start
+ * @returns {boolean}
+ */
+export function kanBorjaKantsvep(start) {
+  return varforInteHar(start) === null;
+}
+
+/**
+ * Svepet åt höger, en bit in från kanten. Lyssnar på dokumentet medan `pa` är sant.
  * @param {{ pa: boolean, onSvep: () => void }} val
  */
 export function useKantsvep({ pa, onSvep }) {
@@ -115,23 +184,36 @@ export function useKantsvep({ pa, onSvep }) {
     let start = null;
     const ner = (/** @type {TouchEvent} */ e) => {
       start = null;
-      if (e.touches.length !== 1 || bredSkarm()) return;
-      if (Date.now() < sparrTill) return;
-      // ⛔ Ett ark, en panel eller kolumnen själv är redan öppen: svepet hör till den.
-      if (document.querySelector('[role="dialog"]')) return;
+      if (e.touches.length !== 1) return spara("nej:fingrar");
+      if (bredSkarm()) return spara("nej:bred");
+      if (Date.now() < sparrTill) return spara("nej:sparr");
+      // ⛔ Ett ark, en panel eller kolumnen själv står öppen och syns: svepet hör till den.
+      if (oppetLager()) return spara("nej:lager");
       const t = e.touches[0];
-      if (!kanBorjaKantsvep({ x: t.clientX, y: t.clientY, hojd: window.innerHeight, mal: e.target })) return;
+      const skal = varforInteHar({ x: t.clientX, mal: e.target });
+      if (skal) return spara(`nej:${skal} x=${Math.round(t.clientX)} y=${Math.round(t.clientY)}`);
       start = { x: t.clientX, y: t.clientY, t: Date.now(), rull: window.scrollY, sx: t.clientX, sy: t.clientY };
+      return undefined;
     };
     const flytt = (/** @type {TouchEvent} */ e) => {
       if (!start) return;
       if (e.touches.length !== 1) {
         start = null;
+        spara("nej:fingrar");
         return;
       }
       const t = e.touches[0];
-      // Rullar sidan, eller går fingret för långt lodrätt, var det en rullning, och den blir inget svep längre fram i samma rörelse.
-      if (Math.abs(t.clientY - start.y) > KANTSVEP_LODRAT_TOLERANS_PX || window.scrollY !== start.rull) {
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      // Går fingret för långt lodrätt, eller rullar sidan mer än så, var det en rullning, och den blir inget svep längre fram i samma rörelse.
+      if (Math.abs(dy) > KANTSVEP_LODRAT_TOLERANS_PX) {
+        spara(`nej:lodratt ${matt(dx, dy, Date.now() - start.t)}`);
+        start = null;
+        return;
+      }
+      const rull = window.scrollY - start.rull;
+      if (Math.abs(rull) > KANTSVEP_LODRAT_TOLERANS_PX) {
+        spara(`nej:rullade ${matt(dx, dy, Date.now() - start.t)} rull=${Math.round(rull)}`);
         start = null;
         return;
       }
@@ -143,9 +225,13 @@ export function useKantsvep({ pa, onSvep }) {
       const s = start;
       start = null;
       if (!s) return;
-      if (arKantsvep({ dx: s.sx - s.x, dy: s.sy - s.y, ms: Date.now() - s.t })) senaste.current();
+      const r = { dx: s.sx - s.x, dy: s.sy - s.y, ms: Date.now() - s.t };
+      const skal = varforInte(r);
+      spara(`${skal ? `nej:${skal}` : "oppnade"} ${matt(r.dx, r.dy, r.ms)}`);
+      if (!skal) senaste.current();
     };
     const avbryt = () => {
+      if (start) spara(`nej:avbrutet ${matt(start.sx - start.x, start.sy - start.y, Date.now() - start.t)}`);
       start = null;
     };
     document.addEventListener("touchstart", ner, { passive: true });

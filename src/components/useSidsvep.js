@@ -37,7 +37,7 @@ import { useRef } from "react";
  * @returns {{ onPointerDown: (e: any) => void, onPointerUp: (e: any) => void, onPointerCancel: () => void, onClickCapture: (e: any) => void, style?: import("react").CSSProperties, "data-ops-sidsvep"?: string }}
  *
  * ⛔ `data-ops-sidsvep` (cllp/ops-framework#685): YTAN SÄGER ATT DEN ÄGER DET VÅGRÄTA SVEPET. Skalets svep åt höger öppnar gruppkolumnen,
- * och Dagen byter dag med samma rörelse. Utan märket hade ett svep i Dagens nedre tredjedel gjort båda. Med det låter skalet ytan behålla gesten.
+ * och Dagen byter dag med samma rörelse. Utan märket hade ett svep i Dagen gjort båda. Med det låter skalet ytan behålla gesten.
  */
 export function useSidsvep({ onForra, onNasta, minX = SIDSVEP_MIN_X, inaktiv = false }) {
   /** Fingret som följs: var det började, och vilken pekare det var. `null` när ingen gest pågår. */

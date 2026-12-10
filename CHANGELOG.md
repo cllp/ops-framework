@@ -9,6 +9,22 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.311.0
+
+**Svepet åt höger öppnar gruppkolumnen var som helst på skärmen, och säger varför när det inte gör det** (Del av cllp/ops-framework#685). CP 2026-12-10, i iPhone-appen LifeHub (My v1.0.1801): "Svep till höger funkar inte." I Chrome med låtsade fingrar hade svepet gått igenom i varje prov sedan 0.290.0. Tre orsaker hittades, och en fjärde sak kan bara mätas i telefonen.
+
+### Ändrat
+- **Ingen gräns på höjden.** Svepet räknades bara när det började i nedre tredjedelen av skärmen. Det var förslaget från 00.20, och beslutet 00.30 var "Ja svep till höger nånstans, men inte kanten". Ett svep mitt på skärmen, där tummen landar när sidan läses, gjorde ingenting alls. Nu räknas det på hela höjden, fortfarande minst 24 px in från kanten (`KANTSVEP_MARGINAL_PX`). `KANTSVEP_NEDRE_ANDEL` är borttagen (den var intern, inte i paketets index).
+- **Sidan får rulla lika mycket som fingret får gå lodrätt, 24 px.** En enda pixels rullning under svepet släppte det (`window.scrollY !== start`). Chrome låser ett nästan vågrätt drag i sidled (mätt: 0 px rullning under ett svep 160 åt höger och 12 ned), så felet syntes aldrig i proven. Hypotes, inte mätt i telefon: Safari och WKWebView på iPhone låser inte, och sidan följer tummens båge några pixlar.
+- **Bara ett lager som syns stoppar svepet.** Vilket `[role="dialog"]` som helst i DOM:en räckte, också ett som låg kvar dolt. Nu frågar kroken om lagret syns (`checkVisibility`, annars `display` och `visibility`). Ett ark, en panel eller kolumnen som står öppen tar svepet som förut.
+
+### Tillagt
+- **`<html data-ops-kantsvep>`**: svepets senaste beslut med rörelsens mått, `oppnade dx=118 dy=6 ms=240` eller `nej:<skäl>` (`kanten`, `egen-gest`, `lager`, `sparr`, `bred`, `fingrar`, `lodratt`, `rullade`, `kort`, `snett`, `langsamt`, `avbrutet`). Det som skiljer en riktig tumme och WebKit på iPhone från Chromes låtsade fingrar syns bara i telefonen, och där läses raden i Safaris webbinspektör. Inget ritas och inget skickas.
+
+Skydden mot att kolumnen fladdrar upp av misstag är oförändrade: 72 px åt höger, tre gånger så vågrätt som lodrätt, högst 24 px lodrätt på vägen, högst 800 ms och spärren efter stängning.
+
+Prov: `gruppkolumn-685.test.jsx`, fyra nya, ett per orsak och ett för beslutet. Alla fyra röda mot 0.310.0, och genom mutation var för sig: med nedre tredjedelen tillbaka faller bara orsak 1, med kravet på noll rullning faller orsak 2 (och beslutets mått), och med vilken dialog som helst faller bara orsak 3. `check-skalyta.mjs --bara-gruppkolumn` avsnitt 6 och 6b, mot det byggda paketet: tre brott mot 0.310.0 (svep vid y 250 och y 420, svep medan sidan rullar 16 px), inga mot 0.311.0.
+
 ## 0.310.0
 
 **En plats för appens rad under Till i Nytt meddelande** (Del av cllp/lifehub.app#946, skiva 4). CP 2026-11-23, med skärmbild av Meddelanden på sin egen yta: "Då kan man söka efter personer i LIFE HUB här." Platsen bestämdes till ett sökfält överst i listan under Till. Sökningen är appens, eftersom den frågar Identity på hubbens servicekonto, och ramverket hade ingen plats att ställa den på.
