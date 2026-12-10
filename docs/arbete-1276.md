@@ -37,3 +37,5 @@ Skärmbilderna gäller byggda ramverkskomponenter med minneskälla, inte live-QA
 - Bilderna med 1280 i namnet visar utfällt märke. Telefonbilderna visar hela ytan, den befintliga snabbmenyn och bottenraden. Ingen produktionsdata används.
 
 Appens mätning och officiella ompinning återstår. Den lokala kandidaten publiceras inte av GPT.
+
+Slutlig kalenderkontroll: kugghjulet stod fel på båda mobiltemana före den nya verktygsplatsens `order-last`. Samma faktiska högerkantsmätning är nu grön i alla fyra fall, 390/1280 ljust/mörkt. Bilderna `kalender-ljus-390.png` och `kalender-mork-390.png` visar det byggda mätläget. Appens 85 prov, lint, produktionsbygge och storlekskontroll är gröna. Senaste kandidatmåttet är 682 326 gzip-byte, tak 682 393. Kandidatpaketet är enbart lokal mätning, och officiella beroenden är återställda.

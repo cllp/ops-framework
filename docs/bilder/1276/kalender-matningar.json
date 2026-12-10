@@ -1,0 +1,29 @@
+{
+  "matt": [
+    {
+      "namn": "ljus-390",
+      "farsk": "status dold, kugghjul i verktygsraden",
+      "aldre": "status synlig, samma kugghjul i statusraden",
+      "nedatdrag": "nytt anrop och väntan uppmätta"
+    },
+    {
+      "namn": "mork-390",
+      "farsk": "status dold, kugghjul i verktygsraden",
+      "aldre": "status synlig, samma kugghjul i statusraden",
+      "nedatdrag": "nytt anrop och väntan uppmätta"
+    },
+    {
+      "namn": "ljus-1280",
+      "farsk": "status dold, kugghjul i verktygsraden",
+      "aldre": "status synlig, samma kugghjul i statusraden",
+      "nedatdrag": "bara telefon"
+    },
+    {
+      "namn": "mork-1280",
+      "farsk": "status dold, kugghjul i verktygsraden",
+      "aldre": "status synlig, samma kugghjul i statusraden",
+      "nedatdrag": "bara telefon"
+    }
+  ],
+  "fel": []
+}

@@ -1188,7 +1188,7 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
           <PlusIkon size={16} />
         </button>
       ) : null}
-      {verktygsradSlut}
+      {verktygsradSlut ? <span data-kalender-verktyg-slut="" className="inline-flex items-center gap-1 max-md:order-last">{verktygsradSlut}</span> : null}
     </div>
   );
 }
