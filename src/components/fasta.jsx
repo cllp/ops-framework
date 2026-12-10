@@ -54,7 +54,7 @@ export const FASTA_SKAPA = /** @type {const} */ ({ idag: null, kalender: "handel
  *   | Idag     | Snabbval: Idag, Kommande och Dagen          | Appen: `fasta.idag.langtryck`                            |
  *   | Kalender | Ny händelse                                 | Ramverket, sedan 0.103.0 (`FASTA_SKAPA.kalender`)         |
  *   | Verktyg  | De tre senast använda verktygen             | Appen: `fasta.hub.langtryck` (bara appen vet vad som använts) |
- *   | Meny     | Gruppkolumnen                               | Ramverket (`OpsAppShell`, med tre grupper eller fler)    |
+ *   | Meny     | Gruppanelen (#727, förut gruppkolumnen)     | Ramverket (`OpsAppShell`, när appen ger `grupper`)       |
  *   | Mikrofon | Som i dag (skapa-listan)                    | Ramverket                                                |
  *
  * `langtryck` ersätter `skapa` på posten: med `langtryck` på Kalender gäller inte förvalet Ny händelse. Båda utskrivna kastar (`validateLangtryck`).

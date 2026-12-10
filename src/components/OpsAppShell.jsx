@@ -10,8 +10,7 @@ import { OpsBrand } from "./OpsBrand.jsx";
 import { OpsBottomNav, ORD_OPSBOTTOMNAV } from "./OpsBottomNav.jsx";
 import { OpsApparArk, ORD_OPSAPPARARK } from "./OpsApparArk.jsx";
 import { OpsGruppanel, OpsGruppvaxlare, ORD_OPSOVERSIKT } from "./OpsGruppanel.jsx";
-import { gruppkolumnMojlig, OpsGruppkolumn, ORD_OPSGRUPPKOLUMN } from "./OpsGruppkolumn.jsx";
-import { useKantsvep } from "./useGruppkolumnGester.js";
+import { OpsGruppanelGlas, ORD_OPSGRUPPANELGLAS } from "./OpsGruppanelGlas.jsx";
 import { entryActive, validateNav } from "../lib/nav.js";
 import { Counter } from "./counter.jsx";
 import { ArendePlusIkon, ChevronNedIkon, HandelsePlusIkon, HusIkon, KryssIkon, MeddelandeIkon, MenuIcon, MikrofonIkon, PlusIkon, GruppIkon } from "./icons.jsx";
@@ -753,7 +752,10 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
  * alltid där, eftersom huset inte längre leder dit. Appen utelämnar `hem` när personen redan står på gruppens start, och då ritas
  * huset som förut. Utan `hem` ändras ingenting.
  *
- * @param {{ etikett: string, onValj: () => void, markerad?: boolean }} props
+ * ⛔ #727: KNAPPEN STÅR FÖRST BLAND IKONERNA TILL HÖGER, ALLTID NÄR APPEN GER `grupper`. Utan `onValj` står personen redan på
+ * hemgruppens start: knappen är markerad och ett tryck gör ingenting. Se `hemKnapp` i skalet.
+ *
+ * @param {{ etikett: string, onValj?: () => void, markerad?: boolean }} props
  */
 function HemKnapp({ etikett, onValj, markerad = false }) {
   return (
@@ -2043,7 +2045,8 @@ function OpsAppShellRitad({
   // 0.144.0: hemikonen ritas nu också i översikten, men budgeten gäller åtgärderna och de ritas inte där (`iOversikt ? null : atgarderIHuvud`),
   // så villkoret är oförändrat med flit: översiktsläget får samma fördelning mellan huvud och Meny som förut.
   // (0.227.0) Också med `grupper.hem` ensam: då står huset där och går till gruppens start.
-  const harHemikon = (Boolean(grupper?.oversikt) || Boolean(grupper?.hem)) && !grupper?.oversikt?.aktiv;
+  // ⛔ #727: huset står alltid i huvudet när appen ger `grupper`, och tar då alltid en plats.
+  const harHemikon = Boolean(grupper) && !grupper?.oversikt?.aktiv;
   const atgSmal = harHemikon ? ATGARDER_SMAL_HEM : ATGARDER_SMAL;
   const flyttbara = atgardsLista.filter((a, i) => i >= atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a));
   /** @type {import("../lib/nav.js").NavPost[]} */
@@ -2132,14 +2135,11 @@ function OpsAppShellRitad({
   const [skapaBottenOppen, setSkapaBottenOppen] = useState(false);
   const [skapaMeny, setSkapaMeny] = useState(false);
   const [apparMeny, setApparMeny] = useState(false);
-  // ⛔ GRUPPKOLUMNEN (cllp/ops-framework#685). CP 2026-12-04 00.30, beslutet: "Ja svep till höger nånstans, men inte kanten", "långpress på
-  // meny kan öppna också", och från 00.10 att dra gruppikonen uppe till vänster står kvar som en extra väg. Tre vägar in till EN kolumn, och
-  // därför ett läge här i skalet och inte ett per väg. Kolumnen finns bara med tre grupper eller fler (`gruppkolumnMojlig`): under det gör
-  // ingen av vägarna något, och Meny går inte att hålla in. Se `OpsGruppkolumn.jsx` och `useGruppkolumnGester.js`.
-  const [kolumnOppen, setKolumnOppen] = useState(false);
-  const kolumnFinns = Boolean(grupper) && gruppkolumnMojlig(grupper?.lista);
-  const oppnaKolumn = kolumnFinns ? () => setKolumnOppen(true) : undefined;
-  useKantsvep({ pa: kolumnFinns && !kolumnOppen, onSvep: () => setKolumnOppen(true) });
+  // ⛔ GRUPPANELEN PÅ TELEFONEN (cllp/ops-framework#727, ersätter gruppkolumnen från #685). CP 2026-12-10, "Kör på 2": ett tryck på
+  // gruppikonen och ett långtryck på Meny öppnar samma panel, och därför ett läge här i skalet och inte ett per väg. Svepet åt höger är
+  // borta (CP: "VI kan skita i svepet"). Panelen finns med alla antal grupper, eftersom den ersätter arket. Se `OpsGruppanelGlas.jsx`.
+  const [gruppanelOppen, setGruppanelOppen] = useState(false);
+  const oppnaGruppanel = grupper ? () => setGruppanelOppen(true) : undefined;
   // ⛔ EN FUNKTION FÖR ATT ÖPPNA SKAPA-LISTAN PÅ TELEFON (0.176.0, cllp/lifehub.app#582). Mikrofonens långtryck, bottenradens plus utan `talk`
   // och den flytande Skapa-knappen går alla hit. Tre kopior hade kunnat glida isär i vad de öppnar.
   // ⛔ 0.184.0: MED `snabbmenyer` ÖPPNAR SAMMA FUNKTION SNABBMENYN, INTE ARKET.
@@ -2538,6 +2538,24 @@ function OpsAppShellRitad({
   const gruppHem = grupper?.hem && !iOversikt ? grupper.hem : null;
   const gruppHemEtikett = gruppHem ? gruppHem.etikett || ordet(TEXT_SKAL, "gruppensStart", grupper?.sprak ?? "") : "";
   /*
+   * ⛔ #727: HUSET ÄR ALLTID SYNLIGT NÄR APPEN GER `grupper` (CP 2026-12-10, "Kör på 2"). Vart ett tryck går, i den ordningen:
+   *   1. I översiktsläget (`oversikt.aktiv`): huset är platsen man står på, markerat, och ett tryck anropar `oversikt.onValj` som förut.
+   *   2. Med `grupper.hem`: gruppens start.
+   *   3. Med `grupper.oversikt`: hemgruppens start (i LifeHub översikten, "/").
+   *   4. Med ingen av dem: appen säger att personen redan står på hemgruppens start (LifeHub ger varken `hem` eller `oversikt` på "/").
+   *      Huset står kvar, markerat som platsen man är på, och ett tryck gör ingenting. Förut ritades det inte alls där, och ett hus som
+   *      försvinner när man kommer hem får en att undra vart det tog vägen (0.144.0, CP 2026-10-25: "huset ska stå kvar och lysa").
+   */
+  const hemKnapp = !grupper ? null : iOversikt && grupper.oversikt ? (
+    <HemKnapp etikett={oversiktEtikett} onValj={grupper.oversikt.onValj} markerad />
+  ) : gruppHem ? (
+    <HemKnapp etikett={gruppHemEtikett} onValj={gruppHem.onValj} />
+  ) : grupper.oversikt ? (
+    <HemKnapp etikett={oversiktEtikett} onValj={grupper.oversikt.onValj} />
+  ) : (
+    <HemKnapp etikett={forvalda(ORD_OPSOVERSIKT, grupper.sprak ?? "").etikett} markerad />
+  );
+  /*
    * ⛔ 0.113.0: ÖVERSIKTEN HAR GRUPPENS BOTTENRAD, OCH DEN ÄR HEMGRUPPENS (CP 2026-10-16, cllp/lifehub.app#319). Appen anger
    * `oversikt.hemgrupp` (i LifeHub Mitt projekt, första gruppen i växlaren). Då ritas bottenraden som i en grupp, och ett tryck
    * i den väljer hemgruppen (`grupper.onValj`) innan den navigerar. Utan `hemgrupp` är översikten som i 0.112.0, utan bottenrad.
@@ -2888,14 +2906,7 @@ function OpsAppShellRitad({
             >
               {varumarke}
             </a>
-            {/* ⛔ 0.138.0: HEMIKONEN, se `HemKnapp`. Under `lg` är märket borta och hemikonen står först, före gruppväxlaren. Från
-                `lg` står den EFTER märket och inte före: märkesrutans vänsterkant ska ligga på panelens (`check-skalyta` 12, SS `AppHeader.jsx:174`).
-                ⛔ 0.144.0: RITAS OCKSÅ I ÖVERSIKTEN, markerad (CP 2026-10-25: huset ska stå kvar och lysa när man är hemma). */}
-            {gruppHem ? (
-              <HemKnapp etikett={gruppHemEtikett} onValj={gruppHem.onValj} />
-            ) : grupper?.oversikt ? (
-              <HemKnapp etikett={oversiktEtikett} onValj={grupper.oversikt.onValj} markerad={iOversikt} />
-            ) : null}
+            {/* ⛔ #727: HÄR STOD HEMIKONEN (0.138.0 till 0.311.0). Den står nu först bland ikonerna till höger, se `hemKnapp` nedan. */}
             {/* ⛔ 0.289.0: HÄR STOD HUBBMENYN (0.52.0), en chevron vid märket. Den står i profilen nu, se `OpsHubbar.jsx`. */}
             {/*
               ⛔ #161: GRUPPVÄXLAREN, UNDER 1024 PX. Från `lg` tar panelen över
@@ -2931,7 +2942,7 @@ function OpsAppShellRitad({
                   etikett={grupper.etikett}
                   nuEtikett={grupper.nuEtikett}
                   onRedigera={grupperOnRedigera}
-                  onDraHoger={oppnaKolumn}
+                  panel={{ oppen: gruppanelOppen, onOppen: setGruppanelOppen }}
                 />
               </GenvagRam>
             ) : null}
@@ -3109,6 +3120,10 @@ function OpsAppShellRitad({
                 </button>
               </OpsTooltip>
             ) : null}
+            {/* ⛔ #727: HUSET STÅR FÖRST BLAND IKONERNA TILL HÖGER, ALLTID (CP 2026-12-10, "Kör på 2", skissen `hemknappen-v1.0.png` variant 2).
+                Före åtgärderna, efter plusset och TALK, som på telefonen står i bottenraden. Det byter aldrig plats och döljs aldrig när
+                appen ger `grupper`, och gruppikonen står ensam längst till vänster. Se `HemKnapp` om vart ett tryck går. */}
+            {hemKnapp}
             {iOversikt ? null : atgarderIHuvud}
             {/* ⛔ Efter actions och FÖRE hamburgaren. Kontot är personens egen
                 yta och hör ihop med appens åtgärder; hamburgaren är resten av
@@ -3328,8 +3343,8 @@ function OpsAppShellRitad({
         // ⛔ #382: skalets `sprak` når inte bottenradens ordbok via kontexten, så texten läses ur den här, ur samma tabell.
         langtryckText={forvalda(ORD_OPSBOTTOMNAV, sprak).langtryckText}
         menuExtras={menuExtras}
-        // ⛔ #685: långtrycket på Meny öppnar gruppkolumnen, med ett namn som skärmläsaren får som en egen knapp.
-        menyLangtryck={oppnaKolumn ? { etikett: ordet(ORD_OPSGRUPPKOLUMN, "langtryck", grupper?.sprak ?? sprak), onLangtryck: oppnaKolumn } : undefined}
+        // ⛔ #685, #727: långtrycket på Meny öppnar gruppanelen, med ett namn som skärmläsaren får som en egen knapp.
+        menyLangtryck={oppnaGruppanel ? { etikett: ordet(ORD_OPSGRUPPANELGLAS, "langtryck", grupper?.sprak ?? sprak), onLangtryck: oppnaGruppanel } : undefined}
         meny={meny ? { sprak, ...meny, app: [...flyttadeRader, ...(meny.app ?? [])] } : meny}
         ark={apparArk && apparHref ? {
           href: apparHref,
@@ -3339,9 +3354,22 @@ function OpsAppShellRitad({
         } : undefined}
       />
       )}
-      {/* ⛔ #685: GRUPPKOLUMNEN, samma lista, ordning och `onValj` som arket Byt grupp. Ritas bara med tre grupper eller fler. */}
-      {kolumnFinns && grupper ? (
-        <OpsGruppkolumn oppen={kolumnOppen} onOppen={setKolumnOppen} grupper={grupper.lista} aktiv={grupper.aktiv} onValj={grupper.onValj} sprak={grupper.sprak} />
+      {/* ⛔ #727: GRUPPANELEN, samma lista, ordning och `onValj` som växlaren. Bara under `md` (panelen avgör det själv). Ett tryck på den
+          grupp man står i går till gruppens hem (`grupper.hem`), och Ny grupp är samma väg som gruppanelens "Skapa grupp". */}
+      {grupper ? (
+        <OpsGruppanelGlas
+          oppen={gruppanelOppen}
+          onOppen={setGruppanelOppen}
+          grupper={grupper.lista}
+          aktiv={iOversikt ? "" : grupper.aktiv}
+          onValj={grupper.onValj}
+          onHem={gruppHem?.onValj}
+          onSkapa={grupperOnSkapa}
+          sprak={grupper.sprak}
+          rubrik={grupper.etikett}
+          listEtikett={grupper.listEtikett}
+          tomText={grupper.tomText}
+        />
       ) : null}
       {flytandeMojlig ? (
         <OpsFlytandeSkapa
