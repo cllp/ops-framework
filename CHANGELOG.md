@@ -9,6 +9,19 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.309.0
+
+**Dagens namn kan vara datumväljaren, och en rad ljusnar när man trycker** (Del av cllp/lifehub.app#1240). CP 2026-12-10 beslutade startsidan enligt skiss 1.2: rubriken "Idag, torsdag 10 december" med två små pilar bredvid, och ett tryck på dagens namn öppnar datumväljaren. Den boxade datumrutan mellan pilarna försvinner. Hela raden i Kräver dig går att trycka på och ljusnar när man trycker.
+
+### Tillagt
+- **`utlosare` på `OpsDatePicker`** (valfri). Det som öppnar kalendern, i stället för fältet med datumet och pilen nedåt. Appen ritar texten själv, och väljaren gör den till en knapp utan ram som ärver rubrikens stil (typsnitt, storlek, versaler och färg), med fältets fokusring och 44 px träffyta på telefon. Kalendern, prickarna, svepet och Rensa är desamma. Utan `ariaLabel` är knappens namn texten själv (en rubrik runt den heter då det som står), och att den öppnar en ruta säger knappen med `aria-haspopup` och `aria-expanded`. Utan `utlosare` är väljaren som förut.
+- **`ChevronHogerIkon` exporteras**: chevronen åt höger i slutet av en rad som leder vidare, samma som Inställningarnas och panelens rader. Appens Kräver dig behöver den, och appens vakt mot direkta importer ur `lucide-react` släpper inte in en ny.
+
+### Ändrat
+- **`OpsListRow` ljusnar också när man trycker** (`active:bg-accent-faint`, samma token som hovringen). Hovringen gäller bara skärmar med muspekare, så på telefonen gav ett tryck på en aktiverbar rad ingen synlig återkoppling. I vila ser raden ut som förut.
+
+Prov: `datumvaljare-utlosare-1240.test.jsx`, sex. Fyra röda mot 0.308.0 (utlösaren, rubriken som heter det som står, raden vid tryck och chevronen ur paketets index); de två gröna i båda vaktar att kalendern öppnas och väljer som förut, och att väljaren utan `utlosare` är oförändrad.
+
 ## 0.308.0
 
 **TALK säger när rösten ansluter igen** (Del av cllp/lifehub.app#957). Appens Soniox ansluter igen när strömmen bryts, till exempel när telefonen byter från wifi till mobildata, och spelar upp det som missades (lifehub.app PR 991). Personen såg ingenting, för igenkänningen hade inget sätt att säga det till TALK. Ger anslutningen upp hade omgången bara felraden om att talet inte kunde skrivas ut, med "Spela in i stället".

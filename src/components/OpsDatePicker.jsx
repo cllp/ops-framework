@@ -248,6 +248,15 @@ function isoProp(namn, v) {
 }
 
 /**
+ * ⛔ UTLÖSAREN ÄR EN KNAPP UTAN RAM (0.309.0, cllp/lifehub.app#1240). Startsidans rubrik "Idag, torsdag 10 december" är själva väljaren: ett tryck på
+ * dagens namn öppnar kalendern. CP 2026-12-10 (skiss 1.2): den boxade datumrutan mellan pilarna försvinner. Texten ärver rubrikens stil (typsnitt, färg och
+ * spärrning ur grundstilen för knappar, versalerna med `[text-transform:inherit]` eftersom webbläsaren sätter `none` på en knapp), och fokusringen är
+ * densamma som fältets. Träffytan är 44 px hög på telefon, som pilarna bredvid. ⛔ Klassen är kort med flit: den ligger i appens startbunt.
+ */
+const UTLOSARE_KLASS =
+  "inline-flex min-h-11 md:min-h-9 cursor-pointer items-center rounded-base text-left [text-transform:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+/**
  * @param {object} props
  * @param {string} [props.value] ISO-datum, "ÅÅÅÅ-MM-DD".
  * @param {(iso: string | undefined) => void} props.onChange
@@ -265,6 +274,10 @@ function isoProp(namn, v) {
  * @param {string} [props.oppnaPa] (0.142.0) ISO-dag ("ÅÅÅÅ-MM-DD"). Månaden en TOM väljare öppnar på, till exempel startdatumet för ett slutdatum
  *   (lifehub.app#450, CP fick bläddra nio månader). Med ett `value` gäller värdet som förut. Ett värde som inte är en ISO-dag kastar.
  * @param {string} [props.tidigast] (0.142.0) ISO-dag. Dagar före den går inte att välja, så ett slutdatum före start syns redan i kalendern.
+ * @param {import("react").ReactNode} [props.utlosare] (0.309.0, cllp/lifehub.app#1240) Det som öppnar kalendern, i stället för fältet med datumet och
+ *   pilen nedåt. Appen ritar texten själv (till exempel dagens namn i en rubrik), och väljaren gör den till en knapp utan ram som öppnar samma kalender.
+ *   Utan `ariaLabel` är knappens namn texten själv, så att en rubrik runt den heter det som står ("Idag, torsdag 10 december"), och att den öppnar en
+ *   ruta säger knappen med `aria-haspopup` och `aria-expanded`. Ett `ariaLabel` ersätter texten för skärmläsare, också i rubrikens namn.
  */
 export function OpsDatePicker({
   value,
@@ -279,6 +292,7 @@ export function OpsDatePicker({
   markeradEtikett,
   oppnaPa,
   tidigast,
+  utlosare,
 }) {
   const [oppen, setOppen] = useState(false);
   const f = useFieldBinding();
@@ -355,10 +369,17 @@ export function OpsDatePicker({
         aria-label={ariaLabel}
         aria-invalid={f.invalid || undefined}
         aria-describedby={f.describedBy}
-        className={faltTriggerKlass({ invalid: f.invalid, filled: Boolean(chosen) })}
+        className={utlosare === undefined ? faltTriggerKlass({ invalid: f.invalid, filled: Boolean(chosen) }) : UTLOSARE_KLASS}
+        data-utlosare={utlosare === undefined ? undefined : ""}
       >
-        {chosen ? formatDate(value, { locale }) : placeholder}
-        <ChevronNedIkon />
+        {utlosare === undefined ? (
+          <>
+            {chosen ? formatDate(value, { locale }) : placeholder}
+            <ChevronNedIkon />
+          </>
+        ) : (
+          utlosare
+        )}
       </Popover.Trigger>
 
       <Popover.Portal>
