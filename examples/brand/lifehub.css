@@ -3,7 +3,8 @@
  * `sessionstudio.css`, andra värden.
  *
  * Färgerna är mätta, inte valda på känsla:
- *   - mörkt `#202420` är loggans egen bakgrund (lifehub.identity `web/public/brand/lifehub-logo-dark.png`).
+ *   - mörkt `#202420` är den mörka rutan i LIFE HUB-loggan (lifehub.identity `web/public/brand/header/lifehub-header-mork-ruta.png`;
+ *     den nästan fyrkantiga loggan som stod här är borttagen, cllp/lifehub.app#1239).
  *   - taupe `#7d6b5d` är rutan i loggan (modalfärgen i bilden, pixelvärde 125,107,93).
  *   - guld `#c99a3e` är accenten.
  *
