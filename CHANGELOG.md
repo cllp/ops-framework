@@ -9,6 +9,20 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.312.0
+
+**Gruppanelen från vänster, huset alltid i toppraden, inget svep** (Del av #727). CP 2026-12-10, "Kör på 2", med skisserna `gruppanelen-v1.1.png` och `hemknappen-v1.0.png` (lifehub.app, grenen `claude/startsidan-skiss`). Second opinion från Fable om tillgänglighet och stängning är inarbetad i ärendet.
+
+### Ändrat
+- **Gruppanelen ersätter arket Byt grupp på telefonen** (under `md`) och gruppkolumnen från #685. En halvgenomskinlig glaspanel från vänster, 272 px, under toppraden (`bg-surface/80` med oskärpa, täckande med `prefers-reduced-transparency`, sidan bredvid svagt dämpad). En rad är gruppens märke och namn, utan roll, penna eller medlemsantal. Appens ordning (hemgruppen först), ingen rad Översikt, den aktiva markerad och Ny grupp sist. Ett tryck på en grupp byter grupp, ett tryck på den man står i går till gruppens hem (`grupper.hem`, annars `onValj` med samma id). Öppnas med ett tryck på gruppikonen och ett långtryck på Meny, med alla antal grupper. Stängs med ett tryck utanför, ett nytt tryck på ikonen, Escape och bakåt. Fokus flyttas in och tillbaka till gruppikonen, som heter "Byt grupp, <grupp> vald" och bär `aria-expanded`. Från `md` är växlaren rullgardinen som förut, och från `lg` den fasta grupplistan.
+- **Huset står först bland ikonerna till höger, alltid när appen ger `grupper`.** Förut stod det till vänster, efter gruppikonen (från `lg` efter märket), och ritades inte där appen gav varken `hem` eller `oversikt`. Ett tryck går till `grupper.hem`, annars `grupper.oversikt`; med ingen av dem står huset markerat som platsen man är på. Huvudet under `md` bär därför alltid en ikonåtgärd mindre när `grupper` ges (`ATGARDER_SMAL_HEM`), och mellan `md` och `lg` en åtgärd i stället för två (`ATGARDER_SURF_HEM`, ny): med två låg gruppnamnet 1,4 px över Idag vid 768 px (mätt i `check-skalyta --bara-surfplatta`, scenen `talk`). Den flyttade åtgärden är en rad i menyn där, som de andra.
+- **Ett tryck på bottenfliken man står i rullar först upp, och nästa går till flikens start.** Inte för Idag/Kalender-fliken med `dagvy` (cllp/lifehub.app#1276), där trycket byter vy.
+
+### Borttaget
+- **Svepet åt höger och draget på gruppikonen** (`useKantsvep`, `useDraHoger`, `useGruppkolumnGester.js`), **gruppkolumnen** (`OpsGruppkolumn.jsx`), propen `onDraHoger` på `OpsGruppvaxlare`, märket `data-ops-sidsvep` från `useSidsvep` och `check-skalyta --film`. Inget av det var exporterat ur paketets index.
+
+Prov: `gruppanelen-727.test.jsx`, elva, och tre nya i `hemikon.test.jsx`. Elva av dem är röda mot 0.310.0, minst ett per punkt (panelen, svepet, huset med surfplattans budget, och fliken); de övriga vaktar att rullgardinen på bred skärm, en flik man inte står i och Idag/Kalender-fliken är oförändrade. Formen och trycken mäts i webbläsaren i `check-skalyta --bara-gruppanelen` (avsnitt 68), 390 och 1280 px, ljust och mörkt.
+
 ## 0.310.0
 
 **En plats för appens rad under Till i Nytt meddelande** (Del av cllp/lifehub.app#946, skiva 4). CP 2026-11-23, med skärmbild av Meddelanden på sin egen yta: "Då kan man söka efter personer i LIFE HUB här." Platsen bestämdes till ett sökfält överst i listan under Till. Sökningen är appens, eftersom den frågar Identity på hubbens servicekonto, och ramverket hade ingen plats att ställa den på.

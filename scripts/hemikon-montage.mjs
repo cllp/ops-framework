@@ -9,7 +9,7 @@
  * Skalet ritas med ett LÅNGT gruppnamn, hemikon, sex åtgärder och avatar: det fullaste huvudet som går att bygga. Mätningen är samma
  * metod som kommentaren vid `ATGARDER_SURF` i OpsAppShell beskriver (mätt mot byggd dist, bredd för bredd): sidan och huvudets rad
  * får inte rulla i sidled, ingen kontroll i huvudet sticker utanför fönstret eller ligger över en annan, och varje namngiven knapp
- * träffas på minst 44x44. Utan hemikon (`utanhem`) mäts samma sak som kontroll: den visar vad huvudet var före 0.138.0.
+ * träffas på minst 44x44. Utan `oversikt` (`utanhem`) står huset kvar markerat sedan 0.312.0 (#727): huset döljs aldrig när appen ger `grupper`.
  *
  * ⛔ Ett ritat huvud som ryms är inte allt: åtgärderna som inte syns i huvudet ska finnas som rader i bottenradens Meny, annars har
  * de försvunnit tyst. Det mäts här också (telefonbredd).
@@ -108,11 +108,13 @@ for (const lage of LAGEN) {
     if (m.par.length) fil.push(`överlapp: ${m.par.join("; ")}`);
     if (m.namnUt > 0.5) fil.push(`gruppnamnet rinner ${m.namnUt.toFixed(1)} px ut ur växlarens knapp`);
     if (m.namnTackerFlik.length) fil.push(`gruppnamnet ligger ovanpå fliken ${m.namnTackerFlik.join(", ")}`);
-    // ⛔ 0.144.0 (CP 2026-10-25): med `oversikt` finns exakt en hemknapp, markerad bara i översikten; utan `oversikt` finns ingen. Aldrig två hus.
-    const vantatHem = lage === "utanhem" ? 0 : 1;
+    // ⛔ 0.144.0 (CP 2026-10-25): exakt en hemknapp, och aldrig två hus. ⛔ 0.312.0 (#727, CP 2026-12-10): huset döljs aldrig när appen ger
+    // `grupper`. Utan `oversikt` (`utanhem`) står det kvar, markerat som platsen man är på, precis som i översikten.
+    const vantatHem = 1;
+    const vantatCurrent = lage === "oversikt" || lage === "utanhem" ? "page" : null;
     if (m.hemAntal !== vantatHem) fil.push(`${m.hemAntal} hemknappar i huvudet, väntat ${vantatHem}`);
     if (m.hus !== vantatHem) fil.push(`${m.hus} husikoner i huvudet, väntat ${vantatHem}`);
-    if (vantatHem && m.hem && m.hem.current !== (lage === "oversikt" ? "page" : null)) fil.push(`hemknappens aria-current är ${m.hem.current}, väntat ${lage === "oversikt" ? "page" : "ingen"}`);
+    if (m.hem && m.hem.current !== vantatCurrent) fil.push(`hemknappens aria-current är ${m.hem.current}, väntat ${vantatCurrent ?? "ingen"}`);
     if (m.under44.length) fil.push(`under 44x44: ${m.under44.join(", ")}`);
     console.log(`${lage.padEnd(8)} ${String(bredd).padStart(4)} px: ${m.antal} kontroller, längst ut ${m.langstUt.toFixed(0)} av ${m.inneKant === null ? "?" : m.inneKant.toFixed(0)}, rad ${m.rad}, hem ${m.hem ? `x ${m.hem.x.toFixed(0)} ${m.hem.w.toFixed(0)} px current=${m.hem.current}` : "saknas"}, namn kortat ${m.namnKortat}${fil.length ? `  ROTT: ${fil.join(" | ")}` : ""}`);
     if (process.argv.includes("--lista")) console.log(`   ${m.kontroller.join(" / ")}`);
