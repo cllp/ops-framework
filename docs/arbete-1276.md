@@ -1,6 +1,6 @@
 # Del av cllp/lifehub.app#1276
 
-VÄNTA. Arbete pågår, inte klart för granskning eller merge.
+Arbetsanteckning för #1276. Aktuell CI och köstatus står i ramverkets PR 725.
 
 Gemensam Idag/Kalender-flik på telefon, Meddelanden på den frigjorda platsen,
 samma långtrycksmeny som Verktyg och höjd för den utfällda bildloggan via brandkontraktet.
@@ -39,3 +39,5 @@ Skärmbilderna gäller byggda ramverkskomponenter med minneskälla, inte live-QA
 Appens mätning och officiella ompinning återstår. Den lokala kandidaten publiceras inte av GPT.
 
 Slutlig kalenderkontroll: kugghjulet stod fel på båda mobiltemana före den nya verktygsplatsens `order-last`. Samma faktiska högerkantsmätning är nu grön i alla fyra fall, 390/1280 ljust/mörkt. Bilderna `kalender-ljus-390.png` och `kalender-mork-390.png` visar det byggda mätläget. Appens 85 prov, lint, produktionsbygge och storlekskontroll är gröna. Senaste kandidatmåttet är 682 326 gzip-byte, tak 682 393. Kandidatpaketet är enbart lokal mätning, och officiella beroenden är återställda.
+
+11 december: gruppanelen från publicerade 0.312.0 är intagen från main. Dagfliken levereras i 0.313.0. Tidigare kontroller på 0.311.0 gäller inte den nya kombinationen; den provas på nytt före överlämning.

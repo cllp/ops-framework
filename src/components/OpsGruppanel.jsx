@@ -11,7 +11,8 @@ import { forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { fargTillKulor } from "../lib/gruppfarg.js";
-import { useDraHoger } from "./useGruppkolumnGester.js";
+import { useSmalSkarm } from "./OpsPanel.jsx";
+import { ORD_OPSGRUPPANELGLAS } from "./OpsGruppanelGlas.jsx";
 import { GruppanelExtraRad } from "./GruppanelExtraRad.jsx";
 import { valideraExtraRader } from "../lib/appensRader.js";
 
@@ -739,8 +740,9 @@ export function OpsGruppanel({
  * @param {{ aktiv: boolean, onValj: () => void, etikett?: string }} [props.oversikt] (0.112.0, cllp/lifehub.app#319) Raden Översikt
  *   överst, med hemikon. Att välja den anropar `onValj`, och appen går ur gruppen. Med `aktiv` är knappen hemikonen och namnet
  *   "Översikt", och ingen grupprad är vald. Utelämnad: växlaren som förut.
- * @param {() => void} [props.onDraHoger] (cllp/ops-framework#685) Knappen dras åt höger: skalet öppnar gruppkolumnen. Ett vanligt tryck
- *   öppnar arket som förut (CP 2026-12-04 00.10: "Byta grupp är bra som idag"). Utelämnad: knappen går inte att dra.
+ * @param {{ oppen: boolean, onOppen: (oppen: boolean) => void }} [props.panel] (cllp/ops-framework#727) Under `md`: ett tryck på gruppikonen
+ *   öppnar och stänger skalets gruppanel (`OpsGruppanelGlas`) i stället för arket, och knappen heter "Byt grupp, <grupp> vald" med
+ *   `aria-expanded`. Från `md` är knappen rullgardinen som förut. Utelämnad: arket som förut på alla bredder.
  */
 export function OpsGruppvaxlare({
   grupper,
@@ -756,9 +758,9 @@ export function OpsGruppvaxlare({
   onRedigera,
   redigeraEtikett,
   oversikt,
-  onDraHoger,
+  panel,
 }) {
-  const drag = useDraHoger(onDraHoger);
+  const smal = useSmalSkarm();
   if (typeof onValj !== "function") {
     throw new Error("OpsGruppvaxlare: onValj krävs. En växlare som inte kan välja är en lista som ser ut som en kontroll.");
   }
@@ -779,6 +781,31 @@ export function OpsGruppvaxlare({
   const Tomikon = iOversikt ? GruppIkon : PersonIkon;
   const [oppet, setOppet] = useState(false);
 
+  /*
+   * ⛔ #727: UNDER `md` ÖPPNAR GRUPPIKONEN GRUPPANELEN, INTE ARKET (CP 2026-12-10, "Kör på 2"). Panelen ritas av skalet, eftersom även
+   * långtrycket på Meny öppnar den, och läget är skalets. Knappen ser ut som förut: gruppens märke på loggans plats. Namnet säger vilken
+   * grupp som är vald och `aria-expanded` om panelen är öppen. Ett nytt tryck stänger: med panelen öppen är trycket ett tryck utanför
+   * den, och Radix stänger (i en webbläsare når klicket aldrig knappen, eftersom Radix stänger av pekarhändelser utanför panelen).
+   */
+  if (panel && smal) {
+    const valdOrd = forvalda(ORD_OPSGRUPPANELGLAS, sprak ?? "").vald;
+    return (
+      <button
+        type="button"
+        data-gruppvaxlare=""
+        aria-label={aktivRad ? `${etikett}, ${aktivtNamn} ${valdOrd}` : `${etikett}, ${aktivtNamn}`}
+        aria-expanded={panel.oppen}
+        aria-haspopup="dialog"
+        onClick={() => panel.onOppen(!panel.oppen)}
+        className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <span data-gruppmarke="" className={gruppRutaKlass({ vald: Boolean(aktivRad), interaktiv: false })}>
+          {!aktivRad ? <Tomikon size={16} /> : <OpsIdentity name={aktivtNamn} seed={aktiv} imageUrl={aktivRad?.bild || undefined} {...gruppmarkeProps(aktivRad)} size="rail" />}
+        </span>
+      </button>
+    );
+  }
+
   return (
     <OpsPanel
       label={etikett}
@@ -796,13 +823,11 @@ export function OpsGruppvaxlare({
         // (`AppHeaderMobileToolbar.jsx`: tema, sök, plus, avatar).
         <button
           type="button"
-          {...drag.handelser}
-          data-gruppvaxlare-drag={drag.aktiv ? "" : undefined}
+          data-gruppvaxlare=""
           aria-label={`${etikett}, ${nuEtikett}: ${aktivtNamn}`}
           // ⛔ 0.138.0 till 0.143.0 var den här knappen hemikonen i översikten (`aria-current="page"`, `data-hemikon`). Sedan 0.144.0 är hemikonen
           // alltid skalets `HemKnapp`, markerad i översikten, och den här knappen är bara växlaren: ett hus i huvudet, aldrig två.
-          // ⛔ #685: `touch-none` bara när knappen går att dra. Annars tar webbläsaren det vågräta draget som en panorering och skickar `pointercancel`.
-          className={cx("flex size-11 shrink-0 items-center justify-center rounded-md text-etikett font-medium text-ink md:size-auto md:min-h-11 md:max-w-40 md:justify-start md:gap-2 md:px-2 md:hover:bg-sunken", drag.aktiv && "touch-none")}
+          className="flex size-11 shrink-0 items-center justify-center rounded-md text-etikett font-medium text-ink md:size-auto md:min-h-11 md:max-w-40 md:justify-start md:gap-2 md:px-2 md:hover:bg-sunken"
         >
           {/* ⛔ 0.31.1: UNDER `md` ÄR KNAPPEN GRUPPMÄRKET OCH INGET ANNAT, på loggans plats längst till vänster (CP 2026-09-29 18:40:
               "VI behöver en bra Grupp-väljare-ikon i mobil istället för logga"). Samma ruta som remsan (`gruppRutaKlass`, 40 px) med

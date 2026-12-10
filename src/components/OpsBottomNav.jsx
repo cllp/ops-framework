@@ -95,8 +95,8 @@ const MAX_IN_ROW_WITH_ACTION = 3;
  * @param {boolean} [props.utanMeny] (0.190.0, cllp/lifehub.app#658 del B) Ingen Meny-plats och inget ark: raden är bara flikarna. För gästens telefonvy, där Chatt, Kalender och
  *   Bibliotek är allt som finns och en Meny hade öppnat ett tomt ark. ⛔ KASTAR OM NÅGOT HADE HAMNAT I ARKET (fler poster än raden rymmer, `moreNav`, `meny`, `menuExtras`): en post utan
  *   plats hade varit en sida ingen kan nå.
- * @param {import("../lib/nav.js").Langtrycket} [props.menyLangtryck] (cllp/ops-framework#685) Vad ett långtryck på Meny gör. Skalet ger gruppkolumnen här
- *   (CP 2026-12-04 00.30: "långpress på meny kan öppna också"), och bara med tre grupper eller fler. Ett vanligt tryck öppnar arket som förut.
+ * @param {import("../lib/nav.js").Langtrycket} [props.menyLangtryck] (cllp/ops-framework#685) Vad ett långtryck på Meny gör. Skalet ger gruppanelen här
+ *   (CP 2026-12-04 00.30: "långpress på meny kan öppna också"; sedan #727 gruppanelen och inte gruppkolumnen), när appen ger `grupper`. Ett vanligt tryck öppnar arket som förut.
  *   Utelämnad: Meny går inte att hålla in.
  * @param {{ href: string, oppen: boolean, onOppen: (oppen: boolean) => void, snabbmeny?: boolean, onTillSidan?: () => void }} [props.ark] (0.89.0) Fliken med det här href öppnar app-arket i stället för att navigera. Medan arket är öppet är den fliken den aktiva. `snabbmeny` (0.184.0): ett tryck öppnar snabbmenyn (`onOppen`), ett långtryck går till sidan (`onTillSidan`) i stället för Skapa app.
  */
@@ -647,6 +647,12 @@ function BottomLank({ entry, active, onClick, badgeText, genvag }) {
       aria-keyshortcuts={genvag.kortkommando}
       onClick={(e) => {
         genvag.tryckt();
+        // ⛔ #727: ETT TRYCK PÅ FLIKEN MAN STÅR I RULLAR FÖRST UPP, OCH NÄSTA GÅR TILL FLIKENS START (CP 2026-12-10, "Kör på 2"). Står
+        // sidan redan överst är trycket en vanlig navigering till flikens adress. Se `rullaUppForst`.
+        if (rullaUppForst(entry, active)) {
+          e.preventDefault();
+          return;
+        }
         onClick(e);
       }}
       aria-current={active ? "page" : undefined}
@@ -664,6 +670,27 @@ function BottomLank({ entry, active, onClick, badgeText, genvag }) {
       <span className={etikettKlass(active)}>{entry.label}</span>
     </a>
   );
+}
+
+/**
+ * Ett tryck på bottenfliken man står i (cllp/ops-framework#727). CP 2026-12-10, "Kör på 2": "första trycket rullar upp till toppen, nästa
+ * till flikens start". Har sidan rullats rullar trycket upp och navigerar inte (svaret är `true`). Står den överst navigerar trycket som
+ * vanligt, till flikens adress, och det är flikens start också när man står på en av dess undersidor (`children`).
+ *
+ * ⛔ INTE FÖR EN FLIK SOM SJÄLV BYTER VY VID TRYCK: Idag/Kalender-fliken (cllp/lifehub.app#1276, `dagvy` på posten), där ett tryck i den
+ * ena vyn byter till den andra. Där är trycket bytet, rullat eller inte. Appar-fliken är en knapp som öppnar ett ark och når aldrig hit.
+ *
+ * Rörelsen följer `prefers-reduced-motion`: ett hopp i stället för en glidning för den som valt mindre rörelse.
+ *
+ * @param {import("../lib/nav.js").NavPost} entry @param {boolean} active @returns {boolean}
+ */
+export function rullaUppForst(entry, active) {
+  if (!active || typeof window === "undefined") return false;
+  if (/** @type {{ dagvy?: unknown }} */ (entry).dagvy !== undefined) return false;
+  if (window.scrollY <= 0) return false;
+  const lugn = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: lugn ? "auto" : "smooth" });
+  return true;
 }
 
 /**

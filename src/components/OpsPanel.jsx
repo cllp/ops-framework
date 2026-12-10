@@ -261,7 +261,7 @@ const SMAL = "(max-width: 47.99rem)";
  * `window.matchMedia` själva, och det är med flit: en global stubb i
  * `setup.js` hade tyst flyttat varje befintligt panelprov till den nya vägen.
  */
-function useSmalSkarm() {
+export function useSmalSkarm() {
   const [smal, setSmal] = useState(false);
 
   useEffect(() => {

@@ -363,7 +363,9 @@ if (punkter < 54 + 90) {
 await browser.close();
 stada();
 
-const SKULD_TAK = 7;
+// 0.312.0 (#727): sänkt 7 till 3. Huset flyttade från vänstercellen (gap 8 px) till högerklungan (gap 2 px), och surfplattan tar en åtgärd
+// mindre med huset (`ATGARDER_SURF_HEM`): fyra av de kända överlappen vid 768 och 1024 px försvann.
+const SKULD_TAK = 3;
 if (skuld.length > SKULD_TAK) fel.push(`${skuld.length} kända skulder med tema, taket är ${SKULD_TAK} och får bara sjunka`);
 else if (skuld.length < SKULD_TAK) fel.push(`skulden med tema har sjunkit till ${skuld.length}: sänk SKULD_TAK till ${skuld.length}, annars kan den växa tillbaka utan att något blir rött`);
 // ⛔ GOLV FÖR KROKEN: med tema vid 390 och 393 px rullar raden utan den (8 och 5 px, mätt 2026-11-24). Satte den inget tak där mättes den inte.

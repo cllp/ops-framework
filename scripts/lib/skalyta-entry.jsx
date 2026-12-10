@@ -1788,7 +1788,7 @@ const g2Lista = [
  * 0.35.0 (#190): "ingen" är scenen där personen inte är med i någon grupp, det enda tillståndet utan aktiv grupp. Läget
  * "Alla mina grupper" finns inte längre, och en scen med grupper har alltid en aktiv.
  */
-/** cllp/ops-framework#685: fem påhittade grupper för gruppkolumnen (avsnitt 68). Korta namn, så att märkena går att läsa i filmen. */
+/** cllp/ops-framework#685, #727: fem påhittade grupper för gruppanelen (avsnitt 68, scenen heter kvar "gruppkolumn"). */
 const kolumnGrupper = [
   { id: "g1", namn: { sv: "Alfa AB" }, roll: "agare", farg: "kulor:24" },
   { id: "g2", namn: { sv: "Bandet" }, roll: "medlem", farg: "kulor:200" },
@@ -3146,7 +3146,7 @@ function Scen() {
       </Full>
     );
   }
-  // cllp/ops-framework#685: gruppkolumnen, fem grupper och en sida med innehåll bakom, så att kolumnen syns ovanpå något (avsnitt 68).
+  // cllp/ops-framework#685, #727: gruppanelen, fem grupper och en sida med innehåll bakom, så att glaset syns ovanpå något (avsnitt 68).
   if (s === "gruppkolumn") {
     return (
       <Full>

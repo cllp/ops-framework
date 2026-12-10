@@ -57,18 +57,35 @@ const huvud = () => screen.getByRole("banner");
 const husIHuvud = () => huvud().querySelectorAll('svg[class*="lucide-house"], svg[class*="lucide-home"]');
 
 describe("Hemikonen i en grupp (0.138.0)", () => {
-  it("⛔ med oversikt finns en hemknapp i huvudet i gruppläget, före gruppväxlaren, utan den finns ingen", () => {
-    const { unmount } = render(<Skal />);
+  it("⛔ med oversikt finns en hemknapp i huvudet i gruppläget, först bland ikonerna till höger, efter gruppväxlaren (#727)", () => {
+    render(<Skal />);
     const hem = within(huvud()).getByRole("button", { name: "Översikt" });
     expect(hemknappar()).toHaveLength(1);
     expect(hem.hasAttribute("data-hemikon")).toBe(true);
     const vaxlare = within(huvud()).getByRole("button", { name: /^Byt grupp, nu:/ });
-    // Före växlaren i läsordningen: hem är första kontrollen i huvudet efter märket (som göms under lg).
-    expect(hem.compareDocumentPosition(vaxlare) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // ⛔ #727 (CP 2026-12-10, "Kör på 2", variant 2): gruppikonen står ensam längst till vänster, och huset först bland ikonerna till höger.
+    expect(vaxlare.compareDocumentPosition(hem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const tema = within(huvud()).getByRole("link", { name: "Tema", hidden: true });
+    expect(hem.compareDocumentPosition(tema) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("⛔ huset döljs aldrig när appen ger grupper (#727): utan hem och oversikt står det kvar, markerat, och ett tryck väljer ingen grupp", () => {
+    const onValj = vi.fn();
+    const { unmount } = render(<Skal oversikt={null} onValj={onValj} />);
+    expect(hemknappar()).toHaveLength(1);
+    const hem = /** @type {HTMLElement} */ (hemknappar()[0]);
+    expect(hem.getAttribute("aria-label")).toBe("Översikt");
+    expect(hem.getAttribute("aria-current")).toBe("page");
+    fireEvent.click(hem);
+    expect(onValj).not.toHaveBeenCalled();
     unmount();
-    render(<Skal oversikt={null} />);
+    // Utan grupper finns ingen grupp att gå hem i, och inget hus.
+    render(
+      <OpsAppShell brand="Ops" fasta={fasta} activeHref="/idag" meny={meny}>
+        <p>x</p>
+      </OpsAppShell>,
+    );
     expect(hemknappar()).toHaveLength(0);
-    expect(within(huvud()).queryByRole("button", { name: "Översikt" })).toBeNull();
   });
 
   it("⛔ ett tryck anropar oversikt.onValj, en gång, och väljer ingen grupp", () => {
@@ -225,10 +242,30 @@ describe("Huvudet blir inte fullt: budgeten med hemikon (0.138.0)", () => {
     expect(iMenyn()).toEqual(["Sök", "Fråga", "Bibliotek", "Meddelanden"]);
   });
 
-  it("⛔ utan hemikon är budgeten tre som förut, och bara resten ligger i Menyn", () => {
-    render(<Skal oversikt={null} />);
+  it("⛔ utan hemikon (utan grupper, #727) är budgeten tre som förut, och bara resten ligger i Menyn", () => {
+    render(
+      <OpsAppShell brand="Ops" fasta={fasta} activeHref="/idag" actions={sex} meny={meny} anvandare={<OpsIconLink href="/profil" label="Min profil" icon={<i />} />}>
+        <p>innehåll</p>
+      </OpsAppShell>,
+    );
     expect(iHuvud()).toEqual(["Tema", "Inkorg", "Sök"]);
     expect(iMenyn()).toEqual(["Fråga", "Bibliotek", "Meddelanden"]);
+  });
+
+  it("⛔ med huset tar surfplattan en åtgärd mindre (#727): mellan md och lg står bara den första åtgärden i huvudet", () => {
+    // Mätt i check-skalyta --bara-surfplatta: med två åtgärder och huset överlappade gruppnamnet Idag vid 768 px i scenen talk.
+    const omslag = (/** @type {string} */ n) => within(huvud()).getByRole("link", { name: n, hidden: true }).parentElement?.className ?? "";
+    const { unmount } = render(<Skal />);
+    expect(omslag("Tema")).not.toMatch(/(^|\s)md:hidden/);
+    expect(omslag("Inkorg")).toMatch(/(^|\s)md:hidden/);
+    unmount();
+    // Utan grupper (inget hus) är surfplattans budget två som förut.
+    render(
+      <OpsAppShell brand="Ops" fasta={fasta} activeHref="/idag" actions={sex} meny={meny}>
+        <p>x</p>
+      </OpsAppShell>,
+    );
+    expect(omslag("Inkorg")).not.toMatch(/(^|\s)md:hidden/);
   });
 
   it("i översikten ritas inga åtgärder alls, och budgeten rör dem inte", () => {
