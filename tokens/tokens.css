@@ -859,6 +859,8 @@
    * är det 0,34 respektive 0,39. Se CHANGELOG 0.31.0 för hela mätningen. */
   --font-marke: 'Glacial Indifference', var(--font-sans);
   --marke-storlek: 13px;
+  /* Utfälld bildlogga, utan påverkan på ikonen eller telefonen (#1276). */
+  --marke-logga-hojd: 40px;
   --marke-undertext: 9.5px;
   --marke-sparrning: 0.23em;
   --marke-undertext-sparrning: 0.26em;

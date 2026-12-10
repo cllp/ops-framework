@@ -9,6 +9,20 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.311.0
+
+**Telefonens gemensamma dagflik** (Del av cllp/lifehub.app#1276). CP:s godkända skisser den 10 december: Idag och Kalender delar en plats, med samma långtrycksmeny som Verktyg. Meddelanden tar den frigjorda platsen.
+
+### Tillagt
+- `fasta.meddelanden: { href, badge? }` aktiverar dagfliken på telefon. Tryck växlar mellan Idag och Kalender och går tillbaka till den senast besökta vyn från andra sidor. Två prickar visar vyn utan att flytta textens baslinje. Destinationsnamnet läses av skärmläsaren på svenska eller engelska.
+- Långtrycket ger Ny händelse, Kalender och Idag i samma meny som Verktyg. Kalenderns eget skapa-anrop används medan kalendern är monterad, så dess valda datum följer med utan en kopia av datumtillståndet.
+- `useDagflikSkapa(onSkapa)` för appens egen Idag-vy. Registreringen städas när vyn lämnas och används bara medan en dagvy visas.
+- `OpsCalendar.verktygsradSlut` för appens sista kontroll i befintlig verktygsrad. `onHamtaIgen` och `hamtar` ger nedåtdrag från rullningens början på telefon, utan att vanliga rullningar eller sidledsdrag hämtar om.
+- Brandkontraktets `--marke-logga-hojd`, förval 40 px, sätter bildloggans högsta höjd i den utfällda rutan. Exempelprofilerna använder 28 px respektive 23 px. Telefon och infälld panel ändras inte.
+
+### Ändrat
+- Med `fasta.meddelanden` finns meddelandeikonen i bottenraden och döljs i telefonens topprad. Datorns tre fasta flikar och äldre konsumenter utan den nya konfigurationen behålls.
+
 ## 0.310.0
 
 **En plats för appens rad under Till i Nytt meddelande** (Del av cllp/lifehub.app#946, skiva 4). CP 2026-11-23, med skärmbild av Meddelanden på sin egen yta: "Då kan man söka efter personer i LIFE HUB här." Platsen bestämdes till ett sökfält överst i listan under Till. Sökningen är appens, eftersom den frågar Identity på hubbens servicekonto, och ramverket hade ingen plats att ställa den på.

@@ -16,6 +16,8 @@ import { ID_FORM } from "./katalog.js";
  * @typedef {object} NavPost
  * @property {string} href
  * @property {string} label
+ * @property {string} [ariaLabel] Destinationsnamnet när texten beskriver den visade vyn.
+ * @property {0 | 1 | number} [dagvy] Visad dagvy i telefonens gemensamma flik, Idag 0 eller Kalender 1.
  * @property {import("react").ReactNode} [icon] Krävs i praktiken för bottenraden.
  * @property {number} [badge] Oläst, att göra, vad appen nu räknar.
  * @property {string | { sv: string, en?: string } | null} [info] (0.30.1) EN kort rad under namnet på modulens kort i Hub.

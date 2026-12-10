@@ -13,6 +13,14 @@ fungerar likadant och följer samma regler, utan att grovjobbet görs om varje g
 ⛔ Vilka plattformarna är står i `adoption/`, inte här. Ramverket ska inte veta
 vilka som använder det: gör det det, smyger domänen in i kontraktet.
 
+## Telefonens dagflik (0.311.0)
+
+`OpsAppShell` kan få `fasta.meddelanden: { href, badge? }`. Då delar Idag och Kalender en flik på telefon, och Meddelanden använder den andra platsen. Datorns navigering påverkas inte. Skalet minns den senaste dagvyn, läser nästa destination för skärmläsaren och använder samma långtrycksmeny som Verktyg. Appens befintliga meddelandeåtgärd med samma adress döljs på telefon.
+
+`OpsCalendar` har `verktygsradSlut` för en avslutande kontroll, `onHamtaIgen` för nedåtdrag på telefon och `hamtar` medan hämtningen pågår. Kalenderns valda dagar används av dagflikens Ny händelse via samma anrop som kalenderns plus. En egen Idag-vy registrerar sin skapa-åtgärd med `useDagflikSkapa(onSkapa)` och använder då sitt valda datum. Utanför dagvyerna används det vanliga formulärets förval.
+
+Bildloggans högsta höjd styrs av brandkontraktets `--marke-logga-hojd`. Rutans bredd, centrering, telefonens märke och den infällda ikonen behålls.
+
 ## Hur det funkar, i tre meningar
 
 **Varje ops-plattform installerar ramverket som ett beroende och bygger sina

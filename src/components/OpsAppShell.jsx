@@ -1,3 +1,4 @@
+import { DagflikSkapa } from "./dagflik.js";
 import { DoljNarKlar } from "./skapaPanelStatus.js";
 import { Children, cloneElement, Component, createContext, Fragment, isValidElement, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { definierade, forvalda, ordet } from "../lib/ord.js";
@@ -21,7 +22,7 @@ import { AppNavigeringKontext } from "./appNavigering.js";
 import { TalkfaltDiktering, TalkfaltKontext } from "./useTalkfalt.js";
 import { OpsTooltip } from "./OpsTooltip.jsx";
 import { kontrolleraSamtalet, kontrolleraSkickarText, talkForifyllt, talkKnappNamn } from "../lib/talk.js";
-import { byggFasta, djupAktiv, validateFasta } from "./fasta.jsx";
+import { byggFasta, byggDagflik, dagvyIkon, djupAktiv, validateFasta } from "./fasta.jsx";
 import { huvudknappKlass, huvudPlusKlass, huvudTalkKlass, radBehallare, radKlass } from "../lib/radKlass.js";
 import { rapporteraFel, registreraFelmottagare } from "../lib/felrapport.js";
 import { OpsButton } from "./OpsButton.jsx";
@@ -2047,7 +2048,7 @@ function OpsAppShellRitad({
   const atgSmal = harHemikon ? ATGARDER_SMAL_HEM : ATGARDER_SMAL;
   const flyttbara = atgardsLista.filter((a, i) => i >= atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a));
   /** @type {import("../lib/nav.js").NavPost[]} */
-  const flyttadeRader = flyttbara.map((a) => {
+  const flyttadeRader = flyttbara.filter((a) => fasta?.meddelanden?.href !== /** @type {any} */ (a.props).href).map((a) => {
     const p = /** @type {any} */ (a.props);
     return { href: p.href, label: p.label, icon: p.icon, ...(typeof p.badge === "number" ? { badge: p.badge } : {}) };
   });
@@ -2091,7 +2092,7 @@ function OpsAppShellRitad({
       // `contents` så omslaget inte blir en ruta i klungan; breddklasserna är varianter och vinner över `contents` i CSS-ordningen.
       // ⛔ Omslaget står alltid, också när inget döljs: `useToppradRyms` räknar de synliga appikonerna genom `data-huvudmeny-plats`.
       const iRaden = (
-        <span key={a.key ?? `appikon-${i}`} data-huvudmeny-plats={k} className={cx("contents", dold)}>
+        <span key={a.key ?? `appikon-${i}`} data-huvudmeny-plats={k} className={cx("contents", dold, fasta?.meddelanden?.href === /** @type {any} */ (a.props).href && "max-md:hidden")}>
           {ikon}
         </span>
       );
@@ -2102,7 +2103,7 @@ function OpsAppShellRitad({
           {iRaden}
           <OpsHuvudmenyFler klass={fordelning.knapp}>
             {[...appPlats.entries()].map(([app, plats]) => (
-              <span key={app.key ?? `fler-${plats}`} data-huvudmeny-fler-plats={plats} className={cx("contents", fordelning.fler[plats])}>
+              <span key={app.key ?? `fler-${plats}`} data-huvudmeny-fler-plats={plats} className={cx("contents", fordelning.fler[plats], fasta?.meddelanden?.href === /** @type {any} */ (app.props).href && "max-md:hidden")}>
                 {appikonMedVal(app, plats)}
               </span>
             ))}
@@ -2111,6 +2112,7 @@ function OpsAppShellRitad({
       );
     }
     if (a.type !== OpsIconLink) return a;
+    if (fasta?.meddelanden?.href === /** @type {any} */ (a.props).href) return <span key={a.key ?? i} className="hidden md:contents">{a}</span>;
     // ⛔ `contents`, inte `inline-flex`: omslaget får inte bli en egen ruta i klungan.
     if (i >= atgSmal) {
       return (
@@ -2132,6 +2134,12 @@ function OpsAppShellRitad({
   const [skapaBottenOppen, setSkapaBottenOppen] = useState(false);
   const [skapaMeny, setSkapaMeny] = useState(false);
   const [apparMeny, setApparMeny] = useState(false);
+  const [dagMeny, setDagMeny] = useState(false);
+  const dagSkapa = useRef(/** @type {(() => void) | null} */ (null));
+  const senasteDagvy = useRef(fasta?.idag.href ?? "");
+  useEffect(() => {
+    if (fasta && (activeHref === fasta.idag.href || activeHref === fasta.kalender.href)) senasteDagvy.current = activeHref;
+  }, [activeHref, fasta]);
   // ⛔ GRUPPKOLUMNEN (cllp/ops-framework#685). CP 2026-12-04 00.30, beslutet: "Ja svep till höger nånstans, men inte kanten", "långpress på
   // meny kan öppna också", och från 00.10 att dra gruppikonen uppe till vänster står kvar som en extra väg. Tre vägar in till EN kolumn, och
   // därför ett läge här i skalet och inte ett per väg. Kolumnen finns bara med tre grupper eller fler (`gruppkolumnMojlig`): under det gör
@@ -2144,6 +2152,7 @@ function OpsAppShellRitad({
   // och den flytande Skapa-knappen går alla hit. Tre kopior hade kunnat glida isär i vad de öppnar.
   // ⛔ 0.184.0: MED `snabbmenyer` ÖPPNAR SAMMA FUNKTION SNABBMENYN, INTE ARKET.
   const oppnaSkapaLista = () => {
+    setDagMeny(false);
     if (snabbmenyer) {
       setApparMeny(false);
       setSkapaMeny(true);
@@ -2575,6 +2584,7 @@ function OpsAppShellRitad({
 
   /** @param {string} href @param {any} e */
   const onActivate = (href, e) => {
+    setDagMeny(false);
     // ⛔ 0.38.0 (#194): en öppen skapa-panel hör till sidan den öppnades på, se `foregaendeAktivHref` ovan.
     if (skapaForm) stangSkapa(true, false);
     if (handelseId !== null) stangHandelse(true, false);
@@ -2750,9 +2760,16 @@ function OpsAppShellRitad({
   // `nav` med EN nivå barn, och Hub bär moduler som själva har barn. Raden ritar
   // aldrig barnen (de finns i Hub), men `entryActive` läser dem: därför platta
   // ut dem hit, så Hub lyser även när man står på en moduls undersida.
-  const bottenNav = harFasta
+  const ursprungligBottenNav = harFasta
     ? navLista.map((p, i) => (i === 2 ? { ...p, children: (moduler ?? []).flatMap((m) => [{ href: m.href, label: m.label }, ...(m.children ?? [])]) } : p))
     : navLista;
+  const dagMenyEtikett = sprak === "en" ? "Today and Calendar" : "Idag och Kalender";
+  const bottenNav = harFasta && fasta.meddelanden
+    ? byggDagflik(ursprungligBottenNav, fasta, activeHref, senasteDagvy.current, sprak, {
+        etikett: dagMenyEtikett,
+        onLangtryck: () => { setSkapaMeny(false); setApparMeny(false); setDagMeny(true); },
+      })
+    : ursprungligBottenNav;
 
   // ⛔ 0.184.0: SNABBMENYNS VAL UR SAMMA FRÅGOR SOM ARKET. Fyra rader, och bara när mottagaren finns.
   // Ny grupp är med (CP 2026-11-04): utan den saknar telefonen en väg att skapa grupp.
@@ -2817,6 +2834,7 @@ function OpsAppShellRitad({
   // ⛔ SKALET ÄGER SPELAREN (0.102.0): ett ljud som startas i en vy spelar vidare när man byter sida, med spelraden ovanför
   // bottenraden. Se OpsSpelare.jsx.
   return (
+    <DagflikSkapa.Provider value={dagSkapa}>
     <OpsSpelareProvider>
     <HubbarKontext.Provider value={hubbar ?? null}>
     <AppNavigeringKontext.Provider value={onNavigate ? onActivate : null}>
@@ -3334,7 +3352,7 @@ function OpsAppShellRitad({
         ark={apparArk && apparHref ? {
           href: apparHref,
           oppen: snabbmenyer ? apparMeny : arkOppen,
-          onOppen: snabbmenyer ? (/** @type {boolean} */ v) => { setSkapaMeny(false); setApparMeny(v); } : setArkOppen,
+          onOppen: snabbmenyer ? (/** @type {boolean} */ v) => { setDagMeny(false); setSkapaMeny(false); setApparMeny(v); } : setArkOppen,
           ...(snabbmenyer ? { snabbmeny: true, onTillSidan: () => onActivate(apparHref, { preventDefault() {} }) } : {}),
         } : undefined}
       />
@@ -3348,10 +3366,21 @@ function OpsAppShellRitad({
           mojlig
           panelOppen={skapaPanelSyns || handelsePanelSyns || skapaBottenOppen || skapaVaxlare || arkOppen || apparMeny}
           talkLage={talkStyr.lage}
-          onOppna={snabbmenyer ? () => { setApparMeny(false); setSkapaMeny((v) => !v); } : oppnaSkapaLista}
+          onOppna={snabbmenyer ? () => { setDagMeny(false); setApparMeny(false); setSkapaMeny((v) => !v); } : oppnaSkapaLista}
           label={skapaLabel}
           oppen={snabbmenyer && skapaMeny}
           stangEtikett={closeLabel}
+        />
+      ) : null}
+      {harFasta && fasta.meddelanden ? (
+        <OpsSnabbmenyLat
+          oppen={dagMeny}
+          onOppen={setDagMeny}
+          variant="appar"
+          etikett={dagMenyEtikett}
+          ankare="[data-ops-dagflik]"
+          alla={genvagMal("handelse") ? { etikett: nyHandelseEtikett, onValj: () => dagSkapa.current && (activeHref === fasta.idag.href || activeHref === fasta.kalender.href) ? dagSkapa.current() : genvagMal("handelse")?.oppna() } : undefined}
+          poster={[1, 0].map((n) => ({ id: fastaPoster[n].href, etikett: fastaPoster[n].label, ikonNod: dagvyIkon(n), onValj: () => onActivate(fastaPoster[n].href, { preventDefault() {} }) }))}
         />
       ) : null}
       {snabbmenyer ? (
@@ -3510,6 +3539,7 @@ function OpsAppShellRitad({
     </AppNavigeringKontext.Provider>
     </HubbarKontext.Provider>
     </OpsSpelareProvider>
+    </DagflikSkapa.Provider>
   );
 }
 

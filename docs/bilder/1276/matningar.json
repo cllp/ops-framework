@@ -1,0 +1,73 @@
+{
+  "matningar": [
+    {
+      "namn": "lifehub-ljus-390",
+      "baslinjer": [
+        864,
+        864,
+        864,
+        864
+      ],
+      "datum": "2026-12-14",
+      "meny": "samma komponent som Verktyg"
+    },
+    {
+      "namn": "lifehub-ljus-1280",
+      "hojd": 27.984375,
+      "mitt": 108,
+      "gruppMitt": 108
+    },
+    {
+      "namn": "lifehub-mork-390",
+      "baslinjer": [
+        864,
+        864,
+        864,
+        864
+      ],
+      "datum": "2026-12-14",
+      "meny": "samma komponent som Verktyg"
+    },
+    {
+      "namn": "lifehub-mork-1280",
+      "hojd": 27.984375,
+      "mitt": 108,
+      "gruppMitt": 108
+    },
+    {
+      "namn": "sessionstudio-ljus-390",
+      "baslinjer": [
+        864,
+        864,
+        864,
+        864
+      ],
+      "datum": "2026-12-14",
+      "meny": "samma komponent som Verktyg"
+    },
+    {
+      "namn": "sessionstudio-ljus-1280",
+      "hojd": 22.984375,
+      "mitt": 107.9921875,
+      "gruppMitt": 108
+    },
+    {
+      "namn": "sessionstudio-mork-390",
+      "baslinjer": [
+        864,
+        864,
+        864,
+        864
+      ],
+      "datum": "2026-12-14",
+      "meny": "samma komponent som Verktyg"
+    },
+    {
+      "namn": "sessionstudio-mork-1280",
+      "hojd": 22.984375,
+      "mitt": 107.9921875,
+      "gruppMitt": 108
+    }
+  ],
+  "fel": []
+}

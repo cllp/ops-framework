@@ -14,6 +14,7 @@
  */
 
 @theme static {
+  --marke-logga-hojd: 28px;
   --color-accent: #c99a3e;
   --color-accent-hover: #d6ab55;
   --color-accent-subtle: rgba(201, 154, 62, 0.12);
