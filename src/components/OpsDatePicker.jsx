@@ -249,14 +249,12 @@ function isoProp(namn, v) {
 
 /**
  * ⛔ UTLÖSAREN ÄR EN KNAPP UTAN RAM (0.309.0, cllp/lifehub.app#1240). Startsidans rubrik "Idag, torsdag 10 december" är själva väljaren: ett tryck på
- * dagens namn öppnar kalendern. CP 2026-12-10 (skiss 1.2): den boxade datumrutan mellan pilarna försvinner. Texten ärver rubrikens stil (`text-inherit`),
- * och fokusringen är densamma som fältets. Träffytan är 44 px hög på telefon, som pilarna bredvid.
+ * dagens namn öppnar kalendern. CP 2026-12-10 (skiss 1.2): den boxade datumrutan mellan pilarna försvinner. Texten ärver rubrikens stil (typsnitt, färg och
+ * spärrning ur grundstilen för knappar, versalerna med `[text-transform:inherit]` eftersom webbläsaren sätter `none` på en knapp), och fokusringen är
+ * densamma som fältets. Träffytan är 44 px hög på telefon, som pilarna bredvid. ⛔ Klassen är kort med flit: den ligger i appens startbunt.
  */
-const UTLOSARE_KLASS = cx(
-  "inline-flex min-h-11 md:min-h-9 max-w-full min-w-0 cursor-pointer items-center rounded-base bg-transparent p-0 text-left [font:inherit] [letter-spacing:inherit] [text-transform:inherit] text-inherit",
-  "transition-colors duration-(--duration-fast) ease-standard hover:opacity-80",
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60",
-);
+const UTLOSARE_KLASS =
+  "inline-flex min-h-11 md:min-h-9 cursor-pointer items-center rounded-base text-left [text-transform:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /**
  * @param {object} props
