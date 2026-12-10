@@ -134,6 +134,9 @@ export { TEXTFIL_FRAN, TEXTFIL_TYP, TEXTFIL_MAX_BYTE, textfilnamn, textSomBilaga
 
 // ── Data ───────────────────────────────────────────────────────────────────
 export { OpsList, OpsListRow } from "./components/OpsList.jsx";
+// 0.309.0 (cllp/lifehub.app#1240): chevronen åt höger som säger att en rad leder vidare, samma som Inställningarnas och panelens rader. Appens Kräver dig
+// ritade den med en egen import ur lucide-react, och appens vakt mot direkta importer släpper inte in en ny.
+export { ChevronHogerIkon } from "./components/icons.jsx";
 export { OpsSvepRad, ANGRA_MS } from "./components/OpsSvepRad.jsx";
 // 0.138.0: vågrätt svep på en yta (datumväljaren bläddrar månad, Dagen i appen byter dag), se README "useSidsvep".
 export { useSidsvep } from "./components/useSidsvep.js";

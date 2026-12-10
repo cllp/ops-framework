@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OpsDatePicker } from "../components/OpsDatePicker.jsx";
 import { OpsList, OpsListRow } from "../components/OpsList.jsx";
+import * as paketet from "../index.js";
 
 /**
  * 0.309.0 (cllp/lifehub.app#1240, skiss 1.2 av startsidan): dagens namn i rubriken är själva datumväljaren, och en rad i en lista ljusnar när man trycker.
@@ -62,5 +63,15 @@ describe("OpsListRow: ljusnar när man trycker", () => {
     const knapp = screen.getByRole("button", { name: "Ärende 12" });
     expect(knapp.className).toMatch(/\bhover:bg-accent-faint\b/);
     expect(knapp.className).toMatch(/\bactive:bg-accent-faint\b/);
+  });
+});
+
+describe("ChevronHogerIkon ur paketets index (0.309.0)", () => {
+  it("finns i paketet och ritar en dekorativ chevron", () => {
+    const { ChevronHogerIkon } = /** @type {any} */ (paketet);
+    expect(typeof ChevronHogerIkon).toBe("function");
+    const { container } = render(<ChevronHogerIkon />);
+    const svg = container.querySelector("svg");
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
   });
 });
