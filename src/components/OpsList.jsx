@@ -49,6 +49,8 @@ export function OpsListRow({ interactive = false, selected = false, href, onClic
     throw new Error("OpsListRow: interactive kräver href eller onClick. En rad som ser klickbar ut men inte är det är en bugg användaren aldrig rapporterar.");
   }
 
+  // ⛔ RADEN LJUSNAR OCKSÅ NÄR MAN TRYCKER (`active:`, 0.309.0, cllp/lifehub.app#1240). `hover:` gäller bara skärmar med muspekare (Tailwind 4
+  // lägger den i `@media (hover: hover)`), så på telefonen gav ett tryck på en rad ingen synlig återkoppling alls. Samma token som hovringen.
   // ⛔ Den aktiverbara ytan är ett riktigt <a> eller <button>, aldrig ett <div>
   // med onClick. Ett div går inte att nå med tangentbord, saknar roll och
   // annonseras inte. Den genvägen ser ut att fungera i musen och stänger ute
@@ -56,7 +58,7 @@ export function OpsListRow({ interactive = false, selected = false, href, onClic
   const ytKlass = cx(
     "flex w-full items-center gap-3 text-left cursor-pointer",
     "transition-colors duration-(--duration-fast) ease-standard",
-    "hover:bg-accent-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+    "hover:bg-accent-faint active:bg-accent-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
   );
 
   return (
