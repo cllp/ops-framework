@@ -9,6 +9,15 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.310.0
+
+**En plats för appens rad under Till i Nytt meddelande** (Del av cllp/lifehub.app#946, skiva 4). CP 2026-11-23, med skärmbild av Meddelanden på sin egen yta: "Då kan man söka efter personer i LIFE HUB här." Platsen bestämdes till ett sökfält överst i listan under Till. Sökningen är appens, eftersom den frågar Identity på hubbens servicekonto, och ramverket hade ingen plats att ställa den på.
+
+### Tillagt
+- **`tillTillagg` på `OpsMeddelanden`** (valfri). Appens innehåll överst under Till i läget "nytt", före Hela gruppen och medlemmarna, i `data-ops-till-tillagg`. Ramverket varken läser eller styr det: appen söker, visar och öppnar själv. Utan `tillTillagg` är läget som förut, och utanför läget "nytt" ritas det inte.
+
+Prov: `till-tillagg-946.test.jsx`, två. Det första är rött mot 0.309.0 (platsen under Till och före listan); det andra är grönt i båda och vaktar att innehållet bara står i läget "nytt" och att läget är oförändrat utan det.
+
 ## 0.309.0
 
 **Dagens namn kan vara datumväljaren, och en rad ljusnar när man trycker** (Del av cllp/lifehub.app#1240). CP 2026-12-10 beslutade startsidan enligt skiss 1.2: rubriken "Idag, torsdag 10 december" med två små pilar bredvid, och ett tryck på dagens namn öppnar datumväljaren. Den boxade datumrutan mellan pilarna försvinner. Hela raden i Kräver dig går att trycka på och ljusnar när man trycker.
