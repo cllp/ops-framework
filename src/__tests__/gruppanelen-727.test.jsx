@@ -113,6 +113,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     expect(ikon.getAttribute("aria-label")).toBe("Byt grupp, Dev vald");
     expect(ikon.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(ikon);
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     expect(panelen()).not.toBeNull();
     expect(gruppikon().getAttribute("aria-expanded")).toBe("true");
     // Den enda dialogen är panelen: inget ark "Byt grupp" bredvid.
@@ -125,6 +126,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     render(<Skal />);
     await vanta(0);
     fireEvent.click(gruppikon());
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     const p = /** @type {HTMLElement} */ (panelen());
     const knappar = within(p).getAllByRole("button");
     // Golv: fem grupper och Ny grupp, i appens ordning (hemgruppen först är appens lista). Namnet är det skärmläsaren hör.
@@ -143,6 +145,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     render(<Skal onValj={onValj} hem={{ onValj: onHem }} />);
     await vanta(0);
     fireEvent.click(gruppikon());
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     fireEvent.click(within(/** @type {HTMLElement} */ (panelen())).getByRole("button", { name: "Dev" }));
     // Valet körs när panelens post i historiken är borta, så att appens navigering inte ångras av ett sent bakåt.
     await vanta(STANGT);
@@ -150,6 +153,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     expect(onHem).toHaveBeenCalledTimes(1);
     expect(onValj).not.toHaveBeenCalled();
     fireEvent.click(gruppikon());
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     fireEvent.click(within(/** @type {HTMLElement} */ (panelen())).getByRole("button", { name: "Kulturrum" }));
     await vanta(STANGT);
     expect(panelen()).toBeNull();
@@ -163,6 +167,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     render(<Skal onSkapa={onSkapa} />);
     await vanta(0);
     fireEvent.click(gruppikon());
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     fireEvent.click(within(/** @type {HTMLElement} */ (panelen())).getByRole("button", { name: "Ny grupp" }));
     await vanta(STANGT);
     expect(onSkapa).toHaveBeenCalledTimes(1);
@@ -175,6 +180,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     await vanta(0);
     // Escape.
     fireEvent.click(gruppikon());
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     expect(panelen()).not.toBeNull();
     fireEvent.keyDown(/** @type {HTMLElement} */ (document.activeElement), { key: "Escape" });
     await vanta(STANGT);
@@ -183,6 +189,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     expect(document.activeElement).toBe(gruppikon());
     // Ett tryck utanför (slöjan finns, och Radix registrerar trycket ett varv efter att ytan monterats).
     fireEvent.click(gruppikon());
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     expect(document.querySelector("[data-gruppanel-glas-sloja]")).not.toBeNull();
     await vanta(0);
     fireEvent.pointerDown(document.body);
@@ -190,6 +197,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     expect(panelen()).toBeNull();
     // Ett nytt tryck på ikonen: ikonen ligger utanför panelen.
     fireEvent.click(gruppikon());
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     expect(panelen()).not.toBeNull();
     await vanta(0);
     fireEvent.pointerDown(gruppikon());
@@ -198,6 +206,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     expect(panelen()).toBeNull();
     // Bakåt: panelen har en egen post i historiken.
     fireEvent.click(gruppikon());
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     expect(panelen()).not.toBeNull();
     await vanta(0);
     act(() => {
@@ -213,6 +222,7 @@ describe("gruppanelen på telefonen (#727, punkt 1)", () => {
     await vanta(0);
     peka(menyKnapp(), "pointerdown");
     await vanta(LANGTRYCK_MS + 50);
+    await screen.findByRole("dialog", { name: "Byt grupp" });
     expect(panelen()).not.toBeNull();
     peka(document, "pointerup");
     fireEvent.click(menyKnapp());

@@ -11,7 +11,8 @@ import { OpsBrand } from "./OpsBrand.jsx";
 import { OpsBottomNav, ORD_OPSBOTTOMNAV } from "./OpsBottomNav.jsx";
 import { OpsApparArk, ORD_OPSAPPARARK } from "./OpsApparArk.jsx";
 import { OpsGruppanel, OpsGruppvaxlare, ORD_OPSOVERSIKT } from "./OpsGruppanel.jsx";
-import { OpsGruppanelGlas, ORD_OPSGRUPPANELGLAS } from "./OpsGruppanelGlas.jsx";
+import { OpsGruppanelGlasLat } from "./OpsGruppanelGlasLat.jsx";
+import { ORD_OPSGRUPPANELGLAS } from "./gruppanelGlasOrd.js";
 import { entryActive, validateNav } from "../lib/nav.js";
 import { Counter } from "./counter.jsx";
 import { ArendePlusIkon, ChevronNedIkon, HandelsePlusIkon, HusIkon, KryssIkon, MeddelandeIkon, MenuIcon, MikrofonIkon, PlusIkon, GruppIkon } from "./icons.jsx";
@@ -3384,7 +3385,7 @@ function OpsAppShellRitad({
       {/* ⛔ #727: GRUPPANELEN, samma lista, ordning och `onValj` som växlaren. Bara under `md` (panelen avgör det själv). Ett tryck på den
           grupp man står i går till gruppens hem (`grupper.hem`), och Ny grupp är samma väg som gruppanelens "Skapa grupp". */}
       {grupper ? (
-        <OpsGruppanelGlas
+        <OpsGruppanelGlasLat
           oppen={gruppanelOppen}
           onOppen={setGruppanelOppen}
           grupper={grupper.lista}

@@ -41,3 +41,25 @@ Appens mätning och officiella ompinning återstår. Den lokala kandidaten publi
 Slutlig kalenderkontroll: kugghjulet stod fel på båda mobiltemana före den nya verktygsplatsens `order-last`. Samma faktiska högerkantsmätning är nu grön i alla fyra fall, 390/1280 ljust/mörkt. Bilderna `kalender-ljus-390.png` och `kalender-mork-390.png` visar det byggda mätläget. Appens 85 prov, lint, produktionsbygge och storlekskontroll är gröna. Senaste kandidatmåttet är 682 326 gzip-byte, tak 682 393. Kandidatpaketet är enbart lokal mätning, och officiella beroenden är återställda.
 
 11 december: gruppanelen från publicerade 0.312.0 är intagen från main. Dagfliken levereras i 0.313.0. Tidigare kontroller på 0.311.0 gäller inte den nya kombinationen; den provas på nytt före överlämning.
+
+
+## Aktuell kombination 11 december
+
+Version 0.313.0 bygger vidare på publicerade 0.312.0. Gruppanelen och huset är kvar.
+Gruppanelens kod förladdas vid ledig tid och monteras vid första öppningen. Ett tidigt
+tryck visar väntan. Ett hämtningsfel får en synlig feltext. Okänd skärmbredd räknas
+inte som datorbredd, så panelen stängs inte när den först monteras.
+
+`npm run check` är grönt med 7 959 prov i 511 filer. Inga prov har valts bort eller
+fått längre tidsgräns. Åtta byggda dagfliksfall och 68 gruppanelkontroller är gröna.
+Det styrda kallöppningsprovet är rött när den gamla breddhanteringen återinförs och
+grönt med rättelsen. De 22 panel- och snabbmenyproven är gröna efter återställning.
+Bilderna och mätvärdena i bilder/1276 är uppdaterade till denna kombination.
+Montaget har originalskissen till vänster och tre hela byggda bottenrader till höger,
+i mörkt respektive ljust tema. Originalet visar bara den vänstra delen av raden.
+
+Appmain har numera taket 651 830 gzip-byte. De äldre talen ovan är historiska och
+gäller inte denna bas. Första kombinationen låg över taket. Gruppanelens senare
+inläsning, senare inläsning av appens skapaformulär och aktivitetslista samt uppdelad
+menytext tar bort kod som inte behövs i första vyn. Slutmätning redovisas i PR:en.
+Officiell pin väntar fortfarande på oberoende granskning och publicering.
