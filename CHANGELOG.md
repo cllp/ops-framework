@@ -9,6 +9,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.313.1
+
+**Claude Sonnet 5.5 ersätter den pensionerade Sonnet 4.5.** Anthropic pensionerade `claude-sonnet-4-5` 2026-11-30, och anrop till den svarar `not_found_error` (två misslyckade anrop 2026-12-10 enligt Anthropics brev). Agenten svarade då inte alls.
+
+### Ändrat
+- `AGENTMODELLER`: Anthropic-raden är `claude-sonnet-5-5`.
+- `ERSATTA_AGENTMODELLER`: `claude-sonnet-4-5` slås upp till `claude-sonnet-5-5`, så en grupp som har Sonnet sparat behåller sitt val utan att något dokument skrivs om.
+
 ## 0.313.0
 
 **Telefonens gemensamma dagflik** (Del av cllp/lifehub.app#1276). CP:s godkända skisser den 10 december: Idag och Kalender delar en plats, med samma långtrycksmeny som Verktyg. Meddelanden tar den frigjorda platsen.

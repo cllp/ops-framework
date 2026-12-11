@@ -49,7 +49,7 @@ export const AGENTMODELLER = Object.freeze([
     beskrivning: { sv: "OpenAI:s snabba modell. Kräver en OpenAI-nyckel.", en: "OpenAI's fast model. Needs an OpenAI key." },
   }),
   Object.freeze({
-    id: "claude-sonnet-4-5",
+    id: "claude-sonnet-5-5",
     leverantor: "anthropic",
     nyckel: true,
     namn: { sv: "Claude Sonnet", en: "Claude Sonnet" },
@@ -87,6 +87,9 @@ export const FORVALD_AGENTMODELL = utanNyckel[0];
 export const ERSATTA_AGENTMODELLER = Object.freeze({
   "gemini-2.5-flash-lite": "gemini-3.5-flash-lite",
   "gemini-2.5-flash": "gemini-3.5-flash",
+  // ⛔ Anthropic pensionerade Claude Sonnet 4.5 2026-11-30, och anropen svarar not_found_error (0.313.1). Sonnet 5.5 tar
+  // samma anrop i Identitys `chattaAnthropic` oförändrat: inget `thinking`, inget tvingat `tool_choice`, `effort` stöds.
+  "claude-sonnet-4-5": "claude-sonnet-5-5",
 });
 
 /**
