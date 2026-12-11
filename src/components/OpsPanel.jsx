@@ -262,7 +262,16 @@ const SMAL = "(max-width: 47.99rem)";
  * `setup.js` hade tyst flyttat varje befintligt panelprov till den nya vägen.
  */
 export function useSmalSkarm() {
-  const [smal, setSmal] = useState(false);
+  return useSmalSkarmLage() ?? false;
+}
+
+/**
+ * Intern mätning: null tills mediefrågan har svarat. En lat panel får inte
+ * tolka första ritningens okända bredd som en bred skärm och stänga sig.
+ * Den befintliga booleska hooken ovan behåller sitt falska förval.
+ */
+export function useSmalSkarmLage() {
+  const [smal, setSmal] = useState(/** @type {boolean | null} */ (null));
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return undefined;

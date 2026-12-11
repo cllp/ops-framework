@@ -5,6 +5,7 @@
     "root": "i `:root { ... }` (mörkt läge, `--dark-*`)"
   },
   "variabler": [
+    { "namn": "--marke-logga-hojd", "grupp": "marke", "plats": "theme" },
     { "namn": "--font-display", "grupp": "typsnitt", "plats": "theme" },
     { "namn": "--font-display-publik", "grupp": "typsnitt", "plats": "theme" },
     { "namn": "--font-marke", "grupp": "typsnitt", "plats": "theme" },

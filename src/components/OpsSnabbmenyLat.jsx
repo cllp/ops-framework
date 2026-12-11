@@ -1,3 +1,4 @@
+import { forladdaModul } from "../lib/forladdaModul.js";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { LatGrans } from "./LatGrans.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
@@ -43,20 +44,7 @@ export const ORD_SNABBMENY_LAT = {
  *
  * @returns {() => void} Avbryter väntan om skalet avmonteras innan webbläsaren fått tid över.
  */
-function forladda() {
-  /** @type {any} */
-  const f = typeof window === "undefined" ? null : window;
-  if (!f) return () => {};
-  const start = () => {
-    laddaMeny().catch(() => {});
-  };
-  if (typeof f.requestIdleCallback === "function") {
-    const id = f.requestIdleCallback(start, { timeout: 4000 });
-    return () => f.cancelIdleCallback?.(id);
-  }
-  const id = f.setTimeout(start, 1500);
-  return () => f.clearTimeout(id);
-}
+function forladda() { return forladdaModul(laddaMeny); }
 
 /**
  * @param {import("react").ComponentProps<typeof import("./OpsSnabbmeny.jsx").OpsSnabbmeny>} props Samma props som `OpsSnabbmeny`.

@@ -9,6 +9,20 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.313.0
+
+**Telefonens gemensamma dagflik** (Del av cllp/lifehub.app#1276). CP:s godkända skisser den 10 december: Idag och Kalender delar en plats, med samma långtrycksmeny som Verktyg. Meddelanden tar den frigjorda platsen.
+
+### Tillagt
+- `fasta.meddelanden: { href, badge? }` aktiverar dagfliken på telefon. Tryck växlar mellan Idag och Kalender och går tillbaka till den senast besökta vyn från andra sidor. Två prickar visar vyn utan att flytta textens baslinje. Destinationsnamnet läses av skärmläsaren på svenska eller engelska.
+- Långtrycket ger Ny händelse, Kalender och Idag i samma meny som Verktyg. Kalenderns eget skapa-anrop används medan kalendern är monterad, så dess valda datum följer med utan en kopia av datumtillståndet.
+- `useDagflikSkapa(onSkapa)` för appens egen Idag-vy. Registreringen städas när vyn lämnas och används bara medan en dagvy visas.
+- `OpsCalendar.verktygsradSlut` för appens sista kontroll i befintlig verktygsrad. `onHamtaIgen` och `hamtar` ger nedåtdrag från rullningens början på telefon, utan att vanliga rullningar eller sidledsdrag hämtar om.
+- Brandkontraktets `--marke-logga-hojd`, förval 40 px, sätter bildloggans högsta höjd i den utfällda rutan. Exempelprofilerna använder 28 px respektive 23 px. Telefon och infälld panel ändras inte.
+
+### Ändrat
+- Med `fasta.meddelanden` finns meddelandeikonen i bottenraden och döljs i telefonens topprad. Datorns tre fasta flikar och äldre konsumenter utan den nya konfigurationen behålls.
+
 ## 0.312.0
 
 **Gruppanelen från vänster, huset alltid i toppraden, inget svep** (Del av #727). CP 2026-12-10, "Kör på 2", med skisserna `gruppanelen-v1.1.png` och `hemknappen-v1.0.png` (lifehub.app, grenen `claude/startsidan-skiss`). Second opinion från Fable om tillgänglighet och stängning är inarbetad i ärendet.
@@ -22,6 +36,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 - **Svepet åt höger och draget på gruppikonen** (`useKantsvep`, `useDraHoger`, `useGruppkolumnGester.js`), **gruppkolumnen** (`OpsGruppkolumn.jsx`), propen `onDraHoger` på `OpsGruppvaxlare`, märket `data-ops-sidsvep` från `useSidsvep` och `check-skalyta --film`. Inget av det var exporterat ur paketets index.
 
 Prov: `gruppanelen-727.test.jsx`, elva, och tre nya i `hemikon.test.jsx`. Elva av dem är röda mot 0.310.0, minst ett per punkt (panelen, svepet, huset med surfplattans budget, och fliken); de övriga vaktar att rullgardinen på bred skärm, en flik man inte står i och Idag/Kalender-fliken är oförändrade. Formen och trycken mäts i webbläsaren i `check-skalyta --bara-gruppanelen` (avsnitt 68), 390 och 1280 px, ljust och mörkt.
+
 
 ## 0.310.0
 

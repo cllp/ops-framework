@@ -1,3 +1,5 @@
+import { useDraForAttHamta } from "./useDraForAttHamta.js";
+import { useDagflikSkapa } from "./dagflik.js";
 import { Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { cx } from "../lib/cx.js";
@@ -1043,10 +1045,11 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
  * @param {(s: string) => void} props.onStatus
  * @param {boolean} props.sokOppen
  * @param {() => void} props.onSok
+ * @param {import("react").ReactNode} [props.verktygsradSlut] Appens sista kontroll i verktygsraden.
  * @param {(() => void) | undefined} props.onSkapa
  * @param {{ pa: boolean, onByt: (pa: boolean) => void } | undefined} props.tillganglighet
  */
-function Verktygsrad({ kalendrar, syn, sprak: sprakProp, kalendersektioner, onHanteraKalendrar, onVisaAret, arKnapp, veckonummer, onVeckonummer, typer, statusWords, typ, onTyp, status, onStatus, sokOppen, onSok, onSkapa, tillganglighet }) {
+function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalendersektioner, onHanteraKalendrar, onVisaAret, arKnapp, veckonummer, onVeckonummer, typer, statusWords, typ, onTyp, status, onStatus, sokOppen, onSok, onSkapa, tillganglighet }) {
   // ⛔ 0.304.0 (cllp/lifehub.app#1111): RADEN PÅ PERSONENS SPRÅK. Här stod "Alla kalendrar", "Inga kalendrar", "N kalendrar" och
   // "Kalenderverktyg" på svenska fast `sprak` skickades in, och listan under knappen var redan på engelska. Kalenderns `locale` går
   // först (`sprak` "en"), annars språket ur `OpsSprakProvider`, som listan Kalendrar.
@@ -1185,6 +1188,7 @@ function Verktygsrad({ kalendrar, syn, sprak: sprakProp, kalendersektioner, onHa
           <PlusIkon size={16} />
         </button>
       ) : null}
+      {verktygsradSlut ? <span data-kalender-verktyg-slut="" className="inline-flex items-center gap-1 max-md:order-last">{verktygsradSlut}</span> : null}
     </div>
   );
 }
@@ -1392,6 +1396,9 @@ export const VECKONUMMER_NYCKEL = "ops-kalender-veckonummer";
  * @param {{ id: string, namn: string, modulNamn?: string }[]} [props.typer] Typerna i typfiltret. Jämförs med postens `typ`.
  *   `modulNamn` (0.54.0) är modulens namn för ett bidrag (`modul:id`), och blir appens namn i appraden. Utan den står
  *   modulens id.
+ * @param {(() => void)} [props.onHamtaIgen] Dra nedåt från början på telefon för att hämta färska poster.
+ * @param {boolean} [props.hamtar] Hämtning pågår, ingen ny dragning startas.
+ * @param {import("react").ReactNode} [props.verktygsradSlut] Appens sista kontroll i kalenderns verktygsrad.
  * @param {(datum: string[]) => void} [props.onSkapa] "+" i verktygsraden och skapa-rutan i dagpanelen. Får de valda
  *   dagarna, eller idag när ingen är vald.
  * @param {() => void} [props.onHanteraKalendrar] Raden "Hantera kalendrar" längst ned i kalenderväljaren (0.37.0, #179 F2):
@@ -1445,6 +1452,9 @@ export function OpsCalendar({
   typer = [],
   onSkapa,
   onHanteraKalendrar,
+  verktygsradSlut,
+  onHamtaIgen,
+  hamtar = false,
   dagdekor,
   daglager,
   tillganglighet,
@@ -2036,6 +2046,8 @@ export function OpsCalendar({
   });
 
   const skapa = onSkapa ? () => onSkapa(chosen.length > 0 ? [...chosen].sort() : [todayDayKey]) : undefined;
+  useDagflikSkapa(skapa);
+  const hamtaMedDrag = useDraForAttHamta(onHamtaIgen, hamtar);
   const gridKlass = veckonummer ? "grid-cols-[2rem_repeat(7,minmax(0,1fr))]" : "grid-cols-7";
 
   return (
@@ -2044,7 +2056,7 @@ export function OpsCalendar({
      * under det staplas de UNDER. Panelen är SAMMA nod i båda lägena, bara flexriktningen byts: två renderingar av
      * samma panel hade betytt två ställen att rätta.
      */
-    <section aria-label={ariaLabel} data-ops-kalender="" className="relative flex flex-col lg:flex-row lg:items-start lg:gap-4">
+    <section {...hamtaMedDrag} aria-busy={hamtar || undefined} aria-label={ariaLabel} data-ops-kalender="" className="relative flex flex-col lg:flex-row lg:items-start lg:gap-4">
       {arsvy ? (
         <div
           ref={arRam}
@@ -2084,6 +2096,7 @@ export function OpsCalendar({
       ) : null}
       <div className="relative flex min-w-0 flex-1 flex-col">
         <Verktygsrad
+          verktygsradSlut={verktygsradSlut}
           kalendrar={kalendrar}
           syn={syn}
           sprak={String(locale).toLowerCase().startsWith("en") ? "en" : undefined}

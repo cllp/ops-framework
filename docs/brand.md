@@ -164,3 +164,9 @@ Komponenterna `OpsPublikHjalte`, `OpsPublikAvsnitt` och `OpsPublikText` och klas
 - **Inget** om appen bara importerar tokens: lagren är bakåtkompatibla för allt utom en regel i appens egen CSS som av en slump *förlorade* mot ramverkets mörkerblock och nu vinner. Den regeln gjorde inte det författaren avsåg.
 - Vikterna har ändrats (se `CHANGELOG.md`, 0.94.0): `text-rubrik`, `text-titel` och `text-sida` är 600 och inte 700. Appar som lade `font-semibold` eller `font-bold` ovanpå dem ska ta bort det; `npm run check:typografi` mot appens `src` pekar ut raderna.
 - En app som vill branda flyttar sina `@theme`-rader med färg och typsnitt till `brand.css` enligt exemplet.
+
+### Utfälld bildlogga
+
+`--marke-logga-hojd` är bildloggans högsta höjd i toppraden. Förval 40 px.
+Bilden centreras i samma ruta som grupplistan. Ikonen och telefonen påverkas inte.
+LIFE HUB använder 28 px och SessionStudio 23 px, enligt cllp/lifehub.app#1276.

@@ -1,4 +1,4 @@
-import { HubIkon, IdagIkon, KalenderIkon } from "./icons.jsx";
+import { HubIkon, IdagIkon, KalenderIkon, MeddelandeIkon, ArsvyIkon } from "./icons.jsx";
 import { validateLangtryck, validateNav, validateSkapaNyckel } from "../lib/nav.js";
 import { text } from "../lib/sprak.js";
 
@@ -62,6 +62,7 @@ export const FASTA_SKAPA = /** @type {const} */ ({ idag: null, kalender: "handel
  * @typedef {object} FastaKonfiguration
  * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} idag
  * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} kalender `skapa` förval "handelse" (`FASTA_SKAPA`).
+ * @property {{ href: string, badge?: number }} [meddelanden] Gemensam dagflik på telefon, med Meddelanden på den frigjorda platsen.
  * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} hub
  */
 
@@ -72,6 +73,10 @@ export const FASTA_SKAPA = /** @type {const} */ ({ idag: null, kalender: "handel
 export function validateFasta(fasta, vem) {
   if (!fasta || typeof fasta !== "object") {
     throw new Error(`${vem}: fasta måste vara ett objekt { idag: { href }, kalender: { href }, hub: { href } }.`);
+  }
+  if (fasta.meddelanden !== undefined) {
+    validateNav([{ ...fasta.meddelanden, label: "Meddelanden" }], vem);
+    if (!fasta.meddelanden.href || FASTA_ORDNING.some((n) => fasta[n]?.href === fasta.meddelanden.href)) throw new Error(`${vem}: fasta.meddelanden behöver en egen adress.`);
   }
   for (const nyckel of FASTA_ORDNING) {
     if (!fasta[nyckel] || typeof fasta[nyckel].href !== "string" || fasta[nyckel].href === "") {
@@ -118,4 +123,36 @@ export function byggFasta(fasta, moduler, sprak) {
 export function djupAktiv(post, activeHref) {
   if (post.href === activeHref) return true;
   return (post.children ?? []).some((barn) => djupAktiv(barn, activeHref));
+}
+
+/**
+ * Telefonens två dagvyer delar en plats (cllp/lifehub.app#1276).
+ * Text och prickar beskriver den visade vyn, adressen nästa tryck.
+ * @param {import("../lib/nav.js").NavPost[]} nav
+ * @param {FastaKonfiguration} fasta
+ * @param {string} activeHref
+ * @param {string} senaste
+ * @param {string} sprak
+ * @param {import("../lib/nav.js").Langtrycket} langtryck
+ * @returns {import("../lib/nav.js").NavPost[]}
+ */
+export function byggDagflik(nav, fasta, activeHref, senaste, sprak, langtryck) {
+  if (!fasta.meddelanden) return nav;
+  const iDagvy = activeHref === fasta.idag.href || activeHref === fasta.kalender.href;
+  const vald = (iDagvy ? activeHref : senaste) === fasta.kalender.href ? 1 : 0;
+  const mal = iDagvy ? 1 - vald : vald;
+  const visad = nav[vald];
+  const namn = nav[mal].label;
+  const etikett = sprak === "en" ? `${iDagvy ? "Switch to" : "Go to"} ${namn}` : `${iDagvy ? "Byt till" : "Gå till"} ${namn}`;
+  return [
+    { href: nav[mal].href, label: visad.label, icon: dagvyIkon(vald), ariaLabel: etikett,
+      dagvy: vald, children: nav.slice(0, 2).map(({ href, label }) => ({ href, label })), langtryck },
+    { href: fasta.meddelanden.href, label: sprak === "en" ? "Messages" : "Meddelanden", icon: <MeddelandeIkon />, badge: fasta.meddelanden.badge },
+    nav[2],
+  ];
+}
+
+/** Samma ikon i dagfliken och dess meny. @param {number} vy */
+export function dagvyIkon(vy) {
+  return vy === 0 ? <ArsvyIkon /> : <KalenderIkon />;
 }

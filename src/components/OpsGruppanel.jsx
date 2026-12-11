@@ -12,7 +12,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { fargTillKulor } from "../lib/gruppfarg.js";
 import { useSmalSkarm } from "./OpsPanel.jsx";
-import { ORD_OPSGRUPPANELGLAS } from "./OpsGruppanelGlas.jsx";
+import { ORD_OPSGRUPPANELGLAS } from "./gruppanelGlasOrd.js";
 import { GruppanelExtraRad } from "./GruppanelExtraRad.jsx";
 import { valideraExtraRader } from "../lib/appensRader.js";
 

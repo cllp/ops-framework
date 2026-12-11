@@ -258,7 +258,7 @@ export function OpsBrand({ namn = "OPS HUB", undertext, monogram, panelInfalld, 
   // Loggan i ordmärkets ruta: hela rutan, bilden ryms i den och står mitt i, som texten. `data-marke="bild"` som inloggningens.
   const loggaBild = bilder?.logga ? (
     <span data-marke="bild" className="flex size-full items-center justify-center">
-      <BildPar par={bilder.logga} blandaLjus className="size-full object-contain" />
+      <BildPar par={bilder.logga} blandaLjus className="max-h-(--marke-logga-hojd) w-auto max-w-full object-contain" />
     </span>
   ) : null;
   const ordmarke = loggaBild ?? (

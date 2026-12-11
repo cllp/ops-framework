@@ -15,6 +15,7 @@
  */
 
 @theme static {
+  --marke-logga-hojd: 23px;
   /* ── Typsnitt: SS publika rubriker är Georgia (LandingHero.jsx:84), ramverkets förval. Skrivs ut så att brandfilen säger det. ── */
   --font-display-publik: Georgia, 'Times New Roman', serif;
 

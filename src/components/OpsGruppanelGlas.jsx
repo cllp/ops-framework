@@ -1,3 +1,4 @@
+import { ORD_OPSGRUPPANELGLAS } from "./gruppanelGlasOrd.js";
 import { useEffect, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cx } from "../lib/cx.js";
@@ -7,7 +8,7 @@ import { text } from "../lib/sprak.js";
 import { forvalda } from "../lib/ord.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
-import { useSmalSkarm } from "./OpsPanel.jsx";
+import { useSmalSkarmLage } from "./OpsPanel.jsx";
 import { PlusIkon } from "./icons.jsx";
 
 /**
@@ -38,16 +39,7 @@ import { PlusIkon } from "./icons.jsx";
  * på Meny (`OpsBottomNav` med `menyLangtryck`).
  */
 
-/** @type {import("../lib/ord.js").Ordbok} */
-export const ORD_OPSGRUPPANELGLAS = {
-  rubrik: { sv: "Byt grupp", en: "Switch group" },
-  vald: { sv: "vald", en: "selected" },
-  listEtikett: { sv: "Mina grupper", en: "My groups" },
-  nyGrupp: { sv: "Ny grupp", en: "New group" },
-  tomText: { sv: "Du är inte medlem i någon grupp.", en: "You are not a member of any group." },
-  // Namnet på Menys långtryck, så som skärmläsaren säger det (se `OpsBottomNav`).
-  langtryck: { sv: "Snabbval av grupp", en: "Quick group switch" },
-};
+export { ORD_OPSGRUPPANELGLAS } from "./gruppanelGlasOrd.js";
 
 /** Historikens märke för panelens egen post. */
 const POST = "opsGruppanel";
@@ -69,8 +61,8 @@ const POST = "opsGruppanel";
 export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem, onSkapa, sprak, rubrik, listEtikett, tomText }) {
   const kontext = useOpsSprak();
   const ord = forvalda(ORD_OPSGRUPPANELGLAS, sprak ?? kontext);
-  const smal = useSmalSkarm();
-  const visas = oppen && smal;
+  const smal = useSmalSkarmLage();
+  const visas = oppen && smal === true;
   const aktivKnapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
   const forstaKnapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
   /** Varför panelen stängs: "val" kör `vald` när historikens post är borta, "bak" har redan gått bakåt. */
@@ -80,7 +72,7 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
 
   // ⛔ Från `md` finns ingen panel: blir fönstret bredare medan den är öppen stängs den, så att läget inte står kvar osynligt.
   useEffect(() => {
-    if (oppen && !smal) onOppen(false);
+    if (oppen && smal === false) onOppen(false);
   }, [oppen, smal, onOppen]);
 
   // ⛔ BAKÅT STÄNGER. Samma mönster som `OpsSnabbmeny`: en egen post när panelen öppnas, och den tas bort när panelen stängs på annat sätt.
