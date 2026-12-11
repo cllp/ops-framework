@@ -52,6 +52,10 @@ describe("agentens modellista", () => {
     expect(modellUrId("gemini-2.5-flash-lite")?.id).toBe("gemini-3.5-flash-lite");
     expect(modellUrId("gemini-2.5-flash")?.id).toBe("gemini-3.5-flash");
     expect(modellUrId("gemini-2.5-flash")?.leverantor).toBe("google");
+    // Claude Sonnet 4.5 pensionerades 2026-11-30: ett sparat val går till Sonnet 5.5, inte till förvalet.
+    expect(modellUrId("claude-sonnet-4-5")?.id).toBe("claude-sonnet-5-5");
+    expect(modellUrId("claude-sonnet-4-5")?.leverantor).toBe("anthropic");
+    expect(AGENTMODELLER.some((m) => m.id === "claude-sonnet-4-5")).toBe(false);
     // Varje ersättare står i listan, och inget pensionerat id står kvar i den.
     const ids = AGENTMODELLER.map((m) => m.id);
     expect(Object.keys(ERSATTA_AGENTMODELLER).length).toBeGreaterThanOrEqual(2);
