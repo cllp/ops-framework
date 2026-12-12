@@ -323,7 +323,9 @@ export { JOBBSTEG, JOBBLAGEN, JOBBUTFALL, JOBBKODFORM, validateJobbschema, nasta
  * ⛔ DELTAGANDET OCH SAMMANSTÄLLNINGEN PÅ SERVERN (0.288.0, cllp/lifehub.app#1067 skiva 3 och 5). Agentens verktyg rapporterar efter en träff, och API:et och
  * agenten tar fram sammanställningen för en grupp och period. Båda måste räkna exakt som panelen: samma rätt (`farRapportera`), samma planerade tid, samma
  * längd i text och samma sammanställning. Förut fanns bara webbens ingång, och appen hade kopior på servern som hölls ihop av jämförande prov (regel 2).
- * Modulerna importerar ingen React.
+ * Byggarna för deltagarraden och utfallet finns också här (lifehub.app#796):
+ * serverns API ska använda panelens modell, utan privata importer eller kopior.
+ * Anroparen prövar fortfarande rätten att rapportera. Modulerna importerar ingen React.
  */
-export { farRapportera, harSlutat, langdText, minuterMellan, planeradTid, vantarPaDeltagande, ORD_DELTAGANDE } from "../lib/deltagande.js";
+export { byggDeltagande, byggUtfall, farRapportera, harSlutat, langdText, minuterMellan, planeradTid, vantarPaDeltagande, ORD_DELTAGANDE } from "../lib/deltagande.js";
 export { sammanstall, sammanstallningCsv, csvCell, CSV_AVGRANSARE, ORD_SAMMANSTALLNING, SAMMANSTALLNINGSKOLUMNER, SAMMANSTALLNINGSSTATUS } from "../lib/sammanstallning.js";
