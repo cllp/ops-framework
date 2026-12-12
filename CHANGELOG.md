@@ -9,6 +9,11 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.316.0
+
+- Chattens biblioteksväljare kan infoga interna postlänkar i utkastet för alla posttyper. Mottagarens befintliga behörighet avgör kortet och visningen, utan publik delning eller filkopiering.
+- Äldre filbaserade väljare fungerar kvar. Läsfel visas vid valet och ett avbrutet val kan inte infogas efter stängning.
+
 ## 0.315.0
 
 Bottenraden återgår till separata Idag och Kalender enligt CP:s slutliga beslut i lifehub.app#1304. Meddelanden står åter i toppraden och Verktyg. Den sammanslagna flikens kod, prickar och skapa-kontext tas bort. Loggans höjd och kalenderns kompakta topp, statusrad och hämtgest behålls.
