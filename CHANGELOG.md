@@ -9,6 +9,11 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.314.0
+
+### Tillagt
+- `ops-framework/node` exporterar deltagandets befintliga `byggDeltagande` och `byggUtfall`, så att ett server-API kan bygga samma rader och tidsutfall som panelen utan en privat paketimport eller en kopia av modellen (Del av cllp/lifehub.app#796). Valideringen, datamodellen och behörigheterna är oförändrade. Byggarna ger inga rättigheter att rapportera och skriver ingen data.
+
 ## 0.313.1
 
 **Claude Sonnet 5.5 ersätter den pensionerade Sonnet 4.5.** Anthropic pensionerade `claude-sonnet-4-5` 2026-11-30, och anrop till den svarar `not_found_error` (två misslyckade anrop 2026-12-10 enligt Anthropics brev). Agenten svarade då inte alls.
