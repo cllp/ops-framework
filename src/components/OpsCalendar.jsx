@@ -1,5 +1,4 @@
 import { useDraForAttHamta } from "./useDraForAttHamta.js";
-import { useDagflikSkapa } from "./dagflik.js";
 import { Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { cx } from "../lib/cx.js";
@@ -2046,7 +2045,6 @@ export function OpsCalendar({
   });
 
   const skapa = onSkapa ? () => onSkapa(chosen.length > 0 ? [...chosen].sort() : [todayDayKey]) : undefined;
-  useDagflikSkapa(skapa);
   const hamtaMedDrag = useDraForAttHamta(onHamtaIgen, hamtar);
   const gridKlass = veckonummer ? "grid-cols-[2rem_repeat(7,minmax(0,1fr))]" : "grid-cols-7";
 

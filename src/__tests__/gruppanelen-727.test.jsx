@@ -300,16 +300,5 @@ describe("trycket på bottenfliken man står i (#727, punkt 4)", () => {
     rullat(0);
   });
 
-  it("⛔ Idag/Kalender-fliken (dagvy, lifehub.app#1276) byter vy vid tryck, rullad eller inte", () => {
-    const onNavigate = vi.fn((/** @type {string} */ _h, /** @type {any} */ e) => e.preventDefault());
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    // Som fliken i #1276: i Idag pekar den på Kalender, och Idag är ett av dess barn.
-    const dagflik = /** @type {any} */ ({ href: "/kalender", label: "Idag", icon: <i />, dagvy: 0, children: [{ href: "/idag", label: "Idag" }, { href: "/kalender", label: "Kalender" }] });
-    render(<OpsBottomNav nav={[dagflik, nav[1]]} activeHref="/idag" onNavigate={onNavigate} />);
-    rullat(400);
-    fireEvent.click(within(bottenrad()).getByRole("link", { name: "Idag" }));
-    expect(onNavigate).toHaveBeenCalledWith("/kalender", expect.anything());
-    expect(scrollTo).not.toHaveBeenCalled();
-    rullat(0);
-  });
+
 });

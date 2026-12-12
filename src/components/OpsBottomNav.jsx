@@ -223,7 +223,6 @@ function OpsBottomNavRitad({
         "pointer-events-auto fixed inset-x-0 bottom-0 border-t border-line bg-surface pb-(--safe-bottom) md:hidden",
         ark?.snabbmeny && ark.oppen ? "z-(--z-modal)" : "z-(--z-chrome)",
         tangentbordUppe && "hidden",
-        nav.some((p) => p.dagvy !== undefined) && "[&_[data-bottenikon]_svg]:size-[22px]",
       )}
     >
       {/* ⛔ 0.231.0: KANTEN MELLAN PANELEN OCH RADEN. Panelen slutar `--bottom-nav-overhang` ovanför raden så att mikrofonen sticker upp över
@@ -276,7 +275,7 @@ function OpsBottomNavRitad({
               aria-keyshortcuts={menyLang.kortkommando}
               className={cx(platsKlass(false), menyLang.aktiv && cx(LANGTRYCK_KLASS, LANGTRYCK_SYNS))}
             >
-              <span data-bottenikon="" className="inline-flex [&_svg]:size-6">
+              <span className="inline-flex [&_svg]:size-6">
                 <MenuIcon size={24} />
               </span>
               <span className="max-w-full truncate text-liten">{menuLabel}</span>
@@ -621,7 +620,7 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText }) {
         }}
         className={cx(platsKlass(active), lang.aktiv ? LANGTRYCK_KLASS : "", egen && LANGTRYCK_SYNS)}
       >
-        <span data-bottenikon="" data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active)}>
+        <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active)}>
           {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
           {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="inline" /> : null}
         </span>
@@ -639,8 +638,6 @@ function BottomLank({ entry, active, onClick, badgeText, genvag }) {
   return (
     <a
       href={entry.href}
-      aria-label={entry.ariaLabel}
-      data-ops-dagflik={entry.dagvy !== undefined ? "" : undefined}
       {...genvag.handelser}
       data-skapa-genvag={genvag.aktiv && entry.skapa ? entry.skapa : undefined}
       data-langtryck={entry.langtryck ? "" : undefined}
@@ -649,7 +646,7 @@ function BottomLank({ entry, active, onClick, badgeText, genvag }) {
         genvag.tryckt();
         // ⛔ #727: ETT TRYCK PÅ FLIKEN MAN STÅR I RULLAR FÖRST UPP, OCH NÄSTA GÅR TILL FLIKENS START (CP 2026-12-10, "Kör på 2"). Står
         // sidan redan överst är trycket en vanlig navigering till flikens adress. Se `rullaUppForst`.
-        if (rullaUppForst(entry, active)) {
+        if (rullaUppForst(active)) {
           e.preventDefault();
           return;
         }
@@ -658,13 +655,8 @@ function BottomLank({ entry, active, onClick, badgeText, genvag }) {
       aria-current={active ? "page" : undefined}
       className={cx(platsKlass(active), genvag.klass)}
     >
-      <span data-bottenikon="" data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active)}>
+      <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active)}>
         {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
-        {entry.dagvy !== undefined ? (
-          <span aria-hidden="true" className="absolute -bottom-0.5 left-1/2 flex -translate-x-1/2 gap-0.5">
-            {[0, 1].map((n) => <span key={n} data-dagprick={n === entry.dagvy ? "aktiv" : ""} className={cx("size-[3px] rounded-full bg-current", n !== entry.dagvy && "opacity-30")} />)}
-          </span>
-        ) : null}
         {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="inline" /> : null}
       </span>
       <span className={etikettKlass(active)}>{entry.label}</span>
@@ -677,16 +669,12 @@ function BottomLank({ entry, active, onClick, badgeText, genvag }) {
  * till flikens start". Har sidan rullats rullar trycket upp och navigerar inte (svaret är `true`). Står den överst navigerar trycket som
  * vanligt, till flikens adress, och det är flikens start också när man står på en av dess undersidor (`children`).
  *
- * ⛔ INTE FÖR EN FLIK SOM SJÄLV BYTER VY VID TRYCK: Idag/Kalender-fliken (cllp/lifehub.app#1276, `dagvy` på posten), där ett tryck i den
- * ena vyn byter till den andra. Där är trycket bytet, rullat eller inte. Appar-fliken är en knapp som öppnar ett ark och når aldrig hit.
- *
  * Rörelsen följer `prefers-reduced-motion`: ett hopp i stället för en glidning för den som valt mindre rörelse.
  *
- * @param {import("../lib/nav.js").NavPost} entry @param {boolean} active @returns {boolean}
+ * @param {boolean} active @returns {boolean}
  */
-export function rullaUppForst(entry, active) {
+export function rullaUppForst(active) {
   if (!active || typeof window === "undefined") return false;
-  if (/** @type {{ dagvy?: unknown }} */ (entry).dagvy !== undefined) return false;
   if (window.scrollY <= 0) return false;
   const lugn = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top: 0, behavior: lugn ? "auto" : "smooth" });
