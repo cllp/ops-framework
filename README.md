@@ -13,13 +13,11 @@ fungerar likadant och följer samma regler, utan att grovjobbet görs om varje g
 ⛔ Vilka plattformarna är står i `adoption/`, inte här. Ramverket ska inte veta
 vilka som använder det: gör det det, smyger domänen in i kontraktet.
 
-## Telefonens dagflik (0.313.0)
+## Telefonens bottenrad (0.315.0)
 
-`OpsAppShell` kan få `fasta.meddelanden: { href, badge? }`. Då delar Idag och Kalender en flik på telefon, och Meddelanden använder den andra platsen. Datorns navigering påverkas inte. Skalet minns den senaste dagvyn, läser nästa destination för skärmläsaren och använder samma långtrycksmeny som Verktyg. Appens befintliga meddelandeåtgärd med samma adress döljs på telefon.
+Idag och Kalender är två egna flikar igen, följda av mikrofonen, Verktyg och Meny. CP:s slutliga beslut i lifehub.app#1304 ersätter den sammanslagna fliken från0.313.0. Meddelanden står i toppraden och Verktyg med sitt befintliga namn. Flikarnas storlek och avstånd är som före0.313.0. Dagflikens separata skapa-kontext och prickar är borttagna.
 
-`OpsCalendar` har `verktygsradSlut` för en avslutande kontroll, `onHamtaIgen` för nedåtdrag på telefon och `hamtar` medan hämtningen pågår. Kalenderns valda dagar används av dagflikens Ny händelse via samma anrop som kalenderns plus. En egen Idag-vy registrerar sin skapa-åtgärd med `useDagflikSkapa(onSkapa)` och använder då sitt valda datum. Utanför dagvyerna används det vanliga formulärets förval.
-
-Bildloggans högsta höjd styrs av brandkontraktets `--marke-logga-hojd`. Rutans bredd, centrering, telefonens märke och den infällda ikonen behålls.
+`OpsCalendar` behåller `verktygsradSlut`, `onHamtaIgen` och `hamtar`. Loggans höjd och kalenderns kompakta topp påverkas inte.
 
 ## Hur det funkar, i tre meningar
 
@@ -2914,7 +2912,7 @@ rätt om att den krockar. VI kan skita i svepet").
   personen redan på hemgruppens start: huset står kvar markerat (`aria-current="page"`) och ett tryck gör ingenting. Huset tar en
   plats: under `md` står två ikonåtgärder (`ATGARDER_SMAL_HEM`) och mellan `md` och `lg` en (`ATGARDER_SURF_HEM`), resten är rader i menyn.
 - **Ett tryck på bottenfliken man står i** rullar upp om sidan är rullad, och navigerar annars till flikens adress, alltså flikens
-  start (`rullaUppForst` i `OpsBottomNav`). Inte för Idag/Kalender-fliken med `dagvy` (cllp/lifehub.app#1276), där trycket byter vy.
+  start (`rullaUppForst` i `OpsBottomNav`).
 - **Appens egna långtryck:** `langtryck: { etikett, onLangtryck }` på en nav-post eller på `fasta.idag`, `fasta.kalender` och
   `fasta.hub`. Ramverket ritar gesten, appen äger vad den gör (ramverket känner inte appens adresser). Det tar platsen från `skapa`
   och från snabbmenyns "till sidan" på Verktyg; `skapa` och `langtryck` på samma post kastar (`validateLangtryck`).

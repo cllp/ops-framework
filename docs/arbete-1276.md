@@ -1,5 +1,8 @@
 # Del av cllp/lifehub.app#1276
 
+Historik: den sammanslagna fliken återställs i lifehub.app#1304. Kör bildmätningen i arbete-1304.md i stället för de tidigare dagfliksskripten. Loggans och kalenderns övriga ändringar behålls.
+
+
 Arbetsanteckning för #1276. Aktuell CI och köstatus står i ramverkets PR 725.
 
 Gemensam Idag/Kalender-flik på telefon, Meddelanden på den frigjorda platsen,

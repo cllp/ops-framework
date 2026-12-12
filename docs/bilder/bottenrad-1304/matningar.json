@@ -1,0 +1,74 @@
+[
+  {
+    "grupp": "hem",
+    "tema": "light",
+    "vy": "idag",
+    "bildfil": "hem-light-idag-390.png",
+    "egnaFlikar": true,
+    "meddelandenIHuvudet": true,
+    "horisontell": false
+  },
+  {
+    "grupp": "hem",
+    "tema": "light",
+    "vy": "kalender",
+    "bildfil": "hem-light-kalender-390.png",
+    "egnaFlikar": true,
+    "meddelandenIHuvudet": true,
+    "horisontell": false
+  },
+  {
+    "grupp": "hem",
+    "tema": "dark",
+    "vy": "idag",
+    "bildfil": "hem-dark-idag-390.png",
+    "egnaFlikar": true,
+    "meddelandenIHuvudet": true,
+    "horisontell": false
+  },
+  {
+    "grupp": "hem",
+    "tema": "dark",
+    "vy": "kalender",
+    "bildfil": "hem-dark-kalender-390.png",
+    "egnaFlikar": true,
+    "meddelandenIHuvudet": true,
+    "horisontell": false
+  },
+  {
+    "grupp": "prov",
+    "tema": "light",
+    "vy": "idag",
+    "bildfil": "prov-light-idag-390.png",
+    "egnaFlikar": true,
+    "meddelandenIHuvudet": true,
+    "horisontell": false
+  },
+  {
+    "grupp": "prov",
+    "tema": "light",
+    "vy": "kalender",
+    "bildfil": "prov-light-kalender-390.png",
+    "egnaFlikar": true,
+    "meddelandenIHuvudet": true,
+    "horisontell": false
+  },
+  {
+    "grupp": "prov",
+    "tema": "dark",
+    "vy": "idag",
+    "bildfil": "prov-dark-idag-390.png",
+    "egnaFlikar": true,
+    "meddelandenIHuvudet": true,
+    "horisontell": false
+  },
+  {
+    "grupp": "prov",
+    "tema": "dark",
+    "vy": "kalender",
+    "bildfil": "prov-dark-kalender-390.png",
+    "egnaFlikar": true,
+    "meddelandenIHuvudet": true,
+    "horisontell": false
+  }
+]
