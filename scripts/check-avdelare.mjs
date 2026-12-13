@@ -1,0 +1,21 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {granskaAvdelare} from './lib/avdelare.mjs';
+
+// Första uppmätta skulden i #1312. Taket får bara sjunka, aldrig höjas för ny kod.
+export const TAK=87;
+const rot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../src/components');
+const filer={};
+function las(dir){for(const d of fs.readdirSync(dir,{withFileTypes:true})){
+ if(d.name==='__tests__'||d.name==='node_modules')continue;
+ const p=path.join(dir,d.name);
+ if(d.isDirectory())las(p);
+ else if(/\.(jsx|js)$/.test(d.name)&&!d.name.includes('.test.'))filer[path.relative(rot,p)]=fs.readFileSync(p,'utf8');
+}}
+las(rot);
+const r=granskaAvdelare(filer,{tak:TAK,golv:150});
+console.log(`check-avdelare: ${r.filer} komponentfiler, ${r.fynd.length} träffar, ${r.undantag.length} motiverade träffar, tak ${TAK}.`);
+for(const f of r.fel)console.error(`check-avdelare: ${f}`);
+if(r.fel.length){for(const f of r.fynd)console.error(`${f.fil}:${f.rad} ${f.token}`);process.exitCode=1}
+else console.log('check-avdelare: grönt. Nya streck får inte tillkomma, äldre städas med sjunkande tak.');
