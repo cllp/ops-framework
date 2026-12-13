@@ -403,7 +403,7 @@ något godtyckligt.
 | `OpsIdentity` | initialer som inte klipper mitt i ett tecken |
 | `OpsBanner` | `role="alert"` bara för det som ska avbryta |
 | `OpsTabs` | piltangenter, Home, End och koppling flik till panel |
-| `OpsBottomNav` | fast bottenrad utan att sidan hoppar, säker yta i botten, Meny-sheet med fokusfälla och ur DOM när stängd |
+| `OpsBottomNav` | fast bottenrad utan att sidan hoppar, säker yta i botten, Meny-sheet med fokusfälla och ur DOM när stängd. `flytande` (#1313, under införande) med `utanMeny` samlar destinationerna i en egen kapsel och placerar huvudåtgärden separat; menyn ska då nås via skalets profil. Förvalet bevarar den befintliga raden. |
 
 #### Tillförlitlighet är inte proveniens
 

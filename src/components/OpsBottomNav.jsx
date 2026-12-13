@@ -92,6 +92,7 @@ const MAX_IN_ROW_WITH_ACTION = 3;
  *   hamburgaren: appens sektioner, navigeringens överflödsrader, `menuExtras`, Logga ut, versionerna.
  *   `meny.rubrik` styr då även sheetens rubrikrad (annars `sheetLabel`).
  * @param {string} [props.langtryckText] (0.103.0, #382) Andra halvan av mittknappens namn när den är en mikrofon med skapa bakom: "Håll inne för att skapa". Namnet blir "TALK, prata in. Håll inne för att skapa", så att den som inte ser plusset hör att det finns en väg till.
+ * @param {boolean} [props.flytande] (#1313) Tre destinationer i egen kapsel och huvudåtgärden som separat cirkel. Kräver utanMeny: skalets profil bär menyn. Förval false bevarar befintlig rad.
  * @param {boolean} [props.utanMeny] (0.190.0, cllp/lifehub.app#658 del B) Ingen Meny-plats och inget ark: raden är bara flikarna. För gästens telefonvy, där Chatt, Kalender och
  *   Bibliotek är allt som finns och en Meny hade öppnat ett tomt ark. ⛔ KASTAR OM NÅGOT HADE HAMNAT I ARKET (fler poster än raden rymmer, `moreNav`, `meny`, `menuExtras`): en post utan
  *   plats hade varit en sida ingen kan nå.
@@ -116,9 +117,12 @@ function OpsBottomNavRitad({
   meny,
   ark,
   utanMeny = false,
+  flytande = false,
   menyLangtryck,
 }) {
   validateNav(nav, "OpsBottomNav");
+  if (typeof flytande !== "boolean") throw new Error("OpsBottomNav: flytande ska vara boolean.");
+  if (flytande && !utanMeny) throw new Error("OpsBottomNav: flytande kräver utanMeny, menyn ska nås via skalets profil.");
   if (menyLangtryck !== undefined) validateLangtryck({ label: menuLabel, langtryck: menyLangtryck }, "OpsBottomNav: menyLangtryck");
   // ⛔ #685: MENYS LÅNGTRYCK GÅR GENOM SAMMA KROK SOM ALLA ANDRA I RADEN, med samma hålltid (`LANGTRYCK_MS`). CP 00.30: "Samma tid överallt."
   const menyLang = useLangtryck({ onLangtryck: menyLangtryck && !utanMeny ? menyLangtryck.onLangtryck : null, haptik: true });
@@ -204,6 +208,36 @@ function OpsBottomNavRitad({
     ...inRow.flatMap((p) => (p.langtryck ? [p.langtryck] : [])),
     ...(menyLangtryck && !utanMeny ? [menyLangtryck] : []),
   ];
+
+  // CP:s #1313: destinationerna delar kapsel, mikrofonen är en egen bubbla.
+  // Samma knappar och mottagare behåller TALK, långtryck och panelernas inert-läge.
+  if (flytande) return (
+    <>
+      <nav
+        aria-label={navLabel}
+        data-ops-bottenrad=""
+        data-flytande-navigering=""
+        {...{ [OVANFOR_PANEL]: "" }}
+        data-panel-oppen={panelOppen ? "" : undefined}
+        data-tangentbord={tangentbordUppe ? "uppe" : undefined}
+        className={cx("pointer-events-none fixed inset-x-0 bottom-0 z-(--z-chrome) px-4 pb-(--safe-bottom) md:hidden", tangentbordUppe && "hidden")}
+      >
+        <div className="mx-auto flex h-(--bottom-nav-h) max-w-md items-center gap-3">
+          <div data-flytande-kapsel="" className="pointer-events-auto flex min-w-0 flex-1 items-stretch rounded-full bg-raised px-2 shadow-lg">
+            <Dampad pa={panelOppen}>
+              {inRow.map((entry) => <BottomPost key={entry.href} entry={entry} activeHref={activeHref} ark={ark} onClick={(e) => klick(entry.href, e)} badgeText={badgeText} />)}
+            </Dampad>
+          </div>
+          {primaryAction ? (
+            <div className="pointer-events-auto shrink-0" data-flytande-huvudatgard="">
+              {primaryAction.talk ? <Huvudatgard atgard={primaryAction} langtryckText={langtryckText} flytande /> : <Dampad pa={panelOppen}><Huvudatgard atgard={primaryAction} langtryckText={langtryckText} flytande /></Dampad>}
+            </div>
+          ) : null}
+        </div>
+      </nav>
+      <LangtryckKnappar langtryck={langtryckForSkarmlasare} dold={tangentbordUppe} dampad={panelOppen} />
+    </>
+  );
 
   return (
     <>
@@ -451,9 +485,9 @@ function LangtryckKnappar({ langtryck, dold, dampad }) {
  * (`useLangtryck`), och knappen säger det med `aria-haspopup="dialog"` (listan är ett Radix-ark, `role="dialog"`) och
  * `aria-keyshortcuts`. Före 0.103.0 öppnade Enter listan, och utan den här vägen hade listan inte gått att nå utan pekare under 768 px.
  *
- * @param {{ atgard: Huvudatgarden, langtryckText: string }} props
+ * @param {{ atgard: Huvudatgarden, langtryckText: string, flytande?: boolean }} props
  */
-function Huvudatgard({ atgard, langtryckText }) {
+function Huvudatgard({ atgard, langtryckText, flytande = false }) {
   const talk = atgard.talk;
   const knapp = talk?.knapp;
   const vilar = !talk || talk.lage === "vila";
@@ -464,7 +498,7 @@ function Huvudatgard({ atgard, langtryckText }) {
   const handelser = knapp ? knapp : { ...lang.handelser, onClick: atgard.onClick };
   const haller = talk?.lage === "haller";
   return (
-    <div className="flex shrink-0 items-start justify-center px-1">
+    <div className={cx("flex shrink-0 justify-center", flytande ? "items-center" : "items-start px-1")}>
       <button
         type="button"
         {...handelser}
@@ -478,13 +512,15 @@ function Huvudatgard({ atgard, langtryckText }) {
         aria-haspopup={lang.aktiv ? "dialog" : undefined}
         aria-keyshortcuts={lang.kortkommando}
         className={cx(
-          "group relative translate-y-[calc(0.25rem-var(--bottom-nav-overhang))] inline-flex size-14 cursor-pointer items-center justify-center rounded-full",
+          "group relative inline-flex size-14 cursor-pointer items-center justify-center rounded-full",
+          !flytande && "translate-y-[calc(0.25rem-var(--bottom-nav-overhang))]",
           // `touch-none` och utan förhandsvisning bara när knappen går att hålla in: en vanlig knapp ska bete sig som en.
           (knapp || lang.aktiv) && cx("touch-none", LANGTRYCK_KLASS),
           // ⛔ 0.167.0 (cllp/lifehub.app#522): PÅ LÅGA SKÄRMAR KRYMPER KNAPPEN OCH STICKER INTE UPP. Vid 267 px höjd täckte cirkeln
           // raderna ovanför bottenraden, och ett tryck på en rad i Biblioteket eller Inställningar startade TALK i stället.
           "[@media(max-height:31.25rem)]:size-11 [@media(max-height:31.25rem)]:translate-y-1",
-          "bg-accent text-accent-contrast ring-4 ring-surface",
+          "bg-accent text-accent-contrast",
+          flytande ? "shadow-lg" : "ring-4 ring-surface",
           "transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-hover",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         )}
