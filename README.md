@@ -367,6 +367,9 @@ något godtyckligt.
 | `OpsTabPanel` | `id`, `children` |
 | `OpsBanner` | `tone` info \| success \| warning \| danger, `title`, `action`, `onDismiss`, `dismissLabel`, `children` |
 | `OpsToastProvider` | `children`, `closeLabel`. Läggs en gång, högst upp |
+
+`useOpsToast().show({ title, kompakt: true, tone: "info", atgard? })` visar en rad med kryss. Beskrivning får inte ges i kompakt läge. Hela titeln finns kvar för hjälpmedel och i titeltexten. Toasten räknar in den befintliga flytande Skapa-knappens höjd och täcker inte knappen. Appen ansvarar för samlade källfel, omförsök och att en stängd varning inte upprepas före återhämtning.
+
 | `useOpsToast` | `show({ title, description, tone, atgard })` ⛔ **(0.153.0, #460 punkt 1) `atgard: { etikett, onKlick, beskrivning? }`** ritar en knapp i toasten, normalt "Ångra": appen behöver ingen egen yta för "Händelsen är borttagen" längre. Toasten lever då `ANGRA_MS` (åtta sekunder, samma som svepradens Ångra) och inte sex, knappen är en `OpsButton` (44 px hög under `md`, upptagen medan åtgärden väntar), toasten stängs när åtgärden är klar men senast när `ANGRA_MS` gått, också om åtgärden fortfarande väntar, och en `onKlick` som kastar eller vars löfte avvisas blir en röd toast med felets text (aldrig tyst). En `atgard` utan ord eller utan funktion kastar. **Skärmläsare:** åtgärden är en Radix `Toast.Action` med `altText`, `beskrivning` eller förvalet "Ångra: tryck F8 för att nå knappen i aviseringen." (engelska: "Undo: press F8 to reach the button in the notification."); en tom `beskrivning` kastar |
 | `OpsTooltip` | `content`, `side`, `children` |
 | `OpsThemeToggle` | `ariaLabel`, `labels` {system, light, dark}. Ikonknapp med Sol/Måne, meny med tre lägen |
@@ -4332,3 +4335,6 @@ med `node scripts/bibliotek-flytt-1090.mjs <bildmapp> [annan-distfil]`.
 En lång e-postadress i `OpsProfil` klipps inte. På smal bredd får identiteten hela raden och språkvalet ligger under den. Adressen kan brytas vid punkt och snabel-a utan att dess kopierbara text ändras. Tillbaka-radens förval är Verktyg på svenska och Tools på engelska; en uttrycklig `hubEtikett` bevaras. GitHub-filerna i Biblioteket har rubriken Filer på GitHub eller Files on GitHub.
 
 Den gemensamma textvakten läser även projektets `infoTagg` och en kort uttrycksfunktion som `taggBlir`. Den läser fortfarande inte all kod i funktionsblock. Prova profilens bredd och texterna i den byggda testappen med `node scripts/profil-text-1090.mjs <bildmapp>`. Tre bredder, 390, 480 och 1280 px, ingår och varken ett konto eller Firebase behövs.
+
+
+En toast kan få en stabil nyckel med `show({ title, nyckel: "kallor", kompakt: true })`. Ett nytt besked med samma nyckel ersätter det gamla så att samtidiga källfel inte staplar rutor. Toastar utan nyckel fungerar som förut.
