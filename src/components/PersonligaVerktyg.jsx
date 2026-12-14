@@ -18,7 +18,7 @@ export const PERSONLIGA_VERKTYG_TAK = Object.freeze({ mobil: 3, dator: 6 });
  */
 const ORD = {
   fast: { sv: "Fästa verktyg", en: "Pinned tools" },
-  hint: { sv: "De tre första syns på telefonen. Upp till sex syns på datorn.", en: "The first three appear on your phone. Up to six appear on desktop." },
+  hint: { sv: "Valet gäller den här enheten: tre på telefonen, upp till sex på datorn.", en: "Your choices apply to this device: three on phone, up to six on desktop." },
   spara: { sv: "Spara", en: "Save" },
   sparar: { sv: "Sparar…", en: "Saving…" },
   avbryt: { sv: "Avbryt", en: "Cancel" },
@@ -41,33 +41,36 @@ export function PersonligaVerktygForm({ val, sprak, onKlar }) {
   const [ordning, setOrdning] = useState(poster.map((p) => p.href));
   const [valda, setValda] = useState(val.valda.filter((href) => poster.some((p) => p.href === href)).slice(0, PERSONLIGA_VERKTYG_TAK.dator));
   const [fel, setFel] = useState(false);
+  const [sparar, setSparar] = useState(false);
   const flytta = (/** @type {string} */ href, /** @type {number} */ steg) => setOrdning((nu) => {
     const i = nu.indexOf(href); const j = i + steg;
     if (i < 0 || j < 0 || j >= nu.length) return nu;
     const nya = [...nu]; [nya[i], nya[j]] = [nya[j], nya[i]]; return nya;
   });
-  return <section aria-label={t("fast")} className="flex flex-col gap-3">
+  return <section aria-label={t("fast")} className="flex min-h-0 flex-1 flex-col gap-3">
     <p className="m-0 text-hjalp text-ink-muted">{t("hint")}</p>
-    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+    <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-auto p-0">
       {ordning.map((href, i) => {
         const post = poster.find((p) => p.href === href);
         if (!post) return null;
         const fast = valda.includes(href);
         return <li key={href} className="flex items-center gap-2">
-          <div className="min-w-0 flex-1"><OpsCheckbox label={post.label} checked={fast} disabled={!fast && valda.length >= PERSONLIGA_VERKTYG_TAK.dator} onChange={(pa) => setValda((nu) => pa ? [...nu, href] : nu.filter((h) => h !== href))} /></div>
-          <OpsButton iconOnly variant="ghost" ariaLabel={`${t("upp")}: ${post.label}`} disabled={i === 0} onClick={() => flytta(href, -1)}><span className="rotate-180"><ChevronNedIkon size={18} /></span></OpsButton>
-          <OpsButton iconOnly variant="ghost" ariaLabel={`${t("ner")}: ${post.label}`} disabled={i === ordning.length - 1} onClick={() => flytta(href, 1)}><ChevronNedIkon size={18} /></OpsButton>
+          <div className="min-w-0 flex-1"><OpsCheckbox label={post.label} checked={fast} disabled={sparar || (!fast && valda.length >= PERSONLIGA_VERKTYG_TAK.dator)} onChange={(pa) => setValda((nu) => pa ? [...nu, href] : nu.filter((h) => h !== href))} /></div>
+          <OpsButton iconOnly variant="ghost" ariaLabel={`${t("upp")}: ${post.label}`} disabled={sparar || i === 0} onClick={() => flytta(href, -1)}><span className="rotate-180"><ChevronNedIkon size={18} /></span></OpsButton>
+          <OpsButton iconOnly variant="ghost" ariaLabel={`${t("ner")}: ${post.label}`} disabled={sparar || i === ordning.length - 1} onClick={() => flytta(href, 1)}><ChevronNedIkon size={18} /></OpsButton>
         </li>;
       })}
     </ul>
     {fel ? <p role="alert" className="m-0 text-hjalp text-danger">{t("fel")}</p> : null}
-    <div className="flex gap-2">
+    <div className="flex shrink-0 gap-2">
       <OpsButton busyLabel={t("sparar")} onClick={async () => {
         setFel(false);
+        setSparar(true);
         try { await val.onSpara({ valda: ordning.filter((href) => valda.includes(href)), ordning }); if (monterad.current) onKlar(); }
         catch { if (monterad.current) setFel(true); }
+        finally { if (monterad.current) setSparar(false); }
       }}>{t("spara")}</OpsButton>
-      <OpsButton variant="ghost" onClick={onKlar}>{t("avbryt")}</OpsButton>
+      <OpsButton variant="ghost" disabled={sparar} onClick={onKlar}>{t("avbryt")}</OpsButton>
     </div>
   </section>;
 }
