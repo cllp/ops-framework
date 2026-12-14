@@ -4340,6 +4340,7 @@ En lång e-postadress i `OpsProfil` klipps inte. På smal bredd får identiteten
 
 Den gemensamma textvakten läser även projektets `infoTagg` och en kort uttrycksfunktion som `taggBlir`. Den läser fortfarande inte all kod i funktionsblock. Prova profilens bredd och texterna i den byggda testappen med `node scripts/profil-text-1090.mjs <bildmapp>`. Tre bredder, 390, 480 och 1280 px, ingår och varken ett konto eller Firebase behövs.
 
+Chattens `franBiblioteket` kan ge `lank(id): Promise<string>` i stället för `fil(id)`. Valet infogar länken i skrivfältets utkast. Appen verifierar läsrätten och ger en intern adress som dess befintliga `postkort` kan läsa, aldrig en publik delning. Äldre `fil`-källor fortsätter kopiera filen.
 
 En toast kan få en stabil nyckel med `show({ title, nyckel: "kallor", kompakt: true })`. Ett nytt besked med samma nyckel ersätter det gamla så att samtidiga källfel inte staplar rutor. Toastar utan nyckel fungerar som förut.
 

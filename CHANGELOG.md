@@ -9,6 +9,11 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.320.2
+
+- Chattens biblioteksväljare kan infoga interna postlänkar i utkastet för alla posttyper. Mottagarens befintliga behörighet avgör kortet och visningen, utan publik delning eller filkopiering.
+- Äldre filbaserade väljare fungerar kvar. Läsfel visas vid valet och ett avbrutet val kan inte infogas efter stängning.
+
 ## 0.320.1
 
 Den flytande bottenkapseln har tio punkters luft ovanför ikonen och under texten, fyra mellan dem och samma höjd som mikrofonen. Delade tokens låter sidans nedre utrymme, plus och paneler följa höjden och textstorleken. Äldre bottenrad har kvar sitt läge; de två kvarvarande genomskinliga kantklasserna tas bort enligt granskningen.
