@@ -1,6 +1,8 @@
 import { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
+import * as Dialog from "@radix-ui/react-dialog";
 import { cx } from "../lib/cx.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 import { KryssIkon, ReglageIkon, SortIcon } from "./icons.jsx";
 import { Counter } from "./counter.jsx";
 import { ValRad } from "./ValRad.jsx";
@@ -120,7 +122,11 @@ function kravAntal(g) {
  *   ⛔ `fallback` säger vilket val som är "orörd". Utan den räknas det första
  *   alternativet som standard, vilket är sant i båda apparna idag men är en
  *   gissning så snart någon listar sitt förval någon annanstans än först.
- * @param {"samlad"|"ikoner"} [props.layout] Standard `"samlad"`, alltså en knapp för allt.
+ * @param {"samlad"|"ikoner"|"blad"} [props.layout] Standard `"samlad"`, alltså en knapp för allt. `"blad"` (0.321.0, lifehub.app#1240): en knapp
+ *   som öppnar ett blad med alla grupper som chips, sorteringen och `children`. Visa det som är filtrerat med `OpsFilterChips` bredvid listan.
+ * @param {boolean} [props.extraAktiv] (0.321.0) Med `"blad"`: något i `children` är ändrat, t.ex. en dold kalender. Tänder knappen som ett filter.
+ * @param {import("react").ReactNode} [props.children] (0.321.0) Med `"blad"`: mer i bladet, efter sorteringen (appens egna val, som Kalendrar).
+ * @param {string} [props.klarLabel] (0.321.0) Bladets stängknapp. Förval ur `ORD_FILTERBLAD`.
  * @param {string} [props.clearLabel]
  * @param {string} [props.moreLabel] Ordet efter antalet när mer än ett filter är satt, t.ex. "filter".
  */
@@ -133,12 +139,16 @@ export function OpsFilterPanel({
   clearLabel = "Rensa",
   moreLabel = "filter",
   layout = "samlad",
+  extraAktiv = false,
+  children = null,
+  klarLabel,
 }) {
+  const sprak = useOpsSprak();
   const [oppen, setOppen] = useState(false);
   const [oppenGrupp, setOppenGrupp] = useState(/** @type {string | null} */ (null));
 
-  if (layout !== "samlad" && layout !== "ikoner") {
-    throw new Error(`OpsFilterPanel: okänd layout "${layout}". Giltiga: samlad, ikoner.`);
+  if (layout !== "samlad" && layout !== "ikoner" && layout !== "blad") {
+    throw new Error(`OpsFilterPanel: okänd layout "${layout}". Giltiga: samlad, ikoner, blad.`);
   }
 
   if (!Array.isArray(groups) || groups.length === 0) {
@@ -207,6 +217,100 @@ export function OpsFilterPanel({
         ))}
       </>
     ) : null;
+
+  if (layout === "blad") {
+    /*
+     * ══ ⛔ BLADET (0.321.0, lifehub.app#1240, Idag 2.4) ═══════════════════════
+     *
+     * CP valde Idag 2.4 2026-12-14: sex ikoner under Idag/Kommande blir EN knapp, och den öppnar ett blad med alla val. Det som är filtrerat
+     * syns som borttagbara chips bredvid listan (`OpsFilterChips`), så raden med sex ikoner behövs inte för att se tillståndet.
+     *
+     * ⛔ SAMMA GRUPPER, SAMMA VÄRDEN OCH SAMMA `onChange` SOM I DE ANDRA UTFÖRANDENA. Bara formen skiljer. Varje val är ett chip med
+     * `aria-pressed`, "Alla" först, och ett tryck byter direkt: bladet har ingen Spara, för ett filter har inget att spara (`OpsFilterChip`).
+     *
+     * ⛔ KNAPPEN TÄNDS AV FILTER, AV ÄNDRAD SORTERING OCH AV `extraAktiv`, och pricken säger att något i bladet inte står på sitt förval.
+     * Sorteringen kräver `fallback` av samma skäl som i ikonläget.
+     */
+    if (sorting && sorting.fallback === undefined) {
+      throw new Error("OpsFilterPanel: sorting.fallback krävs i bladet. Utan den vet knappen inte om sorteringen är ändrad.");
+    }
+    const sortRord = Boolean(sorting && sorting.value !== sorting.fallback);
+    const tand = aktiva.length > 0 || sortRord || extraAktiv;
+    /** @param {boolean} vald @param {() => void} onClick @param {import("react").ReactNode} text @param {string} nyckel */
+    const chip = (vald, onClick, text, nyckel) => (
+      <button
+        key={nyckel}
+        type="button"
+        aria-pressed={vald}
+        onClick={onClick}
+        className={cx(
+          "inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3 text-etikett transition-colors duration-(--duration-fast) ease-standard",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          vald ? "border-accent bg-accent-faint font-medium text-ink" : "border-line text-ink-secondary hover:bg-surface",
+        )}
+      >
+        {text}
+      </button>
+    );
+    return (
+      <Dialog.Root open={oppen} onOpenChange={setOppen}>
+        <Dialog.Trigger
+          aria-label={aktiva.length > 0 ? `${ariaLabel}: ${aktiva.map((a) => a.chosen.label).join(", ")}` : ariaLabel}
+          aria-pressed={tand}
+          data-filterblad-knapp=""
+          className={cx(
+            "relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-(--duration-fast) ease-standard",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            tand ? "text-accent" : "text-ink-secondary hover:bg-accent-faint hover:text-ink",
+          )}
+        >
+          <ReglageIkon size={20} />
+          {tand ? <span aria-hidden="true" className="absolute top-2 right-2 size-2 rounded-full bg-accent" /> : null}
+        </Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-(--z-overlay) bg-scrim backdrop-blur-sm" />
+          <Dialog.Content
+            data-filterblad=""
+            aria-describedby={undefined}
+            className={cx(
+              "fixed inset-x-0 bottom-0 z-(--z-modal) flex max-h-[85dvh] flex-col gap-5 overflow-y-auto rounded-t-3xl bg-raised/95 px-5 pt-4 pb-[max(1.25rem,var(--safe-bottom))] shadow-lg backdrop-blur-xl outline-none",
+              "md:inset-auto md:top-1/2 md:left-1/2 md:w-[min(32rem,calc(100vw-3rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:pb-5",
+            )}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <Dialog.Title className="m-0 text-etikett font-semibold text-ink">{ariaLabel}</Dialog.Title>
+              <Dialog.Close className="min-h-11 cursor-pointer rounded-full px-3 text-etikett font-medium text-accent focus-visible:outline-2 focus-visible:outline-accent">
+                {klarLabel ?? ORD_FILTERBLAD.klar[sprak === "en" ? "en" : "sv"]}
+              </Dialog.Close>
+            </div>
+            {groups.map((g) => (
+              <section key={g.id} className="flex flex-col gap-2" aria-label={g.label}>
+                <h3 className="m-0 text-meta font-medium text-ink-muted">{g.label}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {chip(!choice[g.id], () => vlj(g.id, null), g.allLabel || "Alla", "__alla")}
+                  {g.options.map((o) => chip(choice[g.id] === o.value, () => vlj(g.id, o.value), o.label, o.value))}
+                </div>
+              </section>
+            ))}
+            {sorting ? (
+              <section className="flex flex-col gap-2" aria-label={sorting.label}>
+                <h3 className="m-0 text-meta font-medium text-ink-muted">{sorting.label}</h3>
+                <div className="flex flex-wrap gap-2">
+                  {sorting.options.map((o) => chip(sorting.value === o.value, () => sorting.onChange(o.value), o.label, o.value))}
+                </div>
+              </section>
+            ) : null}
+            {children}
+            {aktiva.length > 0 ? (
+              <button type="button" onClick={rensa} className="min-h-11 cursor-pointer self-start rounded-full px-3 text-etikett font-medium text-accent hover:bg-accent-faint focus-visible:outline-2 focus-visible:outline-accent">
+                {clearLabel}
+              </button>
+            ) : null}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    );
+  }
 
   if (layout === "ikoner") {
     /*
@@ -456,3 +560,58 @@ function Row({ chosen, onClick, text, ikon, antal }) {
     </ValRad>
   );
 }
+
+/**
+ * Det som är filtrerat, som borttagbara chips (0.321.0, lifehub.app#1240, Idag 2.4). Står bredvid listan när filtret ligger i ett blad
+ * (`OpsFilterPanel layout="blad"`): "Vem: Du ×". Ritar ingenting när inget är filtrerat, så raden tar ingen plats i grundläget.
+ *
+ * ⛔ SORTERINGEN FÅR INGET CHIP. En sorterad lista är komplett (se överst i filen), och ett chip säger "något är dolt".
+ *
+ * @param {object} props
+ * @param {FilterGroup[]} props.groups Samma grupper som filtret.
+ * @param {Record<string, string | null>} props.value
+ * @param {(value: Record<string, string | null>) => void} props.onChange Hela kartan, som i `OpsFilterPanel`.
+ * @param {{ key: string, text: string, onRemove: () => void }[]} [props.extra] Appens egna filter i bladet, t.ex. "Kalendrar: 4 av 5".
+ * @param {string} [props.ariaLabel] Förval ur `ORD_FILTERBLAD`.
+ * @param {string} [props.taBortLabel] Ordet före chipets text i knappens namn. Förval ur `ORD_FILTERBLAD`.
+ */
+export function OpsFilterChips({ groups, value, onChange, extra = [], ariaLabel, taBortLabel }) {
+  const sprak = useOpsSprak() === "en" ? "en" : "sv";
+  const namn = ariaLabel ?? ORD_FILTERBLAD.filtrerat[sprak];
+  const taBort = taBortLabel ?? ORD_FILTERBLAD.taBort[sprak];
+  const choice = value || {};
+  /** @type {{ key: string, text: string, onRemove: () => void }[]} */
+  const chips = [];
+  for (const g of groups) {
+    const chosen = g.options.find((o) => o.value === choice[g.id]);
+    if (chosen) chips.push({ key: g.id, text: `${g.label}: ${chosen.label}`, onRemove: () => onChange({ ...choice, [g.id]: null }) });
+  }
+  chips.push(...extra);
+  if (chips.length === 0) return null;
+  return (
+    <div role="group" aria-label={namn} className="flex flex-wrap gap-2" data-filterchips="">
+      {chips.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          onClick={c.onRemove}
+          aria-label={`${taBort} ${c.text}`}
+          className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-accent-faint px-3 text-meta font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span>{c.text}</span>
+          <KryssIkon size={14} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Bladets och chipsens förvalda ord (0.321.0). En ordbok och inte svenska förval i parametrarna (`check-sprak`).
+ * @type {import("../lib/ord.js").Ordbok}
+ */
+export const ORD_FILTERBLAD = {
+  klar: { sv: "Klar", en: "Done" },
+  filtrerat: { sv: "Filtrerat", en: "Filtered" },
+  taBort: { sv: "Ta bort", en: "Remove" },
+};

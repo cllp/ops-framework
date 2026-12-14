@@ -9,6 +9,20 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.321.0
+
+Idag 2.4 del 1 (lifehub.app#1240, CP:s beslut 2026-12-14): filterbladet, chipsen och tidsrubrikerna. Inget ändras för en app som inte ber om det.
+
+### Nytt
+
+- **`OpsEventList tidsrubriker`** delar listan under Försenat, Idag, I morgon, Denna vecka, Senare och Utan datum, ur `daysLeft` och `pagar`
+  (samma fakta som `urgency`). "Denna vecka" är resten av veckan måndag till söndag. Varje grupp är en egen lista med rubriken som namn.
+  Appen sätter propen bara när listan är sorterad närmast först.
+- **`tidsgrupper(events, idag?)`** och **`TIDSGRUPPER`** i `lib/events.js`: indelningen som ren funktion.
+- **`OpsFilterPanel layout="blad"`**: en knapp som öppnar ett blad med grupperna och sorteringen som chips, plus `children` för appens egna val.
+  Knappen tänds med en prick av ett filter, av ändrad sortering och av `extraAktiv`. `sorting.fallback` krävs, som i ikonläget.
+- **`OpsFilterChips`**: det som är filtrerat som borttagbara chips ("Vem: Du ×"), med `extra` för appens egna. Ritar ingenting när inget är filtrerat.
+
 ## 0.320.1
 
 Den flytande bottenkapseln har tio punkters luft ovanför ikonen och under texten, fyra mellan dem och samma höjd som mikrofonen. Delade tokens låter sidans nedre utrymme, plus och paneler följa höjden och textstorleken. Äldre bottenrad har kvar sitt läge; de två kvarvarande genomskinliga kantklasserna tas bort enligt granskningen.
