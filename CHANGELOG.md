@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.320.4
+
+Inget streck mellan hubbens ikon och den aktiva gruppens namn i rubriken när grupplistan är infälld (cllp/lifehub.app#1239, #1312). Avståndet skiljer dem åt.
+
 ## 0.320.3
 
 Meddelanden använder samma modulram i visning och inställningar, så att rubrik och åtgärdernas ankare ligger stilla. Den egna rullytan mäts till skalets botten. Två kolumner på dator och samtalets befintliga tillbaka-huvud på telefon finns kvar. Ett byggt webbläsarprov mäter bytet, återgången och skrivfältet i sex fall.
