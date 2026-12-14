@@ -9,7 +9,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
-## 0.321.0
+## 0.320.2
 
 - Chattens biblioteksväljare kan infoga interna postlänkar i utkastet för alla posttyper. Mottagarens befintliga behörighet avgör kortet och visningen, utan publik delning eller filkopiering.
 - Äldre filbaserade väljare fungerar kvar. Läsfel visas vid valet och ett avbrutet val kan inte infogas efter stängning.
