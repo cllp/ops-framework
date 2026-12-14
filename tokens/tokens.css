@@ -1216,6 +1216,11 @@
    * lyft 12 blir det 82 och 48. Förebilden SS står på 72 och 38 (höjd 60 plus
    * insets, paddingTop 8, ikon 28), alltså lyfter vi mer än förebilden, av
    * samma skäl som 0.59.1: tummen går före. */
+  /* CP 2026-12-14, #1313: samma luft och höjd för flytande kapsel och mikrofon. */
+  --flytande-flik-luft: 0.625rem;
+  --flytande-flik-mellanrum: 0.25rem;
+  --flytande-flik-ikon: 1.5rem;
+  --flytande-kapsel-hojd: calc(2 * var(--flytande-flik-luft) + var(--flytande-flik-ikon) + var(--flytande-flik-mellanrum) + var(--text-liten) * var(--leading-tight));
   --bottom-nav-rad: 3.5rem;
   --bottom-nav-lyft: 0.75rem;
   --bottom-nav-h: calc(var(--bottom-nav-rad) + var(--bottom-nav-lyft));
@@ -1283,6 +1288,13 @@
   color-scheme: light;
 }
 
+/* Sidans luft, paneler och plus följer kapseln. Tangentbordets nollning gäller fortfarande. */
+@media (width < 48rem) {
+  :root:not([data-ops-tangentbord]):has([data-flytande-navigering]) {
+    --bottom-nav-rad: var(--flytande-kapsel-hojd);
+  }
+}
+
 /* ─── Medan tangentbordet är uppe finns ingen bottenrad (0.152.0, cllp/ops-framework#461). ──────────
  * CP 2026-10-28, en skärmbild från iPhone: bottenraden (Idag, Kalender, mikrofonen, Appar, Meny) stod kvar mellan
  * skrivfältet och tangentbordet, ungefär 110 px av en skärm där meddelandena fick en sjättedel. `OpsBottomNav` gömmer
@@ -1301,8 +1313,7 @@
  * bottenraden (där mikrofonen står), och på datorn låg slöjan över huvudet (där mikrofonen står). Skissen CP godkände ("Snyggt kör på
  * skissen"): mikrofonen flyttar aldrig, panelerna slutar där den börjar.
  *
- *   --panel-botten  Hur högt upp en panel på TELEFONEN slutar: bottenraden (med sin kantlinje, 1 px, mätt: raden börjar 69 px upp vid
- *                   `--bottom-nav-h` 68), dess säkra yta och mikrofonens lyft över raden (`--bottom-nav-overhang`), så att knappen
+ *   --panel-botten  Hur högt upp en panel på TELEFONEN slutar: bottenradens uppmätta höjd (kantlinjen är borttagen i #1313), dess säkra yta och mikrofonens lyft över raden (`--bottom-nav-overhang`), så att knappen
  *                   sticker upp över en tom kant och inte under panelen. 0 utan bottenrad.
  *                   Medan tangentbordet är uppe är raden borta och talen ovanför noll, och då är det bara den säkra ytan kvar.
  *   --sloja-topp    Var slöjan och en modal panel på DATORN börjar: under skalets huvud. 0 utan skal.
@@ -1319,7 +1330,7 @@
 }
 @media (width < 48rem) {
   :root[data-ops-med-bottenrad] {
-    --panel-botten: calc(var(--bottom-nav-h) + 1px + var(--safe-bottom) + var(--bottom-nav-overhang));
+    --panel-botten: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--bottom-nav-overhang));
   }
 }
 
