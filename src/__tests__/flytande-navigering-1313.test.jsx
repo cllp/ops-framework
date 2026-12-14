@@ -99,3 +99,12 @@ describe("rader utan kortyta", () => {
     expect(screen.getByText("Underlaget finns här")).toBeInTheDocument();
   });
 });
+
+it("byter från Verktyg till profilmenyn utan att lämna två blad öppna", async () => {
+  render(<OpsAppShell flytandeNavigering snabbmenyer profilInnehall={<span>CP</span>} fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[]} activeHref="/idag" apparArk={{ moduler: [], grupp: { moduler: [] }, farAndra: false }} meny={{ sektioner: [], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Snabbnavigering" })).getByRole("button", { name: "Verktyg", exact: true }));
+  await screen.findByRole("dialog", { name: "Verktyg" });
+  fireEvent.click(document.querySelector('[data-ops-toppkapsel] button[aria-label="Meny"]'));
+  await waitFor(() => expect(document.querySelector("[data-appar-ark]")).toBeNull());
+  expect(await screen.findByRole("button", { name: "Logga ut", exact: true })).toBeInTheDocument();
+});

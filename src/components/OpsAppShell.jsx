@@ -1397,6 +1397,12 @@ function OpsAppShellRitad({
   // öppning listan man råkade lämna i stället för menyns rot, se filhuvudets
   // "stängs menyn nollställs undervyn".
   const stangMenyn = (/** @type {boolean} */ nasta) => {
+    // Profilmenyn ersätter Verktyg-bladet, aldrig ett andra blad ovanpå det.
+    if (nasta && flytandeNavigering) {
+      setArkOppen(false);
+      setApparMeny(false);
+      setSkapaMeny(false);
+    }
     setMerOppen(nasta);
     if (!nasta) setAktivUndervyKey(null);
   };

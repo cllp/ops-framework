@@ -398,7 +398,7 @@ describe("D: typografin på ETT ställe (#173)", () => {
     const css = fs.readFileSync(pathMod.resolve(process.cwd(), "tokens", "tokens.css"), "utf8");
     const fixtur = JSON.parse(fs.readFileSync(pathMod.resolve(process.cwd(), "tokens", "sessionstudio-profil.json"), "utf8"));
     const roller = Object.keys(fixtur.typografi.roller).filter((n) => !n.startsWith("_"));
-    expect(roller.sort()).toEqual(["brod", "etikett", "hjalp", "liten", "meta", "mikro", "raknare", "rubrik", "sektion", "sida", "titel"]);
+    expect(roller.sort()).toEqual(["brod", "etikett", "hjalp", "liten", "meta", "mikro", "radrubrik", "raknare", "rubrik", "sektion", "sida", "titel"]);
     for (const r of roller) {
       // cllp/lifehub.app#873: storleken räknas med textstorleken, och talet inuti är fortfarande fixturens.
       expect(css).toContain(`--text-${r}: calc(${fixtur.typografi.roller[r].storlek} * var(--textskala));`);
@@ -414,13 +414,22 @@ describe("D: typografin på ETT ställe (#173)", () => {
     expect(fixtur.typografi.roller.raknare.storlek).toBe("0.5625rem");
   });
 
-  it("varje roll har en _kalla med fil och rad ur SessionStudio (regeln: mät, gissa inte)", async () => {
+  it("varje roll har en källa från SessionStudio eller CP:s uttryckliga beslut (regeln: mät, gissa inte)", async () => {
     const fs = await import("node:fs");
     const pathMod = await import("node:path");
     const fixtur = JSON.parse(fs.readFileSync(pathMod.resolve(process.cwd(), "tokens", "sessionstudio-profil.json"), "utf8"));
     for (const [namn, roll] of Object.entries(fixtur.typografi.roller)) {
       if (namn.startsWith("_")) continue;
-      expect(/** @type {any} */ (roll)._kalla, namn).toMatch(/\.jsx:\d+/);
+      if (namn === "radrubrik") {
+        // CP #1313 beställde uttryckligen 15 px för den nya listposten.
+        // Det är ett nytt beslut, inte ett påhittat radnummer ur SessionStudio.
+        expect(roll.storlek).toBe("0.9375rem");
+        expect(roll.vikt).toBe("500");
+        expect(roll.radhojd).toBe("1.25rem");
+        expect(roll._kalla).toMatch(/^CP 2026-12-13 i lifehub\.app#1313:.*15 px/);
+      } else {
+        expect(/** @type {any} */ (roll)._kalla, namn).toMatch(/\.jsx:\d+/);
+      }
     }
   });
 });
