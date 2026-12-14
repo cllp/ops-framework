@@ -1216,6 +1216,11 @@
    * lyft 12 blir det 82 och 48. Förebilden SS står på 72 och 38 (höjd 60 plus
    * insets, paddingTop 8, ikon 28), alltså lyfter vi mer än förebilden, av
    * samma skäl som 0.59.1: tummen går före. */
+  /* CP 2026-12-14, #1313: samma luft och höjd för flytande kapsel och mikrofon. */
+  --flytande-flik-luft: 0.625rem;
+  --flytande-flik-mellanrum: 0.25rem;
+  --flytande-flik-ikon: 1.5rem;
+  --flytande-kapsel-hojd: calc(2 * var(--flytande-flik-luft) + var(--flytande-flik-ikon) + var(--flytande-flik-mellanrum) + var(--text-liten) * var(--leading-tight));
   --bottom-nav-rad: 3.5rem;
   --bottom-nav-lyft: 0.75rem;
   --bottom-nav-h: calc(var(--bottom-nav-rad) + var(--bottom-nav-lyft));
@@ -1281,6 +1286,13 @@
   --logo-bredd-infalld: 40px;
 
   color-scheme: light;
+}
+
+/* Sidans luft, paneler och plus följer kapseln. Tangentbordets nollning gäller fortfarande. */
+@media (width < 48rem) {
+  :root:not([data-ops-tangentbord]):has([data-flytande-navigering]) {
+    --bottom-nav-rad: var(--flytande-kapsel-hojd);
+  }
 }
 
 /* ─── Medan tangentbordet är uppe finns ingen bottenrad (0.152.0, cllp/ops-framework#461). ──────────
