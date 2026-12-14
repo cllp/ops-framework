@@ -37,12 +37,25 @@ try {
    await page.screenshot({ path: path.join(ut, `${width}-${theme}-installningar.png`) });
    assert(Math.abs(after.x-before.x)<=1&&Math.abs(after.y-before.y)<=1, 'rubriken hoppar: '+JSON.stringify({before,after}));
    assert(Math.abs(afterAction.right-beforeAction.right)<=1&&Math.abs((afterAction.y+afterAction.h/2)-(beforeAction.y+beforeAction.h/2))<=1, 'åtgärdens ankare hoppar');
-   await klar.click(); await gear.waitFor(); const back = await box(title());
+   await klar.click(); await gear.waitFor(); await page.waitForTimeout(300); const back = await box(title());
    assert(Math.abs(back.x-before.x)<=1&&Math.abs(back.y-before.y)<=1, 'rubriken återställs inte');
    const area = await box(page.locator('[data-ops-meddelanden]'));
    const bottom = width<768?(await box(page.locator('[data-ops-bottenrad]'))).y:900;
-   assert(Math.abs(area.bottom-bottom)<=1, 'chattens egen höjd ska nå bottenraden utan att gå under den');
+   assert(Math.abs(area.bottom-bottom)<=1, 'chattens egen höjd ska nå bottenraden utan att gå under den: '+JSON.stringify({area,bottom,stil:await page.locator('[data-ops-meddelanden]').evaluate(e=>({h:getComputedStyle(e).height,t:getComputedStyle(e).getPropertyValue('--fullhojd-topp'),b:getComputedStyle(e).getPropertyValue('--fullhojd-botten'),tangentbord:getComputedStyle(e).getPropertyValue('--tangentbord'),nav:getComputedStyle(e).getPropertyValue('--bottom-nav-h'),safe:getComputedStyle(e).getPropertyValue('--safe-bottom')}))}));
    assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1), 'dokumentet får inte rulla ovanpå chattens egna rullytor');
+   await page.locator('[data-samtalsrad="grupp"]').click();
+   const falt = page.locator('[data-skrivfalt] textarea'); await falt.waitFor();
+   await falt.fill('Ett oskickat provutkast');
+   const skriv = await box(page.locator('[data-skrivfalt]'));
+   assert(skriv.bottom<=bottom+1, 'skrivfältet får inte ligga under bottenraden');
+   if(width<768) {
+    assert.equal(await page.locator('[data-vyhuvud]').filter({visible:true}).count(),0,'samtalet ska använda sitt eget mobilhuvud');
+    await page.getByRole('button',{name:'Tillbaka',exact:true}).click();
+    await gear.waitFor(); await page.waitForTimeout(300);
+   } else {
+    assert(await page.locator('[data-samtalslista]').isVisible(),'datorn ska behålla båda kolumnerna');
+   }
+   assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'samtalet får inte skapa yttre rullning: '+JSON.stringify(await page.evaluate(()=>({h:document.documentElement.scrollHeight,y:window.scrollY,area:document.querySelector('[data-ops-meddelanden]').getBoundingClientRect().toJSON()}))));
    assert.deepEqual(errors, []);
    resultat.push({width,theme,before,after,beforeAction,afterAction,back,area});
   } catch(e) { const status=await page.evaluate(()=>({prov:window.__qa,text:document.body.innerText.slice(0,800)})); fel.push(`${width} ${theme}: ${e.message} ${JSON.stringify(status)}`); }

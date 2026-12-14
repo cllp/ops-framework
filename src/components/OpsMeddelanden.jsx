@@ -1,3 +1,4 @@
+import { useFullHeight } from "../lib/fullHeight.js";
 import { cloneElement, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { OpsSprakProvider, useOpsSprak } from "./OpsSprak.jsx";
 import { forvalda, ordet } from "../lib/ord.js";
@@ -1173,6 +1174,12 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
   };
   /** @param {typeof rader[number]} r */
   const slagetFor = (r) => (r.samtal.slag === "grupp" ? t.grupp : r.samtal.slag === "projekt" ? t.projekt : r.samtal.slag === "agent" ? t.agent : t.privat);
+  // Samma modulram i visning och inställningar håller rubrikens ankare stilla.
+  // Samtalets egen rullyta mäts till skalets botten i stället för att dra
+  // fasta höjder från fönstret. Utan modul behålls den fristående chatten.
+  const fullRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const fullStil = useFullHeight(fullRef);
+  const gemensamRam = Boolean(modul && tillbaka);
   const installningar = Boolean(ram && modul && tillbaka && arInstallningslage(/** @type {string} */ (activeHref)));
   if (installningar && modul && tillbaka) {
     return (
@@ -1182,16 +1189,19 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
     );
   }
 
-  return (
-    <OpsSprakProvider sprak={sprak}>
+  const yta = (
+    <>
     {/* ⛔ HÖJDEN ÄR FÖNSTRET MINUS SKALETS RAMAR (huvudet med sin kant på 1 px, och bottenraden under md), så att listan och
        samtalet rullar var för sig och skrivfältet står kvar längst ned, som SS (`h-full`, `:957`). Mätt i check-skalyta
        avsnitt 29: utan den enda pixeln för huvudets kant rullade hela sidan en pixel, och skrivfältet hamnade under bottenraden. */}
     <div
       data-ops-meddelanden=""
       data-tangentbord={tangentbord > 0 ? tangentbord : undefined}
-      style={tangentbord > 0 ? /** @type {any} */ ({ "--tangentbord": `${tangentbord}px` }) : undefined}
-      className="flex h-[calc(100dvh-var(--safe-top)-var(--topbar-height)-1px-max(var(--bottom-nav-h)+var(--safe-bottom),var(--tangentbord,0px))-var(--spelrad-h,0px))] min-h-0 flex-col bg-canvas md:h-[calc(100dvh-var(--safe-top)-var(--topbar-height)-1px-var(--spelrad-h,0px))] md:flex-row md:gap-2 md:p-2"
+      ref={fullRef}
+      style={/** @type {any} */ ({ ...(gemensamRam ? fullStil : {}), ...(tangentbord > 0 ? { "--tangentbord": `${tangentbord}px` } : {}) })}
+      className={cx("flex min-h-0 flex-col bg-canvas md:flex-row md:gap-2", gemensamRam
+        ? "h-[calc(var(--fullhojd-botten)_-_var(--fullhojd-topp)_-_max(0px,var(--tangentbord,0px)_-_var(--bottom-nav-h)_-_var(--safe-bottom)))] " + (hoger ? "max-md:mb-0 md:-mb-6" : "-mb-6")
+        : "h-[calc(100dvh-var(--safe-top)-var(--topbar-height)-1px-max(var(--bottom-nav-h)+var(--safe-bottom),var(--tangentbord,0px))-var(--spelrad-h,0px))] md:h-[calc(100dvh-var(--safe-top)-var(--topbar-height)-1px-var(--spelrad-h,0px))] md:p-2")}
     >
       {/* ── Listan ─────────────────────────────────────────────────────────────────────────── */}
       <section
@@ -1202,14 +1212,14 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
           hoger ? "hidden" : "flex",
         )}
       >
-        {tillbaka ? (
+        {tillbaka && !gemensamRam ? (
           <div data-meddelanden-tillbaka="" className="shrink-0 px-3 empty:hidden">
             <OpsHubTillbaka {...tillbaka} rubrik={false} />
           </div>
         ) : null}
         {/* ⛔ FÖREBILDEN FÖR VARJE VYS HUVUD (0.102.0): klasserna bor i `OpsTillbaka.jsx` och delas med `OpsHubTillbaka` och
             `OpsViewHeader`. */}
-        <div data-meddelanden-huvud="" data-vyhuvud="" className={`shrink-0 px-3 pt-3 pb-1 ${VYHUVUD_KLASS}`}>
+        {!gemensamRam ? <div data-meddelanden-huvud="" data-vyhuvud="" className={`shrink-0 px-3 pt-3 pb-1 ${VYHUVUD_KLASS}`}>
           <span aria-hidden="true" className={VYIKON_KLASS}>
             <MeddelandeIkon size={18} />
           </span>
@@ -1220,7 +1230,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             </OpsVyAtgard>
           ) : null}
           <ModulLageKnapp ram={ram} activeHref={activeHref ?? ""} onNavigate={tillbaka?.onNavigate} sprak={sprak} installningar={false} />
-        </div>
+        </div> : null}
         <div className="flex shrink-0 items-center gap-1.5 px-3 py-1">
           <div role="group" aria-label={t.rubrik} className="flex items-center rounded-base border border-line bg-canvas p-0.5">
             {/** @type {const} */ (["alla", "olasta"]).map((f) => (
@@ -1534,6 +1544,18 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
         )}
       </section>
     </div>
+    </>
+  );
+  return (
+    <OpsSprakProvider sprak={sprak}>
+      {modul && tillbaka ? (
+        <div className={hoger ? "max-md:[&>div]:gap-0 max-md:[&>div]:p-0 max-md:[&>div>div:has(>[data-vyhuvud])]:hidden" : undefined}>
+          <OpsModulRam modul={modul} activeHref={activeHref ?? ""} hubHref={tillbaka.hubHref} hubEtikett={tillbaka.hubEtikett} onNavigate={tillbaka.onNavigate} sprak={sprak} ram={ram} rubrikNamn={t.rubrik}
+            atgard={groupId ? <OpsVyAtgard pressed={nyttLage} onClick={() => valj(null, { nytt: true })}>{t.nytt}</OpsVyAtgard> : null}>
+            {yta}
+          </OpsModulRam>
+        </div>
+      ) : yta}
     </OpsSprakProvider>
   );
 }
