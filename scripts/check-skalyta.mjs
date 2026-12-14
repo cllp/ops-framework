@@ -274,9 +274,6 @@ async function linjer(page, valjare) {
   }, valjare);
 }
 
-/** @param {number[]} ys @returns {number} minsta avstånd mellan två intilliggande linjer */
-const minGap = (ys) => ys.slice(1).reduce((m, y, i) => Math.min(m, y - ys[i]), Infinity);
-
 /** Skriver ut mätningarna och brotten och avslutar. Samma för hela körningen och för `--bara-chatt`. */
 function avsluta() {
   for (const rad of matt) console.log(`  mätt: ${rad}`);
@@ -1430,7 +1427,7 @@ if (argv.includes("--bara-9c")) {
   process.exit(0);
 }
 
-// ══ 1. MENYN: EN AVGRÄNSARE MELLAN SEKTIONER, ALDRIG TVÅ ═════════════════════
+// 1. MENYN: sektionerna skiljs med luft, aldrig med linjer (CP #1312).
 for (const [namn, vp, oppnaMeny] of /** @type {const} */ ([
   ["arket (390 px)", { width: 390, height: 844 }, async (/** @type {any} */ p) => p.getByRole("button", { name: "Meny" }).last().click()],
   ["rullgardinen (1280 px)", { width: 1280, height: 800 }, async (/** @type {any} */ p) => p.getByRole("button", { name: /Meny, fler/ }).click()],
@@ -1439,12 +1436,26 @@ for (const [namn, vp, oppnaMeny] of /** @type {const} */ ([
   await oppnaMeny(page);
   await page.waitForSelector('[role="dialog"]');
   const ys = await linjer(page, '[role="dialog"]');
-  krav(ys.length >= 3, `menyn i ${namn}: bara ${ys.length} linjer lästa, väntat minst 3 (fyra sektioner). Fel scenario, eller en meny som inte ritades.`);
-  const gap = minGap(ys);
-  matt.push(`menyn i ${namn}: ${ys.length} linjer, minsta avstånd ${gap} px`);
-  krav(gap >= 24, `menyn i ${namn}: två avgränsare ${gap} px från varandra (linjer på y=${ys.join(", ")}). Väntat minst 24 px: en linje mellan varje par sektioner, aldrig två.`);
+  const sektioner = await page.evaluate(() => [...document.querySelectorAll('[role="dialog"] [data-meny-avdelning]')].map((el) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, width: r.width, rader: el.querySelectorAll("button, a").length };
+  }).filter((r) => r.width > 0 && r.bottom > r.top));
+  // Golvet gäller verkliga avdelningar och rader, aldrig förekomsten av ett streck.
+  // Det gamla golvet krävde tre linjer och fällde därför CP:s godkända linjefria meny.
+  krav(sektioner.length >= 4 && sektioner.reduce((n, r) => n + r.rader, 0) >= 6, `menyn i ${namn}: ${sektioner.length} avdelningar och ${sektioner.reduce((n, r) => n + r.rader, 0)} rader. Väntat minst fyra avdelningar och sex rader. Golv.`);
+  const gap = sektioner.slice(1).map((r, i) => r.top - sektioner[i].bottom);
+  matt.push(`menyn i ${namn}: ${sektioner.length} avdelningar, ${ys.length} linjer, avstånd ${gap.join(", ")} px`);
+  krav(ys.length === 0, `menyn i ${namn}: ${ys.length} synliga avdelande linjer. CP #1312 kräver luft i stället.`);
+  krav(gap.length >= 3 && gap.every((g) => g >= 7.5), `menyn i ${namn}: avstånd ${gap.join(", ")} px, väntat minst åtta mellan avdelningarna utan överlapp.`);
   if (bildmapp) await page.screenshot({ path: path.join(bildmapp, vp.width < 800 ? "meny-mobil.png" : "meny-desktop.png") });
   await context.close();
+}
+
+// Riktad återkörning av samma menyprov. Hela grinden kör det alltid också.
+if (argv.includes("--bara-meny")) {
+  await browser.close();
+  avsluta();
+  process.exit(0);
 }
 
 // ══ 2. HUVUDETS KNAPPAR, 3. LOGGAN, 4. RADEN ═════════════════════════════════
