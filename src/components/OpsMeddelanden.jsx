@@ -244,6 +244,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [franBiblioteket] (0.164.0, lifehub.app#226) Plusmenyns rad mot Biblioteket. Förval "Lägg till från Biblioteket".
  * @property {string} [sokBiblioteket] Förval "Sök i Biblioteket".
  * @property {string} [bibliotekTomt] Förval "Inget i Biblioteket matchar.".
+ * @property {string} [bibliotekValjFel] När vald post inte kan läggas till.
  * @property {string} [bibliotekLaddar] Förval "Hämtar Biblioteket …".
  * @property {string} [gast] (0.132.0) Märket vid en gästs meddelande, och namnet på en gäst som saknar namn. Förval "Gäst".
  * @property {string} [bilagaText] (0.77.0, #292) Förled i bildens alt-text. Förval "Bilaga från".
@@ -453,6 +454,7 @@ const ORD_MEDDELANDEN = {
   valjFil: { sv: "Välj fil", en: "Choose file" },
   franBiblioteket: { sv: "Lägg till från Biblioteket", en: "Add from the Library" },
   sokBiblioteket: { sv: "Sök i Biblioteket", en: "Search the Library" },
+  bibliotekValjFel: { sv: "Posten kunde inte läggas till. Försök igen.", en: "The entry could not be added. Try again." },
   bibliotekTomt: { sv: "Inget i Biblioteket matchar.", en: "Nothing in the Library matches." },
   bibliotekLaddar: { sv: "Hämtar Biblioteket …", en: "Loading the Library …" },
   gast: { sv: "Gäst", en: "Guest" },
@@ -894,7 +896,7 @@ export function texterPa(sprak, texter) {
  *   agenten arbetar. Utan den ingen sådan knapp.
  * @param {(filer: File[], slag: "bild" | "foto" | "fil") => void} [props.onBifoga] (0.77.0, #292) Skickas till `OpsSamtal` och `OpsTrad`.
  *   Med `bilagor` på källan ritas pluset ändå, och filen läses av ramverket. `onBifoga` anropas då inte.
- * @param {Franbiblioteket} [props.franBiblioteket] (0.164.0, lifehub.app#226) Raden "Lägg till från Biblioteket" i pluset. Posten blir en fil och går samma väg som "Välj fil".
+ * @param {Franbiblioteket} [props.franBiblioteket] (0.164.0, lifehub.app#226) Raden "Lägg till från Biblioteket" i pluset. Postens interna länk infogas i utkastet med `lank`, eller en fil kopieras med äldre `fil`.
  * @param {string} [props.mejl] (0.80.0, #301) Adressen appen skickar in. Utan den ritas ingen mejlknapp. Ramverket känner inga adresser.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onLyftTillMinnet]
  *   (0.86.0, lifehub.app#66) Uttryckligt lyft av ett meddelande i en tråd. Utan den ritas ingen knapp, och inget lyfts av sig självt.
@@ -1958,6 +1960,12 @@ const SKILJETECKEN = /^[.,:;!?)\]}…]$/u;
  *   inte behövs. Sedan kanske skrivfältet kan vara lika brett som chattramen?"
  */
 export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus = false, omnamnande = null, fokusNyckel, onEscape, platstext, onBifoga, onOmrostning, franBiblioteket, harBilaga = false, kamera = "nej", agentArbetar = false, onStoppaAgent, maxTecken = MAX_MEDDELANDE, ram = true, onRostSamtal, rostUpptagen = false, onTextfil, talIFaltet = false }) {
+  const senasteText = useRef(text);
+  useEffect(() => { senasteText.current = text; }, [text]);
+  const infogaBibliotekslank = (/** @type {string} */ lank) => {
+    const nu = senasteText.current;
+    setText(`${nu}${nu && !/\s$/.test(nu) ? "\n" : ""}${lank}`);
+  };
   const rostSprak = useOpsSprak();
   const ruta = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
   const listId = useId();
@@ -2102,7 +2110,7 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
         skicka();
       }}
     >
-      {onBifoga || onOmrostning ? <Plusmeny onBifoga={onBifoga} onOmrostning={onOmrostning} franBiblioteket={franBiblioteket} texter={t} kamera={kamera === "ja"} kameraKand={kamera !== "okand"} /> : null}
+      {onBifoga || onOmrostning || franBiblioteket ? <Plusmeny onLank={infogaBibliotekslank} onBifoga={onBifoga} onOmrostning={onOmrostning} franBiblioteket={franBiblioteket} texter={t} kamera={kamera === "ja"} kameraKand={kamera !== "okand"} /> : null}
       {/* ⛔ INGEN KANTLINJE RUNT PILLRET (0.196.0, CP 2026-11-06 med en skärmbild av gästens chatt: "Ta bort borders runt chatten och överallt."). En fylld yta, som Signal: det syns ändå var man
           skriver, och platstexten säger vad. Fokus syns med fokusringen (`focus-within:outline`), inte med en kant som byter färg. Samma pill i appens chatt och i gästens. */}
       <div data-skrivruta="" className="flex min-h-11 min-w-0 flex-1 items-end rounded-3xl bg-hover focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-accent">
@@ -2346,15 +2354,16 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
  *
  * ⛔ "LÄGG TILL FRÅN BIBLIOTEKET" (0.164.0, lifehub.app#226) ritas bara med `franBiblioteket`. Raden öppnar en väljare med sök i samma ruta som menyn. En vald post hämtas som fil
  * (`franBiblioteket.fil`) och lämnas till `onBifoga` som "fil", samma väg som "Välj fil": ett meddelande bär en bilaga, och kopian i samtalet finns kvar om posten senare tas bort ur Biblioteket.
+ * Med `lank` och `onLank` infogas i stället postens interna länk i utkastet. Befintliga postkort läser posten med mottagarens behörighet. Ingen fil kopieras och inget skickas automatiskt.
  * Ett fel skrivs ut i väljaren, aldrig tyst.
  *
  * ⛔ "OMRÖSTNING" (cllp/lifehub.app#438 skiva 1) ritas bara med `onOmrostning`, alltså bara när källan har omröstningar (`harOmrostningar`). Raden öppnar
  * formuläret ovanför skrivfältet. Utan `onBifoga` (en chatt med omröstningar men utan bilagor) står bara den raden i menyn.
  *
- * @param {{ onBifoga?: (filer: File[], slag: "bild" | "foto" | "fil") => void, onOmrostning?: () => void, franBiblioteket?: Franbiblioteket, texter: Required<Meddelandetexter>, kamera?: boolean, kameraKand?: boolean }} props
+ * @param {{ onBifoga?: (filer: File[], slag: "bild" | "foto" | "fil") => void, onOmrostning?: () => void, onLank?: (lank: string) => void, franBiblioteket?: Franbiblioteket, texter: Required<Meddelandetexter>, kamera?: boolean, kameraKand?: boolean }} props
  *   `kameraKand` (förval sann, proven): när den är falsk står `data-kamera="okand"` tills uppräkningen är klar.
  */
-export function Plusmeny({ onBifoga, onOmrostning, franBiblioteket, texter: t, kamera = true, kameraKand = true }) {
+export function Plusmeny({ onBifoga, onOmrostning, onLank, franBiblioteket, texter: t, kamera = true, kameraKand = true }) {
   const [oppen, setOppen] = useState(false);
   const [valjer, setValjer] = useState(false);
   const knapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
@@ -2440,7 +2449,7 @@ export function Plusmeny({ onBifoga, onOmrostning, franBiblioteket, texter: t, k
               {t.omrostning}
             </button>
           ) : null}
-          {franBiblioteket && onBifoga ? (
+          {franBiblioteket && (onBifoga || onLank) ? (
             <button
               type="button"
               role="menuitem"
@@ -2457,13 +2466,14 @@ export function Plusmeny({ onBifoga, onOmrostning, franBiblioteket, texter: t, k
           ) : null}
         </div>
       ) : null}
-      {valjer && franBiblioteket && onBifoga ? (
+      {valjer && franBiblioteket && (onBifoga || onLank) ? (
         <Bibliotekvaljare
           kalla={franBiblioteket}
           texter={t}
           onStang={stang}
+          onLank={onLank ? (lank) => { onLank(lank); stang(); } : undefined}
           onValt={(fil) => {
-            onBifoga([fil], "fil");
+            onBifoga?.([fil], "fil");
             stang();
           }}
         />
@@ -2494,21 +2504,27 @@ export function Plusmeny({ onBifoga, onOmrostning, franBiblioteket, texter: t, k
 
 /**
  * @typedef {object} Franbiblioteket (0.164.0, lifehub.app#226) Appens väg till sitt bibliotek, för plusmenyns väljare.
- * @property {() => Promise<ReadonlyArray<{ id: string, namn: string }>>} poster Posterna som går att lägga till (filer), i den ordning de ska visas.
- * @property {(id: string) => Promise<File>} fil Hämtar postens innehåll som en fil.
+ * @property {() => Promise<ReadonlyArray<{ id: string, namn: string }>>} poster Posterna som går att lägga till, i den ordning de ska visas.
+ * @property {(id: string) => Promise<File>} [fil] Äldre filkopiering, när lank saknas.
+ * @property {(id: string) => Promise<string>} [lank] Verifierar läsrätten och ger postens interna länk, aldrig en publik delning.
  */
 
 /**
  * Väljaren bakom "Lägg till från Biblioteket": sök och en lista, i samma ruta som plusmenyn. Escape stänger.
- * @param {{ kalla: Franbiblioteket, texter: Required<Meddelandetexter>, onStang: () => void, onValt: (fil: File) => void }} props
+ * @param {{ kalla: Franbiblioteket, texter: Required<Meddelandetexter>, onStang: () => void, onValt: (fil: File) => void, onLank?: (lank: string) => void }} props
  */
-function Bibliotekvaljare({ kalla, texter: t, onStang, onValt }) {
+function Bibliotekvaljare({ kalla, texter: t, onStang, onValt, onLank }) {
   const [poster, setPoster] = useState(/** @type {ReadonlyArray<{ id: string, namn: string }> | null} */ (null));
   const [fel, setFel] = useState(/** @type {string | null} */ (null));
   const [sok, setSok] = useState("");
   const [hamtar, setHamtar] = useState(/** @type {string | null} */ (null));
+  const generation = useRef(0);
   useEffect(() => {
+    const aktuell = ++generation.current;
     let levande = true;
+    setPoster(null);
+    setFel(null);
+    setHamtar(null);
     kalla.poster().then(
       (lista) => {
         if (levande) setPoster(lista);
@@ -2519,17 +2535,27 @@ function Bibliotekvaljare({ kalla, texter: t, onStang, onValt }) {
     );
     return () => {
       levande = false;
+      if (generation.current === aktuell) generation.current++;
     };
   }, [kalla]);
   const q = sok.trim().toLocaleLowerCase();
   const synliga = (poster ?? []).filter((p) => !q || p.namn.toLocaleLowerCase().includes(q));
   const hamtaPost = async (/** @type {string} */ id) => {
     if (hamtar) return;
+    const aktuell = generation.current;
     setHamtar(id);
     setFel(null);
     try {
-      onValt(await kalla.fil(id));
+      if (kalla.lank && onLank) {
+        const lank = await kalla.lank(id);
+        if (generation.current === aktuell) onLank(lank);
+      } else if (kalla.fil) {
+        const fil = await kalla.fil(id);
+        if (generation.current === aktuell) onValt(fil);
+      }
+      else throw new Error(t.bibliotekValjFel);
     } catch (e) {
+      if (generation.current !== aktuell) return;
       setFel(e instanceof Error ? e.message : String(e));
       setHamtar(null);
     }
@@ -2571,7 +2597,8 @@ function Bibliotekvaljare({ kalla, texter: t, onStang, onValt }) {
               onClick={() => hamtaPost(p.id)}
               className="flex min-h-11 w-full cursor-pointer items-center rounded-base px-3 text-left text-etikett text-ink hover:bg-hover disabled:cursor-default disabled:opacity-60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             >
-              <span className="truncate">{p.namn}</span>
+              {hamtar === p.id ? <OpsSpinner size="sm" tone="current" decorative /> : null}
+              <span className="truncate">{hamtar === p.id ? t.bibliotekLaddar : p.namn}</span>
             </button>
           </li>
         ))}
