@@ -207,23 +207,19 @@ export function menySektioner({ sektioner, kor, visaUndervy, ark = false }) {
  * @typedef {object} MenyAvdelning
  * @property {string} key
  * @property {import("react").ReactNode} innehall
- * @property {string} [klass] (0.177.0) Klass på hela avdelningen, till exempel den som döljer den när alla dess rader är dolda på bredden (`avdelningsBreddklass`). Avgränsaren följer med: den hör till avdelningen.
+ * @property {string} [klass] (0.177.0) Klass på hela avdelningen, till exempel den som döljer den när alla dess rader är dolda på bredden (`avdelningsBreddklass`). Avståndet följer med avdelningen.
  */
 
 /**
- * Menyns avdelningar med EN avgränsare mellan varje par, ingen före den första
- * och ingen efter den sista. Delad mellan header-popovern och botten-arket, så
- * de två aldrig kan glida isär igen.
- *
- * ⛔ TOMMA AVDELNINGAR RITAS INTE, och de får aldrig lämna en linje efter sig.
- * Filtret sker FÖRE räkningen: en tom avdelning i mitten hade annars gett två
- * streck (ett före den, ett efter), och det var just den formen felet hade.
+ * Menyns avdelningar skiljs med luft, aldrig med linjer (#1312).
+ * Samma avdelningar används av header-popovern och botten-arket.
+ * Tomma avdelningar filtreras bort innan avståndet räknas.
  * @param {{ avdelningar: (MenyAvdelning | null | false | undefined)[] }} props
  */
 export function MenyAvdelningar({ avdelningar }) {
   const synliga = /** @type {MenyAvdelning[]} */ (avdelningar.filter((a) => a && a.innehall));
   return synliga.map((a, i) => (
-    <div key={a.key} data-meny-avdelning={a.key} className={cx("flex flex-col gap-0.5 p-1", i > 0 && "border-t border-line", a.klass)}>
+    <div key={a.key} data-meny-avdelning={a.key} className={cx("flex flex-col gap-0.5 p-1", i > 0 && "mt-2", a.klass)}>
       {a.innehall}
     </div>
   ));

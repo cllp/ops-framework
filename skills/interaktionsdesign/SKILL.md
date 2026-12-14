@@ -152,6 +152,16 @@ snurran SYNS eller om verbet är rätt. Det mäts i en webbläsare (`check-skaly
 (0.245.0). Proven (`__tests__/`, `*.test.jsx`) räknas inte. Före 0.245.0 läste den ramverkets komponenter oavsett argument, så en app
 som körde den var grön utan att ha läst en enda av sina filer.
 
+## 8. Inga avdelande streck
+
+CP 2026-12-13, lifehub.app#1312: "Nånting som jag generellt inte gillar är alla horisontella och vertikala streck och avdelare. Vi skall jobba bort dessa och skriva regler om att vi inte skall använda det."
+
+Använd inga horisontella eller vertikala streck mellan rader, sektioner, paneler, toppraden och bottenraden. Skilj saker åt med luft (`gap`), grupprubriker och ytans ton, aldrig med en avdelande linje. Det gäller även menyer och blad.
+
+En linje får finnas när den bär information, till exempel i en tidslinje eller ett diagram. Motivera då samma rad med `streck-ok: <skäl>`. Ramar som behövs för att ett fält eller en knapp ska synas som ett fält eller en knapp omfattas inte av förbudet. Ett aktivt läge i en flik måste bedömas som information, inte som en avdelare mellan ytor.
+
+Vakten räknar kvarvarande avdelare med ett tak som bara får sjunka. Att ligga under taket ger inget tillstånd att lägga till nya streck. Nya och ändrade ytor följer regeln även medan äldre ytor städas.
+
 ## Checklista före varje PR med UI
 
 Gå igenom den, och skriv i PR-texten vad som är avbockat och vad som medvetet inte är det.
@@ -173,6 +183,8 @@ Gå igenom den, och skriv i PR-texten vad som är avbockat och vad som medvetet 
    göra den, gör den enklare och skriv det i PR-texten.
 9. ⛔ **Varje tryck som väntar på svar visar väntan** (avsnitt 7): snurra, verb i pågående form (`busyLabel`), låst mot dubbeltryck och
    `aria-busy`. Gå igenom varje knapp du rört och fråga "vad ser jag medan servern svarar?". `npm run check:vantar` är grön.
+
+10. Inga avdelande streck (avsnitt 8). Luft, grupprubriker och ytans ton skiljer delarna åt. Informationsbärande linjer har en motivering på raden.
 
 ## Vad vakterna ser och vad de inte ser
 

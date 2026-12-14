@@ -147,7 +147,7 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
             const ikon = document.querySelector("[data-gruppvaxlare]");
             if (ikon instanceof HTMLElement) ikon.focus();
           }}
-          className="fixed top-(--sloja-topp) bottom-0 left-0 z-(--z-modal) flex w-68 max-w-[calc(100vw-3rem)] flex-col border-r border-line bg-surface/80 pb-(--safe-bottom) shadow-lg backdrop-blur-md outline-none [@media(prefers-reduced-transparency:reduce)]:bg-surface"
+          className="fixed top-(--sloja-topp) bottom-0 left-0 z-(--z-modal) flex w-68 max-w-[calc(100vw-3rem)] flex-col border-r border-transparent bg-surface/80 pb-(--safe-bottom) shadow-lg backdrop-blur-md outline-none [@media(prefers-reduced-transparency:reduce)]:bg-surface"
         >
           <Dialog.Title className="sr-only">{namnPa}</Dialog.Title>
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-3">
@@ -189,7 +189,6 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
             )}
             {typeof onSkapa === "function" ? (
               <>
-                <div aria-hidden="true" className="mx-2 my-2 border-t border-line" />
                 <button
                   type="button"
                   data-gruppanel-glas-ny=""
@@ -197,7 +196,7 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
                     if (lista.length === 0) forstaKnapp.current = el;
                   }}
                   onClick={() => stang("val", onSkapa)}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-base px-2 py-1.5 text-left hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="mt-3 flex min-h-11 w-full items-center gap-3 rounded-base px-2 py-1.5 text-left hover:bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-base border border-dashed border-line-strong text-ink-secondary">
                     <PlusIkon size={16} />

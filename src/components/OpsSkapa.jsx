@@ -1,3 +1,4 @@
+import { cx } from "../lib/cx.js";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
@@ -83,10 +84,8 @@ function OpsSkapaRitad({
   return (
     <div role="region" aria-label={ariaLabel} className="flex flex-col gap-0.5">
       {rader.map((r, i) => (
-        <div key={r.id} className="flex flex-col gap-0.5">
-          {/* ⛔ AVDELARE FÖRE RADEN, NÄR MODULEN BYTER (och inte för första
-              raden, den har inget att avskilja sig från). */}
-          {i > 0 && r.modulId !== rader[i - 1].modulId ? <div role="separator" className="my-0.5 border-t border-line" /> : null}
+        <div key={r.id} className={cx("flex flex-col gap-0.5", i > 0 && r.modulId !== rader[i - 1].modulId && "mt-2")}>
+          {/* Luft skiljer modulernas grupper, utan avdelande streck (#1312). */}
           {/* ⛔ #168, ANDRA GRANSKNINGEN: `accent`, SOM RAMVERKETS EGNA RADER I
               SAMMA POPOVER. Listan är bara nådd genom plusset numera (se
               filhuvudet); en modulrad som ser ut som en vanlig menyrad bredvid

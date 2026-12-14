@@ -2448,10 +2448,9 @@ function OpsAppShellRitad({
           ))}
         </div>
       ) : null}
-      {/* ⛔ EN AVDELARE MELLAN RAMVERKETS RADER OCH MODULERNAS, bara när BÅDA finns. */}
-      {harRamverksrader && skapaModulerRedo ? <div role="separator" className="my-0.5 border-t border-line" /> : null}
+      {/* Luft skiljer ramverkets rader från modulernas, utan ett avdelande streck (#1312). */}
       {skapaModulerRedo ? (
-        <div className="px-1">
+        <div className={cx("px-1", harRamverksrader && "mt-2")}>
           <OpsSkapa
             registreringar={skapa?.registreringar ?? []}
             lage={skapa?.lage ?? null}
@@ -2876,7 +2875,7 @@ function OpsAppShellRitad({
           `top-(--safe-top)` utan padding: den satt 47 px NED, och remsan ovanför, statusfältets höjd, var otäckt, så sidan
           rullade förbi bakom klockan och headern såg ut att flyta. `check-skalyta` avsnitt 21 emulerar zonerna (`--safe-top: 47px`)
           och mäter att headern börjar vid y = 0. Övriga fasta ytor räknar redan `safe-top + topbar-height`, det är headerns nya höjd. */}
-      <header className={cx("sticky top-0 pt-(--safe-top)", flytandeNavigering ? "bg-canvas" : "border-b border-line bg-surface", snabbmenyer && skapaMeny ? "z-(--z-dropdown)" : "z-(--z-chrome)")}>
+      <header className={cx("sticky top-0 pt-(--safe-top)", flytandeNavigering ? "bg-canvas" : "border-b border-transparent bg-surface", snabbmenyer && skapaMeny ? "z-(--z-dropdown)" : "z-(--z-chrome)")}>
         {/*
           ⛔ TRE KOLUMNER PÅ md+, TVÅ UNDER.
 
@@ -3509,7 +3508,7 @@ function OpsAppShellRitad({
               aria-describedby={undefined}
               className={cx("fixed inset-x-0 bottom-0 z-(--z-modal) flex max-h-[85dvh] flex-col pb-(--safe-bottom) md:hidden", radBehallare({ ark: true }))}
             >
-              <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-3">
+              <div className="flex items-center justify-between gap-4 border-b border-transparent px-4 py-3">
                 <Dialog.Title className="m-0 min-w-0 flex-1 truncate text-rubrik text-ink">{skapaLabel}</Dialog.Title>
                 <Dialog.Close
                   aria-label={closeLabel}

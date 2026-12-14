@@ -159,7 +159,9 @@ function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, 
                 ? "border-accent/40 bg-accent-faint ring-1 ring-accent/50"
                 : isToday
                   ? "border-contrast-panel/30 bg-contrast-panel/5"
-                  : "border-line bg-surface hover:bg-raised",
+                  // Bara den neutrala cellkanten döljs (#1312/#1313). Kantens
+                  // utrymme står kvar så siffra, märken och alla bubblor är intakta.
+                  : "border-transparent bg-surface hover:bg-raised",
             ),
       )}
     >

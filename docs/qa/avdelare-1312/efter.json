@@ -1,0 +1,302 @@
+[
+  {
+    "width": 390,
+    "theme": "dark",
+    "edges": {
+      "top": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      },
+      "bottom": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      },
+      "cell": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      }
+    },
+    "bubbles": {
+      "dates": {
+        "x": 28,
+        "y": 591,
+        "w": 294,
+        "h": 36,
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "color": "rgb(232, 236, 230)"
+      },
+      "posts": {
+        "x": 28,
+        "y": 635,
+        "w": 250.5,
+        "h": 184,
+        "background": "rgb(253, 248, 239)",
+        "radius": "20px",
+        "color": "rgb(26, 26, 26)"
+      },
+      "count": {
+        "x": 286.5,
+        "y": 635,
+        "w": 75.5,
+        "h": 96,
+        "background": "rgb(253, 248, 239)",
+        "radius": "20px",
+        "color": "rgb(26, 26, 26)"
+      },
+      "create": {
+        "x": 286.5,
+        "y": 739,
+        "w": 75.5,
+        "h": 80,
+        "background": "rgb(253, 248, 239)",
+        "radius": "20px",
+        "color": "rgb(26, 26, 26)"
+      },
+      "layers": null
+    },
+    "menuEdges": [
+      {
+        "width": 0,
+        "color": "rgb(232, 236, 230)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(232, 236, 230)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(232, 236, 230)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(232, 236, 230)"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "width": 390,
+    "theme": "light",
+    "edges": {
+      "top": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      },
+      "bottom": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      },
+      "cell": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      }
+    },
+    "bubbles": {
+      "dates": {
+        "x": 28,
+        "y": 591,
+        "w": 294,
+        "h": 36,
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "color": "rgb(60, 47, 47)"
+      },
+      "posts": {
+        "x": 28,
+        "y": 635,
+        "w": 250.5,
+        "h": 184,
+        "background": "rgb(42, 37, 32)",
+        "radius": "20px",
+        "color": "rgb(232, 236, 230)"
+      },
+      "count": {
+        "x": 286.5,
+        "y": 635,
+        "w": 75.5,
+        "h": 96,
+        "background": "rgb(42, 37, 32)",
+        "radius": "20px",
+        "color": "rgb(232, 236, 230)"
+      },
+      "create": {
+        "x": 286.5,
+        "y": 739,
+        "w": 75.5,
+        "h": 80,
+        "background": "rgb(42, 37, 32)",
+        "radius": "20px",
+        "color": "rgb(232, 236, 230)"
+      },
+      "layers": null
+    },
+    "menuEdges": [
+      {
+        "width": 0,
+        "color": "rgb(60, 47, 47)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(60, 47, 47)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(60, 47, 47)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(60, 47, 47)"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "theme": "dark",
+    "edges": {
+      "top": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      },
+      "bottom": null,
+      "cell": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      }
+    },
+    "bubbles": {
+      "dates": {
+        "x": 876,
+        "y": 95,
+        "w": 320,
+        "h": 36,
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "color": "rgb(232, 236, 230)"
+      },
+      "posts": {
+        "x": 876,
+        "y": 139,
+        "w": 270,
+        "h": 184,
+        "background": "rgb(253, 248, 239)",
+        "radius": "20px",
+        "color": "rgb(26, 26, 26)"
+      },
+      "count": {
+        "x": 1154,
+        "y": 139,
+        "w": 82,
+        "h": 96,
+        "background": "rgb(253, 248, 239)",
+        "radius": "20px",
+        "color": "rgb(26, 26, 26)"
+      },
+      "create": {
+        "x": 1154,
+        "y": 243,
+        "w": 82,
+        "h": 80,
+        "background": "rgb(253, 248, 239)",
+        "radius": "20px",
+        "color": "rgb(26, 26, 26)"
+      },
+      "layers": null
+    },
+    "menuEdges": [
+      {
+        "width": 0,
+        "color": "rgb(232, 236, 230)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(232, 236, 230)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(232, 236, 230)"
+      }
+    ],
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "theme": "light",
+    "edges": {
+      "top": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      },
+      "bottom": null,
+      "cell": {
+        "color": "rgba(0, 0, 0, 0)",
+        "width": 1,
+        "painted": false
+      }
+    },
+    "bubbles": {
+      "dates": {
+        "x": 876,
+        "y": 95,
+        "w": 320,
+        "h": 36,
+        "background": "rgba(0, 0, 0, 0)",
+        "radius": "0px",
+        "color": "rgb(60, 47, 47)"
+      },
+      "posts": {
+        "x": 876,
+        "y": 139,
+        "w": 270,
+        "h": 184,
+        "background": "rgb(42, 37, 32)",
+        "radius": "20px",
+        "color": "rgb(232, 236, 230)"
+      },
+      "count": {
+        "x": 1154,
+        "y": 139,
+        "w": 82,
+        "h": 96,
+        "background": "rgb(42, 37, 32)",
+        "radius": "20px",
+        "color": "rgb(232, 236, 230)"
+      },
+      "create": {
+        "x": 1154,
+        "y": 243,
+        "w": 82,
+        "h": 80,
+        "background": "rgb(42, 37, 32)",
+        "radius": "20px",
+        "color": "rgb(232, 236, 230)"
+      },
+      "layers": null
+    },
+    "menuEdges": [
+      {
+        "width": 0,
+        "color": "rgb(60, 47, 47)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(60, 47, 47)"
+      },
+      {
+        "width": 0,
+        "color": "rgb(60, 47, 47)"
+      }
+    ],
+    "errors": []
+  }
+]
