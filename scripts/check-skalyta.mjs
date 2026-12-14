@@ -1262,6 +1262,14 @@ if (argv.includes("--bara-verktyg")) {
   process.exit(0);
 }
 
+// Samma befintliga panelprov kan köras ensamt utan att hoppa över det i hela grinden.
+if (argv.includes("--bara-skapapanel")) {
+  await skapaPanelYta();
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
 // `--bara-karta`: bara avsnitt 52b, kartans höjd i Bibliotekets detalj (0.228.0). Hela körningen kör det också.
 if (argv.includes("--bara-karta")) {
   await bibliotekKarta();
@@ -3227,6 +3235,7 @@ async function oppnaSkapaPanel(page, mobil) {
   await page.getByRole("button", { name: "Skapa", exact: true }).last().click();
   await page.getByRole("button", { name: "Ny händelse" }).click();
 }
+async function skapaPanelYta() {
 for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, height: 800 }], ["390 px", { width: 390, height: 844 }]])) {
   const mobil = vp.width < 800;
   const { page, context } = await oppna("skapa", vp);
@@ -3366,6 +3375,9 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
   }
   await context.close();
 }
+
+}
+await skapaPanelYta();
 
 // ══ 16. DESIGN-QA cllp/bolag-ops#475, RAMVERKETS DEL (0.31.0, avsnitt 8) ══════
 // Fynd 1: ingen horisontell överflödning på Hub eller modulsidan, varken med eller utan appens egen padding, vid 390, 768 och

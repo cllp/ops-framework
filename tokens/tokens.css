@@ -1313,8 +1313,7 @@
  * bottenraden (där mikrofonen står), och på datorn låg slöjan över huvudet (där mikrofonen står). Skissen CP godkände ("Snyggt kör på
  * skissen"): mikrofonen flyttar aldrig, panelerna slutar där den börjar.
  *
- *   --panel-botten  Hur högt upp en panel på TELEFONEN slutar: bottenraden (med sin kantlinje, 1 px, mätt: raden börjar 69 px upp vid
- *                   `--bottom-nav-h` 68), dess säkra yta och mikrofonens lyft över raden (`--bottom-nav-overhang`), så att knappen
+ *   --panel-botten  Hur högt upp en panel på TELEFONEN slutar: bottenradens uppmätta höjd (kantlinjen är borttagen i #1313), dess säkra yta och mikrofonens lyft över raden (`--bottom-nav-overhang`), så att knappen
  *                   sticker upp över en tom kant och inte under panelen. 0 utan bottenrad.
  *                   Medan tangentbordet är uppe är raden borta och talen ovanför noll, och då är det bara den säkra ytan kvar.
  *   --sloja-topp    Var slöjan och en modal panel på DATORN börjar: under skalets huvud. 0 utan skal.
@@ -1331,7 +1330,7 @@
 }
 @media (width < 48rem) {
   :root[data-ops-med-bottenrad] {
-    --panel-botten: calc(var(--bottom-nav-h) + 1px + var(--safe-bottom) + var(--bottom-nav-overhang));
+    --panel-botten: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--bottom-nav-overhang));
   }
 }
 
