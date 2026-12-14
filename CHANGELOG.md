@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.319.0
+
+Avdelande streck ersätts med luft i menyer och inställningsrader. Topp, botten och gruppanel saknar synlig kant utan att deras geometri ändras. Den neutrala kalendercellens kant döljs, medan befintliga kalenderbubblor, markerade dagar, informationsbärande lager och Skapa är oförändrade. Ny regel och vakt mot avdelare med ett uppmätt tak som bara får sjunka.
+
 ## 0.317.0
 
 Kompakt stängbar toast i en rad för tillfälliga källfel enligt LifeHub #1310. Den befintliga åtgärden och väntläget återanvänds. En stabil nyckel kan uppdatera en befintlig toast så att flera källfel samlas i samma ruta.

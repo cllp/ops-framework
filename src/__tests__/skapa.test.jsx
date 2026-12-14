@@ -228,7 +228,7 @@ describe("OpsSkapa (#168: bara listan, popovern och modalen hör till OpsAppShel
     expect(() => fireEvent.click(screen.getByRole("button", { name: "arende" }))).not.toThrow();
   });
 
-  it("⛔ en avdelare mellan TVÅ MODULER, ingen avdelare mellan rader i SAMMA modul", () => {
+  it("⛔ alla modulers val finns kvar utan avdelarstreck (#1312)", () => {
     render(
       <OpsSkapa
         registreringar={[
@@ -239,8 +239,8 @@ describe("OpsSkapa (#168: bara listan, popovern och modalen hör till OpsAppShel
         lage="bolaget"
       />,
     );
-    // ⛔ GOLV: minst en avdelare (arbetsreglernas punkt 4, ett tomt underlag
-    // ger inte grönt av misstag). Exakt en: mellan "inkorg" och "liv".
-    expect(screen.getAllByRole("separator")).toHaveLength(1);
+    // Alla tre val måste finnas så att en tom lista inte ger grönt.
+    expect(screen.getAllByRole("button").map((knapp) => knapp.textContent)).toEqual(["arende", "kvitto", "matning"]);
+    expect(screen.queryAllByRole("separator")).toHaveLength(0);
   });
 });

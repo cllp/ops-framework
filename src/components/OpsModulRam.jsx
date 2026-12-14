@@ -673,7 +673,7 @@ function Grupp({ children }) {
 
 /** @param {{ children: import("react").ReactNode }} props */
 function Rad({ children }) {
-  return <li className="border-b border-line last:border-b-0">{children}</li>;
+  return <li>{children}</li>;
 }
 
 /** @param {{ etikett: string, disabled?: boolean, onClick: () => void, pil?: "vanster" | "hoger", children: import("react").ReactNode }} props */
