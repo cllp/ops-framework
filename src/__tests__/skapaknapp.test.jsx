@@ -119,7 +119,7 @@ describe("OpsAppShell skapa (#168)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("⛔ två moduler ger två grupper av rader med en avdelare emellan", () => {
+  it("⛔ två moduler ger båda gruppernas rader utan separator", () => {
     render(
       <OpsAppShell
         brand="Ops"
@@ -137,10 +137,12 @@ describe("OpsAppShell skapa (#168)", () => {
       </OpsAppShell>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Skapa" }));
-    expect(screen.getAllByRole("separator")).toHaveLength(1);
+    expect(screen.queryAllByRole("separator")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "arende", exact: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "kvitto", exact: true })).toBeTruthy();
   });
 
-  it("⛔ RAMVERKETS RADER FÖRST, MODULERNAS SEDAN, med en avdelare emellan", () => {
+  it("⛔ RAMVERKETS RADER FÖRST, MODULERNAS SEDAN, utan separator", () => {
     render(
       <OpsAppShell
         brand="Ops"
@@ -157,13 +159,13 @@ describe("OpsAppShell skapa (#168)", () => {
       </OpsAppShell>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Skapa" }));
-    const namn = Array.from(document.querySelectorAll('[role="dialog"], button'))
+    const namn = Array.from(screen.getByRole("dialog").querySelectorAll('button'))
       .map((el) => el.textContent)
       .filter(Boolean);
     const iOrdning = ["Ny händelse", "Nytt ärende", "kvitto"].map((n) => namn.findIndex((t) => t?.includes(n)));
     expect(iOrdning.every((i) => i >= 0)).toBe(true);
     expect(iOrdning).toEqual([...iOrdning].sort((a, b) => a - b));
-    expect(screen.getAllByRole("separator")).toHaveLength(1);
+    expect(screen.queryAllByRole("separator")).toHaveLength(0);
   });
 
   it("⛔ Ny händelse öppnar skapa.handelse i en panel med den etiketten som rubrik", () => {

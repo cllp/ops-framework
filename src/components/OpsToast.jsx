@@ -19,7 +19,8 @@ import { KryssIkon } from "./icons.jsx";
  * ett fält hör till fältet. En toast som säger "något gick fel" och försvinner
  * lämnar användaren utan väg vidare.
  *
- * Använd den alltså för att BEKRÄFTA något användaren precis gjorde, inget mer.
+ * CP 2026-12-13 (lifehub.app#1310): tillfälliga källfel får visas flytande med `kompakt: true`, en rad och kryss. Senast hämtade uppgifter ska ligga kvar i vyn.
+ * Den som läser källan äger omförsök och att samma fel inte upprepas förrän källan fungerat igen. Fältfel hör fortfarande till fältet.
  *
  * ══ ⛔ EN ÅTGÄRD PÅ TOASTEN: ÅNGRA (0.153.0, cllp/ops-framework#460 punkt 1) ═══════════════════════════════════════════════════
  *
@@ -37,7 +38,7 @@ import { KryssIkon } from "./icons.jsx";
 
 /**
  * @typedef {{ etikett: string, onKlick: () => void | Promise<unknown>, beskrivning?: string }} Toastatgard
- * @typedef {{ id: number, title: string, description?: string, tone: "success"|"danger"|"info", atgard?: Toastatgard, kvar?: boolean }} Toastpost
+ * @typedef {{ id: number, title: string, description?: string, tone: "success"|"danger"|"info", atgard?: Toastatgard, kvar?: boolean, kompakt?: boolean, nyckel?: string }} Toastpost
  */
 
 /** @type {import("react").Context<{ show: (t: Omit<Toastpost, "id">) => void } | null>} */
@@ -80,7 +81,13 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
     if (entry.atgard?.beskrivning !== undefined && (typeof entry.atgard.beskrivning !== "string" || !entry.atgard.beskrivning.trim())) {
       throw new Error("OpsToast: atgard.beskrivning är skärmläsarens väg till åtgärden och får inte vara tom. Utelämna den för förvalet.");
     }
-    setPoster((tidigare) => [...tidigare, { ...entry, id: Date.now() + Math.random() }]);
+    if (entry.kompakt && entry.description) {
+      throw new Error("OpsToast: kompakt har en rad. Lägg beskedet i title utan description.");
+    }
+    if (entry.nyckel !== undefined && (typeof entry.nyckel !== "string" || !entry.nyckel.trim())) {
+      throw new Error("OpsToast: nyckel ska vara en text som inte är tom.");
+    }
+    setPoster((tidigare) => [...tidigare.filter((t) => entry.nyckel === undefined || t.nyckel !== entry.nyckel), { ...entry, id: Date.now() + Math.random() }]);
   }, []);
 
   const stang = useCallback((/** @type {number} */ id) => setPoster((tidigare) => tidigare.filter((t) => t.id !== id)), []);
@@ -118,13 +125,14 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
             duration={p.kvar ? Infinity : p.atgard ? ANGRA_MS : undefined}
             data-toast-atgard={p.atgard ? "" : undefined}
             data-toast-kvar={p.kvar ? "" : undefined}
+            data-toast-kompakt={p.kompakt ? "" : undefined}
             onOpenChange={(open) => {
               if (!open) setPoster((tidigare) => tidigare.filter((t) => t.id !== p.id));
             }}
-            className={cx("flex items-start gap-3 rounded-md border p-3 shadow-md", TONER[p.tone] ?? TONER.info)}
+            className={cx("flex rounded-md border shadow-md", p.kompakt ? "items-center gap-1 py-0 pl-3 pr-0" : "items-start gap-3 p-3", TONER[p.tone] ?? TONER.info)}
           >
-            <div className="min-w-0 flex-1">
-              <Toast.Title className="m-0 text-etikett">{p.title}</Toast.Title>
+            <div className={cx("min-w-0 flex-1", p.kompakt && "flex items-center gap-2")}>
+              <Toast.Title className={cx("m-0 text-etikett", p.kompakt && "min-w-0 flex-1 truncate")} title={p.kompakt ? p.title : undefined}>{p.title}</Toast.Title>
               {p.description ? (
                 <Toast.Description className="m-0 mt-1 text-meta text-ink-secondary">{p.description}</Toast.Description>
               ) : null}
@@ -140,7 +148,7 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
                   type={undefined}
                   onClick={(e) => e.preventDefault()}
                 >
-                  <div className="mt-2" data-toast-atgard-ram="">
+                  <div className={p.kompakt ? "shrink-0" : "mt-2"} data-toast-atgard-ram="">
                     {/* ⛔ EN `OpsButton`, så att knappen är upptagen medan åtgärden väntar (`check-vantar`) och är 44 px hög under md. Toasten stängs när åtgärden är klar, se `kor`. */}
                     <OpsButton variant="secondary" size="sm" onClick={() => kor(/** @type {Toastatgard} */ (p.atgard), p.id)}>
                       {p.atgard.etikett}
@@ -162,14 +170,14 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
         {/* Botteninset räknar in säker yta OCH bottenradens höjd under md, annars
             hamnar toasten bakom/under bottennavigeringen på en telefon. På
             desktop finns ingen bottenrad, så då räcker den säkra ytan. */}
-        <Toast.Viewport className="fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
+        <Toast.Viewport className="fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
       </Toast.Provider>
     </ToastContext.Provider>
   );
 }
 
 /**
- * @returns {{ show: (t: { title: string, description?: string, tone?: "success"|"danger"|"info", atgard?: Toastatgard }) => void }}
+ * @returns {{ show: (t: { title: string, description?: string, tone?: "success"|"danger"|"info", atgard?: Toastatgard, kompakt?: boolean, nyckel?: string }) => void }}
  */
 export function useOpsToast() {
   const ctx = useContext(ToastContext);

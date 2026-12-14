@@ -170,7 +170,7 @@ describe("A: fasta poster och moduler i Hub (#173)", () => {
   });
 });
 
-describe("B: menyn, en avgränsare mellan sektioner (#173)", () => {
+describe("B: menyn, avdelningar utan streck (#1312, tidigare #173)", () => {
   const konf = { ...meny, app: [{ href: "/app", label: "Appens sida" }], appVersion: "app v1" };
 
   /** Antalet avdelningar och hur många av dem som bär en linje OVANFÖR sig. */
@@ -179,30 +179,38 @@ describe("B: menyn, en avgränsare mellan sektioner (#173)", () => {
     return { antal: alla.length, medLinje: alla.filter((e) => e.className.split(/\s+/).includes("border-t")).length, forsta: alla[0] };
   };
 
-  it("i rullgardinen: n avdelningar har exakt n-1 linjer, och den FÖRSTA har ingen", () => {
+  it("i rullgardinen: alla avdelningar och åtgärder finns kvar utan linjer", () => {
     render(Skal({ meny: konf }));
     fireEvent.click(screen.getByRole("button", { name: /Meny, fler åtgärder/ }));
     const { antal, medLinje, forsta } = avdelningar(screen.getByRole("dialog"));
     expect(antal).toBeGreaterThanOrEqual(5); // två sektioner, appens, Logga ut, versionerna
-    expect(medLinje).toBe(antal - 1);
+    expect(medLinje).toBe(0);
     expect(forsta.className.split(/\s+/)).not.toContain("border-t");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Aktivitet", exact: true })).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Appens sida", exact: true })).toBeTruthy();
   });
 
-  it("i bottenradens ark: samma sak, och arkets rubrik bär den enda linjen ovanför första avdelningen", () => {
+  it("i bottenradens ark: samma avdelningar och åtgärder utan linjer", () => {
     render(Skal({ meny: konf }));
     fireEvent.click(within(screen.getByRole("navigation", { name: "Snabbnavigering" })).getByRole("button", { name: "Meny" }));
     const ark = screen.getByRole("dialog");
     const { antal, medLinje } = avdelningar(ark);
-    expect(medLinje).toBe(antal - 1);
-    // Rubrikraden har `border-b`; ingen avdelning har `border-t` ovanför den.
-    expect(ark.querySelectorAll("[data-meny-avdelning].border-t").length).toBe(antal - 1);
+    expect(medLinje).toBe(0);
+    // Ingen avdelande linje, samtidigt som innehållet finns kvar.
+    expect(antal).toBeGreaterThanOrEqual(5);
+    expect(ark.querySelectorAll("[data-meny-avdelning].border-t").length).toBe(0);
+    expect(within(ark).getByRole("button", { name: "Aktivitet", exact: true })).toBeTruthy();
+    expect(within(ark).getByRole("link", { name: "Appens sida", exact: true })).toBeTruthy();
   });
 
-  it("en TOM avdelning i mitten ger ingen extra linje", () => {
+  it("en TOM avdelning i mitten lämnar ingen tom grupp eller linje", () => {
     render(Skal({ meny: { ...meny, sektioner: [[{ key: "a", etikett: "A", onClick: () => {} }], [], [{ key: "b", etikett: "B", onClick: () => {} }]] } }));
     fireEvent.click(screen.getByRole("button", { name: /Meny, fler åtgärder/ }));
     const { antal, medLinje } = avdelningar(screen.getByRole("dialog"));
-    expect(medLinje).toBe(antal - 1);
+    expect(medLinje).toBe(0);
+    expect(antal).toBe(4);
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "A", exact: true })).toBeTruthy();
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "B", exact: true })).toBeTruthy();
   });
 
   it("meny.app: egen sektion med rubriken 'Appen' (sv), 'App' (en) eller appens egen, och länkar som navigerar", () => {
@@ -390,7 +398,7 @@ describe("D: typografin på ETT ställe (#173)", () => {
     const css = fs.readFileSync(pathMod.resolve(process.cwd(), "tokens", "tokens.css"), "utf8");
     const fixtur = JSON.parse(fs.readFileSync(pathMod.resolve(process.cwd(), "tokens", "sessionstudio-profil.json"), "utf8"));
     const roller = Object.keys(fixtur.typografi.roller).filter((n) => !n.startsWith("_"));
-    expect(roller.sort()).toEqual(["brod", "etikett", "hjalp", "liten", "meta", "mikro", "raknare", "rubrik", "sektion", "sida", "titel"]);
+    expect(roller.sort()).toEqual(["brod", "etikett", "hjalp", "liten", "meta", "mikro", "radrubrik", "raknare", "rubrik", "sektion", "sida", "titel"]);
     for (const r of roller) {
       // cllp/lifehub.app#873: storleken räknas med textstorleken, och talet inuti är fortfarande fixturens.
       expect(css).toContain(`--text-${r}: calc(${fixtur.typografi.roller[r].storlek} * var(--textskala));`);
@@ -406,13 +414,22 @@ describe("D: typografin på ETT ställe (#173)", () => {
     expect(fixtur.typografi.roller.raknare.storlek).toBe("0.5625rem");
   });
 
-  it("varje roll har en _kalla med fil och rad ur SessionStudio (regeln: mät, gissa inte)", async () => {
+  it("varje roll har en källa från SessionStudio eller CP:s uttryckliga beslut (regeln: mät, gissa inte)", async () => {
     const fs = await import("node:fs");
     const pathMod = await import("node:path");
     const fixtur = JSON.parse(fs.readFileSync(pathMod.resolve(process.cwd(), "tokens", "sessionstudio-profil.json"), "utf8"));
     for (const [namn, roll] of Object.entries(fixtur.typografi.roller)) {
       if (namn.startsWith("_")) continue;
-      expect(/** @type {any} */ (roll)._kalla, namn).toMatch(/\.jsx:\d+/);
+      if (namn === "radrubrik") {
+        // CP #1313 beställde uttryckligen 15 px för den nya listposten.
+        // Det är ett nytt beslut, inte ett påhittat radnummer ur SessionStudio.
+        expect(roll.storlek).toBe("0.9375rem");
+        expect(roll.vikt).toBe("500");
+        expect(roll.radhojd).toBe("1.25rem");
+        expect(roll._kalla).toMatch(/^CP 2026-12-13 i lifehub\.app#1313:.*15 px/);
+      } else {
+        expect(/** @type {any} */ (roll)._kalla, namn).toMatch(/\.jsx:\d+/);
+      }
     }
   });
 });

@@ -9,10 +9,22 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
-## 0.316.0
+## 0.321.0
 
 - Chattens biblioteksväljare kan infoga interna postlänkar i utkastet för alla posttyper. Mottagarens befintliga behörighet avgör kortet och visningen, utan publik delning eller filkopiering.
 - Äldre filbaserade väljare fungerar kvar. Läsfel visas vid valet och ett avbrutet val kan inte infogas efter stängning.
+
+## 0.320.0
+
+Valbart flytande skal med separat toppkapsel, profil som öppnar Meny, bottenkapsel med tre destinationer och separat mikrofon även på dator. Verktygsblad med personlig Anpassa, tre fästa verktyg på telefon och sex på dator. Samma befintliga ikonlänkar och röststyrning återanvänds. Idag och Kommande kan välja listposter utan rundad kortyta. Kalenderns befintliga flytande bubblor ändras inte. Bygger vidare på avdelarrättelsen 0.319.0. Vald flytande bottenflik får accentfärg, kraftigare streck och svag ikonfyllning utan bakgrundsplatta. Kalenderväljaren visar ikon på telefon i stället för en avklippt etikett; hela namnet finns kvar för skärmläsare.
+
+## 0.319.0
+
+Avdelande streck ersätts med luft i menyer och inställningsrader. Topp, botten och gruppanel saknar synlig kant utan att deras geometri ändras. Den neutrala kalendercellens kant döljs, medan befintliga kalenderbubblor, markerade dagar, informationsbärande lager och Skapa är oförändrade. Ny regel och vakt mot avdelare med ett uppmätt tak som bara får sjunka.
+
+## 0.317.0
+
+Kompakt stängbar toast i en rad för tillfälliga källfel enligt LifeHub #1310. Den befintliga åtgärden och väntläget återanvänds. En stabil nyckel kan uppdatera en befintlig toast så att flera källfel samlas i samma ruta.
 
 ## 0.315.0
 

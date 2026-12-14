@@ -130,7 +130,7 @@ export function kalenderradTillHandelse(p, etikett, fran, statusWords) {
     ...(p.status && statusWords[p.status] ? { status: p.status } : {}),
     ...(p.kalender ? { kalender: { namn: p.kalender.namn, farg: p.kalender.farg } } : {}),
     ...(p.details ? { beskrivning: p.details } : {}),
-    kalla: franRad(fran, etikett),
+    ...(etikett ? { kalla: franRad(fran, etikett) } : {}),
   };
 }
 
@@ -150,6 +150,10 @@ export function idagradTillHandelse(h, etikett, fran, statusWords) {
     ...(typeof h.kind === "string" && h.kind ? { typ: { namn: h.kind, ...(h.kindIcon ? { ikon: h.kindIcon } : {}), ...(h.slag ? { slag: h.slag } : {}) } } : {}),
     ...(h.status && statusWords[h.status] ? { status: h.status } : {}),
     ...(h.details ? { beskrivning: h.details } : {}),
-    kalla: franRad(fran, etikett),
+    // CP #1313: ursprunget flyttar från listan till panelen, det får inte tappas på vägen.
+    ...(h.skapadAv ? { skapadAv: h.skapadAv } : {}),
+    ...(h.skapad ? { skapad: h.skapad } : {}),
+    ...(h.ursprung ? { ursprung: h.ursprung } : {}),
+    ...(etikett ? { kalla: franRad(fran, etikett) } : {}),
   };
 }

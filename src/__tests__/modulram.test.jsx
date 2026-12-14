@@ -466,3 +466,12 @@ describe("⛔ egna inställningar före kopplingarna (egnaForst)", () => {
     expect(rubriker()).toEqual(["Allmänt", "Kopplingar"]);
   });
 });
+
+it("personlig Anpassa ersätter gruppens äldre pin-reglage utan att flytta installationsbehörigheten", () => {
+  const r = ram({ farAndra: false });
+  render(<OpsHuvudmenyProvider personlig moduler={["ekonomi"]}><OpsModulSida modul={EKONOMI} activeHref="/ekonomi?lage=installningar" hubHref="/hub" ram={r}><p /></OpsModulSida></OpsHuvudmenyProvider>);
+  expect(screen.queryByRole("switch", { name: /Visa i huvudmenyn/ })).toBeNull();
+  expect(screen.getByRole("switch", { name: "På", exact: true })).toBeDisabled();
+  expect(r.onSparaHuvudmeny).not.toHaveBeenCalled();
+  expect(r.onOrdning).not.toHaveBeenCalled();
+});
