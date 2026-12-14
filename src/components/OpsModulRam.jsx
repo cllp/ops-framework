@@ -1,3 +1,4 @@
+import { usePersonligHuvudmeny } from "./OpsHuvudmeny.jsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { arInstallningslage, medInstallningslage, sattModul, utanInstallningslage } from "../lib/apparark.js";
 import { cx } from "../lib/cx.js";
@@ -294,6 +295,7 @@ export function InstallningsInnehall({ modul, ram, sprak }) {
       },
     );
   };
+  const personligHuvudmeny = usePersonligHuvudmeny();
   const grupp = ram.grupp ?? null;
   const propModuler = Array.isArray(grupp?.moduler) ? grupp.moduler : [];
   const propHuvud = Array.isArray(grupp?.huvudmeny) ? grupp.huvudmeny : [];
@@ -355,7 +357,7 @@ export function InstallningsInnehall({ modul, ram, sprak }) {
   };
 
   // Ordning: raden som syns i huvudmenyn (fästa appar i gruppens ordning) när appen är fäst, annars alla appar som i Hubben.
-  const rad = fast ? moduler.filter((id) => huvudmeny.includes(id)) : moduler;
+  const rad = fast && !personligHuvudmeny ? moduler.filter((id) => huvudmeny.includes(id)) : moduler;
   const radPlats = rad.indexOf(modul.id);
   const apparById = new Map((ram.appar ?? []).map((a) => [a.id, a]));
   /** @param {-1 | 1} steg */
@@ -565,7 +567,7 @@ export function InstallningsInnehall({ modul, ram, sprak }) {
               }}
             />
           </Rad>
-          <Rad>
+          {!personligHuvudmeny ? <Rad>
             <OpsSwitch
               placering="rad"
               label={text(ORD_VISA_I_HUVUDMENYN.label, sprak)}
@@ -592,7 +594,7 @@ export function InstallningsInnehall({ modul, ram, sprak }) {
                 });
               }}
             />
-          </Rad>
+          </Rad> : null}
           <Rad>
             <div data-allmant="ikon" className="flex min-h-11 w-full items-center gap-3 px-4 py-2">
               <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-raised text-ink [&_svg]:size-4">{ikon}</span>
@@ -607,7 +609,7 @@ export function InstallningsInnehall({ modul, ram, sprak }) {
               <div className="flex min-h-11 items-center gap-3">
                 <span className="min-w-0 flex-1">
                   <span className="block text-etikett text-ink">{t("ordning")}</span>
-                  <span className="mt-0.5 block text-etikett text-ink-muted">{!pa ? t("dold") : fast ? t("ordningHuvud") : t("ordningAppar")}</span>
+                  <span className="mt-0.5 block text-etikett text-ink-muted">{!pa ? t("dold") : fast && !personligHuvudmeny ? t("ordningHuvud") : t("ordningAppar")}</span>
                 </span>
                 <span ref={pilar} className="flex shrink-0 items-center">
                   <IkonKnapp pil="vanster" etikett={t("vanster")} disabled={!ram.farAndra || !pa || radPlats <= 0} onClick={() => flytta(-1)}>

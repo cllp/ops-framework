@@ -8,6 +8,7 @@ import { text } from "../lib/sprak.js";
 import { ChevronHogerIkon, ChevronVansterIkon, HubIkon } from "./icons.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { medKarna } from "../lib/karna.js";
+import { PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 
 /**
@@ -63,6 +64,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
 /** @type {import("../lib/ord.js").Ordbok} */
 export const ORD_OPSAPPARARK = {
   titel: { sv: "Verktyg", en: "Tools" },
+  anpassa: { sv: "Anpassa", en: "Customize" },
   bytOrdning: { sv: "Byt ordning", en: "Reorder" },
   klar: { sv: "Klar", en: "Done" },
   allaAppar: { sv: "Alla verktyg", en: "All tools" },
@@ -86,10 +88,12 @@ export const ORD_OPSAPPARARK = {
  * @param {{ moduler: ReadonlyArray<string>, huvudmeny?: ReadonlyArray<string> | null } | null} props.grupp
  * @param {boolean} props.farAndra Sant för ägare och admin. Annars syns inte Byt ordning.
  * @param {(moduler: string[]) => void | Promise<void>} [props.onOrdning]
+ * @param {import("./PersonligaVerktyg.jsx").PersonligaVerktyg} [props.personligaVerktyg] Personens val, aldrig gruppens installationer.
  * @param {string} props.allaHref Hubbsidans adress, sista rutan.
  * @param {(href: string, event: any) => void} [props.onNavigate]
  */
-export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate }) {
+export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate, personligaVerktyg }) {
+  validatePersonligaVerktyg(personligaVerktyg);
   if (typeof farAndra !== "boolean") {
     throw new Error("OpsApparArk: farAndra krävs som true eller false. Utan propen syns Byt ordning för den som inte får ordna, eller tvärtom.");
   }
@@ -98,6 +102,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
   }
   const sprak = useOpsSprak();
   const t = (/** @type {keyof typeof ORD_OPSAPPARARK} */ nyckel) => ordet(ORD_OPSAPPARARK, nyckel, sprak);
+  const [anpassar, setAnpassar] = useState(false);
   const [ordnar, setOrdnar] = useState(false);
   const [utkast, setUtkast] = useState(/** @type {string[] | null} */ (null));
   const [hallen, setHallen] = useState(/** @type {string[] | null} */ (null));
@@ -110,7 +115,15 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
   const startOrdning = useRef(/** @type {string[] | null} */ (null));
   const [dragY, setDragY] = useState(0);
   const smal = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches;
-  const rader = arkRader(grupp, moduler ?? []);
+  const gruppRader = arkRader(grupp, moduler ?? []);
+  const rader = personligaVerktyg
+    ? [...new Set([...personligaVerktyg.ordning, ...personligaVerktyg.poster.map((p) => p.href)])].map((href) => {
+      const post = personligaVerktyg.poster.find((p) => p.href === href);
+      if (!post) return null;
+      const rad = gruppRader.find((r) => r.href === href) ?? { id: href, href, ikon: post.icon, namn: { sv: post.label, en: post.label } };
+      return { ...rad, fast: personligaVerktyg.valda.includes(href) };
+    }).filter((rad) => rad != null)
+    : gruppRader;
   const propIds = rader.map((r) => r.id);
   const propNyckel = propIds.join("\0");
   const hallenNyckel = hallen ? hallen.join("\0") : null;
@@ -148,6 +161,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
 
   const stang = (/** @type {boolean} */ nasta) => {
     if (!nasta) {
+      setAnpassar(false);
       nollstallPek();
       setDragY(0);
       setFel("");
@@ -338,7 +352,8 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
             >
               <span aria-hidden="true" className="h-1 w-9 rounded-full bg-line-strong" />
             </button>
-            {farAndra ? (
+            {personligaVerktyg && !anpassar ? <button type="button" className="relative z-(--z-base) inline-flex min-h-11 items-center rounded-base px-2 text-etikett font-semibold text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => setAnpassar(true)}>{t("anpassa")}</button> : null}
+            {farAndra && !personligaVerktyg ? (
               /* vantar-ej: ordningen ritas direkt (hallen) och ställs tillbaka med ett fel om onOrdning avslås, se spara() */
               <button
                 type="button"
@@ -349,9 +364,10 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
               </button>
             ) : null}
           </div>
-          <div className="min-h-0 flex-1 overflow-auto px-3 pb-4">
+          <div className={cx("min-h-0 flex-1 px-3 pb-4", anpassar ? "flex flex-col overflow-hidden" : "overflow-auto")}>
             {/* ⛔ Felet med ramverkets felfärg och etikettstorlek, som TALK:s och fältens fel (0.104.0). Förut stod det ostylat. */}
             {fel ? <p role="alert" data-appar-ark-fel="" className="m-0 pb-2 text-etikett text-danger">{fel}</p> : null}
+            {anpassar && personligaVerktyg ? <PersonligaVerktygForm key={personligaVerktyg.omfattning} val={personligaVerktyg} sprak={sprak} onKlar={() => setAnpassar(false)} /> : <>
             {!grupp ? <OpsVantar text={t("hamtar")} /> : null}
             {grupp && visade.length === 0 ? <p data-appar-ark-tom="">{t("inga")}</p> : null}
             <ul
@@ -385,7 +401,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
                       sprak={sprak}
                       installningarEtikett={t("installningar")}
                       onOppna={(e) => ga(rad.href, e)}
-                      onInstallningar={(e) => ga(medInstallningslage(rad.href), e)}
+                      onInstallningar={gruppRader.some((r) => r.href === rad.href) ? (e) => ga(medInstallningslage(rad.href), e) : undefined}
                     />
                   </li>
                 ),
@@ -403,6 +419,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
                 </a>
               </li>
             </ul>
+            </>}
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -491,7 +508,7 @@ function OrdnaRuta({ rad, sprak, flyttaEtikett, vansterEtikett, hogerEtikett, fo
  * @param {string} props.sprak
  * @param {string} props.installningarEtikett
  * @param {(e: any) => void} props.onOppna
- * @param {(e: any) => void} props.onInstallningar
+ * @param {(e: any) => void} [props.onInstallningar] Bara destinationer med riktiga modulinställningar.
  */
 function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar }) {
   const timer = useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
@@ -506,7 +523,7 @@ function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar })
     avbryt();
     timer.current = setTimeout(() => {
       langt.current = true;
-      onInstallningar(null);
+      onInstallningar?.(null);
     }, LANGTRYCK_MS);
   };
   return (
@@ -514,17 +531,17 @@ function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar })
       href={rad.href}
       data-ark-id={rad.id}
       aria-label={namn}
-      title={installningarEtikett}
-      onPointerDown={start}
+      title={onInstallningar ? installningarEtikett : undefined}
+      onPointerDown={onInstallningar ? start : undefined}
       onPointerUp={avbryt}
       onPointerCancel={avbryt}
       onPointerLeave={avbryt}
-      onContextMenu={(e) => {
+      onContextMenu={onInstallningar ? (e) => {
         e.preventDefault();
         onInstallningar(e);
-      }}
+      } : undefined}
       onKeyDown={(e) => {
-        if (e.key === "Enter" && e.shiftKey) {
+        if (onInstallningar && e.key === "Enter" && e.shiftKey) {
           e.preventDefault();
           onInstallningar(e);
         }
