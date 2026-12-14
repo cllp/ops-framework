@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { cx } from "../lib/cx.js";
 
@@ -23,13 +23,22 @@ const SVEP_TAK_PX = 128;
  * @param {object} props
  * @param {() => void | Promise<unknown>} props.onBockaAv
  * @param {string} props.etikett "Bocka av" i appens språk.
+ * @param {boolean} [props.avbruten] Sant när långtryckets meny har öppnats under samma beröring: då är draget inget svep, och raden fjädrar tillbaka
+ *   utan att bocka av (mac2023:s granskning av 741: en och samma gest skulle annars både öppna menyn och bocka av).
  * @param {import("react").ReactNode} props.children Raden.
  */
-export function SvepRad({ onBockaAv, etikett, children }) {
+export function SvepRad({ onBockaAv, etikett, avbruten = false, children }) {
   const [dx, setDx] = useState(0);
   const [klar, setKlar] = useState(false);
   const start = useRef(/** @type {{ x: number, y: number, id: number } | null} */ (null));
   const flyttad = useRef(false);
+
+  // ⛔ MENYN ÖPPNADES MITT I BERÖRINGEN: släpp taget direkt, så att ett drag efteråt inte blir ett svep.
+  useEffect(() => {
+    if (!avbruten) return;
+    start.current = null;
+    setDx(0);
+  }, [avbruten]);
 
   /** @param {any} e */
   const ner = (e) => {
@@ -40,7 +49,7 @@ export function SvepRad({ onBockaAv, etikett, children }) {
   /** @param {any} e */
   const flytta = (e) => {
     const s = start.current;
-    if (!s || s.id !== e.pointerId) return;
+    if (avbruten || !s || s.id !== e.pointerId) return;
     const x = e.clientX - s.x;
     const y = e.clientY - s.y;
     // Ett drag som mest går uppåt eller nedåt är en rullning, och då släpper raden taget.
@@ -52,14 +61,25 @@ export function SvepRad({ onBockaAv, etikett, children }) {
     setDx(Math.max(0, Math.min(SVEP_TAK_PX, x)));
   };
   const slapp = () => {
-    const nadde = dx >= SVEP_GRANS_PX;
+    const nadde = !avbruten && dx >= SVEP_GRANS_PX;
     start.current = null;
     if (!nadde) {
       setDx(0);
       return;
     }
     setKlar(true);
-    Promise.resolve(onBockaAv()).finally(() => {
+    // ⛔ ETT SYNKRONT KAST STÄLLER TILLBAKA RADEN OCH KASTAS VIDARE: utan det nåddes aldrig `finally`, och raden stod kvar utdragen (mac2023:s granskning
+    // av 741). Felet sväljs inte, det går vidare som vilket fel som helst i en händelse. Ett avvisat löfte går vidare på samma sätt, som i `OpsButton`.
+    /** @type {unknown} */
+    let svar;
+    try {
+      svar = onBockaAv();
+    } catch (fel) {
+      setKlar(false);
+      setDx(0);
+      throw fel;
+    }
+    Promise.resolve(svar).finally(() => {
       setKlar(false);
       setDx(0);
     });

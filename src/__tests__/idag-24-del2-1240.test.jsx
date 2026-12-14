@@ -48,6 +48,25 @@ describe("svepet bockar av", () => {
     expect(bockaAv).not.toHaveBeenCalled();
   });
 
+  it("kastar bockaAv direkt fjädrar raden ändå tillbaka (mac2023:s granskning av 741)", async () => {
+    const bockaAv = vi.fn(() => {
+      throw new Error("nätet svarar inte");
+    });
+    // jsdom rapporterar felet från händelsen till fönstret, och provet tar emot det där i stället för att det skrivs ut.
+    const fangad = vi.fn((/** @type {Event} */ e) => e.preventDefault());
+    window.addEventListener("error", fangad);
+    render(<OpsEventList rader ariaLabel="Idag" events={[{ id: "a", title: "Köpa bröd", daysLeft: 0, bockaAv }]} />);
+    svep(yta(), SVEP_GRANS_PX + 10);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    window.removeEventListener("error", fangad);
+    expect(bockaAv).toHaveBeenCalledTimes(1);
+    expect(fangad).toHaveBeenCalled();
+    expect(yta().style.transform || "").not.toMatch(/translateX\((?!0)/);
+    expect(document.querySelector("[data-svep-knapp]")).toBeNull();
+  });
+
   it("utan bockaAv går raden inte att svepa, och utan rader ritas inget omslag", () => {
     const { rerender } = render(<OpsEventList rader ariaLabel="Idag" events={[{ id: "a", title: "Möte", daysLeft: 0 }]} />);
     expect(document.querySelector("[data-svep-rad]")).toBeNull();
@@ -79,6 +98,24 @@ describe("långtrycket", () => {
     expect(poster).toEqual(["Öppna", "Bocka av", "Dela"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Bocka av" }));
     expect(klar).toHaveBeenCalled();
+  });
+
+  it("öppnar långtrycket menyn bockar ett drag efteråt inte av (mac2023:s granskning av 741)", () => {
+    vi.useFakeTimers();
+    const bockaAv = vi.fn();
+    const radkallor = { paminnelse: { etikett: "Påminnelse", atgarder: () => [], dela: () => ({ onClick: () => {} }) } };
+    render(<OpsEventList rader ariaLabel="Idag" radkallor={radkallor} events={[{ id: byggRadId("paminnelse", "p1"), title: "Köpa bröd", daysLeft: 0, bockaAv }]} />);
+    // Fingret ligger på radens innehåll, så händelserna bubblar upp genom både långtrycket och svepet, som på en riktig skärm.
+    const el = /** @type {HTMLElement} */ (yta().firstElementChild);
+    peka(el, "pointerdown", 20, 100);
+    act(() => {
+      vi.advanceTimersByTime(LANGTRYCK_MS + 10);
+    });
+    peka(el, "pointermove", 20 + SVEP_GRANS_PX / 2, 101);
+    peka(el, "pointermove", 20 + SVEP_GRANS_PX + 20, 101);
+    peka(el, "pointerup", 20 + SVEP_GRANS_PX + 20, 101);
+    vi.useRealTimers();
+    expect(bockaAv).not.toHaveBeenCalled();
   });
 
   it("en rad utan något att öppna eller göra har inget långtryck", () => {

@@ -23,6 +23,7 @@ Idag 2.4 del 2 (lifehub.app#1240, CP:s beslut 2026-12-14): svepet, långtrycket,
   källans egna åtgärder och Dela. Den innehåller inga nya åtgärder och har ingen ⋮ på raden.
 - **`svar`:** svarsknappar i raden för en inbjudan som inte är besvarad, till exempel Kommer, Kanske och Kommer inte.
 - **`ny: false`:** en rad som redan är sedd får rubriken i normal vikt.
+- **Svepet efter mac2023:s granskning:** kastar `bockaAv` direkt fjädrar raden ändå tillbaka, och ett drag efter att långtryckets meny öppnats bockar inte av.
 
 ## 0.321.0
 
@@ -37,6 +38,19 @@ Idag 2.4 del 1 (lifehub.app#1240, CP:s beslut 2026-12-14): filterbladet, chipsen
 - **`OpsFilterPanel layout="blad"`**: en knapp som öppnar ett blad med grupperna och sorteringen som chips, plus `children` för appens egna val.
   Knappen tänds med en prick av ett filter, av ändrad sortering och av `extraAktiv`. `sorting.fallback` krävs, som i ikonläget.
 - **`OpsFilterChips`**: det som är filtrerat som borttagbara chips ("Vem: Du ×"), med `extra` för appens egna. Ritar ingenting när inget är filtrerat.
+
+## 0.320.4
+
+Inget streck mellan hubbens ikon och den aktiva gruppens namn i rubriken när grupplistan är infälld (cllp/lifehub.app#1239, #1312). Avståndet skiljer dem åt.
+
+## 0.320.3
+
+Meddelanden använder samma modulram i visning och inställningar, så att rubrik och åtgärdernas ankare ligger stilla. Den egna rullytan mäts till skalets botten. Två kolumner på dator och samtalets befintliga tillbaka-huvud på telefon finns kvar. Ett byggt webbläsarprov mäter bytet, återgången och skrivfältet i sex fall.
+
+## 0.320.2
+
+- Chattens biblioteksväljare kan infoga interna postlänkar i utkastet för alla posttyper. Mottagarens befintliga behörighet avgör kortet och visningen, utan publik delning eller filkopiering.
+- Äldre filbaserade väljare fungerar kvar. Läsfel visas vid valet och ett avbrutet val kan inte infogas efter stängning.
 
 ## 0.320.1
 

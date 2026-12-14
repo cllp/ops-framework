@@ -50,7 +50,7 @@ export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   return (
     <>
       {bockaAv ? (
-        <SvepRad onBockaAv={bockaAv} etikett={bockaAvEtikett}>
+        <SvepRad onBockaAv={bockaAv} etikett={bockaAvEtikett} avbruten={punkt !== null}>
           {inre}
         </SvepRad>
       ) : (
