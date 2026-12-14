@@ -225,7 +225,7 @@ function OpsBottomNavRitad({
         <div className="mx-auto flex h-(--bottom-nav-h) max-w-md items-center gap-3">
           <div data-flytande-kapsel="" className="pointer-events-auto flex min-w-0 flex-1 items-stretch rounded-full bg-raised/90 px-2 shadow-lg backdrop-blur-md">
             <Dampad pa={panelOppen}>
-              {inRow.map((entry) => <BottomPost key={entry.href} entry={entry} activeHref={activeHref} ark={ark} onClick={(e) => klick(entry.href, e)} badgeText={badgeText} />)}
+              {inRow.map((entry) => <BottomPost key={entry.href} entry={entry} activeHref={activeHref} ark={ark} onClick={(e) => klick(entry.href, e)} badgeText={badgeText} flytande />)}
             </Dampad>
           </div>
           {primaryAction ? (
@@ -600,17 +600,19 @@ function platsKlass(active) {
  * ⛔ CP 2026-11-13, skärmbild av bottenraden i appen: "Det är nästan ingen skillnad på ikon färgen på valt område. Om jag valt idag är det oklart vad jag
  * valt." Mätt: `--color-accent` (#8E7A4E) och `--color-ink-muted` (#8a8078) är nästan lika ljusa, kontrast cirka 1,05:1 mellan dem, så bara nyansen skilde.
  * Nu har den valda platsen en ljus platta bakom ikonen (`bg-accent-subtle`, samma språk som toppradens valda ikon) och etiketten i `text-ink` och `font-medium` (flikens vikt, typografivakten).
+ * CP 2026-12-14, #1313: flytande läge bär i stället valt med accent, kraftigare streck och svag ikonfyllning, utan platta.
  * @param {boolean} active
+ * @param {boolean} [flytande]
  */
-function ikonPlatta(active) {
+function ikonPlatta(active, flytande = false) {
   // ⛔ `-my-0.5` TAR TILLBAKA PLATTANS `py-0.5`: plattan ritas 2 px utanför ikonen, men ikonen står kvar där `check-skalyta` mäter den
   // (8 px under radens överkant, bolag-ops#565). Utan den flyttade plattan ikonen 2 px nedåt, och `scaffold` blev röd på 30 kontroller (PR 591, 56793fc).
-  return cx("relative -my-0.5 inline-flex items-center justify-center rounded-full px-3 py-0.5 [&_svg]:size-6", active ? "bg-accent-subtle" : "");
+  return cx("relative -my-0.5 inline-flex items-center justify-center rounded-full px-3 py-0.5 [&_svg]:size-6", !flytande && active ? "bg-accent-subtle" : "", flytande && (active ? "[&_svg]:stroke-[2.1] [&_svg]:fill-accent/14" : "[&_svg]:stroke-[1.6]"));
 }
 
-/** @param {boolean} active */
-function etikettKlass(active) {
-  return cx("max-w-full truncate text-liten", active ? "font-medium text-ink" : "");
+/** @param {boolean} active @param {boolean} [flytande] */
+function etikettKlass(active, flytande = false) {
+  return cx("max-w-full truncate text-liten", flytande ? (active ? "font-semibold text-accent" : "font-medium") : (active ? "font-medium text-ink" : ""));
 }
 
 /**
@@ -618,9 +620,9 @@ function etikettKlass(active) {
  * Medan arket är öppet är den knappen den enda aktiva fliken. Adressen rörs inte,
  * så när arket stängs är den tidigare fliken vald igen.
  *
- * @param {{ entry: import("../lib/nav.js").NavPost, activeHref: string, ark?: { href: string, oppen: boolean, onOppen: (oppen: boolean) => void, snabbmeny?: boolean, onTillSidan?: () => void }, onClick: (e: any) => void, badgeText: string }} props
+ * @param {{ entry: import("../lib/nav.js").NavPost, activeHref: string, ark?: { href: string, oppen: boolean, onOppen: (oppen: boolean) => void, snabbmeny?: boolean, onTillSidan?: () => void }, onClick: (e: any) => void, badgeText: string, flytande?: boolean }} props
  */
-function BottomPost({ entry, activeHref, ark, onClick, badgeText }) {
+function BottomPost({ entry, activeHref, ark, onClick, badgeText, flytande = false }) {
   const arArk = Boolean(ark && entry.href === ark.href);
   const active = ark?.oppen ? arArk : entryActive(entry, activeHref);
   // ⛔ 0.103.0: ETT LÅNGTRYCK PÅ IKONEN SKAPAR I MODULEN (`entry.skapa`), se `OpsSkapaGenvag.jsx`. Ett vanligt tryck gör det det
@@ -656,21 +658,21 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText }) {
         }}
         className={cx(platsKlass(active), lang.aktiv ? LANGTRYCK_KLASS : "", egen && LANGTRYCK_SYNS)}
       >
-        <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active)}>
+        <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande)}>
           {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
           {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="inline" /> : null}
         </span>
-        <span className={etikettKlass(active)}>{entry.label}</span>
+        <span className={etikettKlass(active, flytande)}>{entry.label}</span>
       </button>
     );
   }
-  return <BottomLank entry={entry} active={active} onClick={onClick} badgeText={badgeText} genvag={langLank} />;
+  return <BottomLank entry={entry} active={active} onClick={onClick} badgeText={badgeText} genvag={langLank} flytande={flytande} />;
 }
 
 /**
- * @param {{ entry: import("../lib/nav.js").NavPost, active: boolean, onClick: (e: any) => void, badgeText: string, genvag: ReturnType<typeof useSkapaGenvag> }} props
+ * @param {{ entry: import("../lib/nav.js").NavPost, active: boolean, onClick: (e: any) => void, badgeText: string, genvag: ReturnType<typeof useSkapaGenvag>, flytande?: boolean }} props
  */
-function BottomLank({ entry, active, onClick, badgeText, genvag }) {
+function BottomLank({ entry, active, onClick, badgeText, genvag, flytande = false }) {
   return (
     <a
       href={entry.href}
@@ -691,11 +693,11 @@ function BottomLank({ entry, active, onClick, badgeText, genvag }) {
       aria-current={active ? "page" : undefined}
       className={cx(platsKlass(active), genvag.klass)}
     >
-      <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active)}>
+      <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande)}>
         {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
         {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="inline" /> : null}
       </span>
-      <span className={etikettKlass(active)}>{entry.label}</span>
+      <span className={etikettKlass(active, flytande)}>{entry.label}</span>
     </a>
   );
 }
