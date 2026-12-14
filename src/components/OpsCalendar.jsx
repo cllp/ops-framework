@@ -1081,7 +1081,8 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
             <span aria-hidden="true" className="flex text-ink-muted">
               <KalenderIkon size={16} />
             </span>
-            <span className="max-w-40 truncate">{etikett}</span>
+            {/* CP #1313: på telefon fick etiketten 31 av 90 px. Visa ikonen och behåll hela namnet i aria-label. */}
+            <span className="max-md:sr-only md:max-w-40 md:truncate">{etikett}</span>
             <ChevronNedIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
