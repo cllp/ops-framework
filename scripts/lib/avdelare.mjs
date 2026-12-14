@@ -28,8 +28,14 @@ export function granskaAvdelare(filer,{tak,golv=1}) {
    else fynd.push({fil,rad,token});
   }
   function strang(n,value){
+   // En genomskinlig reserverad kant ritar inget streck. Färg i något
+   // tillstånd gör däremot träffen relevant, till exempel hover:border-line.
+   const klasser=value.split(/\s+/);
+   const kanter=klasser.filter(k=>k.includes('border-'));
+   const osynlig=kanter.includes('border-transparent')&&kanter.every(k=>k==='border-transparent'||/^border-[tblr](?:-\d+)?$/.test(k));
    for(const re of [KLASS,TOKEN,CSS]){re.lastIndex=0;for(const m of value.matchAll(re)){
     const token=m[1];if(/^(?:border-[tblr]|divide-[xy])-0$/.test(token))continue;
+    if(re===KLASS&&osynlig&&token.startsWith('border-'))continue;
     lagg(n,token,value.slice(0,m.index).split('\n').length-1);
    }}
   }

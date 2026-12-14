@@ -11,7 +11,7 @@ describe('vakt mot avdelare, #1312',()=>{
   expect(r.fel).toContain('3 avdelare överskrider taket 0');
  });
  it('ser inline-linjetoken, hr och separatorkomponenter',()=>{
-  expect(mat('const X=()=> <><hr/><Menu.Separator/><div role="separator" style={{color:"var(--color-line)"}}/></>;').fynd.map(x=>x.token)).toEqual(['hr','Separator','role=separator','--color-line']);
+  expect(mat('const X=()=> <><hr/><Menu.Separator/><div role="separator"/></>; const css="color: var(--color-line)";').fynd.map(x=>x.token)).toEqual(['hr','Separator','role=separator','--color-line']);
  });
  it('ser inline-kant och CSS i en mallsträng',()=>{
   const r=mat('const css=`border-top: 1px solid black`; const X=()=> <div style={{borderBottom:"1px solid black"}}/>;');
@@ -19,6 +19,10 @@ describe('vakt mot avdelare, #1312',()=>{
  });
  it('räknar inte uttryckligen avstängda kanter',()=>{
   expect(mat('const X=()=> <div className="border-t-0 md:divide-y-0"/>;').fel).toEqual([]);
+ });
+ it('ser skillnaden mellan osynlig geometrikant och en kant som blir synlig',()=>{
+  expect(mat('const X=()=> <div className="border-t border-transparent"/>;').fel).toEqual([]);
+  expect(mat('const X=()=> <div className="border-t border-transparent hover:border-line"/>;').fynd).toHaveLength(1);
  });
  it('kräver motivering på just träffens rad och upptäcker döda undantag',()=>{
   const ok='const X=()=> <div className="border-l"/>; // streck-ok: Tidslinjens axel visar förloppet.';
