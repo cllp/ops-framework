@@ -23,6 +23,11 @@ Idag 2.4 del 1 (lifehub.app#1240, CP:s beslut 2026-12-14): filterbladet, chipsen
   Knappen tänds med en prick av ett filter, av ändrad sortering och av `extraAktiv`. `sorting.fallback` krävs, som i ikonläget.
 - **`OpsFilterChips`**: det som är filtrerat som borttagbara chips ("Vem: Du ×"), med `extra` för appens egna. Ritar ingenting när inget är filtrerat.
 
+## 0.320.2
+
+- Chattens biblioteksväljare kan infoga interna postlänkar i utkastet för alla posttyper. Mottagarens befintliga behörighet avgör kortet och visningen, utan publik delning eller filkopiering.
+- Äldre filbaserade väljare fungerar kvar. Läsfel visas vid valet och ett avbrutet val kan inte infogas efter stängning.
+
 ## 0.320.1
 
 Den flytande bottenkapseln har tio punkters luft ovanför ikonen och under texten, fyra mellan dem och samma höjd som mikrofonen. Delade tokens låter sidans nedre utrymme, plus och paneler följa höjden och textstorleken. Äldre bottenrad har kvar sitt läge; de två kvarvarande genomskinliga kantklasserna tas bort enligt granskningen.
