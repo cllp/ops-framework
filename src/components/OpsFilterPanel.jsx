@@ -126,7 +126,7 @@ function kravAntal(g) {
  *   som öppnar ett blad med alla grupper som chips, sorteringen och `children`. Visa det som är filtrerat med `OpsFilterChips` bredvid listan.
  * @param {boolean} [props.extraAktiv] (0.321.0) Med `"blad"`: något i `children` är ändrat, t.ex. en dold kalender. Tänder knappen som ett filter.
  * @param {import("react").ReactNode} [props.children] (0.321.0) Med `"blad"`: mer i bladet, efter sorteringen (appens egna val, som Kalendrar).
- * @param {string} [props.klarLabel] (0.321.0) Bladets stängknapp. Förval ur `ORD_FILTERBLAD`.
+ * @param {string} [props.klarLabel] (0.321.0) Bladets stängknapp ("Stäng", inte "Klar": ett statusval heter ofta Klar, och två knappar med samma namn i samma blad går inte att skilja på). Förval ur `ORD_FILTERBLAD`.
  * @param {string} [props.clearLabel]
  * @param {string} [props.moreLabel] Ordet efter antalet när mer än ett filter är satt, t.ex. "filter".
  */
@@ -611,7 +611,7 @@ export function OpsFilterChips({ groups, value, onChange, extra = [], ariaLabel,
  * @type {import("../lib/ord.js").Ordbok}
  */
 export const ORD_FILTERBLAD = {
-  klar: { sv: "Klar", en: "Done" },
+  klar: { sv: "Stäng", en: "Close" },
   filtrerat: { sv: "Filtrerat", en: "Filtered" },
   taBort: { sv: "Ta bort", en: "Remove" },
 };
