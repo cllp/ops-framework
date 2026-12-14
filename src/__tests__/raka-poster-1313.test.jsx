@@ -17,3 +17,14 @@ it("visar små märken, rubrik och tid i ordning och öppnar detaljerna i samma 
   expect(within(panel).getByText("Underlaget finns här")).toBeInTheDocument();
   expect(panel).toHaveTextContent("Skapad av Prov Person");
 });
+
+it("behåller skapare, tid och ursprung i panelen även för en rad med registrerad källa", async () => {
+  render(<OpsEventList rader radkallor={{ inkorg: { etikett: "Inkorgen" } }} events={[{ id: "inkorg:prov", title: "Kvitto taxi", slag: 1, slagLabel: "Uppgift", kind: "Uppgift", skapadAv: { namn: "ops-agent", typ: "agent" }, skapad: "2026-09-30T08:00:00Z", ursprung: { modul: "Ekonomi", url: "/inkorg", urlEtikett: "Öppna inkorgen" } }]} />);
+  expect(screen.queryByText(/Skapad av/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Kvitto taxi", exact: true }));
+  const panel = await screen.findByRole("dialog");
+  expect(panel).toHaveTextContent("Skapad av ops-agent");
+  expect(panel).toHaveTextContent("2026-09-30 10:00");
+  expect(panel).toHaveTextContent("i Ekonomi");
+  expect(within(panel).getByRole("link", { name: "Öppna inkorgen" })).toHaveAttribute("href", "/inkorg");
+});

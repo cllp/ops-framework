@@ -108,3 +108,13 @@ it("byter från Verktyg till profilmenyn utan att lämna två blad öppna", asyn
   await waitFor(() => expect(document.querySelector("[data-appar-ark]")).toBeNull());
   expect(await screen.findByRole("button", { name: "Logga ut", exact: true })).toBeInTheDocument();
 });
+
+it("stänger Skapa-snabbmenyn när profilen öppnas", async () => {
+  const inspelare = { starta: vi.fn(async () => {}), stoppa: vi.fn(async () => ({ blob: new Blob(["a"], { type: "audio/webm" }), mimeType: "audio/webm", sekunder: 1 })), kasta: vi.fn(), niva: () => 0 };
+  render(<OpsAppShell flytandeNavigering snabbmenyer profilInnehall={<span>CP</span>} fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[]} activeHref="/idag" flytandeSkapa={["/idag"]} talk={{ onTalk: vi.fn(), inspelare }} skapa={{ arende: () => null, lage: "g" }} meny={{ sektioner: [], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
+  fireEvent.click(document.querySelector("[data-ops-flytande-skapa]"));
+  await screen.findByRole("dialog", { name: "Skapa", exact: true });
+  fireEvent.click(document.querySelector('[data-ops-toppkapsel] button[aria-label="Meny"]'));
+  await waitFor(() => expect(document.querySelector('[data-ops-snabbmeny="skapa"]')).toBeNull());
+  expect(await screen.findByRole("button", { name: "Logga ut", exact: true })).toBeInTheDocument();
+});

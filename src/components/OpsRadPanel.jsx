@@ -150,6 +150,10 @@ export function idagradTillHandelse(h, etikett, fran, statusWords) {
     ...(typeof h.kind === "string" && h.kind ? { typ: { namn: h.kind, ...(h.kindIcon ? { ikon: h.kindIcon } : {}), ...(h.slag ? { slag: h.slag } : {}) } } : {}),
     ...(h.status && statusWords[h.status] ? { status: h.status } : {}),
     ...(h.details ? { beskrivning: h.details } : {}),
+    // CP #1313: ursprunget flyttar från listan till panelen, det får inte tappas på vägen.
+    ...(h.skapadAv ? { skapadAv: h.skapadAv } : {}),
+    ...(h.skapad ? { skapad: h.skapad } : {}),
+    ...(h.ursprung ? { ursprung: h.ursprung } : {}),
     ...(etikett ? { kalla: franRad(fran, etikett) } : {}),
   };
 }

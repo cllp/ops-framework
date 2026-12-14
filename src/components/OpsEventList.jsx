@@ -498,7 +498,7 @@ function OpsEventListRitad({
   const radpanel = radkallorK ? <OpsRadPanel rad={radRad} form="idag" radkallor={radkallorK} onStang={() => setRadId(null)} statusWords={statusWords} sprak={sprak} /> : null;
 
   const detaljpanel = rader && detaljRad ? <PanelDialog oppen onStang={() => setDetaljId(null)} titel={detaljRad.title}>
-    <OpsHandelsePanel handelse={{ ...idagradTillHandelse(detaljRad, detaljRad.ursprung?.modul ?? "", franModulEtikett, statusWords), skapadAv: detaljRad.skapadAv, skapad: detaljRad.skapad, ursprung: detaljRad.ursprung }} onTillbaka={() => setDetaljId(null)} atgarder={detaljRad.atgard} statusWords={statusWords} sprak={sprak} />
+    <OpsHandelsePanel handelse={idagradTillHandelse(detaljRad, detaljRad.ursprung?.modul ?? "", franModulEtikett, statusWords)} onTillbaka={() => setDetaljId(null)} atgarder={detaljRad.atgard} statusWords={statusWords} sprak={sprak} />
   </PanelDialog> : null;
   if (!actionHint) return radpanel || detaljpanel ? <>{list}{radpanel}{detaljpanel}</> : list;
 
