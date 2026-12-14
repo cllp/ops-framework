@@ -4358,4 +4358,4 @@ Den raka listposten i #1313 har etiketter överst, 15 px-rubriken `text-radrubri
 
 När `OpsMeddelanden` får `modul` och `tillbaka` använder både samtalslistan och inställningarna samma `OpsModulRam`. Rubriken och kugghjulets högra ankare ligger därför kvar när läget växlar. Samtalslistan och samtalet behåller sina egna rullytor. På telefon använder ett öppet samtal sitt befintliga tillbaka-huvud, utan ett extra modulhuvud ovanför. Fristående chatt utan modul behåller sitt tidigare utförande.
 
-`check:skalyta` mäter bytet mot byggd kod vid 360, 390 och 1280 px i båda teman. Provet kontrollerar rubrikens och åtgärdens ankare, återgång, egen helhöjd och skrivfältets placering. Skärmbilder tas med skärmtäthet 3.
+`scripts/check-meddelanden-ram.mjs`, som ingår i `check:skalyta`, mäter bytet mot byggd kod vid 360, 390 och 1280 px i båda teman. Provet kontrollerar rubrikens och åtgärdens ankare, återgång, egen helhöjd och skrivfältets placering. Skärmbilder tas med skärmtäthet 3.
