@@ -325,9 +325,10 @@ export function OpsBrand({ namn = "OPS HUB", undertext, monogram, panelInfalld, 
           data-marke="gruppnamn"
           aria-hidden="true"
           title={under}
-          className={cx("hidden min-w-0 items-center gap-2 font-marke uppercase", panelInfalld && "lg:flex")}
+          className={cx("ml-1 hidden min-w-0 items-center font-marke uppercase", panelInfalld && "lg:flex")}
         >
-          <span className="h-4 w-px shrink-0 bg-line-strong" />
+          {/* ⛔ 0.320.3 (cllp/lifehub.app#1239, #1312): INGET STRECK MELLAN IKONEN OCH NAMNET. CP 2026-12-14: "Behövs det lilla strecket
+              mellan gruppnamnet och ikonen?" Nej: avståndet skiljer dem, och en avdelare här är en av de streck #1312 tar bort. */}
           <span
             className="block truncate text-ink text-(length:--marke-storlek) leading-none tracking-(--marke-undertext-sparrning) max-w-[calc(20ch+20*var(--marke-undertext-sparrning))]"
           >

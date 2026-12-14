@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.320.3
+
+Inget streck mellan hubbens ikon och den aktiva gruppens namn i rubriken när grupplistan är infälld (cllp/lifehub.app#1239, #1312). Avståndet skiljer dem åt.
+
 ## 0.320.1
 
 Den flytande bottenkapseln har tio punkters luft ovanför ikonen och under texten, fyra mellan dem och samma höjd som mikrofonen. Delade tokens låter sidans nedre utrymme, plus och paneler följa höjden och textstorleken. Äldre bottenrad har kvar sitt läge; de två kvarvarande genomskinliga kantklasserna tas bort enligt granskningen.
