@@ -273,10 +273,10 @@ describe("OpsMeddelanden: modulramen", () => {
       />,
     );
     await screen.findByRole("region", { name: "Meddelanden" });
-    const huvud = document.querySelector("[data-meddelanden-huvud]");
+    const huvud = document.querySelector("[data-vyhuvud]");
     const knapp = huvud?.querySelector("[data-modul-lage-knapp='installningar']");
     expect(knapp).toBeTruthy();
-    expect(huvud?.lastElementChild).toBe(knapp);
+    expect([...huvud.querySelectorAll("button,a,input,select,textarea")].at(-1)).toBe(knapp);
     expect(within(/** @type {HTMLElement} */ (huvud)).getByRole("button", { name: "Nytt meddelande" })).toBeTruthy();
   });
 });

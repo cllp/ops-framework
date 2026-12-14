@@ -167,4 +167,12 @@ describe("bild prövas", () => {
     // @ts-expect-error avsiktligt fel typ
     forvantaKrasch(() => render(<OpsBrand bild="/logga.png" />), /bild är \{ logga\?/);
   });
+
+  it("inget streck mellan ikonen och gruppens namn (0.320.3, CP 2026-12-14, #1312)", () => {
+    const { container } = render(<OpsBrand namn="LIFE HUB" panelInfalld undertext="Travel" bild={BILD} />);
+    const namn = container.querySelector('[data-marke="gruppnamn"]');
+    expect(namn?.textContent).toBe("Travel");
+    expect(namn?.querySelector(".w-px, .h-px, [class*='bg-line']")).toBeNull();
+    expect(namn?.children).toHaveLength(1);
+  });
 });
