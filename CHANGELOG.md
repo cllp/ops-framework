@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.320.0
+
+Valbart flytande skal med separat toppkapsel, profil som öppnar Meny, bottenkapsel med tre destinationer och separat mikrofon även på dator. Verktygsblad med personlig Anpassa, tre fästa verktyg på telefon och sex på dator. Samma befintliga ikonlänkar och röststyrning återanvänds. Idag och Kommande kan välja listposter utan rundad kortyta. Kalenderns befintliga flytande bubblor ändras inte. Bygger vidare på avdelarrättelsen 0.319.0.
+
 ## 0.319.0
 
 Avdelande streck ersätts med luft i menyer och inställningsrader. Topp, botten och gruppanel saknar synlig kant utan att deras geometri ändras. Den neutrala kalendercellens kant döljs, medan befintliga kalenderbubblor, markerade dagar, informationsbärande lager och Skapa är oförändrade. Ny regel och vakt mot avdelare med ett uppmätt tak som bara får sjunka.
