@@ -254,7 +254,7 @@ function OpsBottomNavRitad({
       data-panel-oppen={panelOppen ? "" : undefined}
       data-tangentbord={tangentbordUppe ? "uppe" : undefined}
       className={cx(
-        "pointer-events-auto fixed inset-x-0 bottom-0 border-t border-transparent bg-surface pb-(--safe-bottom) md:hidden",
+        "pointer-events-auto fixed inset-x-0 bottom-0 bg-surface pb-(--safe-bottom) md:hidden",
         ark?.snabbmeny && ark.oppen ? "z-(--z-modal)" : "z-(--z-chrome)",
         tangentbordUppe && "hidden",
       )}
@@ -329,7 +329,7 @@ function OpsBottomNavRitad({
               )}
               aria-describedby={undefined}
             >
-              <div className="flex items-center justify-between gap-4 border-b border-transparent px-4 py-3">
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
                 {/* ⛔ #164, andra granskningen: MED `meny` styr `meny.rubrik`
                     rubriken (samma form som header-hamburgarens h2), annars
                     oförändrat `sheetLabel`. Samma rad, samma prioritet.
@@ -512,13 +512,14 @@ export function Huvudatgard({ atgard, langtryckText, flytande = false }) {
         aria-haspopup={lang.aktiv ? "dialog" : undefined}
         aria-keyshortcuts={lang.kortkommando}
         className={cx(
-          "group relative inline-flex size-14 cursor-pointer items-center justify-center rounded-full",
+          "group relative inline-flex cursor-pointer items-center justify-center rounded-full",
+          flytande ? "size-(--flytande-kapsel-hojd) md:size-14" : "size-14",
           !flytande && "translate-y-[calc(0.25rem-var(--bottom-nav-overhang))]",
           // `touch-none` och utan förhandsvisning bara när knappen går att hålla in: en vanlig knapp ska bete sig som en.
           (knapp || lang.aktiv) && cx("touch-none", LANGTRYCK_KLASS),
           // ⛔ 0.167.0 (cllp/lifehub.app#522): PÅ LÅGA SKÄRMAR KRYMPER KNAPPEN OCH STICKER INTE UPP. Vid 267 px höjd täckte cirkeln
           // raderna ovanför bottenraden, och ett tryck på en rad i Biblioteket eller Inställningar startade TALK i stället.
-          "[@media(max-height:31.25rem)]:size-11 [@media(max-height:31.25rem)]:translate-y-1",
+          !flytande && "[@media(max-height:31.25rem)]:size-11 [@media(max-height:31.25rem)]:translate-y-1",
           "bg-accent text-accent-contrast",
           flytande ? "shadow-lg" : "ring-4 ring-surface",
           "transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-hover",
@@ -582,12 +583,13 @@ function Dampad({ pa, children }) {
  * för mörk, och tillsammans gjorde de att raden lät högre än förebilden.
  * @param {boolean} active @returns {string}
  */
-function platsKlass(active) {
+function platsKlass(active, flytande = false) {
   return cx(
     // ⛔ 0.62.0 (bolag-ops#565): `justify-start pt-2`, INTE `justify-center`. Ikonens läge bestäms uppifrån (SS paddingTop 8)
     // och lyftet är luft under etiketten (`--bottom-nav-lyft`). Centrerat steg ikonen bara halva höjdökningen i 0.59.1.
     // Platsen fyller hela radens höjd (`items-stretch` i raden), så hela kolumnen är träffyta, inte bara ikonen.
-    "relative flex min-h-11 flex-1 flex-col items-center justify-start gap-0.5 px-1 pt-2",
+    "relative flex min-h-11 flex-1 flex-col items-center justify-start px-1",
+    flytande ? "gap-(--flytande-flik-mellanrum) py-(--flytande-flik-luft)" : "gap-0.5 pt-2",
     "text-center transition-colors duration-(--duration-fast) ease-standard",
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
     active ? "text-accent" : "text-ink-muted hover:text-ink-secondary",
@@ -607,7 +609,7 @@ function platsKlass(active) {
 function ikonPlatta(active, flytande = false) {
   // ⛔ `-my-0.5` TAR TILLBAKA PLATTANS `py-0.5`: plattan ritas 2 px utanför ikonen, men ikonen står kvar där `check-skalyta` mäter den
   // (8 px under radens överkant, bolag-ops#565). Utan den flyttade plattan ikonen 2 px nedåt, och `scaffold` blev röd på 30 kontroller (PR 591, 56793fc).
-  return cx("relative -my-0.5 inline-flex items-center justify-center rounded-full px-3 py-0.5 [&_svg]:size-6", !flytande && active ? "bg-accent-subtle" : "", flytande && (active ? "[&_svg]:stroke-[2.1] [&_svg]:fill-accent/14" : "[&_svg]:stroke-[1.6]"));
+  return cx("relative inline-flex items-center justify-center rounded-full px-3 [&_svg]:size-6", !flytande && "-my-0.5 py-0.5", !flytande && active ? "bg-accent-subtle" : "", flytande && (active ? "[&_svg]:stroke-[2.1] [&_svg]:fill-accent/14" : "[&_svg]:stroke-[1.6]"));
 }
 
 /** @param {boolean} active @param {boolean} [flytande] */
@@ -656,7 +658,7 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText, flytande = fal
           if (!ark.snabbmeny && !egen) genvag.tryckt();
           ark.onOppen(!ark.oppen);
         }}
-        className={cx(platsKlass(active), lang.aktiv ? LANGTRYCK_KLASS : "", egen && LANGTRYCK_SYNS)}
+        className={cx(platsKlass(active, flytande), lang.aktiv ? LANGTRYCK_KLASS : "", egen && LANGTRYCK_SYNS)}
       >
         <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande)}>
           {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
@@ -691,7 +693,7 @@ function BottomLank({ entry, active, onClick, badgeText, genvag, flytande = fals
         onClick(e);
       }}
       aria-current={active ? "page" : undefined}
-      className={cx(platsKlass(active), genvag.klass)}
+      className={cx(platsKlass(active, flytande), genvag.klass)}
     >
       <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande)}>
         {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
