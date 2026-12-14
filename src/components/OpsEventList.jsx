@@ -3,7 +3,7 @@ import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
 import { slagText } from "../lib/slag.js";
-import { urgency } from "../lib/events.js";
+import { tidsgrupper, urgency } from "../lib/events.js";
 import { useHandelseOppnare } from "../lib/handelsekontext.js";
 import { HandelseLank } from "./HandelseLank.jsx";
 import { ChevronNedIkon } from "./icons.jsx";
@@ -111,6 +111,9 @@ const TONER = {
  *   `<källa>:<id>` med en källa i kartan blir tryckbar och öppnar `OpsRadPanel`: rubrik, när och "Från <etikett>" överst, källans knappar och Dela längst ned. Utelämnad: skalets `radkallor`, och finns inte heller de beter sig
  *   varje rad som förut. ⛔ En rad med `handelseId` går aldrig hit (händelsen har sin panel), och en rad med `details` behåller sin utfällning: panelen visar samma innehåll, men ingen rad tappar sitt sätt att läsas.
  * @param {boolean} [props.rader] Listposter utan rundad kortyta, för Idag och Kommande i #1313. Kalenderns bubblor ändras inte.
+ * @param {boolean} [props.tidsrubriker] (0.321.0, lifehub.app#1240, Idag 2.4) Delar listan under rubrikerna Försenat, Idag, I morgon, Denna vecka,
+ *   Senare och Utan datum, ur `daysLeft`. Ordningen inom varje rubrik är listans egen. Appen sätter den bara när listan är sorterad närmast först:
+ *   med en annan sortering hade rubrikerna brutit sorteringen. Utan propen ritas listan precis som förut.
  * @param {{ oppet?: string, pagar?: string, vantar?: string, klart?: string, akut?: string }} [props.statusWords]
  *   Orden för de fem statuslägena. ⛔ KRÄVS för varje status som faktiskt förekommer: en prick
  *   utan ord är en färg som bär betydelsen ensam, och det är osynligt för skärmläsaren och för
@@ -120,6 +123,7 @@ const TONER = {
 function OpsEventListRitad({
   events,
   rader = false,
+  tidsrubriker = false,
   onNavigate,
   ariaLabel,
   labels = {},
@@ -229,9 +233,13 @@ function OpsEventListRitad({
   // kort. CP (bolag-ops Idag): två kundfakturor i "kräver dig nu" låg i ETT
   // mörkt kort med streck emellan; Inkorg har redan ett kort per post med
   // gap-3. Samma mönster här så Idag/Kommande och Inkorg läses likadant.
-  const list = (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label={ariaLabel}>
-      {events.map((h) => {
+  /**
+   * En lista med rader. ⛔ SAMMA RADER MED OCH UTAN TIDSRUBRIKER: rubrikerna delar bara listan i flera, de ritar inte raderna på något annat sätt.
+   * @param {import("../lib/events.js").OpsEvent[]} poster @param {string | undefined} etikett
+   */
+  const ritaLista = (poster, etikett) => (
+    <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label={etikett}>
+      {poster.map((h) => {
         const state = urgency(h);
         const marke = word[state];
         // ⛔ Bunden till en const och inte läst som `h.url` i klickhanteraren:
@@ -493,6 +501,25 @@ function OpsEventListRitad({
       })}
     </ul>
   );
+  /*
+   * ⛔ TIDSRUBRIKERNA (0.321.0, lifehub.app#1240). CP valde Idag 2.4: en lång lista blir lättare att skumma med rubriker efter tid, som i Outlook.
+   * Rubriken är liten och dämpad, och luften mellan grupperna är större än mellan raderna (CP 2026-12-10 om Heldag och Under dagen). En grupp utan
+   * rader får ingen rubrik. Varje del är en egen lista med rubriken som namn, så skärmläsaren hör var den är.
+   */
+  const ordTid = ORD_TIDSRUBRIKER;
+  const list = tidsrubriker ? (
+    <div className="flex flex-col gap-6" aria-label={ariaLabel} role="group" data-tidsrubriker="">
+      {tidsgrupper(events).map((g) => {
+        const rubrik = ordTid[g.nyckel][sprak === "en" ? "en" : "sv"];
+        return (
+          <section key={g.nyckel} className="flex flex-col gap-2" data-tidsgrupp={g.nyckel}>
+            <h2 className="m-0 text-meta font-medium text-ink-muted">{rubrik}</h2>
+            {ritaLista(g.poster, rubrik)}
+          </section>
+        );
+      })}
+    </div>
+  ) : ritaLista(events, ariaLabel);
 
   // ⛔ PANELEN LIGGER I EN PORTAL när den är öppen och ritar ingenting när den är stängd: utan `radkallor` är utdata exakt som förut.
   const radpanel = radkallorK ? <OpsRadPanel rad={radRad} form="idag" radkallor={radkallorK} onStang={() => setRadId(null)} statusWords={statusWords} sprak={sprak} /> : null;
@@ -528,6 +555,19 @@ export const ORD_OPSEVENTLIST = {
   skapadAvEtikett: { sv: "Skapad av", en: "Created by" },
   iModulEtikett: { sv: "i", en: "in" },
   franModulEtikett: { sv: "Från", en: "From" },
+};
+
+/**
+ * Tidsrubrikernas ord (0.321.0, lifehub.app#1240). En egen ordbok och inte props: rubrikerna är ramverkets indelning, och samma ord i varje app.
+ * @type {Record<import("../lib/events.js").Tidsgrupp, { sv: string, en: string }>}
+ */
+export const ORD_TIDSRUBRIKER = {
+  forsenat: { sv: "Försenat", en: "Overdue" },
+  idag: { sv: "Idag", en: "Today" },
+  imorgon: { sv: "I morgon", en: "Tomorrow" },
+  veckan: { sv: "Denna vecka", en: "This week" },
+  senare: { sv: "Senare", en: "Later" },
+  odaterat: { sv: "Utan datum", en: "No date" },
 };
 
 /**

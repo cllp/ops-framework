@@ -143,6 +143,46 @@ export function splitTodayUpcoming(events) {
 }
 
 /**
+ * @typedef {"forsenat" | "idag" | "imorgon" | "veckan" | "senare" | "odaterat"} Tidsgrupp
+ */
+
+/** Tidsgruppernas ordning i listan, närmast först och odaterat sist (samma som `collectEvents`). */
+export const TIDSGRUPPER = /** @type {const} */ (["forsenat", "idag", "imorgon", "veckan", "senare", "odaterat"]);
+
+/**
+ * Delar en lista efter tid, för tidsrubrikerna i `OpsEventList` (0.321.0, lifehub.app#1240, Idag 2.4).
+ *
+ * ⛔ UR `daysLeft` OCH `pagar`, SAMMA FAKTA SOM `urgency`. En rubrik som räknade sina dagar på eget sätt hade kunnat säga "I morgon" om en rad
+ * vars märke säger "Försenat". Pågående och dagens rader står under Idag, och försenat står ensamt överst eftersom det är det som kostar att missa.
+ *
+ * ⛔ "DENNA VECKA" ÄR RESTEN AV VECKAN MÅNDAG TILL SÖNDAG, efter i morgon. På lördag finns bara söndag kvar, och på söndag ingenting: då går allt
+ * efter i morgon till Senare. En vecka räknad som sju dagar framåt hade gjort "denna vecka" till nästa veckas tisdag.
+ *
+ * Ordningen inom varje grupp är listans egen, och grupper utan rader tas bort.
+ *
+ * @param {OpsEvent[]} events
+ * @param {Date} [idag] Dagens datum. Förval: nu.
+ * @returns {{ nyckel: Tidsgrupp, poster: OpsEvent[] }[]}
+ */
+export function tidsgrupper(events, idag = new Date()) {
+  const veckodag = ((idag.getDay() + 6) % 7) + 1; // måndag 1 ... söndag 7
+  const kvarIVeckan = 7 - veckodag;
+  /** @type {Record<Tidsgrupp, OpsEvent[]>} */
+  const hinkar = { forsenat: [], idag: [], imorgon: [], veckan: [], senare: [], odaterat: [] };
+  for (const h of events || []) {
+    if (!h) continue;
+    const u = urgency(h);
+    if (u === "odaterat") hinkar.odaterat.push(h);
+    else if (u === "forsenat") hinkar.forsenat.push(h);
+    else if (u === "pagar") hinkar.idag.push(h);
+    else if (/** @type {number} */ (h.daysLeft) === 1) hinkar.imorgon.push(h);
+    else if (/** @type {number} */ (h.daysLeft) <= kvarIVeckan) hinkar.veckan.push(h);
+    else hinkar.senare.push(h);
+  }
+  return TIDSGRUPPER.filter((n) => hinkar[n].length > 0).map((nyckel) => ({ nyckel, poster: hinkar[nyckel] }));
+}
+
+/**
  * Hela dagar mellan två datum, tid på dygnet borträknad.
  *
  * ⛔ KALENDERDAGAR OCH INTE DYGN, och skillnaden är hela poängen. Klockan 23.59
