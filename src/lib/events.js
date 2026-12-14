@@ -78,6 +78,11 @@
  *   så ihopslagningen lägger den efter andra rader med samma `daysLeft`. Utan flaggan
  *   försvinner ordningen försenat, i dag, snarast så fort en händelse med `daysLeft` 0
  *   ligger mellan dem.
+ * @property {() => void | Promise<unknown>} [bockaAv] (0.322.0, lifehub.app#1240) Ett svep åt höger bockar av raden, i radlistan (`rader`). Samma åtgärd
+ *   ska finnas i källans `atgarder`, så att tangentbordet och långtrycket når den: svepet är en genväg och aldrig den enda vägen.
+ * @property {{ etikett: string, alternativ: ReadonlyArray<{ varde: string, etikett: string }>, onSvara: (varde: string) => void | Promise<unknown> }} [svar]
+ *   (0.322.0) Svarsknappar i raden ("Kommer", "Kanske", "Kommer inte"), för en inbjudan som inte är besvarad. `etikett` är gruppens namn för skärmläsaren.
+ * @property {boolean} [ny] (0.322.0) `false`: raden är redan sedd, och rubriken står i normal vikt. `true` eller utelämnad: som förut.
  * @property {import("react").ReactNode} [atgard] Appens egen kontroll för raden, till exempel
  *   en knapp som bockar av den. ⛔ RAMVERKET RITAR DEN, TOLKAR DEN ALDRIG: vad en åtgärd
  *   gör är appens sak, var den hamnar och att den hamnar likadant på varje rad är vår.

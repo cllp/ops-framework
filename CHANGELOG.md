@@ -9,6 +9,21 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.322.0
+
+Idag 2.4 del 2 (lifehub.app#1240, CP:s beslut 2026-12-14): svepet, långtrycket, svaret i raden och rubrikens vikt. Allt gäller radlistan
+(`OpsEventList rader`) och bara rader som ber om det.
+
+### Nytt
+
+- **Svepet:** en rad med `bockaAv` bockas av med ett svep åt höger. "Bocka av" är en rundad knapp i bakgrundens ton med en tunn bock,
+  och raden glider rakt undan. Ett kort svep fjädrar tillbaka. Ett drag som mest går uppåt räknas som rullning, och ett musdrag gör ingenting.
+  Svepet är en genväg: samma åtgärd ska finnas bland källans `atgarder`.
+- **Långtrycket:** ett långtryck eller ett högerklick på en rad öppnar en meny vid fingret med samma åtgärder som radens panel, alltså Öppna,
+  källans egna åtgärder och Dela. Den innehåller inga nya åtgärder och har ingen ⋮ på raden.
+- **`svar`:** svarsknappar i raden för en inbjudan som inte är besvarad, till exempel Kommer, Kanske och Kommer inte.
+- **`ny: false`:** en rad som redan är sedd får rubriken i normal vikt.
+
 ## 0.321.0
 
 Idag 2.4 del 1 (lifehub.app#1240, CP:s beslut 2026-12-14): filterbladet, chipsen och tidsrubrikerna. Inget ändras för en app som inte ber om det.
