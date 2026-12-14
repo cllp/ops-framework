@@ -8,10 +8,10 @@ Toppen är gruppikonen till vänster och en kapsel med fästa verktyg och profil
 
 ## Första kodskivan
 
-OpsBottomNav kan ritas med uttryckligt flytande läge. Samma befintliga navigationsposter, callbacks, huvudåtgärd, TALK, långtryck, tangentbordshantering och panelernas inert-läge återanvänds. Läget kräver utanMeny så en separat bottenmeny inte blir kvar. Standardläget behåller gamla raden för övriga konsumenter. Skalet och appen är ännu inte kopplade till det nya läget.
+OpsBottomNav kan ritas med uttryckligt flytande läge. Samma befintliga navigationsposter, callbacks, huvudåtgärd, TALK, långtryck, tangentbordshantering och panelernas inert-läge återanvänds. Läget kräver utanMeny så en separat bottenmeny inte blir kvar. Standardläget behåller gamla raden för övriga konsumenter. Skalet kan nu välja läget med flytandeNavigering och profilInnehall. Samma befintliga profilmeny öppnas från toppkapseln på både mobil och dator; appen är ännu inte inkopplad.
 
-Det nya beteendeprovet var rött utan implementationen: kapseln saknades. Första försöket utan pretest saknade genererad versionsfil och räknas inte som produktbevis. Med rätt npm test-kommando och implementation är 44 prov gröna i tre filer, inklusive befintliga bottomnav- och modalprov. Inga timeouter eller assertions sänktes.
+Det nya beteendeprovet var rött utan implementationen: kapseln saknades. Första försöket utan pretest saknade genererad versionsfil och räknas inte som produktbevis. Med rätt npm test-kommando och implementation är 44 prov gröna i tre filer, inklusive befintliga bottomnav- och modalprov. Inga timeouter eller assertions sänktes. Efter skalets profilkoppling är 81 prov gröna i fyra filer, inklusive skal-, bottomnav- och modalprov. Detta är riktad verifiering, inte fullgrind eller byggda bildbevis.
 
 ## Återstår
 
-Skalets toppkapsel, profilmeny, appkoppling, Verktyg-blad och Anpassa, separata plusknappens placering, listornas avtalade förenkling, byggda browserbilder på mobil och dator i båda teman, tester av säkra ytor/tangentbord/paneler och kalenderbubblornas oförändrade geometri. Fulla vakter och CI samt oberoende granskning återstår. Ingen publicering eller testklar-markering påstås.
+Appkoppling, Verktyg-blad och Anpassa, separata plusknappens placering, listornas avtalade förenkling, byggda browserbilder på mobil och dator i båda teman, tester av säkra ytor/tangentbord/paneler och kalenderbubblornas oförändrade geometri. Fulla vakter och CI samt oberoende granskning återstår. Ingen publicering eller testklar-markering påstås.

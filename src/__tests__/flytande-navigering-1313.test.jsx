@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { OpsBottomNav } from "../components/OpsBottomNav.jsx";
+import { OpsAppShell } from "../components/OpsAppShell.jsx";
 
 const NAV = [
   { href: "/idag", label: "Idag", icon: <svg aria-hidden="true" /> },
@@ -31,5 +32,24 @@ describe("flytande bottenkapsel, CP:s beslut i #1313", () => {
     render(<OpsBottomNav nav={NAV} activeHref="/idag" />);
     expect(screen.getByRole("button", { name: "Meny" })).toBeInTheDocument();
     expect(document.querySelector("[data-flytande-kapsel]")).toBeNull();
+  });
+});
+
+
+describe("profilmenyn och toppkapseln i #1313", () => {
+  it("öppnar samma meny från profilen utan en andra Meny-knapp i botten", async () => {
+    const aktivitet = vi.fn();
+    render(<OpsAppShell flytandeNavigering profilInnehall={<span>CP</span>} brand="LifeHub" fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[]} activeHref="/idag" meny={{ sektioner: [[{ key: "aktivitet", etikett: "Aktivitet", onClick: aktivitet }]], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
+    const profil = screen.getByRole("button", { name: "Meny", exact: true });
+    const kapsel = document.querySelector("[data-ops-toppkapsel]");
+    expect(kapsel).not.toBeNull();
+    expect(kapsel.contains(profil)).toBe(true);
+    expect(within(profil).getByText("CP")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Meny", exact: true })).toHaveLength(1);
+    expect(document.querySelector("[data-flytande-kapsel]")).not.toBeNull();
+    fireEvent.click(profil);
+    const meny = await screen.findByRole("dialog");
+    fireEvent.click(within(meny).getByText("Aktivitet"));
+    await waitFor(() => expect(aktivitet).toHaveBeenCalledTimes(1));
   });
 });
