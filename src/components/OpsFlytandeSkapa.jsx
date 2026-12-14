@@ -18,12 +18,12 @@ import { useTangentbordUppe } from "../lib/tangentbord.js";
  * ⛔ Knappen ligger ovanför spelraden (`--spelrad-h`) och bottenraden (`--bottom-nav-h`, 0 medan tangentbordet är uppe), under dialoger
  * (`--z-chrome` mot `--z-overlay`). Från 768 px finns den inte (`md:hidden`): där har huvudet ett plus.
  *
- * @param {{ mojlig: boolean, panelOppen: boolean, talkLage: string, onOppna: () => void, label: string, oppen?: boolean, stangEtikett?: string }} props
+ * @param {{ mojlig: boolean, panelOppen: boolean, talkLage: string, onOppna: () => void, label: string, oppen?: boolean, stangEtikett?: string, dator?: boolean }} props
  *   `mojlig`: appen har slagit på knappen för vyn och skalet har en lista att öppna. `onOppna` är SAMMA funktion som mikrofonens långtryck.
  *   `oppen`: snabbmenyn är uppe. Knappen blir ett kryss och ligger över dimningen, så ett nytt tryck stänger. `stangEtikett` är då knappens namn, på användarens språk
  *   ur skalet (`closeLabel`). Inget svenskt förval här (`check-sprak`): utan den heter knappen `label` som förut.
  */
-export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label, oppen = false, stangEtikett }) {
+export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label, oppen = false, stangEtikett, dator = false }) {
   const tangentbordUppe = useTangentbordUppe();
   const dialogOppen = useDialogOppen(mojlig);
   const syns = flytandeSkapaSyns({ pa: mojlig, tangentbordUppe, panelOppen, dialogOppen, talkLage });
@@ -48,7 +48,9 @@ export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label,
       aria-haspopup="dialog"
       onClick={onOppna}
       className={cx(
-        "fixed inline-flex size-(--flytande-skapa-storlek) cursor-pointer items-center justify-center rounded-full md:hidden",
+        "fixed inline-flex size-(--flytande-skapa-storlek) cursor-pointer items-center justify-center rounded-full",
+        !dator && "md:hidden",
+        dator && "md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px)+5.5rem)]",
         oppen ? "z-(--z-dropdown)" : "z-(--z-chrome)",
         "right-[calc(var(--flytande-skapa-luft)+var(--safe-right))]",
         "bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-luft))]",

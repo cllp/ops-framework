@@ -11,6 +11,7 @@
 
 // ── Skal ───────────────────────────────────────────────────────────────────
 export { OpsAppShell, useOppnaSkapa, useOppnaHandelse, useOppnaInspelning } from "./components/OpsAppShell.jsx";
+export { PERSONLIGA_VERKTYG_TAK } from "./components/PersonligaVerktyg.jsx";
 export { OpsBottomNav } from "./components/OpsBottomNav.jsx";
 // 0.57.0, cllp/lifehub.app#2: långtryck på plusset spelar in. Skalet kopplar in dem med `talk`, de är publika för den som bygger egen rad.
 export { OpsTalk, useTalk, TALK_PRICKAR } from "./components/OpsTalk.jsx";

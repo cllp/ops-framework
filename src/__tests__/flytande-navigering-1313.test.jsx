@@ -53,3 +53,49 @@ describe("profilmenyn och toppkapseln i #1313", () => {
     await waitFor(() => expect(aktivitet).toHaveBeenCalledTimes(1));
   });
 });
+
+
+describe("Verktyg i det flytande skalet", () => {
+  it("öppnar samma verktygsblad även när Skapa använder snabbmenyn", async () => {
+    const navigera = vi.fn((_href, event) => event?.preventDefault?.());
+    render(<OpsAppShell flytandeNavigering snabbmenyer profilInnehall={<span>CP</span>} brand="LifeHub" fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[]} activeHref="/idag" onNavigate={navigera} apparArk={{ moduler: [], grupp: { moduler: [] }, farAndra: false }} meny={{ sektioner: [], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
+    const botten = screen.getByRole("navigation", { name: "Snabbnavigering" });
+    fireEvent.click(within(botten).getByRole("button", { name: "Verktyg", exact: true }));
+    const blad = await screen.findByRole("dialog", { name: "Verktyg" });
+    expect(blad).toHaveAttribute("data-appar-ark");
+    expect(navigera).not.toHaveBeenCalled();
+  });
+});
+
+describe("personens fästa verktyg", () => {
+  it("låter en medlem anpassa sitt eget val utan att skriva gruppens installationer", async () => {
+    const spara = vi.fn();
+    const gruppOrdning = vi.fn();
+    const poster = Array.from({ length: 7 }, (_, i) => ({ href: `/verktyg-${i}`, label: `Verktyg ${i}`, icon: <svg aria-hidden="true" /> }));
+    render(<OpsAppShell flytandeNavigering snabbmenyer profilInnehall={<span>CP</span>} personligaVerktyg={{ omfattning: "u1|g1", poster, valda: [poster[0].href], ordning: [], onSpara: spara }} brand="LifeHub" fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[]} activeHref="/idag" apparArk={{ moduler: [], grupp: { moduler: [] }, farAndra: false, onOrdning: gruppOrdning }} meny={{ sektioner: [], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
+    expect(within(document.querySelector("[data-ops-toppkapsel]")).getByRole("link", { name: "Verktyg 0" })).toBeInTheDocument();
+    const botten = screen.getByRole("navigation", { name: "Snabbnavigering" });
+    fireEvent.click(within(botten).getByRole("button", { name: "Verktyg", exact: true }));
+    const blad = await screen.findByRole("dialog", { name: "Verktyg" });
+    fireEvent.click(within(blad).getByRole("button", { name: "Anpassa", exact: true }));
+    expect(within(blad).queryByRole("button", { name: "Byt ordning" })).toBeNull();
+    for (let i = 1; i < 6; i += 1) fireEvent.click(within(blad).getByRole("checkbox", { name: `Verktyg ${i}` }));
+    expect(within(blad).getByRole("checkbox", { name: "Verktyg 6" })).toBeDisabled();
+    fireEvent.click(within(blad).getByRole("button", { name: "Flytta upp: Verktyg 1" }));
+    fireEvent.click(within(blad).getByRole("button", { name: "Spara", exact: true }));
+    await waitFor(() => expect(spara).toHaveBeenCalledWith({ valda: ["/verktyg-1", "/verktyg-0", "/verktyg-2", "/verktyg-3", "/verktyg-4", "/verktyg-5"], ordning: ["/verktyg-1", "/verktyg-0", "/verktyg-2", "/verktyg-3", "/verktyg-4", "/verktyg-5", "/verktyg-6"] }));
+    expect(gruppOrdning).not.toHaveBeenCalled();
+  });
+});
+
+describe("rader utan kortyta", () => {
+  it("behåller läsning och försenatord när den rundade kortytan tas bort", async () => {
+    const { OpsEventList } = await import("../components/OpsEventList.jsx");
+    render(<OpsEventList rader events={[{ id: "prov", title: "Betala fakturan", daysLeft: -1, details: <p>Underlaget finns här</p> }]} />);
+    expect(screen.getByText("Försenat")).toBeInTheDocument();
+    const rad = screen.getByText("Betala fakturan").closest("li");
+    expect(rad.querySelector(".rounded-none.bg-transparent")).not.toBeNull();
+    fireEvent.click(within(rad).getByRole("button"));
+    expect(screen.getByText("Underlaget finns här")).toBeInTheDocument();
+  });
+});

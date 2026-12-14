@@ -487,7 +487,7 @@ function LangtryckKnappar({ langtryck, dold, dampad }) {
  *
  * @param {{ atgard: Huvudatgarden, langtryckText: string, flytande?: boolean }} props
  */
-function Huvudatgard({ atgard, langtryckText, flytande = false }) {
+export function Huvudatgard({ atgard, langtryckText, flytande = false }) {
   const talk = atgard.talk;
   const knapp = talk?.knapp;
   const vilar = !talk || talk.lage === "vila";

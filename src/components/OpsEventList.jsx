@@ -108,6 +108,7 @@ const TONER = {
  * @param {import("../lib/radkallor.js").Radkallor} [props.radkallor] (0.145.0, cllp/ops-framework#446) Appens källor, en karta `{ [källa]: { etikett, atgarder?, dela? } }` (se `lib/radkallor.js`). En rad vars `id` har formen
  *   `<källa>:<id>` med en källa i kartan blir tryckbar och öppnar `OpsRadPanel`: rubrik, när och "Från <etikett>" överst, källans knappar och Dela längst ned. Utelämnad: skalets `radkallor`, och finns inte heller de beter sig
  *   varje rad som förut. ⛔ En rad med `handelseId` går aldrig hit (händelsen har sin panel), och en rad med `details` behåller sin utfällning: panelen visar samma innehåll, men ingen rad tappar sitt sätt att läsas.
+ * @param {boolean} [props.rader] Listposter utan rundad kortyta, för Idag och Kommande i #1313. Kalenderns bubblor ändras inte.
  * @param {{ oppet?: string, pagar?: string, vantar?: string, klart?: string, akut?: string }} [props.statusWords]
  *   Orden för de fem statuslägena. ⛔ KRÄVS för varje status som faktiskt förekommer: en prick
  *   utan ord är en färg som bär betydelsen ensam, och det är osynligt för skärmläsaren och för
@@ -116,6 +117,7 @@ const TONER = {
  */
 function OpsEventListRitad({
   events,
+  rader = false,
   onNavigate,
   ariaLabel,
   labels = {},
@@ -262,7 +264,7 @@ function OpsEventListRitad({
               slaget som en kant hade fått rita sin egen. Att lägga till två
               rader här är hela skillnaden.
             */}
-            <OpsCard edge={h.edge} edgeLabel={h.edgeLabel} slag={h.slag} slagLabel={h.slagLabel}>
+            <OpsCard rad={rader} edge={h.edge} edgeLabel={h.edgeLabel} slag={h.slag} slagLabel={h.slagLabel}>
             {/*
               ⛔ 0.32.1: INGEN CHEVRONKOLUMN. CP 2026-09-30 08:04: "Kolla storleken och fint på texten i händelserna.
               Matchar inte det vi har i SessionStudio." Titeln var redan 18/700 som SS, felet låg i kompositionen: en

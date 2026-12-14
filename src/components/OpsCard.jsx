@@ -28,6 +28,7 @@ const TONER = {
 /**
  * @param {object} props
  * @param {"raised"|"sunken"|"plain"} [props.tone]
+ * @param {boolean} [props.rad] En listpost direkt på sidan, utan rundad kortyta. Bevarar innehåll, slag och identitet. Förval false.
  * @param {boolean} [props.kant] Synlig kant (`border`). Förval `false`: SessionStudio skiljer
  *   kortet från sidan med `tone` (tonskillnad), aldrig med en kant. Sätt `true`
  *   för ytor som behöver en synlig avgränsning ändå (t.ex. mot en likfärgad granne).
@@ -47,7 +48,7 @@ const TONER = {
  * @param {string} [props.id]
  * @param {import("react").ReactNode} props.children
  */
-export function OpsCard({ tone = "raised", rounding = "kort", kant = false, elevated = false, flush = false, edge, edgeLabel, slag, slagLabel, id, children }) {
+export function OpsCard({ rad = false, tone = "raised", rounding = "kort", kant = false, elevated = false, flush = false, edge, edgeLabel, slag, slagLabel, id, children }) {
   const tonKlass = TONER[tone];
   if (!tonKlass) {
     throw new Error(`OpsCard: okänd tone "${tone}". Giltiga: ${Object.keys(TONER).join(", ")}.`);
@@ -79,17 +80,17 @@ export function OpsCard({ tone = "raised", rounding = "kort", kant = false, elev
     <div
       id={id}
       className={cx(
-        rundningKlass,
-        kant && "border",
-        tonKlass,
+        rad ? "rounded-none bg-transparent" : rundningKlass,
+        !rad && kant && "border",
+        !rad && tonKlass,
         // Kanten ritas som en tjockare vänsterram i stället för ett extra
         // element, så den följer radien och inte kan hamna utanför kortet.
         kanten && cx("border-l-4", kanten),
-        elevated && "shadow-md",
+        !rad && elevated && "shadow-md",
         // ⛔ #157: `--card-padding` och inte `p-4`. Talet bor i tokens.css, så
         // en justering mot SessionStudios mått (20 px) gäller varje kort och
         // inte bara det här stället.
-        flush ? "p-0 overflow-hidden" : "p-(--card-padding)",
+        rad ? cx("py-4", kanten && "pl-3") : flush ? "p-0 overflow-hidden" : "p-(--card-padding)",
       )}
     >
       {kanten ? <span className="sr-only">{slagLabel || edgeLabel}</span> : null}

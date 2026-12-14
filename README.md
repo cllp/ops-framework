@@ -4341,3 +4341,8 @@ Den gemensamma textvakten läser även projektets `infoTagg` och en kort uttryck
 
 
 En toast kan få en stabil nyckel med `show({ title, nyckel: "kallor", kompakt: true })`. Ett nytt besked med samma nyckel ersätter det gamla så att samtidiga källfel inte staplar rutor. Toastar utan nyckel fungerar som förut.
+
+
+Personliga verktyg i det flytande skalet (#1313): `personligaVerktyg` har `omfattning` (personens och gruppens stabila nyckel, byter ut osparade utkast vid byte), `poster` (tillåtna NavPost från appens befintliga katalog), `valda` (fästa adresser), `ordning` (bladets ordning) och `onSpara({ valda, ordning })`. Anpassa i Verktyg-bladet skriver personens val genom den callbacken, aldrig gruppens installerade moduler. Appen ansvarar för person-, grupp- och lagringsgränserna. `PERSONLIGA_VERKTYG_TAK` är den gemensamma källan: mobil 3, dator 6. De första tre i den personliga ordningen visas på telefon och upp till sex från lg. Alla valbara verktyg ligger kvar i bladet. Ett sparfel behåller utkastet med ett begripligt fel; Spara visar väntan medan callbacken pågår.
+
+`OpsEventList` har `rader` (förval false) för Idag och Kommande: samma innehåll, färgord, detaljutfällning och länkar direkt på sidan. Det använder `OpsCard` med `rad` (förval false), utan rundad kortyta. Slagets färg och skärmläsarord bevaras. Ingen av dessa flaggor sätts på kalenderns bubblor. I flytande navigering flyttas samma mikrofon till en egen bubbla även på dator, och Skapa kan ligga separat ovanför; gamla konsumenters knappar behåller sin placering.

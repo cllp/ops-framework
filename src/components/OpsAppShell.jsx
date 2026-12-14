@@ -7,7 +7,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { cx } from "../lib/cx.js";
 import { OpsSpelareProvider } from "./OpsSpelare.jsx";
 import { OpsBrand } from "./OpsBrand.jsx";
-import { OpsBottomNav, ORD_OPSBOTTOMNAV } from "./OpsBottomNav.jsx";
+import { OpsBottomNav, Huvudatgard, ORD_OPSBOTTOMNAV } from "./OpsBottomNav.jsx";
 import { OpsApparArk, ORD_OPSAPPARARK } from "./OpsApparArk.jsx";
 import { OpsGruppanel, OpsGruppvaxlare, ORD_OPSOVERSIKT } from "./OpsGruppanel.jsx";
 import { OpsGruppanelGlasLat } from "./OpsGruppanelGlasLat.jsx";
@@ -25,6 +25,7 @@ import { byggFasta, djupAktiv, validateFasta } from "./fasta.jsx";
 import { huvudknappKlass, huvudPlusKlass, huvudTalkKlass, radBehallare, radKlass } from "../lib/radKlass.js";
 import { rapporteraFel, registreraFelmottagare } from "../lib/felrapport.js";
 import { OpsButton } from "./OpsButton.jsx";
+import { PERSONLIGA_VERKTYG_TAK, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 import { OpsIconLink } from "./OpsIconLink.jsx";
 import { OpsHuvudmenyIkonVal } from "./OpsHuvudmenyIkonVal.jsx";
 import { huvudmenyFordelning, sattHuvudmeny } from "../lib/modulinstallningar.js";
@@ -1057,6 +1058,7 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
 
 /**
  * @param {object} props
+ * @param {import("./PersonligaVerktyg.jsx").PersonligaVerktyg} [props.personligaVerktyg] Personens tillåtna verktyg och val, med appens lagring.
  * @param {boolean} [props.flytandeNavigering] (#1313) Väljer kapslar med separat huvudåtgärd och Meny från profilen. Kräver fasta, meny och profilInnehall. Förval false bevarar befintligt skal.
  * @param {import("react").ReactNode} [props.profilInnehall] Profilens icke-interaktiva märke i flytande läge, exempelvis OpsIdentity. Skalets knapp öppnar menyn; skicka inte en länk eller en egen knapp här.
  * @param {import("react").ReactNode} [props.brand] Märket (0.31.0: TEXT, inga bilder). En sträng blir märkets `namn` (rad 1, förval "OPS HUB", första ordet ljusgrått och resten gråorange); en egen `<OpsBrand namn undertext monogram />` används som den är, med panelläget inklonat. Rad 2 är den aktiva gruppens namn när `grupper` finns och en grupp är vald, annars `undertext` på appens egen `OpsBrand`. Länkar till startsidan. ⛔ Före 0.31.0 var `brand` appens namn och ritades under en bild; nu är den märket självt, så en app som vill ha "OPS HUB" utelämnar propen. ⛔ 0.306.0 (cllp/lifehub.app#1239): en hubb med bilder skickar `<OpsBrand namn bild={{ logga: { ljus, mork }, ikon: { ljus, mork } }} />`; loggan står i den utfällda formen och ikonen i den infällda, och med `bild.ikon` och en vald grupp visas ikonen, strecket och gruppens namn också under `md`. Utan `bild` är märket text som förut.
@@ -1200,6 +1202,7 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
  */
 function OpsAppShellRitad({
   flytandeNavigering = false,
+  personligaVerktyg,
   profilInnehall,
   brand,
   nav,
@@ -1257,9 +1260,10 @@ function OpsAppShellRitad({
   // Samma skäl som `maxTopNavSmal`s kast nedan, och som punkt 5 i arbetsreglerna:
   // en tyst nedsläppsväg är värre än ett fel.
   const harFasta = fasta !== undefined;
+  validatePersonligaVerktyg(personligaVerktyg);
   if (typeof flytandeNavigering !== "boolean") throw new Error("OpsAppShell: flytandeNavigering ska vara boolean.");
   if (flytandeNavigering && (!harFasta || !meny || profilInnehall == null)) throw new Error("OpsAppShell: flytandeNavigering kräver fasta, meny och profilInnehall så att ingen destination eller meny försvinner.");
-  if (flytandeNavigering && anvandare != null) throw new Error("OpsAppShell: välj profilInnehall i flytande läge, inte även anvandare som en andra profil.");
+  if (flytandeNavigering && anvandare != null) throw new Error("OpsAppShell: välj endast profilInnehall med flytandeNavigering, inte även anvandare som en andra profil.");
   // ⛔ (0.227.0) `grupper.hem` prövas alltid när den ges: en hemikon utan funktion hade varit en knapp som inte gör något.
   if (grupper?.hem !== undefined) {
     const h = /** @type {any} */ (grupper.hem);
@@ -2031,7 +2035,9 @@ function OpsAppShellRitad({
   // på exakt ETT ställe på varje bredd: i toppraden eller bakom «, och aldrig i Meny. En grupp som redan hade fler än taket (CP:s hade sju) har resten bakom « på alla
   // bredder. Ingen data ändras.
   // ⛔ BARA `kvarIHuvudet`-IKONER RÄKNAS. Inkorg, sök och de andra åtgärderna har sitt eget tak (`ATGARDER_SMAL`).
-  const atgardsLista = plattaAtgarder(actions);
+  const atgardsLista = flytandeNavigering && personligaVerktyg
+    ? [...new Set(personligaVerktyg.valda)].slice(0, PERSONLIGA_VERKTYG_TAK.dator).map((href) => personligaVerktyg.poster.find((p) => p.href === href)).filter((post) => post != null).map((post) => plattaAtgarder(actions).find((a) => a.type === OpsIconLink && a.props.href === post.href) ?? <OpsIconLink key={post.href} href={post.href} label={post.label} icon={post.icon} badge={post.badge} skapa={post.skapa} active={activeHref === post.href || activeHref.startsWith(`${post.href}/`)} onNavigate={(href, e) => onActivate(href, e)} />)
+    : plattaAtgarder(actions);
   /** Ordningsnumret (0-räknat) bland appikonerna, per element. */
   const appPlats = new Map();
   for (const a of atgardsLista) if (a.type === OpsIconLink && /** @type {any} */ (a.props).kvarIHuvudet === true) appPlats.set(a, appPlats.size);
@@ -2065,7 +2071,7 @@ function OpsAppShellRitad({
   const harHemikon = Boolean(grupper) && !grupper?.oversikt?.aktiv;
   const atgSmal = harHemikon ? ATGARDER_SMAL_HEM : ATGARDER_SMAL;
   const atgSurf = harHemikon ? ATGARDER_SURF_HEM : ATGARDER_SURF;
-  const flyttbara = atgardsLista.filter((a, i) => i >= atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a));
+  const flyttbara = (flytandeNavigering ? [] : atgardsLista).filter((a, i) => i >= atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a));
   /** @type {import("../lib/nav.js").NavPost[]} */
   const flyttadeRader = flyttbara.map((a) => {
     const p = /** @type {any} */ (a.props);
@@ -2076,7 +2082,7 @@ function OpsAppShellRitad({
   // De som redan flyttats ur telefonhuvudet (`flyttadeRader`) bor i `meny.app` när `meny` finns, och i
   // bottenradens ark annars. Arkets är `md:hidden`, så utan `meny` följer de med hit, bara på surfplatta.
   /** @type {import("../lib/nav.js").NavPost[]} */
-  const surfMellan = atgardsLista.filter((a, i) => i >= atgSurf && i < atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a)).map((a) => {
+  const surfMellan = (flytandeNavigering ? [] : atgardsLista).filter((a, i) => i >= atgSurf && i < atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a)).map((a) => {
     const p = /** @type {any} */ (a.props);
     return { href: p.href, label: p.label, icon: p.icon, ...(typeof p.badge === "number" ? { badge: p.badge } : {}) };
   });
@@ -2102,6 +2108,7 @@ function OpsAppShellRitad({
     );
   };
   const atgarderIHuvud = atgardsLista.map((a, i) => {
+    if (flytandeNavigering && personligaVerktyg) return <span key={a.key ?? i} className={i >= PERSONLIGA_VERKTYG_TAK.mobil ? "hidden lg:contents" : "contents"}>{a}</span>;
     // Bara `OpsIconLink` kan flyttas. `flyttbara` är en delmängd (index >= `atgSmal`) och
     // får inte avgöra surfplattsomsaget: index ATGARDER_SURF ligger inte i den listan.
     if (a.type === OpsIconLink && stannarIHuvudet(a)) {
@@ -2980,7 +2987,7 @@ function OpsAppShellRitad({
                 onActivate={onActivate}
                 badgeText={badgeText}
                 submenuLabel={submenuLabel}
-                arkKnapp={apparArk && !snabbmenyer && s.href === apparHref ? { oppen: arkOppen, onOppen: setArkOppen } : null}
+                arkKnapp={apparArk && (!snabbmenyer || flytandeNavigering) && s.href === apparHref ? { oppen: arkOppen, onOppen: setArkOppen } : null}
                 alla={harFasta && s.href === fasta.hub.href ? { etikett: ordet(ORD_OPSAPPARARK, "allaAppar", sprak), href: fasta.hub.href } : null}
                 classes={cx(
                   lankKlass(flikPa(s) ? "pa" : "av"),
@@ -3014,7 +3021,7 @@ function OpsAppShellRitad({
                 Ett tryck öppnar en popover med listan, aldrig en yta inuti
                 sidan; en rad öppnar en RIKTIG `OpsModal`, se filhuvudets
                 ärende (#168). */}
-            {visaSkapaKnapp && !iOversikt ? (
+            {visaSkapaKnapp && !iOversikt && !(flytandeNavigering && flytandeMojlig) ? (
               snabbmenyer ? (
                 <button
                   type="button"
@@ -3110,7 +3117,7 @@ function OpsAppShellRitad({
                 långtryck spelar in. Här är ett vanligt tryck inspelningen.
                 ⛔ LÄGET SYNS: tänd (`aktiv`) medan den lyssnar eller skickar, och namnet säger samma sak för den som
                 lyssnar (`talkKnappNamn`). Utan `talk` ritas ingen knapp: en mikrofon utan mottagare hade tappat det man sade. */}
-            {talk && !iOversikt ? (
+            {talk && !iOversikt && !flytandeNavigering ? (
               <OpsTooltip content={talkKnappNamn(talkStyr.laddar ? "startar" : talkStyr.lage, sprak)} side="bottom">
                 {/* ⛔ 0.231.0: KNAPPEN STÅR OVANFÖR EN ÖPPEN PANEL (cllp/ops-framework#602, CP 2026-11-15 "Snyggt kör på skissen"). En modal panel
                     (`PanelDialog`) börjar under huvudet, och tre saker låter knappen fungera medan den är öppen: `OVANFOR_PANEL` (ett tryck här stänger
@@ -3367,9 +3374,9 @@ function OpsAppShellRitad({
         meny={flytandeNavigering ? undefined : meny ? { sprak, ...meny, app: [...flyttadeRader, ...(meny.app ?? [])] } : meny}
         ark={apparArk && apparHref ? {
           href: apparHref,
-          oppen: snabbmenyer ? apparMeny : arkOppen,
-          onOppen: snabbmenyer ? (/** @type {boolean} */ v) => { setSkapaMeny(false); setApparMeny(v); } : setArkOppen,
-          ...(snabbmenyer ? { snabbmeny: true, onTillSidan: () => onActivate(apparHref, { preventDefault() {} }) } : {}),
+          oppen: snabbmenyer && !flytandeNavigering ? apparMeny : arkOppen,
+          onOppen: snabbmenyer && !flytandeNavigering ? (/** @type {boolean} */ v) => { setSkapaMeny(false); setApparMeny(v); } : setArkOppen,
+          ...(snabbmenyer && !flytandeNavigering ? { snabbmeny: true, onTillSidan: () => onActivate(apparHref, { preventDefault() {} }) } : {}),
         } : undefined}
       />
       )}
@@ -3390,8 +3397,10 @@ function OpsAppShellRitad({
           tomText={grupper.tomText}
         />
       ) : null}
+      {flytandeNavigering && bottenAtgard && "talk" in bottenAtgard && bottenAtgard.talk && !utanBottenrad ? <div data-ops-flytande-talk="" {...{ [OVANFOR_PANEL]: "" }} className="pointer-events-auto fixed right-[calc(var(--safe-right)+1rem)] bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px)+1rem)] z-(--z-chrome) hidden md:block"><Huvudatgard atgard={bottenAtgard} langtryckText={forvalda(ORD_OPSBOTTOMNAV, sprak).langtryckText} flytande /></div> : null}
       {flytandeMojlig ? (
         <OpsFlytandeSkapa
+          dator={flytandeNavigering}
           mojlig
           panelOppen={skapaPanelSyns || handelsePanelSyns || skapaBottenOppen || skapaVaxlare || arkOppen || apparMeny}
           talkLage={talkStyr.lage}
@@ -3427,7 +3436,7 @@ function OpsAppShellRitad({
       {/* Hyllan, inte en modal som täcker raden. Lagret är `--z-ark` inuti
           OpsApparArk (`arkHyllaZ`), under kromet, så pluset i bottenraden
           målar över hyllans kant. */}
-      {apparArk && apparHref && !snabbmenyer ? (
+      {apparArk && apparHref && (!snabbmenyer || flytandeNavigering) ? (
         <OpsApparArk
           oppen={arkOppen}
           onOppen={setArkOppen}
@@ -3435,6 +3444,7 @@ function OpsAppShellRitad({
           grupp={apparArk.grupp ?? null}
           farAndra={apparArk.farAndra}
           onOrdning={apparArk.onOrdning}
+          personligaVerktyg={personligaVerktyg}
           allaHref={apparHref}
           onNavigate={onActivate}
         />

@@ -15,3 +15,13 @@ Det nya beteendeprovet var rött utan implementationen: kapseln saknades. Först
 ## Återstår
 
 Appkoppling, Verktyg-blad och Anpassa, separata plusknappens placering, listornas avtalade förenkling, byggda browserbilder på mobil och dator i båda teman, tester av säkra ytor/tangentbord/paneler och kalenderbubblornas oförändrade geometri. Fulla vakter och CI samt oberoende granskning återstår. Ingen publicering eller testklar-markering påstås.
+
+## Andra kodskivan, ännu inte publicerad
+
+Verktyg öppnar det befintliga verktygsbladet även när Skapa har snabbmeny. Anpassa redigerar personens fästa verktyg och ordning, utan att skriva gruppens installationer. Upp till sex val lagras, de tre första visas på telefon. Appen skickar en omfattningsnyckel för person och grupp så att osparade utkast inte följer med vid byte. Appens första adapter använder lokal lagring per person och grupp på denna enhet; synk mellan enheter ingår inte.
+
+Toppen återanvänder befintliga ikonlänkar där adressen stämmer, så exempelvis Inkorgens märken och långtryck finns kvar. Samma befintliga mikrofon ritas separat nere på datorn och plus kan stå ovanför den. Idag och Kommande kan välja samma listinnehåll utan rundad kortyta. Kalenderns bubblor ändras inte.
+
+Riktad verifiering: 85 gröna prov i fem filer, inklusive kalenderns befintliga dagpanel och flytande Skapa. Verktygsbladskopplingen var röd innan implementationen, då snabbmenyn öppnades i stället för bladet. Hela kontrollen har passerat typer, build och alla statiska vakter fram till mutationsharnesset; miljön stoppade dess lokala server med EPERM. En ny full kontroll körs med servern tillåten. Detta är inte en full grön kvittens ännu.
+
+Appkopplingen byggs separat i LifeHub. Riktiga 390/1280-bilder för nya skalet och kalenderbubblornas jämförelse återstår. Avdelarrättelsen i PR735 är separat och ska samordnas före release, inte skrivas över av denna gren.
