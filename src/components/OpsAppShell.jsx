@@ -3007,7 +3007,7 @@ function OpsAppShellRitad({
             ⛔ gap-0.5, inte gap-1/gap-2. Klustret är 44 px-ikonknappar;
             CP ville dem tätare än gap-1 på desktop (bolag-ops header polish).
           */}
-          <div data-ops-toppkapsel={flytandeNavigering ? "" : undefined} className={cx("ml-auto flex shrink-0 items-center gap-0.5", flytandeNavigering && "rounded-full bg-raised px-1 shadow-lg")}>
+          <div data-ops-toppkapsel={flytandeNavigering ? "" : undefined} className={cx("ml-auto flex shrink-0 items-center gap-0.5", flytandeNavigering && "rounded-full bg-raised/90 px-1 shadow-lg backdrop-blur-md")}>
             {/* ⛔ 0.60.0: PLUSSET LIGGER FÖRST I KLUSTRET, FÖRE actions, avataren
                 och hamburgaren. CP 2026-10-05: "Kan man göra +et sådär
                 framträdande som det är på mobil. Samma position men större och
@@ -3146,7 +3146,7 @@ function OpsAppShellRitad({
             {/* ⛔ #727: HUSET STÅR FÖRST BLAND IKONERNA TILL HÖGER, ALLTID (CP 2026-12-10, "Kör på 2", skissen `hemknappen-v1.0.png` variant 2).
                 Före åtgärderna, efter plusset och TALK, som på telefonen står i bottenraden. Det byter aldrig plats och döljs aldrig när
                 appen ger `grupper`, och gruppikonen står ensam längst till vänster. Se `HemKnapp` om vart ett tryck går. */}
-            {hemKnapp}
+            {flytandeNavigering ? null : hemKnapp}
             {iOversikt ? null : atgarderIHuvud}
             {/* ⛔ Efter actions och FÖRE hamburgaren. Kontot är personens egen
                 yta och hör ihop med appens åtgärder; hamburgaren är resten av

@@ -11,7 +11,9 @@ import { OpsCard } from "./OpsCard.jsx";
 import { ROLLMARKE_MATT } from "./OpsRollmarke.jsx";
 import { OpsStatusDot } from "./OpsStatusDot.jsx";
 import { Ursprungsrad } from "./Ursprungsrad.jsx";
-import { OpsRadPanel } from "./OpsRadPanel.jsx";
+import { OpsHandelsePanel } from "./OpsHandelsePanel.jsx";
+import { PanelDialog } from "./PanelDialog.jsx";
+import { OpsRadPanel, idagradTillHandelse } from "./OpsRadPanel.jsx";
 import { RadLank } from "./RadLank.jsx";
 import { useRadkallor } from "../lib/radkallorkontext.js";
 import { kallaForRad } from "../lib/radkallor.js";
@@ -155,6 +157,9 @@ function OpsEventListRitad({
   // ⛔ 0.145.0 (#446): EN RAD MED EN KÄLLA I MANIFESTET ÖPPNAS I `OpsRadPanel`. Id:t, inte raden, hålls i tillståndet och raden slås upp i `events` varje gång,
   // så att en rad som kvitterats bort medan panelen är öppen stänger den i stället för att visa en rad som inte finns längre.
   const radkallorK = useRadkallor(radkallor, "OpsEventList");
+  const [detaljId, setDetaljId] = useState(/** @type {string | null} */ (null));
+  const detaljRad = events?.find((e) => e?.id === detaljId) ?? null;
+  useEffect(() => { if (detaljId && !detaljRad) setDetaljId(null); }, [detaljId, detaljRad]);
   const [radId, setRadId] = useState(/** @type {string | null} */ (null));
   const radRad = radId && events ? (events.find((e) => e && e.id === radId && !e.handelseId && kallaForRad(radkallorK, e.id)) ?? null) : null;
   // ⛔ 0.147.0 (#451): EN PANEL ÖPPNAS AV ETT TRYCK OCH AV INGET ANNAT. Ett id som försvinner ur listan stänger panelen OCH GLÖMS: annars låg det kvar i `radId`, och
@@ -237,15 +242,48 @@ function OpsEventListRitad({
         const panelId = `${idBas}-${h.id}`;
         const harDetaljer = Boolean(h.details);
         // 0.32.1: chevronen tar ingen kolumn längre, så en rad utan detaljer behöver ingen tom plats.
-        const harChevron = harDetaljer;
+        const harChevron = harDetaljer && !rader;
         const harPillrad = Boolean(h.status || h.role || marke || h.kind);
         const arRadlank = !h.handelseId && Boolean(kallaForRad(radkallorK, h.id));
         const harDatumrad = Boolean(h.when || h.deadline || h.updatedAt || url);
         // ⛔ Samma ton som kortets kant och kalenderns prick, ur en källa.
         const slagfarg = slagText(h.slag, h.slagLabel, "OpsEventList");
 
+        const datumrad = (h.when || h.deadline || h.updatedAt || url ? (
+                <div className={cx("flex flex-wrap items-baseline gap-x-2 gap-y-1 text-meta tabular-nums text-ink-muted", harChevron && "pr-9")} data-datumrad="">
+                  {h.when ? <span>{h.when}</span> : null}
+                  {h.deadline ? <span>{h.deadline}</span> : null}
+                  {h.updatedAt ? <span>{h.updatedAt}</span> : null}
+                    {/* ⛔ LÄNKEN ÄR EN LÄNK I LÖPTEXT (0.153.0, cllp/ops-framework#460 punkt 2): ärendenumret står i en rad av små märken, och i en `<span>` är `<a>` inline i texten i stället för ett eget
+                        flexobjekt. Mätt i lifehub.app (`check:layout`, #246): som flexobjekt var den en kontroll på 15x16 px, och en yta på 44 px hade gjort varje rad med ett ärendenummer 28 px högre. Att göra den till en
+                        yta på 44 px är ett eget beslut om radernas höjd. Chevronen ligger inte över den: raden reserverar chevronens plats (`pr-9`). */}
+                    {url ? (
+                    <span>
+                      <a
+                        href={url}
+                        onClick={(e) => onNavigate?.(url, e)}
+                        target={onNavigate ? undefined : "_blank"}
+                        rel={onNavigate ? undefined : "noopener noreferrer"}
+                        className={cx(
+                          "relative z-10 shrink-0 rounded-sm text-meta text-accent underline underline-offset-2 hover:no-underline",
+                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                        )}
+                      >
+                        {/* ⛔ Synlig text är `urlLabel` (#183) eller "Öppna".
+                            Skärmläsarnamnet tar alltid med titeln så tio länkar
+                            inte uppläses som samma ord. */}
+                        <span aria-hidden="true">{h.urlLabel || "Öppna"}</span>
+                        <span className="sr-only">
+                          {h.urlLabel ? `${h.urlLabel} ${h.title}` : `Öppna ${h.title}`}
+                        </span>
+                      </a>
+                    </span>
+                    ) : null}
+                </div>
+              ) : null);
+
         return (
-          <li key={h.id}>
+          <li key={h.id} data-rak-post={rader ? "" : undefined}>
             {/*
               ⛔ EN BUBBLA OCH INTE EN RUTA. CP 2026-09-22: "Samma mjuka
               SS-rundning på alla händelsebubblor." En händelse är ett objekt i
@@ -338,38 +376,7 @@ function OpsEventListRitad({
                   och "vilken dag"). `tabular-nums` så att siffrorna inte hoppar i sidled mellan rader.
 
                   ⛔ Lös aldrig trängsel med `flex-nowrap` och trunkering: text får plats eller får en rad till. */}
-              {h.when || h.deadline || h.updatedAt || url ? (
-                <div className={cx("flex flex-wrap items-baseline gap-x-2 gap-y-1 text-meta tabular-nums text-ink-muted", harChevron && "pr-9")} data-datumrad="">
-                  {h.when ? <span>{h.when}</span> : null}
-                  {h.deadline ? <span>{h.deadline}</span> : null}
-                  {h.updatedAt ? <span>{h.updatedAt}</span> : null}
-                    {/* ⛔ LÄNKEN ÄR EN LÄNK I LÖPTEXT (0.153.0, cllp/ops-framework#460 punkt 2): ärendenumret står i en rad av små märken, och i en `<span>` är `<a>` inline i texten i stället för ett eget
-                        flexobjekt. Mätt i lifehub.app (`check:layout`, #246): som flexobjekt var den en kontroll på 15x16 px, och en yta på 44 px hade gjort varje rad med ett ärendenummer 28 px högre. Att göra den till en
-                        yta på 44 px är ett eget beslut om radernas höjd. Chevronen ligger inte över den: raden reserverar chevronens plats (`pr-9`). */}
-                    {url ? (
-                    <span>
-                      <a
-                        href={url}
-                        onClick={(e) => onNavigate?.(url, e)}
-                        target={onNavigate ? undefined : "_blank"}
-                        rel={onNavigate ? undefined : "noopener noreferrer"}
-                        className={cx(
-                          "relative z-10 shrink-0 rounded-sm text-meta text-accent underline underline-offset-2 hover:no-underline",
-                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        )}
-                      >
-                        {/* ⛔ Synlig text är `urlLabel` (#183) eller "Öppna".
-                            Skärmläsarnamnet tar alltid med titeln så tio länkar
-                            inte uppläses som samma ord. */}
-                        <span aria-hidden="true">{h.urlLabel || "Öppna"}</span>
-                        <span className="sr-only">
-                          {h.urlLabel ? `${h.urlLabel} ${h.title}` : `Öppna ${h.title}`}
-                        </span>
-                      </a>
-                    </span>
-                    ) : null}
-                </div>
-              ) : null}
+              {!rader ? datumrad : null}
 
               {/* ⛔ TITELN PÅ EGEN RAD, MED HELA BREDDEN. LÄS DET HÄR INNAN DU
                   LÄGGER TILLBAKA DEN I RADEN OVAN.
@@ -403,19 +410,22 @@ function OpsEventListRitad({
                   riktig adress (`?handelse=<id>`, går att öppna i en ny flik) och sin egen fokusring. Dess `::after` täcker hela kortet (`-inset` lika med
                   kortets padding), så ett tryck var som helst på kortet öppnar. Kontrollerna på kortet (åtgärden, utfällningen, länken) har `z-10` och tar
                   sina egna tryck. Utan `handelseId` är titeln text som förut. */}
-              <span className={cx("text-etikett font-medium text-ink", harChevron && !(harPillrad && harDatumrad) && "pr-9")} data-titel="">
+              <span className={cx(rader ? "text-radrubrik text-ink" : "text-etikett font-medium text-ink", harChevron && !(harPillrad && harDatumrad) && "pr-9")} data-titel="">
                 {h.handelseId && oppnaHandelse ? (
-                  <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker="after:-inset-(--card-padding) after:rounded-[var(--radius-card)]">
+                  <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker={rader ? "after:-inset-x-3 after:-inset-y-4 after:rounded-none" : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
                     {h.title}
                   </HandelseLank>
                 ) : arRadlank ? (
-                  <RadLank onOppna={() => setRadId(h.id)} tacker="after:-inset-(--card-padding) after:rounded-[var(--radius-card)]">
+                  <RadLank onOppna={() => setRadId(h.id)} tacker={rader ? "after:-inset-x-3 after:-inset-y-4 after:rounded-none" : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
                     {h.title}
                   </RadLank>
+                ) : rader && (h.details || h.skapadAv || h.ursprung) ? (
+                  <RadLank onOppna={() => setDetaljId(h.id)} tacker="after:-inset-x-3 after:-inset-y-4 after:rounded-none">{h.title}</RadLank>
                 ) : (
                   h.title
                 )}
               </span>
+              {rader ? datumrad : null}
 
               {/* ⛔ VEM OCH NÄR, OM BÅDA FINNS (0.30.0, #173, CP 2026-09-29: "vem
                   som skapade"). Under titeln och inte i detaljraden ovanför: det
@@ -426,7 +436,7 @@ function OpsEventListRitad({
                   en människa, och en agent som skapat 40 poster i natt är just det
                   man vill kunna se på en gång. En okänd sorts skapare (`okand`,
                   äldre rader) är vanlig text, inte en påhittad roll. */}
-              <Ursprungsrad
+              {!rader ? <Ursprungsrad
                 skapadAv={h.skapadAv}
                 skapad={h.skapad}
                 ursprung={h.ursprung}
@@ -436,7 +446,7 @@ function OpsEventListRitad({
                 sprak={sprak}
                 onNavigate={onNavigate}
                 komponent="OpsEventList"
-              />
+              /> : null}
 
               {/* ⛔ EGEN RAD UNDER TITELN, INTE BREDVID DEN: en knapp på 90 px bredvid titeln tar bredden titeln en
                   gång flyttades ut för att få.
@@ -472,7 +482,7 @@ function OpsEventListRitad({
             </div>
 
             {/* ⛔ PANELEN under raden, full bredd. */}
-            {harDetaljer ? (
+            {harDetaljer && !rader ? (
               <div id={panelId} hidden={!oppen} className="mt-2 text-etikett text-ink-secondary">
                 {h.details}
               </div>
@@ -487,7 +497,10 @@ function OpsEventListRitad({
   // ⛔ PANELEN LIGGER I EN PORTAL när den är öppen och ritar ingenting när den är stängd: utan `radkallor` är utdata exakt som förut.
   const radpanel = radkallorK ? <OpsRadPanel rad={radRad} form="idag" radkallor={radkallorK} onStang={() => setRadId(null)} statusWords={statusWords} sprak={sprak} /> : null;
 
-  if (!actionHint) return radpanel ? <>{list}{radpanel}</> : list;
+  const detaljpanel = rader && detaljRad ? <PanelDialog oppen onStang={() => setDetaljId(null)} titel={detaljRad.title}>
+    <OpsHandelsePanel handelse={{ ...idagradTillHandelse(detaljRad, detaljRad.ursprung?.modul ?? "", franModulEtikett, statusWords), skapadAv: detaljRad.skapadAv, skapad: detaljRad.skapad, ursprung: detaljRad.ursprung }} onTillbaka={() => setDetaljId(null)} atgarder={detaljRad.atgard} statusWords={statusWords} sprak={sprak} />
+  </PanelDialog> : null;
+  if (!actionHint) return radpanel || detaljpanel ? <>{list}{radpanel}{detaljpanel}</> : list;
 
   /*
    * ⛔ ÖVER LISTAN OCH INTE UNDER DEN. Förklaringen är något man behöver INNAN
@@ -499,6 +512,7 @@ function OpsEventListRitad({
       <p className="m-0 text-etikett text-ink-muted">{actionHint}</p>
       {list}
       {radpanel}
+      {detaljpanel}
     </div>
   );
 }

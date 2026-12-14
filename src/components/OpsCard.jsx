@@ -85,7 +85,7 @@ export function OpsCard({ rad = false, tone = "raised", rounding = "kort", kant 
         !rad && tonKlass,
         // Kanten ritas som en tjockare vänsterram i stället för ett extra
         // element, så den följer radien och inte kan hamna utanför kortet.
-        kanten && cx("border-l-4", kanten),
+        kanten && cx(rad ? "border-l-3" : "border-l-4", kanten), // streck-ok: Slagets färg med obligatoriskt ord, inte en avdelare mellan poster (CP #1313).
         !rad && elevated && "shadow-md",
         // ⛔ #157: `--card-padding` och inte `p-4`. Talet bor i tokens.css, så
         // en justering mot SessionStudios mått (20 px) gäller varje kort och

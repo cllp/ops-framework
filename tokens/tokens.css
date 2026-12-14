@@ -170,6 +170,10 @@
   --text-sektion--font-weight: 600;
   --text-sektion--letter-spacing: 0.05em;
 
+  --text-radrubrik: calc(0.9375rem * var(--textskala));
+  --text-radrubrik--line-height: calc(1.25rem * var(--textskala));
+  --text-radrubrik--font-weight: 500;
+
   --text-etikett: calc(0.875rem * var(--textskala));
   --text-etikett--line-height: calc(1.25rem * var(--textskala));
   --text-etikett--font-weight: 400;

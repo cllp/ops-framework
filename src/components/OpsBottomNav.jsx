@@ -223,7 +223,7 @@ function OpsBottomNavRitad({
         className={cx("pointer-events-none fixed inset-x-0 bottom-0 z-(--z-chrome) px-4 pb-(--safe-bottom) md:hidden", tangentbordUppe && "hidden")}
       >
         <div className="mx-auto flex h-(--bottom-nav-h) max-w-md items-center gap-3">
-          <div data-flytande-kapsel="" className="pointer-events-auto flex min-w-0 flex-1 items-stretch rounded-full bg-raised px-2 shadow-lg">
+          <div data-flytande-kapsel="" className="pointer-events-auto flex min-w-0 flex-1 items-stretch rounded-full bg-raised/90 px-2 shadow-lg backdrop-blur-md">
             <Dampad pa={panelOppen}>
               {inRow.map((entry) => <BottomPost key={entry.href} entry={entry} activeHref={activeHref} ark={ark} onClick={(e) => klick(entry.href, e)} badgeText={badgeText} />)}
             </Dampad>

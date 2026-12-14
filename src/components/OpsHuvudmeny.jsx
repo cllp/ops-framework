@@ -10,14 +10,16 @@ import { createContext, useContext } from "react";
  * ⛔ APPEN GER LISTAN, RAMVERKET BESLUTAR. Listan är gruppens `huvudmeny` (samma som `huvudmenyPoster` läser). Utan
  * provider är listan tom, och varje sida har sin tillbaka-rad som förut.
  */
+const PersonligHuvudmeny = createContext(false);
 const HuvudmenyKontext = createContext(/** @type {ReadonlyArray<string>} */ ([]));
 
 /**
- * @param {{ moduler?: ReadonlyArray<string> | null, children: import("react").ReactNode }} props
+ * @param {{ moduler?: ReadonlyArray<string> | null, personlig?: boolean, children: import("react").ReactNode }} props
  * `moduler` är modul-id som står i huvudet för den aktiva gruppen.
  */
-export function OpsHuvudmenyProvider({ moduler, children }) {
-  return <HuvudmenyKontext.Provider value={Array.isArray(moduler) ? moduler : []}>{children}</HuvudmenyKontext.Provider>;
+export function OpsHuvudmenyProvider({ moduler, personlig = false, children }) {
+  if (typeof personlig !== "boolean") throw new Error("OpsHuvudmenyProvider: personlig ska vara boolean.");
+  return <PersonligHuvudmeny.Provider value={personlig}><HuvudmenyKontext.Provider value={Array.isArray(moduler) ? moduler : []}>{children}</HuvudmenyKontext.Provider></PersonligHuvudmeny.Provider>;
 }
 
 /**
@@ -30,3 +32,7 @@ export function useIHuvudmenyn(modulId) {
   const lista = useContext(HuvudmenyKontext);
   return typeof modulId === "string" && modulId !== "" && lista.includes(modulId);
 }
+
+
+/** Internt: personens Anpassa ersätter gruppens äldre pin-reglage. */
+export function usePersonligHuvudmeny() { return useContext(PersonligHuvudmeny); }
