@@ -6,6 +6,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { byggYta } from "./lib/byggYta.mjs";
+import { FALSKT_VV } from "./lib/skalyta0106.mjs";
 import { startaWebblasare } from "./lib/matVyport.mjs";
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ut = process.env.UT || fs.mkdtempSync(path.join(os.tmpdir(), "meddelanden-1318-"));
@@ -20,6 +21,7 @@ try {
   page.setDefaultTimeout(5000);
   const errors = []; page.on("pageerror", e => { errors.push(e.message); console.error("sidfel",width,theme,e.message); });
   try {
+   await page.addInitScript(FALSKT_VV);
    await page.route('https://mattest.invalid/**', route => route.fulfill({contentType:'text/html',body:sida}));
    await page.goto('https://mattest.invalid/meddelanden');
    assert.deepEqual(errors,[]);
@@ -49,6 +51,15 @@ try {
    const skriv = await box(page.locator('[data-skrivfalt]'));
    assert(skriv.bottom<=bottom+1, 'skrivfältet får inte ligga under bottenraden');
    if(width<768) {
+    await falt.focus();
+    for(const [lage,android,offset] of [['ios',false,0],['android',true,0],['ios-forskjutet',false,100]]) {
+     await page.evaluate(({android,offset})=>window.__tangentbord(300,android,offset),{android,offset});
+     await page.waitForTimeout(300);
+     const tang=await box(page.locator('[data-skrivfalt]'));
+     const kant=await page.evaluate(()=>window.visualViewport.height+window.visualViewport.offsetTop);
+     assert(tang.bottom<=kant+1&&tang.bottom>=kant-40,'skrivfältet ska följa tangentbordet '+lage+': '+JSON.stringify({tang,kant}));
+    }
+    await page.evaluate(()=>window.__tangentbord(0,false,0)); await falt.blur(); await page.waitForTimeout(300);
     assert.equal(await page.locator('[data-vyhuvud]').filter({visible:true}).count(),0,'samtalet ska använda sitt eget mobilhuvud');
     await page.getByRole('button',{name:'Tillbaka',exact:true}).click();
     await gear.waitFor(); await page.waitForTimeout(300);

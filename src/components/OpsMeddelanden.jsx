@@ -1180,6 +1180,12 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
   const fullRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const fullStil = useFullHeight(fullRef);
   const gemensamRam = Boolean(modul && tillbaka);
+  // Android kan redan ha krympt det fönster useFullHeight mäter. Dra bara
+  // bort den tangentbordstäckning som återstår, annars hamnar fältet 300 px
+  // för högt. Mätt med samma styrbara visualViewport som befintliga chattprov.
+  const fonsterKrympt = typeof window !== "undefined" && typeof document !== "undefined"
+    ? Math.max(0, document.documentElement.clientHeight - window.innerHeight) : 0;
+  const tangentbordExtra = Math.max(0, tangentbord - fonsterKrympt);
   const installningar = Boolean(ram && modul && tillbaka && arInstallningslage(/** @type {string} */ (activeHref)));
   if (installningar && modul && tillbaka) {
     return (
@@ -1191,16 +1197,16 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
 
   const yta = (
     <>
-    {/* ⛔ HÖJDEN ÄR FÖNSTRET MINUS SKALETS RAMAR (huvudet med sin kant på 1 px, och bottenraden under md), så att listan och
+    {/* ⛔ FRISTÅENDE CHATT: HÖJDEN ÄR FÖNSTRET MINUS SKALETS RAMAR (huvudet med sin kant på 1 px, och bottenraden under md), så att listan och
        samtalet rullar var för sig och skrivfältet står kvar längst ned, som SS (`h-full`, `:957`). Mätt i check-skalyta
        avsnitt 29: utan den enda pixeln för huvudets kant rullade hela sidan en pixel, och skrivfältet hamnade under bottenraden. */}
     <div
       data-ops-meddelanden=""
       data-tangentbord={tangentbord > 0 ? tangentbord : undefined}
       ref={fullRef}
-      style={/** @type {any} */ ({ ...(gemensamRam ? fullStil : {}), ...(tangentbord > 0 ? { "--tangentbord": `${tangentbord}px` } : {}) })}
+      style={/** @type {any} */ ({ ...(gemensamRam ? { ...fullStil, "--tangentbord-extra": `${tangentbordExtra}px` } : {}), ...(tangentbord > 0 ? { "--tangentbord": `${tangentbord}px` } : {}) })}
       className={cx("flex min-h-0 flex-col bg-canvas md:flex-row md:gap-2", gemensamRam
-        ? "h-[calc(var(--fullhojd-botten)_-_var(--fullhojd-topp)_-_max(0px,var(--tangentbord,0px)_-_var(--bottom-nav-h)_-_var(--safe-bottom)))] " + (hoger ? "max-md:mb-0 md:-mb-6" : "-mb-6")
+        ? "h-[calc(var(--fullhojd-botten)_-_var(--fullhojd-topp)_-_max(0px,var(--tangentbord-extra,0px)_-_var(--bottom-nav-h)_-_var(--safe-bottom)))] " + (hoger ? "max-md:mb-0 md:-mb-6" : "-mb-6")
         : "h-[calc(100dvh-var(--safe-top)-var(--topbar-height)-1px-max(var(--bottom-nav-h)+var(--safe-bottom),var(--tangentbord,0px))-var(--spelrad-h,0px))] md:h-[calc(100dvh-var(--safe-top)-var(--topbar-height)-1px-var(--spelrad-h,0px))] md:p-2")}
     >
       {/* ── Listan ─────────────────────────────────────────────────────────────────────────── */}
