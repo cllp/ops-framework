@@ -254,7 +254,7 @@ function OpsBottomNavRitad({
       data-panel-oppen={panelOppen ? "" : undefined}
       data-tangentbord={tangentbordUppe ? "uppe" : undefined}
       className={cx(
-        "pointer-events-auto fixed inset-x-0 bottom-0 border-t border-transparent bg-surface pb-(--safe-bottom) md:hidden",
+        "pointer-events-auto fixed inset-x-0 bottom-0 bg-surface pb-(--safe-bottom) md:hidden",
         ark?.snabbmeny && ark.oppen ? "z-(--z-modal)" : "z-(--z-chrome)",
         tangentbordUppe && "hidden",
       )}
@@ -329,7 +329,7 @@ function OpsBottomNavRitad({
               )}
               aria-describedby={undefined}
             >
-              <div className="flex items-center justify-between gap-4 border-b border-transparent px-4 py-3">
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
                 {/* ⛔ #164, andra granskningen: MED `meny` styr `meny.rubrik`
                     rubriken (samma form som header-hamburgarens h2), annars
                     oförändrat `sheetLabel`. Samma rad, samma prioritet.

@@ -9,9 +9,13 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.320.1
+
+Den flytande bottenkapseln har tio punkters luft ovanför ikonen och under texten, fyra mellan dem och samma höjd som mikrofonen. Delade tokens låter sidans nedre utrymme, plus och paneler följa höjden och textstorleken. Äldre bottenrad har kvar sitt läge; de två kvarvarande genomskinliga kantklasserna tas bort enligt granskningen.
+
 ## 0.320.0
 
-Valbart flytande skal med separat toppkapsel, profil som öppnar Meny, bottenkapsel med tre destinationer och separat mikrofon även på dator. Verktygsblad med personlig Anpassa, tre fästa verktyg på telefon och sex på dator. Samma befintliga ikonlänkar och röststyrning återanvänds. Idag och Kommande kan välja listposter utan rundad kortyta. Kalenderns befintliga flytande bubblor ändras inte. Bygger vidare på avdelarrättelsen 0.319.0. Vald flytande bottenflik får accentfärg, kraftigare streck och svag ikonfyllning utan bakgrundsplatta. Kapseln har jämn luft över och under, större avstånd mellan ikon och text samt samma höjd som mikrofonen. Sidans reserverade utrymme följer samma tokens. Kalenderväljaren visar ikon på telefon i stället för en avklippt etikett; hela namnet finns kvar för skärmläsare.
+Valbart flytande skal med separat toppkapsel, profil som öppnar Meny, bottenkapsel med tre destinationer och separat mikrofon även på dator. Verktygsblad med personlig Anpassa, tre fästa verktyg på telefon och sex på dator. Samma befintliga ikonlänkar och röststyrning återanvänds. Idag och Kommande kan välja listposter utan rundad kortyta. Kalenderns befintliga flytande bubblor ändras inte. Bygger vidare på avdelarrättelsen 0.319.0. Vald flytande bottenflik får accentfärg, kraftigare streck och svag ikonfyllning utan bakgrundsplatta. Kalenderväljaren visar ikon på telefon i stället för en avklippt etikett; hela namnet finns kvar för skärmläsare.
 
 ## 0.319.0
 
