@@ -4340,6 +4340,7 @@ En lång e-postadress i `OpsProfil` klipps inte. På smal bredd får identiteten
 
 Den gemensamma textvakten läser även projektets `infoTagg` och en kort uttrycksfunktion som `taggBlir`. Den läser fortfarande inte all kod i funktionsblock. Prova profilens bredd och texterna i den byggda testappen med `node scripts/profil-text-1090.mjs <bildmapp>`. Tre bredder, 390, 480 och 1280 px, ingår och varken ett konto eller Firebase behövs.
 
+Chattens `franBiblioteket` kan ge `lank(id): Promise<string>` i stället för `fil(id)`. Valet infogar länken i skrivfältets utkast. Appen verifierar läsrätten och ger en intern adress som dess befintliga `postkort` kan läsa, aldrig en publik delning. Äldre `fil`-källor fortsätter kopiera filen.
 
 En toast kan få en stabil nyckel med `show({ title, nyckel: "kallor", kompakt: true })`. Ett nytt besked med samma nyckel ersätter det gamla så att samtidiga källfel inte staplar rutor. Toastar utan nyckel fungerar som förut.
 
@@ -4352,3 +4353,10 @@ Personliga verktyg i det flytande skalet (#1313): `personligaVerktyg` har `omfat
 `OpsHuvudmenyProvider` har `personlig` (förval false) när appen använder personens Anpassa i Verktyg-bladet. Då visas inte det äldre gruppreglaget Visa i huvudmenyn i modulens inställningar, eftersom det annars lovar ett annat val än det toppen faktiskt visar. `moduler` ska härledas ur samma personliga val. Gruppens på/av och installationer behåller sina tidigare behörigheter.
 
 Den raka listposten i #1313 har etiketter överst, 15 px-rubriken `text-radrubrik` och tid/nummer under. Sortens raka färgkant är 3 px och bär fortfarande sitt ord. Skapad av och utfällningsinnehåll nås i den befintliga postpanelen, utan en extra pil i listan. Andra konsumenter och kalenderns bubblor behåller standardläget. Storleken 15 px är CP:s uttryckliga beslut, dokumenterat i tokenprofilen, och följer personens textskala.
+
+
+### Meddelanden och inställningar
+
+När `OpsMeddelanden` får `modul` och `tillbaka` använder både samtalslistan och inställningarna samma `OpsModulRam`. Rubriken och kugghjulets högra ankare ligger därför kvar när läget växlar. Samtalslistan och samtalet behåller sina egna rullytor. På telefon använder ett öppet samtal sitt befintliga tillbaka-huvud, utan ett extra modulhuvud ovanför. Fristående chatt utan modul behåller sitt tidigare utförande.
+
+`scripts/check-meddelanden-ram.mjs`, som ingår i `check:skalyta`, mäter bytet mot byggd kod vid 360, 390 och 1280 px i båda teman. Provet kontrollerar rubrikens och åtgärdens ankare, återgång, egen helhöjd och skrivfältets placering. Skärmbilder tas med skärmtäthet 3.
