@@ -16,7 +16,9 @@ import { PanelDialog } from "./PanelDialog.jsx";
 import { OpsRadPanel, idagradTillHandelse } from "./OpsRadPanel.jsx";
 import { RadLank } from "./RadLank.jsx";
 import { useRadkallor } from "../lib/radkallorkontext.js";
-import { kallaForRad } from "../lib/radkallor.js";
+import { kallaForRad, losKnapprad } from "../lib/radkallor.js";
+import { RadGester } from "./RadGester.jsx";
+import { OpsButton } from "./OpsButton.jsx";
 
 /**
  * Lista över händelser: vem, vad, och hur bråttom.
@@ -233,6 +235,40 @@ function OpsEventListRitad({
   // kort. CP (bolag-ops Idag): två kundfakturor i "kräver dig nu" låg i ETT
   // mörkt kort med streck emellan; Inkorg har redan ett kort per post med
   // gap-3. Samma mönster här så Idag/Kommande och Inkorg läses likadant.
+  const ordRad = ORD_IDAGRAD;
+  const ordSprak = sprak === "en" ? "en" : "sv";
+  /** @param {string} href @param {boolean | undefined} nyFlik */
+  const ga = (href, nyFlik) => {
+    if (nyFlik) window.open(href, "_blank", "noopener");
+    else if (onNavigate) onNavigate(href, { preventDefault() {} });
+    else window.location.assign(href);
+  };
+  /**
+   * Långtryckets poster för en rad (0.322.0, Idag 2.4 del 2): Öppna, källans egna åtgärder och Dela. Samma som radens panel, inga nya.
+   * @param {import("../lib/events.js").OpsEvent} h @param {boolean} arRadlank
+   * @returns {import("./OpsAtgardsblad.jsx").Atgard[]}
+   */
+  const langtryckPoster = (h, arRadlank) => {
+    /** @type {import("./OpsAtgardsblad.jsx").Atgard[]} */
+    const p = [];
+    const handelseId = h.handelseId;
+    const oppna = handelseId && oppnaHandelse ? () => oppnaHandelse(handelseId) : arRadlank ? () => setRadId(h.id) : h.details || h.skapadAv || h.ursprung ? () => setDetaljId(h.id) : null;
+    if (oppna) p.push({ id: "oppna", etikett: ordRad.oppna[ordSprak], onValj: oppna });
+    const k = arRadlank ? kallaForRad(radkallorK, h.id) : null;
+    if (k) {
+      const { atgarder, dela } = losKnapprad(k.manifest, h, "OpsEventList");
+      for (const a of atgarder) {
+        const klick = a.onClick;
+        const href = a.href;
+        p.push({ id: `kalla-${a.id}`, etikett: a.etikett, onValj: () => (klick ? void klick(undefined) : href ? ga(href, a.nyFlik) : undefined) });
+      }
+      const delaKlick = dela?.onClick;
+      const delaHref = dela?.href;
+      if (delaKlick || delaHref) p.push({ id: "dela", etikett: ordRad.dela[ordSprak], onValj: () => (delaKlick ? void delaKlick(undefined) : delaHref ? ga(delaHref, dela?.nyFlik) : undefined) });
+    }
+    return p;
+  };
+
   /**
    * En lista med rader. ⛔ SAMMA RADER MED OCH UTAN TIDSRUBRIKER: rubrikerna delar bara listan i flera, de ritar inte raderna på något annat sätt.
    * @param {import("../lib/events.js").OpsEvent[]} poster @param {string | undefined} etikett
@@ -292,6 +328,7 @@ function OpsEventListRitad({
 
         return (
           <li key={h.id} data-rak-post={rader ? "" : undefined}>
+            <RadOmslag aktiv={rader} namn={h.title} poster={rader ? langtryckPoster(h, arRadlank) : []} bockaAv={h.bockaAv} bockaAvEtikett={ordRad.bockaAv[ordSprak]}>
             {/*
               ⛔ EN BUBBLA OCH INTE EN RUTA. CP 2026-09-22: "Samma mjuka
               SS-rundning på alla händelsebubblor." En händelse är ett objekt i
@@ -418,7 +455,7 @@ function OpsEventListRitad({
                   riktig adress (`?handelse=<id>`, går att öppna i en ny flik) och sin egen fokusring. Dess `::after` täcker hela kortet (`-inset` lika med
                   kortets padding), så ett tryck var som helst på kortet öppnar. Kontrollerna på kortet (åtgärden, utfällningen, länken) har `z-10` och tar
                   sina egna tryck. Utan `handelseId` är titeln text som förut. */}
-              <span className={cx(rader ? "text-radrubrik text-ink" : "text-etikett font-medium text-ink", harChevron && !(harPillrad && harDatumrad) && "pr-9")} data-titel="">
+              <span className={cx(rader ? cx("text-radrubrik text-ink", h.ny === false && "font-normal") : "text-etikett font-medium text-ink", harChevron && !(harPillrad && harDatumrad) && "pr-9")} data-titel="">
                 {h.handelseId && oppnaHandelse ? (
                   <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker={rader ? "after:-inset-x-3 after:-inset-y-4 after:rounded-none" : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
                     {h.title}
@@ -464,6 +501,17 @@ function OpsEventListRitad({
                   ⛔ VILLKORET ÄR RADENS EGEN `atgard` OCH INTE `nagonHarAtgard`. Frågade platsen listan skulle varje rad
                   utan knapp rita en tom `div`, alltså betala marginal för något som aldrig syns. */}
               {h.atgard ? <div className="relative z-10 mt-1 flex justify-end">{h.atgard}</div> : null}
+              {/* ⛔ SVARET I RADEN (0.322.0, Idag 2.4 del 2): en inbjudan som inte är besvarad går att besvara utan att öppnas. Appen skickar `svar`
+                  bara så länge personen inte svarat, och detaljvyn är som förut. */}
+              {h.svar ? (
+                <div role="group" aria-label={h.svar.etikett} className="relative z-10 mt-2 flex flex-wrap gap-2" data-svar-i-raden="">
+                  {h.svar.alternativ.map((a) => (
+                    <OpsButton key={a.varde} variant="secondary" size="sm" onClick={() => h.svar?.onSvara(a.varde)}>
+                      {a.etikett}
+                    </OpsButton>
+                  ))}
+                </div>
+              ) : null}
 
               {harChevron ? (
                 <button
@@ -496,6 +544,7 @@ function OpsEventListRitad({
               </div>
             ) : null}
             </OpsCard>
+            </RadOmslag>
           </li>
         );
       })}
@@ -556,6 +605,29 @@ export const ORD_OPSEVENTLIST = {
   iModulEtikett: { sv: "i", en: "in" },
   franModulEtikett: { sv: "Från", en: "From" },
 };
+
+/**
+ * Radens ord i Idag 2.4 del 2 (0.322.0): långtryckets Öppna och Dela, och svepets Bocka av.
+ * @type {{ oppna: { sv: string, en: string }, dela: { sv: string, en: string }, bockaAv: { sv: string, en: string } }}
+ */
+export const ORD_IDAGRAD = {
+  oppna: { sv: "Öppna", en: "Open" },
+  dela: { sv: "Dela", en: "Share" },
+  bockaAv: { sv: "Bocka av", en: "Check off" },
+};
+
+/**
+ * Svepet och långtrycket bara i radlistan (`rader`). Kalenderns och de andra listornas kort ritas utan omslag, som förut.
+ * @param {{ aktiv: boolean, namn: string, poster: import("./OpsAtgardsblad.jsx").Atgard[], bockaAv?: () => void | Promise<unknown>, bockaAvEtikett: string, children: import("react").ReactNode }} props
+ */
+function RadOmslag({ aktiv, namn, poster, bockaAv, bockaAvEtikett, children }) {
+  if (!aktiv) return children;
+  return (
+    <RadGester namn={namn} poster={poster} bockaAv={bockaAv} bockaAvEtikett={bockaAvEtikett}>
+      {children}
+    </RadGester>
+  );
+}
 
 /**
  * Tidsrubrikernas ord (0.321.0, lifehub.app#1240). En egen ordbok och inte props: rubrikerna är ramverkets indelning, och samma ord i varje app.
