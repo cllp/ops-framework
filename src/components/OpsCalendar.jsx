@@ -292,7 +292,7 @@ function iDoltLager(el) {
 /**
  * En post, som en rad i dagpanelens bubbla.
  *
- * ⛔ 0.323.0 (lifehub.app#1346): RADEN ÄR `OpsListrad`, samma rad som Idag och Inkorgen. Avdelarna mellan raderna är borta (#1312), kanten är en smal
+ * ⛔ 0.327.0 (lifehub.app#1346): RADEN ÄR `OpsListrad`, samma rad som Idag och Inkorgen. Avdelarna mellan raderna är borta (#1312), kanten är en smal
  * list i stället för en ram, statusen en etikett till höger (akut en röd prick före titeln) och utfällningen bär länken och detaljerna. Det som
  * står nedan om avdelare är historik.
  *
@@ -341,7 +341,7 @@ function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasb
 
   /*
    * ⛔ CHEVRONEN FINNS BARA NÄR DET FINNS NÅGOT ATT FÄLLA UT. En pil som öppnar en tom ruta är ett löfte som inte infrias. Statusen står som raden
-   * etikett (akut som en röd prick före titeln), så den fäller inte längre ut något (0.323.0).
+   * etikett (akut som en röd prick före titeln), så den fäller inte längre ut något (0.327.0).
    */
   const statusord = entry.status ? statusWords[entry.status] || "" : "";
   const titel = oppnaId && oppna ? (
@@ -571,7 +571,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
       ) : null}
       {/* ⛔ SS-appens rad: bubblan med posterna till vänster (flex 3) och antalet och Skapa till höger (flex 1). */}
       <div className="flex gap-2">
-        {/* ⛔ 0.323.0 (lifehub.app#1346): posterna är listrader med egen luft (`OpsListrad`, `px-3`), så bubblan har en smal kant runt dem. */}
+        {/* ⛔ 0.327.0 (lifehub.app#1346): posterna är listrader med egen luft (`OpsListrad`, `px-3`), så bubblan har en smal kant runt dem. */}
         <div data-postbubbla="" className="ops-contrast-panel flex min-h-30 min-w-0 flex-3 flex-col justify-center rounded-xl bg-contrast-panel p-1.5 text-ink shadow-md">
           {antal === 0 ? (
             <p className="m-0 px-1.5 py-2 text-meta text-ink-muted">Inga poster {flera ? "de valda dagarna" : "den här dagen"}.</p>

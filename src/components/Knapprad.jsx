@@ -13,10 +13,10 @@ import { OpsButton } from "./OpsButton.jsx";
  * Dela sitter ska inte behöva leta efter den när källan byts.
  *
  * ⛔ DELA FINNS PÅ ALLA RADER (arbetsreglernas punkt 5, tomhet är ett svar). Går raden att dela är det en knapp. Går den inte det ritas ingen död knapp, och
- * skälet står i panelens frågetecken överst (0.323.0, lifehub.app#1346, CP 2026-12-15: längst ned "bara huvudknappen"; strecket och "Går inte att dela …
+ * skälet står i panelens frågetecken överst (0.327.0, lifehub.app#1346, CP 2026-12-15: längst ned "bara huvudknappen"; strecket och "Går inte att dela …
  * Gör så här i stället" bort). Till 0.322 stod skälet här ovanför knapparna, med ett streck över raden. Skälet är appens (`skal`).
  *
- * ⛔ DEN FÖRSTA KNAPPEN ÄR HUVUDKNAPPEN OCH ÄR IFYLLD (0.323.0), de andra och Dela är tysta. Källan lägger sin viktigaste åtgärd först.
+ * ⛔ DEN FÖRSTA KNAPPEN ÄR HUVUDKNAPPEN OCH ÄR IFYLLD (0.327.0), de andra och Dela är tysta. Källan lägger sin viktigaste åtgärd först.
  *
  * ══ ⛔ EN ÅTGÄRD SOM GER ETT LÖFTE VÄNTAR, STÄNGER NÄR DEN LYCKAS OCH SÄGER VAD SOM GICK FEL (0.147.0, cllp/ops-framework#451) ══════════════════════
  *
@@ -38,7 +38,7 @@ import { OpsButton } from "./OpsButton.jsx";
  * @param {import("../lib/radkallor.js").Delning} props.dela Svaret på om raden går att dela, redan avgjort (`losKnapprad`, och ramverkets förvalda skäl när källan inte svarat).
  * @param {{ etikett: string, delaEtikett: string, delaSkalForord: string, delaIstalletForord: string, atgardFelEtikett: string }} props.ord
  * @param {() => void} [props.onKlar] Anropas när en åtgärds löfte lyckats. Panelen skickar sin Tillbaka.
- * @param {boolean} [props.indragen] (0.323.0, lifehub.app#1346) Knapparna står i faktans kolumn, efter typens kant (skissen), och inte vid panelens kant.
+ * @param {boolean} [props.indragen] (0.327.0, lifehub.app#1346) Knapparna står i faktans kolumn, efter typens kant (skissen), och inte vid panelens kant.
  */
 export function Knapprad({ atgarder, dela, ord, onKlar, indragen = false }) {
   const kanDela = dela.skal === undefined;

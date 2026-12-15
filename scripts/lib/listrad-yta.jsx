@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import * as Ops from "OPS_DIST";
 
 /**
- * Ytan för montaget av listraden och detaljpanelen (0.323.0, cllp/lifehub.app#1346): Idag (`OpsEventList rader tidsrubriker`), en inkorg byggd av
+ * Ytan för montaget av listraden och detaljpanelen (0.327.0, cllp/lifehub.app#1346): Idag (`OpsEventList rader tidsrubriker`), en inkorg byggd av
  * `OpsListrad` som appen skulle bygga den, och detaljpanelen för en faktumrad. Raderna är skissens (skiss-lista/rita.py, skiss-detalj/rita.py). Allt är
  * syntetiskt. Vilken yta som ritas kommer från `window.__listrad` ("idag", "inkorg" eller "detalj").
  */

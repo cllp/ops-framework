@@ -93,7 +93,7 @@ describe("rader utan kortyta", () => {
     const { OpsEventList } = await import("../components/OpsEventList.jsx");
     render(<OpsEventList rader events={[{ id: "prov", title: "Betala fakturan", daysLeft: -1, details: <p>Underlaget finns här</p> }]} />);
     expect(screen.getByText("Försenat")).toBeInTheDocument();
-    // ⛔ 0.323.0 (lifehub.app#1346): raden är en `OpsListrad`, utan kortyta runt sig, och pilen fäller ut detaljerna på plats.
+    // ⛔ 0.327.0 (lifehub.app#1346): raden är en `OpsListrad`, utan kortyta runt sig, och pilen fäller ut detaljerna på plats.
     const rad = screen.getByText("Betala fakturan").closest("li");
     expect(rad).toHaveAttribute("data-listrad");
     expect(rad.className).not.toMatch(/radius-card|bg-raised/);

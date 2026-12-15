@@ -53,7 +53,7 @@ describe("delaIdagKommande", () => {
 describe("OpsEventList", () => {
   it("skriver ut ordet för försenat, inte bara färgen", () => {
     // ⛔ En färg går inte att läsa upp och är osynlig för var tjugonde man.
-    // ⛔ 0.323.0 (lifehub.app#1346): ordet står för skärmläsaren före hur sent, i meta-raden, och delen är röd. Inget märke.
+    // ⛔ 0.327.0 (lifehub.app#1346): ordet står för skärmläsaren före hur sent, i meta-raden, och delen är röd. Inget märke.
     render(<OpsEventList events={[h("moms", -2, { when: "För 2 dagar sedan" })]} />);
     const ord = screen.getByText("Försenat:");
     expect(ord).toHaveClass("sr-only");
@@ -109,7 +109,7 @@ describe("OpsEventList", () => {
     // var sant ända till chevronkolumnen lade en kolumn mellan dem: det gick
     // rött av en ren strukturändring medan felet det bevakar var oförändrat.
     // Ett prov som är rött av fel anledning slutar man läsa.
-    // ⛔ 0.323.0 (lifehub.app#1346): detaljerna är radens meta-rad (`OpsListrad`), och titeln står på raden ovanför.
+    // ⛔ 0.327.0 (lifehub.app#1346): detaljerna är radens meta-rad (`OpsListrad`), och titeln står på raden ovanför.
     const metaRow = /** @type {HTMLElement} */ (when.closest("[data-listrad-meta]"));
 
     // Titeln får inte ligga i detaljraden, för då konkurrerar de om bredden igen.
@@ -132,7 +132,7 @@ describe("OpsEventList", () => {
     // ⛔ Raden bär redan en rollbadge och ibland ett brådskemärke. Ett tredje
     // piller gör den till ett klistermärkesalbum, och då vet ögat inte längre
     // vilket märke som betyder mest. Brådskan är det enda som får larma.
-    // ⛔ 0.323.0 (lifehub.app#1346): inte heller brådskan är ett märke längre. Den står i rött i meta-raden, med ordet.
+    // ⛔ 0.327.0 (lifehub.app#1346): inte heller brådskan är ett märke längre. Den står i rött i meta-raden, med ordet.
     const { container } = render(<OpsEventList events={[h("moms", -2, { kind: "Pengar" })]} />);
     const kind = screen.getByText("Pengar");
     expect(kind.className).not.toMatch(/rounded-full/);
@@ -175,7 +175,7 @@ describe("OpsEventList", () => {
   it("ritar varje händelse som en egen rad, utan avdelare och utan kort runt varje", () => {
     // ⛔ Inkorg-mönstret: gap-3 mellan OpsCard. En ul.divide-y i ett ytterkort
     // var felet på bolag-ops Idag ("kräver dig nu").
-    // ⛔ 0.323.0 (lifehub.app#1346): raderna står i EN yta (`OpsListradLista`) med luft och utan streck, en `OpsListrad` per händelse.
+    // ⛔ 0.327.0 (lifehub.app#1346): raderna står i EN yta (`OpsListradLista`) med luft och utan streck, en `OpsListrad` per händelse.
     // Inget streck mellan dem, och inget kort runt varje.
     const { container } = render(<OpsEventList events={[h("a", 1, { when: "Idag" }), h("b", 2, { when: "I morgon" })]} />);
     const list = container.querySelector("ul");
@@ -197,7 +197,7 @@ describe("OpsEventList", () => {
     const { container } = render(
       <OpsEventList events={[h("a", 1, { when: "Idag", edge: 2, edgeLabel: "Påminnelse" })]} />,
     );
-    // ⛔ 0.323.0 (lifehub.app#1346): kanten är en smal list i raden (`OpsListrad`), inte en ram på ett kort.
+    // ⛔ 0.327.0 (lifehub.app#1346): kanten är en smal list i raden (`OpsListrad`), inte en ram på ett kort.
     const kanten = container.querySelector("ul > li [data-listrad-kant]");
     expect(kanten).toHaveClass("bg-identity-2", "w-0.75");
     // ⛔ Och ordet följer med. En färg utan ord säger ingenting till den som
@@ -224,7 +224,7 @@ describe("OpsEventList", () => {
     // (CP 2026-09-30 08:04, "Matchar inte det vi har i SessionStudio"). Före 0.32.1 fanns den
     // när någon rad hade detaljer. Nu är knappen absolut och tar ingen bredd. Bredden i sig
     // mäts i en riktig webbläsare (check-skalyta avsnitt 25); här provas bara formen.
-    // ⛔ 0.323.0 (lifehub.app#1346): pilen står i radens högra kluster igen, i en rad och inte i ett kort. Titeln kortas med en ellips, så
+    // ⛔ 0.327.0 (lifehub.app#1346): pilen står i radens högra kluster igen, i en rad och inte i ett kort. Titeln kortas med en ellips, så
     // pilen tar ingen rad från den.
     const { container } = render(<OpsEventList events={[h("ett", 1), h("tva", 2)]} />);
     expect(container.querySelectorAll(".w-11")).toHaveLength(0);
@@ -256,7 +256,7 @@ describe("OpsEventList", () => {
     render(
       <OpsEventList events={[h("moms", 14, { role: <span>Förfaller</span>, when: "Om 2 veckor", deadline: "2026-09-30" })]} />,
     );
-    // ⛔ 0.323.0 (lifehub.app#1346): när och deadline är två delar i radens meta-rad, i den ordningen, och raden bryter aldrig.
+    // ⛔ 0.327.0 (lifehub.app#1346): när och deadline är två delar i radens meta-rad, i den ordningen, och raden bryter aldrig.
     const when = screen.getByText("Om 2 veckor");
     const deadline = screen.getByText("2026-09-30");
     const raden = /** @type {HTMLElement} */ (when.closest("[data-listrad-meta]"));

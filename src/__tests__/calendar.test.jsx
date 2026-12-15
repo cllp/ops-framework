@@ -357,7 +357,7 @@ describe("OpsKalender", () => {
     expect(within(panelen).getByText("Löneutbetalning")).toBeInTheDocument();
   });
 
-  it("⛔ lägger posterna som rader i EN bubbla, utan linje mellan raderna, och tak med invändig rullning (0.37.0, 0.323.0)", () => {
+  it("⛔ lägger posterna som rader i EN bubbla, utan linje mellan raderna, och tak med invändig rullning (0.37.0, 0.327.0)", () => {
     /*
      * ⛔ ERSÄTTER PROVET "ett EGET kort per post" (0.26.0 till 0.36.0). CP 2026-09-30, med skärmbilder ur SS-appen: "I
      * SessionStudio, ser du att man scrollar i bubblan här om den blir för stor?" SS-appen har en bubbla med raderna och en
@@ -370,7 +370,7 @@ describe("OpsKalender", () => {
     expect(bubblor.length).toBe(1);
     const rader = bubblor[0].querySelectorAll("[data-postrad]");
     expect(rader.length).toBe(2);
-    // ⛔ 0.323.0 (lifehub.app#1346 och #1312): raderna är `OpsListrad` i en lista utan avdelare. Luften skiljer dem, inte en linje.
+    // ⛔ 0.327.0 (lifehub.app#1346 och #1312): raderna är `OpsListrad` i en lista utan avdelare. Luften skiljer dem, inte en linje.
     expect(String(/** @type {HTMLElement} */ (rader[0].parentElement).className)).not.toContain("divide-y");
     expect(rader[0]).toHaveAttribute("data-listrad");
     const rulle = /** @type {HTMLElement} */ (bubblor[0].querySelector("[data-postrulle]"));
@@ -417,7 +417,7 @@ describe("OpsKalender", () => {
     fireEvent.click(screen.getByRole("button", { name: "25, 1 post" }));
 
     const panelen = screen.getByRole("region", { name: "Poster den 25 oktober" });
-    // ⛔ 0.323.0: metaraden är radens grå rad (`OpsListrad`), med noten som en egen del efter datumet.
+    // ⛔ 0.327.0: metaraden är radens grå rad (`OpsListrad`), med noten som en egen del efter datumet.
     const meta = /** @type {HTMLElement} */ (panelen.querySelector("[data-postrad] [data-listrad-meta]"));
     expect(meta.textContent).toBe("25 oktober·Påminnelse");
   });
@@ -606,7 +606,7 @@ describe("OpsKalender", () => {
       "href",
       "https://github.com/cllp/bolag-ops/issues/249",
     );
-    // ⛔ 0.323.0 (lifehub.app#1346): statusen är radens enda etikett, till höger i raden, och syns utan att raden fälls ut.
+    // ⛔ 0.327.0 (lifehub.app#1346): statusen är radens enda etikett, till höger i raden, och syns utan att raden fälls ut.
     const rad = /** @type {HTMLElement} */ (chevron.closest("[data-listrad]"));
     expect(rad.querySelector("[data-listrad-etikett]")?.textContent).toBe("Klart");
   });
@@ -658,7 +658,7 @@ describe("OpsKalender", () => {
     rendera({ entries: MED_KANT });
     fireEvent.click(screen.getByRole("button", { name: "12, 2 poster" }));
 
-    // ⛔ 0.323.0 (lifehub.app#1346): kanten är radens smala list, inte en ram.
+    // ⛔ 0.327.0 (lifehub.app#1346): kanten är radens smala list, inte en ram.
     const kant = (/** @type {string} */ t) => kortFor(t)?.querySelector("[data-listrad-kant]");
     const klasser = String(kant("Arbetsgivardeklaration")?.className).split(/\s+/);
     expect(klasser).toContain("w-0.75");
@@ -764,7 +764,7 @@ describe("OpsKalender", () => {
     expect(farger).toEqual(["bg-slag-1", "bg-slag-2"]);
   });
 
-  it("⛔ slagets ikon ritas före titeln på dagpanelens rad, aria-hidden och dämpad bredvid kanten i slagets färg, men aldrig i dagrutan (0.37.1, 0.323.0)", () => {
+  it("⛔ slagets ikon ritas före titeln på dagpanelens rad, aria-hidden och dämpad bredvid kanten i slagets färg, men aldrig i dagrutan (0.37.1, 0.327.0)", () => {
     /*
      * ⛔ 0.37.0 lovade i sin CHANGELOG att ikonen "står kvar i dagpanelens kort", men `OpsCalendar` ritade den aldrig där. CP
      * 2026-09-30: "Jag gillar ikonerna för typerna hos oss." Provet läser raden i panelen efter att dagen valts, och rutan
@@ -784,7 +784,7 @@ describe("OpsKalender", () => {
     const medIkon = /** @type {HTMLElement} */ (rader.find((r) => (r.textContent || "").includes("En uppgift")));
     const ikon = /** @type {HTMLElement} */ (medIkon.querySelector("[data-postikon]"));
     expect(ikon.querySelector("svg[data-prov='uppgift']")).not.toBeNull();
-    // ⛔ 0.323.0 (lifehub.app#1346): typens färg är radens kant, och ikonen står dämpad bredvid den.
+    // ⛔ 0.327.0 (lifehub.app#1346): typens färg är radens kant, och ikonen står dämpad bredvid den.
     const ikonyta = /** @type {HTMLElement} */ (ikon.closest("[data-listrad-ikon]"));
     expect(ikonyta.getAttribute("aria-hidden")).toBe("true");
     expect(ikonyta.className).toContain("text-ink-muted");

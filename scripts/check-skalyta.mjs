@@ -4689,7 +4689,7 @@ await spelradMotMikrofon();
 // står kvar som historik. Golv: minst 2 kort mätta.
 {
   const { page, context } = await oppna("handelsekort", { width: 390, height: 844 });
-  // ⛔ 0.323.0 (lifehub.app#1346, CP 2026-12-15): HÄNDELSEN ÄR EN `OpsListrad`. Ingen märkesrad ovanför titeln, ingen datumrad, inget kort per post.
+  // ⛔ 0.327.0 (lifehub.app#1346, CP 2026-12-15): HÄNDELSEN ÄR EN `OpsListrad`. Ingen märkesrad ovanför titeln, ingen datumrad, inget kort per post.
   // Krav vid 390 px, ur skissen (skiss-lista/rita.py): titeln 14/500 på EN rad (en ellips när den inte får plats), meta-raden 12 px under titeln med
   // samma vänsterkant, kanten 3 px bred med luft upptill och nedtill (4 px) och rundade hörn, raden minst 56 px och utan andra raden, hur sent i rött
   // i meta-raden och inget synligt "Försenat"-märke, och listan en yta utan streck mellan raderna. Golv: minst 2 rader mätta.
@@ -5640,7 +5640,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
           matt.push(`${namn}: bubblans rad Styrelsemöte med ikon ${JSON.stringify(ikonrad)}`);
           krav(!!ikonrad && ikonrad.svg === true && ikonrad.titel === true, `${namn}: bubblans rad för Styrelsemöte har ${ikonrad && ikonrad.svg ? "" : "ingen ikon (svg) "}${ikonrad && ikonrad.titel ? "" : "ingen titel"} (${JSON.stringify(ikonrad)}), väntat slagets ikon före titeln (CP 2026-09-30: "Jag gillar ikonerna för typerna hos oss").`);
           if (ikonrad && ikonrad.svg && ikonrad.titel) {
-            // ⛔ 0.323.0 (lifehub.app#1346): ikonen står mitt för titeln och meta-raden (`OpsListrad`), alltså högst en meta-rad (16 px) under titelns underkant.
+            // ⛔ 0.327.0 (lifehub.app#1346): ikonen står mitt för titeln och meta-raden (`OpsListrad`), alltså högst en meta-rad (16 px) under titelns underkant.
             krav(ikonrad.ikonRight <= ikonrad.titelLeft + 0.5 && ikonrad.ikonMittY >= ikonrad.titelTopp - 0.5 && ikonrad.ikonMittY <= ikonrad.titelBotten + 16.5, `${namn}: ikonen slutar ${ikonrad.ikonRight} och titeln börjar ${ikonrad.titelLeft}, ikonens mitt ${ikonrad.ikonMittY} mot titelns ${ikonrad.titelTopp} till ${ikonrad.titelBotten}, väntat ikonen till vänster om titeln på samma rad.`);
             krav(!ikonrad.trunkerad && ikonrad.titelH <= 26 && ikonrad.titelRight <= ikonrad.bubblaRight + 0.5 && ikonrad.ikonB >= 12 && ikonrad.ikonB <= 20 && ikonrad.dolt === "true", `${namn}: titeln är ${ikonrad.titelH} px hög, trunkerad ${ikonrad.trunkerad}, slutar ${ikonrad.titelRight} (bubblan ${ikonrad.bubblaRight}), ikonen ${ikonrad.ikonB} px bred och aria-hidden ${ikonrad.dolt}, väntat en rad utan trunkering, ikon 12 till 20 px och dold för läsaren.`);
           }
@@ -6338,7 +6338,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     if (d.tillbaka && d.h1) {
       krav(d.tillbaka.height >= 44 - 0.5, `${namn}: Tillbaka är ${d.tillbaka.height.toFixed(1)} px hög, väntat minst 44 (tumme).`);
       krav(d.tillbaka.bottom <= d.h1.top + 4 && d.tillbaka.top < 160, `${namn}: Tillbaka ligger inte överst (${d.tillbaka.top.toFixed(0)}..${d.tillbaka.bottom.toFixed(0)}) ovanför rubriken (${d.h1.top.toFixed(0)}).`);
-      krav(d.tillbaka.left <= p.panelLeft + 24 && d.tillbaka.left >= p.panelLeft - 12 && Math.abs(d.tillbaka.left - d.h1.left) <= 20, `${namn}: Tillbaka står inte till vänster i kolumnen (0.323.0: rubriken står 15 px in efter typens kant) (vänsterkant ${d.tillbaka.left.toFixed(1)}, rubrikens ${d.h1.left.toFixed(1)}, panelens ${p.panelLeft.toFixed(1)}).`);
+      krav(d.tillbaka.left <= p.panelLeft + 24 && d.tillbaka.left >= p.panelLeft - 12 && Math.abs(d.tillbaka.left - d.h1.left) <= 20, `${namn}: Tillbaka står inte till vänster i kolumnen (0.327.0: rubriken står 15 px in efter typens kant) (vänsterkant ${d.tillbaka.left.toFixed(1)}, rubrikens ${d.h1.left.toFixed(1)}, panelens ${p.panelLeft.toFixed(1)}).`);
     }
     const ordning = [["Tillbaka", d.tillbaka], ["rubriken", d.h1], ["typraden", d.meta], ["informationsrutan", d.info], ["beskrivningen", d.beskrivning], ["svaren", d.svar]];
     for (let i = 1; i < ordning.length; i += 1) {
@@ -6406,7 +6406,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       if (!l || !k || !t) return [];
       const range = document.createRange();
       range.selectNodeContents(t);
-      // ⛔ 0.323.0 (lifehub.app#1346): titeln står på en rad och kortas med en ellips (`OpsListrad`). Textens del bortom ellipsen syns inte, så slutet
+      // ⛔ 0.327.0 (lifehub.app#1346): titeln står på en rad och kortas med en ellips (`OpsListrad`). Textens del bortom ellipsen syns inte, så slutet
       // räknas till den kortade rutans högerkant när texten är längre än den.
       const korta = l.closest(".truncate");
       const slut = Math.min(Math.max(...[...range.getClientRects()].map((x) => x.right)), korta ? korta.getBoundingClientRect().right : Infinity);
@@ -7726,7 +7726,7 @@ async function kalenderPreliminar() {
         const k = await page.evaluate(() => {
           const kort = /** @type {HTMLElement} */ (document.querySelector("[data-dagpanel] [data-postrad][data-preliminar]"));
           const vanligt = [...document.querySelectorAll("[data-dagpanel] [data-postrad]:not([data-preliminar])")].find((x) => (x.textContent || "").includes("Styrelsemöte"));
-          // ⛔ 0.323.0 (lifehub.app#1346): kortet är en `OpsListrad`, och kanten är radens smala list: streckad (en kantlinje) för ett förslag, fylld för en vanlig post.
+          // ⛔ 0.327.0 (lifehub.app#1346): kortet är en `OpsListrad`, och kanten är radens smala list: streckad (en kantlinje) för ett förslag, fylld för en vanlig post.
           const kk = /** @type {HTMLElement} */ (kort.querySelector("[data-listrad-kant]"));
           const vk = vanligt ? /** @type {HTMLElement | null} */ (vanligt.querySelector("[data-listrad-kant]")) : null;
           const cs = getComputedStyle(kk);
@@ -7735,7 +7735,7 @@ async function kalenderPreliminar() {
         });
         matt.push(`${namn}: kortet ${JSON.stringify(k)}`);
         krav(k.antal >= 2, `${namn}: ${k.antal} kort i dagpanelen, väntat minst 2 (golv: ett förslag och en vanlig post).`);
-        krav(k.stil === "dashed" && k.bredd >= 2.5 && k.vanligStil === "fylld" && k.vanligBredd !== null && Math.abs(k.vanligBredd - 3) <= 0.5, `${namn} (i): förslagets kant är ${k.stil} ${k.bredd} px, den vanliga ${k.vanligStil} ${k.vanligBredd} px, väntat streckad 3 px mot en fylld list på 3 px (0.323.0).`);
+        krav(k.stil === "dashed" && k.bredd >= 2.5 && k.vanligStil === "fylld" && k.vanligBredd !== null && Math.abs(k.vanligBredd - 3) <= 0.5, `${namn} (i): förslagets kant är ${k.stil} ${k.bredd} px, den vanliga ${k.vanligStil} ${k.vanligBredd} px, väntat streckad 3 px mot en fylld list på 3 px (0.327.0).`);
         krav(k.farg === k.vanligFarg, `${namn} (i): kortets kantfärg är ${k.farg}, det vanliga kortets ${k.vanligFarg}, väntat samma slagfärg.`);
         krav(k.ord, `${namn} (i): kortet säger inte Datum ej satt.`);
         if (bildmapp) await page.locator('[data-kalender-manad="2026-10"]').screenshot({ path: path.join(bildmapp, `kalender-preliminar-${tema}-${vp.width}.png`) });

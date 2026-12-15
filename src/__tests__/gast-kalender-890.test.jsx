@@ -94,7 +94,7 @@ describe("växeln Lista, Månad och Vecka", () => {
     await klicka(/** @type {Element} */ (kalender.querySelector('[data-cal-day="2026-11-24"]')));
     const panel = /** @type {HTMLElement} */ (document.querySelector("[data-dagpanel]"));
     expect(within(panel).getByText("Flyg till Lissabon")).toBeInTheDocument();
-    // ⛔ 0.323.0 (lifehub.app#1346): typens färg är radens smala kant, och ikonen står dämpad bredvid (en färg för samma sak, inte två).
+    // ⛔ 0.327.0 (lifehub.app#1346): typens färg är radens smala kant, och ikonen står dämpad bredvid (en färg för samma sak, inte två).
     const ikon = /** @type {HTMLElement} */ (panel.querySelector('[data-postikon] [data-ikonnamn="trending-up"]')?.closest("[data-listrad-ikon]"));
     expect(ikon.className).toContain("text-ink-muted");
     expect(ikon.closest("[data-listrad]")?.querySelector("[data-listrad-kant]")?.className).toContain("bg-slag-3");

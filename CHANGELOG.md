@@ -9,7 +9,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
-## 0.323.0
+## 0.327.0
 
 En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346, CP:s beslut 2026-12-15: "Gillar din idé på listningar" och
 "Bygg allt enligt nya ritningar").

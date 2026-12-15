@@ -87,7 +87,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
   const problem = [];
   if (!m.felOver) problem.push("felraden ligger inte ovanför knapparna");
   if (!m.felInomRaden) problem.push("felraden går utanför knappraden");
-  // ⛔ 0.323.0 (lifehub.app#1346): skälet till att Dela saknas står bakom panelens frågetecken, inte i knappraden, så felraden har inget skäl att stå före.
+  // ⛔ 0.327.0 (lifehub.app#1346): skälet till att Dela saknas står bakom panelens frågetecken, inte i knappraden, så felraden har inget skäl att stå före.
   if (viewport.width === 390 && m.radUnder !== m.radUnderFore) problem.push(`knappraden flyttade sig när felet kom (underkant ${m.radUnderFore} före, ${m.radUnder} efter)`);
   if (m.sidled) problem.push("sidan rullar i sidled");
   if (problem.length) {

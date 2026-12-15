@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Montage: listraden och detaljpanelen (0.323.0, cllp/lifehub.app#1346), för PR-texten (arbetsreglernas regel 12).
+ * Montage: listraden och detaljpanelen (0.327.0, cllp/lifehub.app#1346), för PR-texten (arbetsreglernas regel 12).
  *
  * Idag (`OpsEventList rader tidsrubriker`), en inkorg byggd av `OpsListrad` och detaljpanelen för en faktumrad, vid 390 och 1280 px, i mörkt och ljust.
- * Raderna och panelen är skissens (skiss-lista/rita.py, skiss-detalj/rita.py). Bilderna skrivs till `docs/bilder/0.323.0-listrad/`.
+ * Raderna och panelen är skissens (skiss-lista/rita.py, skiss-detalj/rita.py). Bilderna skrivs till `docs/bilder/0.327.0-listrad/`.
  *
  * Kör:  npm run build && node scripts/listrad-montage.mjs
  */
@@ -19,7 +19,7 @@ import { distUtanKommentarer } from "./lib/dist-text.mjs";
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(rot, "dist", "index.js");
 const tokensFil = path.join(rot, "tokens", "tokens.css");
-const ut = path.join(rot, "docs", "bilder", "0.323.0-listrad");
+const ut = path.join(rot, "docs", "bilder", "0.327.0-listrad");
 fs.mkdirSync(ut, { recursive: true });
 if (!fs.existsSync(dist)) {
   console.error("listrad-montage: dist/index.js saknas. Kör npm run build först.");

@@ -8,7 +8,7 @@ import { OpsButton } from "./OpsButton.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
- * Listraden: EN rad för allt som listas och kan fällas ut (0.323.0, cllp/lifehub.app#1346).
+ * Listraden: EN rad för allt som listas och kan fällas ut (0.327.0, cllp/lifehub.app#1346).
  *
  * ══ ⛔ VARFÖR DEN FINNS (CP 2026-12-15) ════════════════════════════════════════════════════════════════════════════
  *

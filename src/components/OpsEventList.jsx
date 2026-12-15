@@ -70,12 +70,12 @@ import { OpsButton } from "./OpsButton.jsx";
  * SessionStudio"). Nu ligger knappen absolut i kortets övre högra hörn, med
  * samma 44 px träffyta, och bara kortets första rad ger plats åt den.
  *
- * ⛔ 0.323.0 (lifehub.app#1346): RADEN ÄR `OpsListrad`, och pilen står till höger i raden igen, i en rad som är en rad och inte ett kort. Titeln
+ * ⛔ 0.327.0 (lifehub.app#1346): RADEN ÄR `OpsListrad`, och pilen står till höger i raden igen, i en rad som är en rad och inte ett kort. Titeln
  * står på en egen rad och kortas med en ellips; hela titeln står i panelen. Stycket ovan är historik.
  *
  * ── ⛔ FÄRGEN BÄR INTE BETYDELSEN ────────────────────────────────────────
  *
- * En försenad rad är röd OCH säger "Försenat" (sedan 0.323.0 för skärmläsaren i meta-raden, och synligt i rubriken Försenat). Samma regel som `OpsCard`s
+ * En försenad rad är röd OCH säger "Försenat" (sedan 0.327.0 för skärmläsaren i meta-raden, och synligt i rubriken Försenat). Samma regel som `OpsCard`s
  * kantfärger och `OpsProvenance`: en färg går inte att läsa upp och är osynlig
  * för var tjugonde man. Ordet kommer ur `labels`, så appen kan skriva sitt eget
  * språk, men det går inte att få bort det.
@@ -266,7 +266,7 @@ function OpsEventListRitad({
   /**
    * En lista med rader. ⛔ SAMMA RADER MED OCH UTAN TIDSRUBRIKER: rubrikerna delar bara listan i flera, de ritar inte raderna på något annat sätt.
    *
-   * ⛔ RADEN ÄR `OpsListrad` (0.323.0, lifehub.app#1346), DEN ENDA LISTRADEN. Här stod till 0.322 ett eget kort per händelse med en rad färgade märken
+   * ⛔ RADEN ÄR `OpsListrad` (0.327.0, lifehub.app#1346), DEN ENDA LISTRADEN. Här stod till 0.322 ett eget kort per händelse med en rad färgade märken
    * ovanför titeln (status, roll, brådska, slag) och en datumrad. CP 2026-12-15 valde en rad för allt som listas: kanten, ikonen, titeln på en rad och en
    * meta-rad i grått. Brådskan står i meta-raden i rött med ordet för skärmläsaren, rollen och slaget som text, och statusen som högst en etikett till
    * höger (akut som en röd prick före titeln). Märkena finns inte längre som märken.
@@ -375,7 +375,7 @@ function OpsEventListRitad({
         }
         // ⛔ PILEN BARA NÄR DET FINNS NÅGOT ATT FÄLLA UT: text, bilagor, ursprunget (listan utan panel) eller källans egna knappar. Öppna ensamt är
         // ingen utfällning: titeln öppnar redan panelen.
-        // ⛔ ANTECKNINGEN ÄR RADENS KORTA TEXT NÄR RADEN INTE HAR `details` (0.323.0): i panelen står den i sin mjuka ruta, i den utfällda raden som texten.
+        // ⛔ ANTECKNINGEN ÄR RADENS KORTA TEXT NÄR RADEN INTE HAR `details` (0.327.0): i panelen står den i sin mjuka ruta, i den utfällda raden som texten.
         const utfallning = h.details ?? (typeof h.anteckning === "string" && h.anteckning ? <p className="m-0 whitespace-pre-line">{h.anteckning}</p> : undefined);
         const harInnehall = Boolean(utfallning || h.bilagor || (!rader && (h.skapadAv || h.ursprung)));
 

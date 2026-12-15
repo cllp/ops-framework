@@ -67,7 +67,7 @@ const FYLLNING = {
 };
 
 /**
- * Samma kant som en fylld list (0.323.0, lifehub.app#1346): listraden ritar slagets eller gruppens färg som ett eget smalt element med luft
+ * Samma kant som en fylld list (0.327.0, lifehub.app#1346): listraden ritar slagets eller gruppens färg som ett eget smalt element med luft
  * upptill och nedtill, inte som en `border-l` på raden. Samma krav på ett ord som `kantKlass`, och samma platser.
  *
  * @param {1|2|3|4|5|6} [edge] @param {string} [edgeLabel] @param {string} [avsandare]

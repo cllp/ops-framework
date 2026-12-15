@@ -85,7 +85,7 @@ describe("dagpanelen och snabbtitten säger Datum ej satt", () => {
     const kort = [...panel.querySelectorAll("[data-postrad]")];
     const prel = kort.filter((k) => k.hasAttribute("data-preliminar"));
     expect(prel).toHaveLength(2);
-    // ⛔ 0.323.0 (lifehub.app#1346): kortet är en `OpsListrad`, och det streckade är radens smala kant.
+    // ⛔ 0.327.0 (lifehub.app#1346): kortet är en `OpsListrad`, och det streckade är radens smala kant.
     for (const k of prel) {
       expect(klasser(k.querySelector("[data-listrad-kant]"))).toContain("border-dashed");
       expect(k.textContent).toContain("Datum ej satt");

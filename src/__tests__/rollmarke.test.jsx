@@ -19,7 +19,7 @@ describe("OpsRollmarke", () => {
     const du = screen.getByText("Du");
     const forsenat = screen.getByText("Försenat");
     for (const klass of ROLLMARKE_MATT.split(" ")) expect(du.className).toContain(klass);
-    // ⛔ 0.323.0 (lifehub.app#1346): brådskan står i rött i meta-raden, inte som ett märke med rollmärkets mått.
+    // ⛔ 0.327.0 (lifehub.app#1346): brådskan står i rött i meta-raden, inte som ett märke med rollmärkets mått.
     expect(forsenat).toHaveClass("text-danger");
     expect(forsenat.className).not.toContain("rounded");
     expect(du.closest("[data-listrad-meta]")).toBe(forsenat.closest("[data-listrad-meta]"));

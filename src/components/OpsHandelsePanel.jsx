@@ -67,12 +67,12 @@ import { Knapprad } from "./Knapprad.jsx";
  *   i stället för ett datum, och ritar ingen tid.
  * @property {string} [nar] (0.145.0, cllp/ops-framework#446) När, i appens egna ord ("Om 3 dagar, senast 28 okt"), för en rad som inte har ett riktigt datum
  *   (en rad i Idag har bara en text). Står i informationsrutan i stället för "Datum ej satt" när `datum` saknas. Har raden ett `datum` gäller datumet.
- * @property {string} [narTillagg] (0.323.0, lifehub.app#1346) Det som följer `nar` i grått på samma rad ("76 dagar sen" efter "Förföll 30 sep").
- * @property {boolean} [forsenad] (0.323.0) Posten är försenad: datumraden står i rött. Ordet står i `nar` ("Förföll"), så färgen bär inte betydelsen ensam.
- * @property {ReadonlyArray<{ etikett: string, varde: import("react").ReactNode, under?: import("react").ReactNode }>} [fakta] (0.323.0) Faktan som etikett och
+ * @property {string} [narTillagg] (0.327.0, lifehub.app#1346) Det som följer `nar` i grått på samma rad ("76 dagar sen" efter "Förföll 30 sep").
+ * @property {boolean} [forsenad] (0.327.0) Posten är försenad: datumraden står i rött. Ordet står i `nar` ("Förföll"), så färgen bär inte betydelsen ensam.
+ * @property {ReadonlyArray<{ etikett: string, varde: import("react").ReactNode, under?: import("react").ReactNode }>} [fakta] (0.327.0) Faktan som etikett och
  *   värde, med luft och utan streck. `under` står i grått under värdet (ett organisationsnummer under namnet). Ersätter en tabell i `beskrivning`.
- * @property {string} [anteckning] (0.323.0) En anteckning skriven för en människa, i en mjuk ruta under faktan.
- * @property {string} [hjalp] (0.323.0) Systemtext om posten ("Försvinner när underlaget ändras"): står bakom frågetecknet överst, inte i faktan.
+ * @property {string} [anteckning] (0.327.0) En anteckning skriven för en människa, i en mjuk ruta under faktan.
+ * @property {string} [hjalp] (0.327.0) Systemtext om posten ("Försvinner när underlaget ändras"): står bakom frågetecknet överst, inte i faktan.
  * @property {string} [slutDatum] Sista dagen, inklusive.
  * @property {string} [tid] `HH:MM`.
  * @property {string} [slutTid] `HH:MM`.
@@ -166,8 +166,8 @@ import { Knapprad } from "./Knapprad.jsx";
  * @param {string} [props.skapadAvEtikett] (0.43.0, #224) Förval "Skapad av".
  * @param {string} [props.iModulEtikett] (0.43.0, #224) Ordet före modulen efter en skapare. Förval "i".
  * @param {string} [props.franModulEtikett] (0.43.0, #224) Ordet före modulen utan skapare. Förval "Från".
- * @param {string} [props.hjalpEtikett] (0.323.0) Frågeteckets namn för skärmläsaren. Förval "Om posten".
- * @param {string} [props.anteckningEtikett] (0.323.0) Rubriken i anteckningens ruta. Förval "Anteckning".
+ * @param {string} [props.hjalpEtikett] (0.327.0) Frågeteckets namn för skärmläsaren. Förval "Om posten".
+ * @param {string} [props.anteckningEtikett] (0.327.0) Rubriken i anteckningens ruta. Förval "Anteckning".
  * @param {(href: string, event: any) => void} [props.onNavigate] (0.43.0, #224) Anropas när länken tillbaka till modulens post trycks, i stället för webbläsarens navigering.
  * @param {ReadonlyArray<import("../lib/modul.js").Modul>} [props.moduler] (0.60.0, #251) Appens moduler, ur `validateModuler`. Deras tillägg på platsen
  *   `handelse.sektion` ritas som sektioner efter informationsrutan, med etiketten som rubrik och komponenten med `{ handelse, grupp }`.
@@ -329,13 +329,13 @@ function OpsHandelsePanelRitad({
   }
 
   const tid = handelsetid(handelse, sprak);
-  // ⛔ SAMMA SMALA KANT SOM RADEN I LISTAN (0.323.0, lifehub.app#1346), ur samma palett och med typens namn som ord.
+  // ⛔ SAMMA SMALA KANT SOM RADEN I LISTAN (0.327.0, lifehub.app#1346), ur samma palett och med typens namn som ord.
   const kantklass = handelse.typ ? slagPrick(handelse.typ.slag, handelse.typ.namn, "OpsHandelsePanel") : null;
   const statusord = handelse.status ? (statusWords[handelse.status] ?? "") : "";
   const harMetarad = Boolean(handelse.typ || handelse.grupp || handelse.kalender || handelse.kalla);
   const kopieraVal = kopieraTill ?? [];
   const kopieradPa = kopierad ?? [];
-  // ⛔ "FRÅN EKONOMI" STÅR EN GÅNG (0.323.0). Källraden (`kalla`) och ursprunget sade samma sak på två rader. Ursprungsraden står kvar när den säger mer:
+  // ⛔ "FRÅN EKONOMI" STÅR EN GÅNG (0.327.0). Källraden (`kalla`) och ursprunget sade samma sak på två rader. Ursprungsraden står kvar när den säger mer:
   // vem som skapade posten, eller en länk tillbaka till modulen.
   const visaUrsprung = Boolean((handelse.skapadAv && handelse.skapad) || (handelse.ursprung && (!handelse.kalla || handelse.ursprung.url)));
   /*
@@ -373,7 +373,7 @@ function OpsHandelsePanelRitad({
         ) : null}
       </div>
 
-      {/* ⛔ TITELN, META-RADEN OCH KANTEN I ETT BLOCK (0.323.0): kanten står bredvid båda, som raden i listan. Statusen till höger om titeln (SS
+      {/* ⛔ TITELN, META-RADEN OCH KANTEN I ETT BLOCK (0.327.0): kanten står bredvid båda, som raden i listan. Statusen till höger om titeln (SS
           `EventDetailInlinePanel.jsx:56-60`). Titeln bryter hellre än trunkeras: på en egen sida ska ett långt namn gå att läsa. */}
       <div className="mt-1 flex items-start gap-3">
         {kantklass ? <span aria-hidden="true" data-handelsekant="" className={cx("my-1 w-0.75 shrink-0 self-stretch rounded-full", kantklass)} /> : null}
@@ -409,7 +409,7 @@ function OpsHandelsePanelRitad({
             ) : null}
           </div>
 
-          {/* ⛔ EN META-RAD (0.323.0): "Faktum · Från Ekonomi". Typen, gruppen, kalendern och källan stod till 0.322 på två och tre rader. */}
+          {/* ⛔ EN META-RAD (0.327.0): "Faktum · Från Ekonomi". Typen, gruppen, kalendern och källan stod till 0.322 på två och tre rader. */}
           {harMetarad ? (
             <div data-handelsemeta="" className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-ink-muted">
               {[
@@ -464,7 +464,7 @@ function OpsHandelsePanelRitad({
       </div>
 
       {/*
-        ⛔ NÄR, UTAN RUTA (0.323.0, lifehub.app#1346: "inga rutor och inga streck"). Datumet är en rad med kalenderikonen, i rött när posten är försenad
+        ⛔ NÄR, UTAN RUTA (0.327.0, lifehub.app#1346: "inga rutor och inga streck"). Datumet är en rad med kalenderikonen, i rött när posten är försenad
         (`forsenad`), och det som följer i grått ("Förföll 30 sep · 76 dagar sen"). Tiden och platsen står på egna rader under det, bara när händelsen har dem.
         Till 0.322 stod det här i en ram med upphöjd bakgrund, och datumet var sidans största text.
       */}
@@ -514,7 +514,7 @@ function OpsHandelsePanelRitad({
         ) : null}
       </div>
 
-      {/* ⛔ FAKTAN SOM ETIKETT OCH VÄRDE, MED LUFT OCH UTAN STRECK (0.323.0). Organisationsnumret och liknande står i grått under värdet (`under`). */}
+      {/* ⛔ FAKTAN SOM ETIKETT OCH VÄRDE, MED LUFT OCH UTAN STRECK (0.327.0). Organisationsnumret och liknande står i grått under värdet (`under`). */}
       {fakta.length > 0 ? (
         <dl data-handelsefakta="" className={cx("m-0 mt-5 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 md:grid-cols-[9.5rem_minmax(0,1fr)]", kantklass && "pl-3.75")}>
           {fakta.map((f) => (

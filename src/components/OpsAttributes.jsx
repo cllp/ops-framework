@@ -69,7 +69,7 @@ export function OpsAttributes({ rows, ariaLabel }) {
   }
 
   return (
-    // ⛔ INGA STRECK OCH INGEN RUTA (0.323.0, lifehub.app#1346 och #1312): etikett och värde står med luft emellan, som faktan i panelen.
+    // ⛔ INGA STRECK OCH INGEN RUTA (0.327.0, lifehub.app#1346 och #1312): etikett och värde står med luft emellan, som faktan i panelen.
     <dl aria-label={ariaLabel} className="m-0 flex flex-col gap-2">
       {synliga.map((r) => (
         // ⛔ `flex-wrap` och inte ett rutnät: ett långt värde ska gå ner under

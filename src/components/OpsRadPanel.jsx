@@ -143,7 +143,7 @@ export function kalenderradTillHandelse(p, etikett, fran, statusWords) {
  * @returns {import("./OpsHandelsePanel.jsx").HandelseVy}
  */
 export function idagradTillHandelse(h, etikett, fran, statusWords) {
-  // ⛔ DAGEN FÖRST OCH HUR LÅNGT BORT EFTER, i grått (0.323.0, lifehub.app#1346: "Förföll 30 sep · 76 dagar sen"). Har raden bara det ena står det ensamt.
+  // ⛔ DAGEN FÖRST OCH HUR LÅNGT BORT EFTER, i grått (0.327.0, lifehub.app#1346: "Förföll 30 sep · 76 dagar sen"). Har raden bara det ena står det ensamt.
   const forst = typeof h.deadline === "string" && h.deadline ? h.deadline : typeof h.when === "string" ? h.when : "";
   const sedan = forst === h.deadline && typeof h.when === "string" ? h.when : "";
   return {
