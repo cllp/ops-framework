@@ -197,7 +197,7 @@ export function OpsMedlemmar({
              * ⛔ UID:T VISAS ALDRIG (#218, CP 2026-10-01: "Bra om användarnamnet
              * inte är Guid"). Medan appen hämtar namnen (`namnLaddas`) står
              * "Hämtar namn …". Sista utvägen, när varken namn eller adress finns,
-             * är "Okänd person" (0.240.0, förut "Namn saknas"), märkt med `data-namn-saknas`.
+             * är "Ny medlem" (0.324.0, förut "Okänd person" och "Namn saknas"), märkt med `data-namn-saknas`.
              */
             const { text: visningsnamn, saknas, laddar } = personnamn(medlemskap.namn || namn, medlemskap.userId, medlemskap.epost || medlemsEpost, namnLaddas);
             /*
