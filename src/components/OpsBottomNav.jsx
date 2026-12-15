@@ -11,7 +11,7 @@ import { ARKRAD_IKON, radBehallare, radKlass } from "../lib/radKlass.js";
 import { validateLangtryck } from "../lib/nav.js";
 import { kordarePafunktion, MenyAvdelningar, menyAppAvdelning, menyFot, menySektioner, MenyTillbakaKnapp, validateMeny } from "./OpsMeny.jsx";
 import { useSkapaGenvag } from "./OpsSkapaGenvag.jsx";
-import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
+import { LANGTRYCK_KLASS, LANGTRYCK_SYNS, useLangtryck } from "./useLangtryck.js";
 import { useTangentbordUppe } from "../lib/tangentbord.js";
 import { OVANFOR_PANEL, usePanelOppen, useRotmarke } from "../lib/panellager.js";
 
@@ -378,12 +378,7 @@ function OpsBottomNavRitad({
   );
 }
 
-/**
- * ⛔ #685: ETT FINGER SOM HÅLLER SER ATT DET HÅLLER. Vibrationen (`haptik`) finns bara på Android: Safari har ingen `navigator.vibrate`, och i
- * iPhone syntes ingenting medan tummen låg kvar. Ikonen dämpas medan den trycks, så att den som håller ser att trycket tagits emot innan det som
- * långtrycket öppnar dyker upp. Bara på ikoner med ett eget långtryck (Meny och appens `langtryck`): de andra beter sig som förut.
- */
-const LANGTRYCK_SYNS = "active:opacity-60";
+/* ⛔ #685: `LANGTRYCK_SYNS` (ikonen dämpas medan den hålls) bor i `useLangtryck.js` sedan 0.323.0, så att alla verktygsytor visar samma sak. */
 
 /**
  * Långtrycken i bottenraden som egna knappar, för den som inte kan hålla in (cllp/ops-framework#685).

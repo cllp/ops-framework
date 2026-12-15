@@ -9,6 +9,24 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.323.0
+
+Verktygen i toppen (lifehub.app#1349, CP:s beslut 2026-12-15): Anpassa syns på sidan Verktyg, ett långtryck på ett verktyg öppnar dess "Ny …",
+och räknaren står på verktyget på varje yta. Inget ändras för en app som inte ber om det.
+
+### Nytt
+
+- **`useVerktygGenvag({ skapa, langtryck, label })`**: ett verktygs långtryck, samma form som bottenradens post. `skapa` är en nyckel som skalet
+  öppnar, `langtryck` appens eget `{ etikett, onLangtryck }`. Utan något att skapa går ytan inte att hålla in.
+- **`OpsIconLink langtryck`**: appens eget långtryck på en ikon. Inte tillsammans med `skapa`. Bubblan skickar postens `langtryck` vidare.
+- **Verktygsbladet med `personligaVerktyg`**: varje verktyg visar postens räknare och har postens långtryck. Långtrycket till inställningarna finns
+  inte där längre (CP: "nytt" "istället för en inställning"); inställningarna nås inne i verktyget. Utan `personligaVerktyg` är bladet som förut.
+- **`OpsGruppHubb anpassa`**: knappen Anpassa i sidans huvud, och samma formulär som bladet på sidan. Appen styr `oppen`.
+- **`OpsGruppHubb genvagar`**: långtrycket per modul-id på sidans rutor, och en rad om att verktygen går att hålla in.
+- **`personligaVerktyg.sparasPa`**: `"konto"` får formuläret att säga att valet följer med till personens andra enheter. Förval `"enhet"`.
+- **`fasta.*.badge`**: ett tal på en fast post, till exempel Verktyg i bottenraden.
+- **`LANGTRYCK_SYNS`** flyttad till `useLangtryck.js`: ikonen dämpas medan den hålls, på alla verktygsytor.
+
 ## 0.322.0
 
 Idag 2.4 del 2 (lifehub.app#1240, CP:s beslut 2026-12-14): svepet, långtrycket, svaret i raden och rubrikens vikt. Allt gäller radlistan

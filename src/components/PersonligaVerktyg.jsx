@@ -15,10 +15,14 @@ export const PERSONLIGA_VERKTYG_TAK = Object.freeze({ mobil: 3, dator: 6 });
  * @property {ReadonlyArray<string>} valda Fästa adresser i personens ordning.
  * @property {ReadonlyArray<string>} ordning Verktygsbladets personliga ordning.
  * @property {(val: { valda: string[], ordning: string[] }) => void | Promise<void>} onSpara Appen äger lagringen, aldrig gruppens installerade moduler.
+ * @property {"enhet" | "konto"} [sparasPa] (0.323.0, lifehub.app#1349) Var appen sparar valet, så att formuläret säger det som är sant. Förval
+ *   "enhet" (webbläsaren). "konto" när appen sparar det på personens konto för gruppen (CP 2026-12-15: "skall sparas på kontot för den gruppen
+ *   man ställer in"). Ramverket sparar ingenting själv: ordet är det enda som skiljer.
  */
 const ORD = {
   fast: { sv: "Fästa verktyg", en: "Pinned tools" },
   hint: { sv: "Valet gäller den här enheten: tre på telefonen, upp till sex på datorn.", en: "Your choices apply to this device: three on phone, up to six on desktop." },
+  hintKonto: { sv: "Valet sparas på ditt konto för den här gruppen och följer med till dina andra enheter: tre syns på telefonen, upp till sex på datorn.", en: "Your choices are saved to your account for this group and follow you to your other devices: three show on phone, up to six on desktop." },
   spara: { sv: "Spara", en: "Save" },
   sparar: { sv: "Sparar…", en: "Saving…" },
   avbryt: { sv: "Avbryt", en: "Cancel" },
@@ -48,7 +52,7 @@ export function PersonligaVerktygForm({ val, sprak, onKlar }) {
     const nya = [...nu]; [nya[i], nya[j]] = [nya[j], nya[i]]; return nya;
   });
   return <section aria-label={t("fast")} className="flex min-h-0 flex-1 flex-col gap-3">
-    <p className="m-0 text-hjalp text-ink-muted">{t("hint")}</p>
+    <p className="m-0 text-hjalp text-ink-muted">{t(val.sparasPa === "konto" ? "hintKonto" : "hint")}</p>
     <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-auto p-0">
       {ordning.map((href, i) => {
         const post = poster.find((p) => p.href === href);
@@ -81,6 +85,7 @@ export function validatePersonligaVerktyg(val) {
   if (val === undefined) return;
   const v = /** @type {PersonligaVerktyg} */ (val);
   if (!v || typeof v.omfattning !== "string" || !v.omfattning || !Array.isArray(v.valda) || !v.valda.every((h) => typeof h === "string") || !Array.isArray(v.ordning) || !v.ordning.every((h) => typeof h === "string") || typeof v.onSpara !== "function") throw new Error("personligaVerktyg kräver omfattning, poster, valda, ordning och onSpara.");
+  if (v.sparasPa !== undefined && v.sparasPa !== "enhet" && v.sparasPa !== "konto") throw new Error(`personligaVerktyg: sparasPa ska vara "enhet" eller "konto", fick ${JSON.stringify(v.sparasPa)}.`);
   validateNav(v.poster, "personligaVerktyg");
   if (new Set(v.poster.map((p) => p.href)).size !== v.poster.length) throw new Error("personligaVerktyg: poster ska ha unika adresser.");
 }
