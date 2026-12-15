@@ -75,7 +75,7 @@
  *   appen `temaSystem` (`Monitor`), och då betydde skärmen både "följ systemet" och StreamHub. Inte `matvarde` (`Gauge`) i `SENSORIKON_FOR`: det är ett enskilt
  *   mätvärde, StreamHub är platsen där alla syns.
  * - (0.249.0, cllp/lifehub.app#921) `oppna`: öppna detaljen (`ArrowUpRight`), ikonen på Tavlans kort. Inte `helskarm`: en annan vy, inte samma yta större.
- * - (0.323.0, cllp/lifehub.app#1341) Gruppens inställningar som en lista med en sida per del ritade två delar med direkta importer, och appens vakt mot
+ * - (0.326.0, cllp/lifehub.app#1341) Gruppens inställningar som en lista med en sida per del ritade två delar med direkta importer, och appens vakt mot
  *   dem blev röd: betydelserna saknade nyckel här. `utseende`: gruppens namn, ikon och färg (`Palette`). `kopplingar`: det en grupp hämtar från och skickar
  *   till andra program, GitHub och händelseströmmen (`Plug`). ⛔ INTE `kalender` OCH `aktivitet`: de provades och fälldes av appens vakt, eftersom appen
  *   redan ritar `CalendarDays` för Viktiga datum, Idag och Bokning och `History` för projektets tidslinje. Verktygen Kalender och Aktivitet ritas med
@@ -187,7 +187,7 @@ export const IKON_FOR = Object.freeze({
   minPosition: LocateFixed,
   // ⛔ STREAMHUB (0.291.0, #682). CP 2026-12-02 20.14: "Activity". Appen ritade StreamHub med `temaSystem`, så samma skärm betydde två saker.
   streamhub: Activity,
-  // ⛔ GRUPPENS INSTÄLLNINGAR (0.323.0, cllp/lifehub.app#1341): två betydelser som appen ritade med direkta importer. Se listan ovanför importen.
+  // ⛔ GRUPPENS INSTÄLLNINGAR (0.326.0, cllp/lifehub.app#1341): två betydelser som appen ritade med direkta importer. Se listan ovanför importen.
   utseende: Palette,
   kopplingar: Plug,
 });

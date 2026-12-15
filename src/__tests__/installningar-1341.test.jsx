@@ -3,7 +3,7 @@ import { render, screen, fireEvent, act, waitFor, within } from "@testing-librar
 import { OpsInstallningar, OpsInstallningslankar } from "../components/OpsInstallningar.jsx";
 
 /**
- * Gruppens inställningar som en kort lista med en sida per del (0.323.0, cllp/lifehub.app#1341, CP 2026-12-15: "Bygg båda").
+ * Gruppens inställningar som en kort lista med en sida per del (0.326.0, cllp/lifehub.app#1341, CP 2026-12-15: "Bygg båda").
  *
  * ⛔ PROVEN MÄTER BETEENDET SOM BESLUTET KRÄVER: raden säger läget och panelen förklarar (två olika texter, inte samma två gånger), Bjud in står vid
  * panelens rubrik, de farliga åtgärderna står under listan och väntar på sitt löfte, och Verktyg är riktiga länkar. Utseendet (luft, inga streck)
@@ -31,7 +31,7 @@ const SEKTIONER = [
   },
 ];
 
-describe("OpsInstallningar, 0.323.0", () => {
+describe("OpsInstallningar, 0.326.0", () => {
   it("raden visar sammanfattningen, panelen beskrivningen, och de står inte på varandras plats", () => {
     const { rerender } = render(<OpsInstallningar sektioner={SEKTIONER} vald={null} onValj={() => {}} />);
     const rad = screen.getByRole("button", { name: /^Medlemmar/ });
@@ -43,7 +43,7 @@ describe("OpsInstallningar, 0.323.0", () => {
     expect(panel?.textContent).not.toContain("1 medlem · Bjud in");
   });
 
-  it("utan sammanfattning står beskrivningen i raden, som före 0.323.0", () => {
+  it("utan sammanfattning står beskrivningen i raden, som före 0.326.0", () => {
     render(<OpsInstallningar sektioner={[{ id: "a", rubrik: "A", beskrivning: "Förklaringen", innehall: <p>x</p> }]} vald={null} onValj={() => {}} />);
     expect(screen.getByRole("button", { name: /^A/ }).textContent).toContain("Förklaringen");
   });

@@ -9,7 +9,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
-## 0.323.0
+## 0.326.0
 
 Gruppens inställningar som en kort lista med en sida per del (lifehub.app#1341, CP:s beslut 2026-12-15 efter skissen: "Bygg båda"). Allt är nytt och
 valfritt i `OpsInstallningar`: en app som inte ger de nya fälten ritas som förut.
@@ -30,6 +30,45 @@ valfritt i `OpsInstallningar`: en app som inte ger de nya fälten ritas som för
 - **`IKON_FOR`** får två betydelser som gruppens inställningar behöver: `utseende` (`Palette`) och `kopplingar` (`Plug`). Appen ritade dem förut med
   direkta importer.
 - **`KalenderIkon` och `AktivitetIkon`** exporteras: skalets bilder för verktygen Kalender och Aktivitet, så att appen ritar samma verktyg med samma bild.
+
+## 0.322.1
+
+Fel från CP:s inspelningar och skärmbilder på iPhone 2026-12-15, första morgonen med Idag 2.4 i My (v1.0.1945, lifehub.app#1337).
+
+### Rättat
+
+- **Idag var fortfarande bredare än skärmen.** `overflow-x-hidden` stoppade dragningen, men radens klickyta (`after:-inset-x-3`) nådde
+  fortfarande 12 px förbi högerkanten, så sidan mätte 370 px innehåll i 358 px (mac2023 och GPT, lifehub.app#1338). Radens klickyta
+  (`RADENS_TACKER`) slutar nu vid radens högerkant. Mätt i Chromium på 390 px i båda temana: ingen yta bredare än sin behållare.
+- **Kalenderns dagdetalj hade två stängknappar** med en vald dag: panelens kryss och datumpillrets. Pillret har nu krysset bara när
+  flera dagar är valda (lifehub.app#1338).
+- **Dagdetaljens lista klipptes utan att visa att den gick att rulla.** Postlistan tonar nu ut nederkanten när det finns rader under
+  (`data-mer-under`), och tonen försvinner vid slutet. Panelen linjerar också med rutnätets månadsytor (lifehub.app#1338).
+- **Idag gick att dra åt sidan.** Ytan med full höjd (`FULL_HEIGHT_CLASSES`, som `OpsScrollArea` och kalendern använder) hade bara
+  `overflow-y-auto`, och då räknar webbläsaren sidled som `auto`. Radlistans klickyta når 12 px utanför raden, så hela listan gick att dra
+  åt sidan med en vågrät rullningslist under, och ett svep på en rad utan Bocka av flyttade listan i stället för ingenting. Ytan har nu
+  `overflow-x-hidden`.
+- **Långtrycket visade Öppna två gånger.** En källa med ett eget Öppna (Inkorgens går till posten i Inkorgen) fick det bredvid radens.
+  Nu står radens eget Öppna kvar (panelen, samma som ett tryck på raden) och en källåtgärd som heter Öppna, på svenska eller engelska,
+  tas bort. En källåtgärd som säger vart den går ("Öppna i Inkorgen") står kvar, också med id `oppna`.
+- **Ett verktyg ur Verktyg tar hela ytan på telefonen.** `OpsHubTillbaka` (och därmed `OpsModulRam`) ritade "‹ Tillbaka" upp till Verktyg
+  överst, också på telefonen där Verktyg redan står markerad i bottenraden. Raden döljs nu under `md` och står kvar från `md`, där
+  bottenraden saknas. Rubrikraden med verktygets namn och knappar står kvar. Med `steg` står raden kvar även på telefonen, eftersom den då
+  leder till en mellansida som ingen flik i bottenraden når.
+- **Långtryck på ett kort i Biblioteket öppnade ingen meny på iPhone.** Kortets rad i `OpsAtgardsblad` saknade långtryckets klass
+  (`select-none`, `-webkit-touch-callout:none`), så iPhone tog själv över ett långt tryck på texten och avbröt pekhändelsen. Idags rader
+  hade klassen. Nu har varje rad i `OpsAtgardsblad` den.
+- **Menyn hamnade under statusfältet.** En lång meny som inte fick plats under ⋮ vändes uppåt och fick hela höjden upp till 8 px från
+  kanten, bakom skalets topprad och klockan. Toppraden räknas nu som en kant, som bottenraden redan gjorde (`toppReservPx`,
+  `data-ops-topprad` på skalets `header`). Är toppraden täckt (ett ark, kalenderns lager) räknas den inte.
+- **Årsvyn stängdes när man rullade på iPhone.** Den bad om webbläsarens helskärm, och på iPhone och iPad stänger ett svep nedåt den.
+  Den öppnas nu i lagret (`useHelskarm(..., { undvikSvep: true })`), som kartan redan gör, med den säkra zonen som marginal, så rubriken
+  inte heller hamnar under klockan.
+- **Kalenderdetaljen skar i botten.** En panel slutar `--bottom-nav-overhang` ovanför bottenraden. Den klassiska raden fyller den remsan
+  med sin kant (`data-panelkant`), den flytande raden (#1313) hade ingen, så sidan bakom syntes i 16 px mellan panelen och kapseln (mätt i
+  Chromium vid 390 px). Den flytande raden ritar nu samma kant medan en panel är öppen. Gäller alla paneler, inte bara kalenderns.
+- **Knappraden i detaljpanelen stod inte fast i botten.** Den låg i en egen ruta lika hög som den själv, så `sticky bottom-0` grep aldrig
+  och man fick rulla för att nå knappen. Den ligger nu direkt i panelens kolumn.
 
 ## 0.322.0
 

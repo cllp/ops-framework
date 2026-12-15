@@ -253,15 +253,27 @@ function OpsEventListRitad({
     const p = [];
     const handelseId = h.handelseId;
     const oppna = handelseId && oppnaHandelse ? () => oppnaHandelse(handelseId) : arRadlank ? () => setRadId(h.id) : h.details || h.skapadAv || h.ursprung ? () => setDetaljId(h.id) : null;
-    if (oppna) p.push({ id: "oppna", etikett: ordRad.oppna[ordSprak], onValj: oppna });
     const k = arRadlank ? kallaForRad(radkallorK, h.id) : null;
-    if (k) {
-      const { atgarder, dela } = losKnapprad(k.manifest, h, "OpsEventList");
-      for (const a of atgarder) {
-        const klick = a.onClick;
-        const href = a.href;
-        p.push({ id: `kalla-${a.id}`, etikett: a.etikett, onValj: () => (klick ? void klick(undefined) : href ? ga(href, a.nyFlik) : undefined) });
-      }
+    const losta = k ? losKnapprad(k.manifest, h, "OpsEventList") : null;
+    /** @param {{ id: string, etikett: string, onClick?: (e: any) => unknown, href?: string, nyFlik?: boolean }} a */
+    const kallansPost = (a) => {
+      const klick = a.onClick;
+      const href = a.href;
+      return { id: `kalla-${a.id}`, etikett: a.etikett, onValj: () => (klick ? void klick(undefined) : href ? ga(href, a.nyFlik) : undefined) };
+    };
+    // ⛔ ETT ÖPPNA, INTE TVÅ (lifehub.app#1337, CP:s inspelning 2026-12-15). Radens eget Öppna (panelen med detaljerna och alla åtgärder)
+    // står kvar först, för samma tryck på raden gör samma sak. En källåtgärd som HETER Öppna, på något av språken, tas bort: två poster med
+    // samma namn och olika mål går inte att skilja åt. Källan som vill ha en egen väg ger den ett namn som säger vart den går ("Öppna i
+    // Inkorgen"), och då står den kvar. Bara id `oppna` räcker inte: "Öppna i GitHub" med det id:t är en annan sak och ska synas.
+    const somOppna = (/** @type {string} */ etikett) => {
+      const e = etikett.trim().toLocaleLowerCase(ordSprak);
+      return e === ordRad.oppna.sv.toLocaleLowerCase("sv") || e === ordRad.oppna.en.toLocaleLowerCase("en");
+    };
+    const kallansOppna = oppna ? losta?.atgarder.filter((a) => somOppna(a.etikett)) ?? [] : [];
+    if (oppna) p.push({ id: "oppna", etikett: ordRad.oppna[ordSprak], onValj: oppna });
+    if (losta) {
+      const { atgarder, dela } = losta;
+      for (const a of atgarder) if (!kallansOppna.includes(a)) p.push(kallansPost(a));
       const delaKlick = dela?.onClick;
       const delaHref = dela?.href;
       if (delaKlick || delaHref) p.push({ id: "dela", etikett: ordRad.dela[ordSprak], onValj: () => (delaKlick ? void delaKlick(undefined) : delaHref ? ga(delaHref, dela?.nyFlik) : undefined) });
@@ -457,15 +469,15 @@ function OpsEventListRitad({
                   sina egna tryck. Utan `handelseId` är titeln text som förut. */}
               <span className={cx(rader ? cx("text-radrubrik text-ink", h.ny === false && "font-normal") : "text-etikett font-medium text-ink", harChevron && !(harPillrad && harDatumrad) && "pr-9")} data-titel="">
                 {h.handelseId && oppnaHandelse ? (
-                  <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker={rader ? "after:-inset-x-3 after:-inset-y-4 after:rounded-none" : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
+                  <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker={rader ? RADENS_TACKER : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
                     {h.title}
                   </HandelseLank>
                 ) : arRadlank ? (
-                  <RadLank onOppna={() => setRadId(h.id)} tacker={rader ? "after:-inset-x-3 after:-inset-y-4 after:rounded-none" : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
+                  <RadLank onOppna={() => setRadId(h.id)} tacker={rader ? RADENS_TACKER : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
                     {h.title}
                   </RadLank>
                 ) : rader && (h.details || h.skapadAv || h.ursprung) ? (
-                  <RadLank onOppna={() => setDetaljId(h.id)} tacker="after:-inset-x-3 after:-inset-y-4 after:rounded-none">{h.title}</RadLank>
+                  <RadLank onOppna={() => setDetaljId(h.id)} tacker={rader ? RADENS_TACKER : "after:-inset-x-3 after:-inset-y-4 after:rounded-none"}>{h.title}</RadLank>
                 ) : (
                   h.title
                 )}
@@ -641,6 +653,14 @@ export const ORD_TIDSRUBRIKER = {
   senare: { sv: "Senare", en: "Later" },
   odaterat: { sv: "Utan datum", en: "No date" },
 };
+
+/**
+ * Radens klickyta i radlistan (`rader`). ⛔ HÖGER KANT I RADENS KANT, INTE 12 PX FÖRBI (lifehub.app#1337 och #1338, mac2023:s mätning
+ * 2026-12-15). Ytan nådde `-inset-x-3`, 12 px utanför raden åt båda hållen. Raden i listan har ingen egen sidmarginal, så de 12 px åt
+ * höger hamnade utanför listan: rullytan mätte 370 px innehåll i 358 px och gick att dra åt sidan. `overflow-x-hidden` (0.322.1) stoppade
+ * draget men inte bredden. Åt vänster står 12 px kvar: där ligger slagets kant (`pl-3`), och ett överflöd åt vänster går inte att rulla till.
+ */
+const RADENS_TACKER = "after:-left-3 after:right-0 after:-inset-y-4 after:rounded-none";
 
 /**
  * OpsEventList på det språk appen ritas på (`OpsSprakProvider`), med ordbokens texter där appen inte skickat egna.

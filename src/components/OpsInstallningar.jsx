@@ -81,7 +81,7 @@ import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
  */
 
 /*
- * ══ ⛔ RADEN SAMMANFATTAR, PANELEN FÖRKLARAR (0.323.0, cllp/lifehub.app#1341) ══════════════════════════════════════════════════
+ * ══ ⛔ RADEN SAMMANFATTAR, PANELEN FÖRKLARAR (0.326.0, cllp/lifehub.app#1341) ══════════════════════════════════════════════════
  *
  * CP 2026-12-15 om gruppens inställningar, efter skissen: "Bygg båda". Gruppens sida i LifeHub var ett enda långt flöde med sju versala rubriker
  * (Medlemmar, Ägarskap, Röst i TALK, Skicka händelser, GitHub, Verktygen, Jobb) och Lämna och Radera längst ned. Beslutet blev samma form som
@@ -113,8 +113,8 @@ import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
  * @property {import("react").ReactNode} [ikon] Ritad ikon, 20 px. Utelämnad: kugghjulet.
  * @property {string} rubrik
  * @property {string} [beskrivning] En rad om vad sektionen gäller, på användarens språk. Står under panelens rubrik, och i raden när `sammanfattning` saknas.
- * @property {string} [sammanfattning] (0.323.0) Radens rad i listan: läget i korthet ("1 medlem · Bjud in"). Utelämnad: `beskrivning`.
- * @property {import("react").ReactNode} [atgard] (0.323.0) En knapp till höger om panelens rubrik, till exempel Bjud in.
+ * @property {string} [sammanfattning] (0.326.0) Radens rad i listan: läget i korthet ("1 medlem · Bjud in"). Utelämnad: `beskrivning`.
+ * @property {import("react").ReactNode} [atgard] (0.326.0) En knapp till höger om panelens rubrik, till exempel Bjud in.
  * @property {number | string | null} [antal] Antalet där det passar (medlemmar, kalendrar). ⛔ 0 ritas som 0: tomt är ett svar.
  *   `undefined` och `null` ritar inget tal, för sektioner där ett antal inte säger något.
  * @property {import("react").ReactNode} innehall Panelens innehåll. Monteras bara när sektionen är vald.
@@ -130,7 +130,7 @@ export const ORD_OPSINSTALLNINGAR = {
 /** @typedef {{ rubrik: string, rubrikId: string, niva: number }} Panel */
 
 /**
- * En farlig åtgärd längst ned under listan (0.323.0, lifehub.app#1341): Lämna gruppen, Radera gruppen. ⛔ Den körs aldrig på ett tryck: se filhuvudet.
+ * En farlig åtgärd längst ned under listan (0.326.0, lifehub.app#1341): Lämna gruppen, Radera gruppen. ⛔ Den körs aldrig på ett tryck: se filhuvudet.
  * @typedef {object} FarligAtgard
  * @property {string} id
  * @property {string} etikett
@@ -144,7 +144,7 @@ export const ORD_OPSINSTALLNINGAR = {
  */
 
 /**
- * En rad som leder till en annan sida (0.323.0, lifehub.app#1341).
+ * En rad som leder till en annan sida (0.326.0, lifehub.app#1341).
  * @typedef {object} Installningslank
  * @property {string} id
  * @property {import("react").ReactNode} [ikon] Ritad ikon, 20 px. Utelämnad: kugghjulet.
@@ -281,7 +281,7 @@ const RADKLASS =
   "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-card px-3 py-3 text-left no-underline transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
 
 /**
- * Rader som leder till en annan sida, med samma utseende som inställningslistan (0.323.0, lifehub.app#1341).
+ * Rader som leder till en annan sida, med samma utseende som inställningslistan (0.326.0, lifehub.app#1341).
  *
  * Gruppens Verktyg: ett tryck öppnar verktygets egna inställningar, samma sida som kugghjulet i verktyget. Länken är en riktig `<a href>`, så att den går att
  * öppna i en ny flik och läses upp som en länk. `onNavigate(href, event)` låter appen byta sida utan omladdning (den anropar `preventDefault`), som `OpsGruppSida`.
@@ -494,8 +494,8 @@ function utvecklingsvarning(text) {
  * @param {string} [props.tillbakaEtikett] Förval "Tillbaka".
  * @param {string} [props.valjText] Texten i högerkolumnen på dator när inget är valt.
  * @param {"sv" | "en"} [props.sprak]
- * @param {ReadonlyArray<FarligAtgard>} [props.farliga] (0.323.0) Åtgärder längst ned, avskilda från listan: Lämna gruppen, Radera gruppen.
- * @param {{ etikett: string, onClick: () => void }} [props.tillbakaTill] (0.323.0) En väg tillbaka ovanför sidans rubrik, till det inställningarna gäller.
+ * @param {ReadonlyArray<FarligAtgard>} [props.farliga] (0.326.0) Åtgärder längst ned, avskilda från listan: Lämna gruppen, Radera gruppen.
+ * @param {{ etikett: string, onClick: () => void }} [props.tillbakaTill] (0.326.0) En väg tillbaka ovanför sidans rubrik, till det inställningarna gäller.
  */
 export function OpsInstallningar(props) {
   const kontext = useOpsSprak();
