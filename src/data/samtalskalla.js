@@ -365,6 +365,28 @@ export function createSamtalskalla(konfig) {
   }
 
   /**
+   * ⛔ MARKERA OLÄST (cllp/lifehub.app#1344). Flyttar personens läsmärke BAKÅT till strax före det senaste meddelandet från någon annan, så att
+   * samtalet räknas som oläst igen (ett oläst, `olastaI`) i räknaren, på raden och i filtret Olästa. Det är samma dokument och samma fält som
+   * `markeraLast` skriver (`samtal/{sid}/last/{uid}`, `{ lastTill }`), och ingen ny samling: reglerna släpper redan igenom vilken tid som helst
+   * i personens EGET märke, och ett märke är aldrig någon annans. Ingenting i själva samtalet ändras, och ingen annan ser något.
+   *
+   * ⛔ BARA ETT MEDDELANDE FRÅN NÅGON ANNAN KAN BLI OLÄST. Har ingen annan skrivit i det fönster som läses (`sida`), finns inget att göra oläst och
+   * märket rörs inte: svaret är `false`, så att vyn kan säga det i stället för att låtsas.
+   *
+   * @param {string} sid
+   * @param {string} uid
+   * @returns {Promise<boolean>} `true` när märket flyttades.
+   */
+  async function markeraOlast(sid, uid) {
+    if (!uid) throw new Error("samtalskalla.markeraOlast: uid krävs. Läsmärket är en persons.");
+    const ms = await lasMeddelanden(sid);
+    const annans = [...ms].reverse().find((m) => m && m.av !== uid && Number.isInteger(m.tid));
+    if (!annans) return false;
+    await markeraLast(sid, uid, annans.tid - 1);
+    return true;
+  }
+
+  /**
    * Inkorgens rad för ETT samtal: senaste meddelandet, olästa, läsmärket och (med `tyst`) tystnaden. `oversikt` läser varje rad så,
    * och `useSamtal` läser om en enda rad när `bevakaInkorg` säger att den fått ett meddelande (0.106.0, #386 skiva 7).
    * Kostnad: `sida` meddelanden, läsmärket och tystnaden, alltså samma som en rad i översikten.
@@ -1199,6 +1221,7 @@ export function createSamtalskalla(konfig) {
     skicka,
     lastTill,
     markeraLast,
+    markeraOlast,
     oversikt,
     sida,
     ...tradfunktioner,
