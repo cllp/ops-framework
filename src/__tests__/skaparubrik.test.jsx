@@ -57,7 +57,7 @@ describe("skapa-vyns rubrik", () => {
     expect(within(region).getByRole("button", { name: "Tillbaka" })).toBeTruthy();
   });
 
-  it("Ny händelse: panelens rubrik är text, utan pluscirkel, och Tillbaka finns", () => {
+  it("Ny händelse: panelens rubrik är text, utan pluscirkel, och krysset finns (0.329.0, förut Tillbaka)", () => {
     render(
       <OpsSkapaPanel titel="Ny händelse" onTillbaka={() => {}}>
         <p>formulär</p>
@@ -66,7 +66,7 @@ describe("skapa-vyns rubrik", () => {
     const panel = screen.getByRole("region", { name: "Ny händelse" });
     rubrikUtanPlus(within(panel).getByRole("heading", { level: 2, name: "Ny händelse" }));
     expect(within(panel).queryByRole("button", { name: "Ny händelse" })).toBeNull();
-    expect(within(panel).getByRole("button", { name: "Tillbaka" })).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Stäng" })).toBeTruthy();
   });
 
   it("Ny anteckning: pluset Ny finns i listan, och skapa-vyn har en vanlig rubrik och Tillbaka", () => {

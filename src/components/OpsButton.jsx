@@ -42,6 +42,9 @@ const VARIANTER = {
   primary: "border-transparent bg-accent text-accent-contrast hover:bg-accent-hover",
   secondary: "border-line-strong bg-raised text-ink hover:bg-sunken",
   ghost: "border-transparent text-ink-secondary hover:bg-accent-faint hover:text-ink",
+  // ⛔ (0.329.0, cllp/lifehub.app#1348) Tyst med en tunn kant: ingen fyllning, fältets kantfärg (`border-line`). Panelens Avbryt i skissen CP godkände
+  // 2026-12-15, bredvid den fyllda huvudknappen. Lika stor som den, och tydligt en knapp utan att tävla med den. `OpsPanelFot` ritar sin Avbryt så.
+  kontur: "border-line text-ink hover:bg-accent-faint",
   danger: "border-transparent bg-danger text-ink-inverse hover:bg-danger-hover",
   // ⛔ (0.261.0, lifehub.native#26 punkt 3) Textens färg som fyllning: ljus knapp på mörk botten, mörk knapp på ljus. För en ensam huvudhandling på en
   // yta utan kort, som appens startvy när ingen är inloggad. CP sa ja till skissen 2026-11-25. Accentknappen på samma yta gav 4,56:1 och
@@ -128,7 +131,7 @@ export function knappKlass({ variant = "secondary", size = "md", iconOnly = fals
 
 /**
  * @param {object} props
- * @param {"primary"|"secondary"|"ghost"|"danger"|"inverse"} [props.variant]
+ * @param {"primary"|"secondary"|"ghost"|"kontur"|"danger"|"inverse"} [props.variant]
  * @param {"sm"|"md"} [props.size]
  * @param {"button"|"submit"|"reset"} [props.type]
  * @param {boolean} [props.disabled]

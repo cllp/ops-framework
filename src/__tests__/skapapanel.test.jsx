@@ -60,20 +60,20 @@ describe("panelen i stället för modalen", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     const panel = screen.getByRole("region", { name: "Ny händelse" });
     expect(within(panel).getByTestId("formular")).toBeTruthy();
-    expect(within(panel).getByRole("button", { name: "Tillbaka" })).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: "Stäng" })).toBeTruthy();
   });
 
-  it("Tillbaka återställer vyn man kom från", () => {
+  it("krysset (0.329.0, förut Tillbaka) återställer vyn man kom från", () => {
     skal();
     expect(screen.getByText("appens vy")).toBeVisible();
     oppnaSkapa();
     expect(screen.getByText("appens vy")).not.toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Tillbaka" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stäng" }));
     expect(screen.queryByRole("region", { name: "Ny händelse" })).toBeNull();
     expect(screen.getByText("appens vy")).toBeVisible();
   });
 
-  it("Avbryt gör detsamma som Tillbaka", () => {
+  it("Avbryt gör detsamma som krysset", () => {
     skal();
     oppnaSkapa();
     fireEvent.click(screen.getByRole("button", { name: "Avbryt" }));
@@ -95,11 +95,11 @@ describe("panelen i stället för modalen", () => {
     expect(screen.queryByRole("button", { name: /Spara|Skicka/ })).toBeNull();
   });
 
-  it("adressen bär ?skapa= medan panelen är öppen och tappar den efter Tillbaka", async () => {
+  it("adressen bär ?skapa= medan panelen är öppen och tappar den efter krysset", async () => {
     skal();
     oppnaSkapa();
     expect(new URL(window.location.href).searchParams.get("skapa")).toBe("handelse");
-    fireEvent.click(screen.getByRole("button", { name: "Tillbaka" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stäng" }));
     await waitFor(() => expect(new URL(window.location.href).searchParams.has("skapa")).toBe(false));
   });
 

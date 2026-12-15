@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { cx } from "../lib/cx.js";
+import { ordet } from "../lib/ord.js";
 import { ChevronNedIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Hopfällbart kort: en alltid synlig rubrik som fäller ut ett innehåll.
@@ -57,8 +59,14 @@ import { ChevronNedIkon } from "./icons.jsx";
  * @param {string} [props.id]
  * @param {boolean} [props.lat] (0.209.0, cllp/lifehub.app#706) Innehållet ritas först när avsnittet är utfällt, och tas bort när det fälls ihop. `<details>` ritar annars sitt innehåll
  *   också hopfällt (bara dolt), och ett innehåll som läser något när det ritas ("I repot" i Biblioteket läser repot) hade då läst det för varje plats som visas, utan att någon bett om det.
+ * @param {"kort" | "rad"} [props.variant] (0.329.0, cllp/lifehub.app#1348) `kort` (förval): ett avsnitt med svag yta och pilen till höger, för en
+ *   post eller en grupp av rader. `rad`: en tyst rad i ett formulär, utan egen yta, med pilen före texten och samma vänsterkant som fälten; det
+ *   utfällda står i samma linje som resten av formuläret. Se `OpsMerInstallningar`, som är den raden med ramverkets ord.
  */
-export function OpsDisclosure({ summary, children, defaultOpen = false, open, onOpenChange, storageKey, badge, id, lat = false }) {
+export function OpsDisclosure({ summary, children, defaultOpen = false, open, onOpenChange, storageKey, badge, id, lat = false, variant = "kort" }) {
+  if (variant !== "kort" && variant !== "rad") {
+    throw new Error(`OpsDisclosure: okänd variant "${variant}". Giltiga: kort, rad.`);
+  }
   const styrd = open !== undefined;
   const [internOppen, setInternOppen] = useState(() => readSaved(storageKey, defaultOpen));
   const arOppen = styrd ? open : internOppen;
@@ -73,6 +81,33 @@ export function OpsDisclosure({ summary, children, defaultOpen = false, open, on
       writeSaved(storageKey, ny);
     }
     if (ny !== arOppen) onOpenChange?.(ny);
+  }
+
+  if (variant === "rad") {
+    // ⛔ EN TYST RAD, INGEN RUTA (0.329.0, cllp/lifehub.app#1348). CP 2026-12-15 om Nytt projekt: "Mer inställningar" var en fylld ruta
+    // (`rounded-lg bg-hover`) med fälten indragna inuti, alltså en egen yta mitt i panelen. Mönstret (punkt 4): en rad med pil, utan egen ruta,
+    // och det utfällda står i samma linje som resten. Pilen står före ordet, som i skissen, och raden har ingen vågrät luft: dess vänsterkant
+    // är fältens. 44 px träffyta som kortet.
+    return (
+      <details id={id} open={arOppen} onToggle={hanteraToggle} data-ops-disclosure="rad" className="group">
+        <summary
+          className={cx(
+            "inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-etikett font-medium text-ink-secondary",
+            "[&::-webkit-details-marker]:hidden transition-colors duration-(--duration-fast) ease-standard hover:text-ink",
+            "rounded-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          )}
+        >
+          <span aria-hidden="true" className={cx("flex shrink-0 transition-transform duration-(--duration-fast)", arOppen && "rotate-180")}>
+            <ChevronNedIkon size={16} />
+          </span>
+          <span className="min-w-0">{summary}</span>
+          {badge && badge > 0 ? (
+            <span className="shrink-0 rounded-full bg-accent-subtle px-2 py-0.5 text-meta font-medium tabular-nums text-ink">{badge}</span>
+          ) : null}
+        </summary>
+        {lat && !arOppen ? null : <div className="flex flex-col gap-4 pt-2">{children}</div>}
+      </details>
+    );
   }
 
   return (
@@ -111,6 +146,39 @@ export function OpsDisclosure({ summary, children, defaultOpen = false, open, on
       </summary>
       {lat && !arOppen ? null : <div className="px-4 pb-4">{children}</div>}
     </details>
+  );
+}
+
+/** Ramverkets ord för raden (0.329.0). */
+const ORD = {
+  merInstallningar: { sv: "Mer inställningar", en: "More settings" },
+};
+
+/**
+ * "Mer inställningar" i ett formulär (0.329.0, cllp/lifehub.app#1348): en `OpsDisclosure` med `variant="rad"` och ramverkets ord.
+ *
+ * ⛔ ETIKETTEN ÄR INTE APPENS. CP 2026-12-15: samma rad hette "Mer inställningar", "Mer" och "Mer uppgifter" i olika paneler, och samma sak med
+ * tre namn ser ut som tre olika saker. Raden heter därför samma sak överallt, på appens språk, och tar ingen egen text. Det som inte är
+ * inställningar (en lista, en historik) är inte den här raden: där är det `OpsDisclosure` med appens rubrik.
+ *
+ * @param {object} props
+ * @param {import("react").ReactNode} props.children Fälten som fälls ut.
+ * @param {boolean} [props.defaultOpen]
+ * @param {boolean} [props.open]
+ * @param {(open: boolean) => void} [props.onOpenChange]
+ * @param {string} [props.storageKey]
+ * @param {number} [props.badge] Antal ifyllda fält därinne, visas bara över noll.
+ * @param {string} [props.id]
+ * @param {boolean} [props.lat]
+ * @param {string} [props.sprak] Språket, när formuläret har ett eget (`OpsGruppFormular` `sprak`). Förval appens språk (`useOpsSprak`).
+ */
+export function OpsMerInstallningar({ children, defaultOpen, open, onOpenChange, storageKey, badge, id, lat, sprak: sprakProp }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
+  return (
+    <OpsDisclosure variant="rad" summary={ordet(ORD, "merInstallningar", sprak)} {...{ defaultOpen, open, onOpenChange, storageKey, badge, id, lat }}>
+      {children}
+    </OpsDisclosure>
   );
 }
 

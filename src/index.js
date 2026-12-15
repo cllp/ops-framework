@@ -63,7 +63,8 @@ export { radKlass, faltKlass } from "./lib/radKlass.js";
 export { OpsVyValjare } from "./components/OpsVyValjare.jsx";
 export { OpsHuvudmenyProvider, useIHuvudmenyn } from "./components/OpsHuvudmeny.jsx";
 export { OpsModal } from "./components/OpsModal.jsx";
-export { OpsDisclosure } from "./components/OpsDisclosure.jsx";
+export { OpsPanelFot } from "./components/OpsPanelFot.jsx";
+export { OpsDisclosure, OpsMerInstallningar } from "./components/OpsDisclosure.jsx";
 // #157: sektionsrubrik och chip, mätta ur SessionStudios ProfileView.
 export { OpsSectionLabel } from "./components/OpsSectionLabel.jsx";
 export { OpsChip } from "./components/OpsChip.jsx";
