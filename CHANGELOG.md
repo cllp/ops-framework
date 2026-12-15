@@ -69,6 +69,7 @@ Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bott
   och på Skicka in i Nytt ärende vid 1024, 1280 och 1440 px (`elementFromPoint`) och kräver knappen, inte mikrofonen; rött utan
   reservationen vid 1024 px, och Idags sista rad låg då under mikrofonen vid 1024 och 1280 px.
 - Avsnitt 68 i `check-skalyta` mäter gruppanelens nya form.
+
 ## 0.324.0
 
 En medlem utan namn visas aldrig med sin e-postadress för de andra i gruppen (lifehub.app#1334). Groks prov i Demo (#1331) 2026-12-15: en ny medlem som inte
