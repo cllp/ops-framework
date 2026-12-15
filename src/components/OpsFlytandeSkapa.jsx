@@ -54,8 +54,10 @@ export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label,
         oppen ? "z-(--z-dropdown)" : "z-(--z-chrome)",
         "right-[calc(var(--flytande-skapa-luft)+var(--safe-right))]",
         "bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-luft))]",
-        "bg-accent text-accent-contrast shadow-lg",
-        "transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-hover",
+        // ⛔ GLAS I ACCENTENS FÄRG (cllp/lifehub.app#1351), samma uttryck som bottenradens kapslar och mikrofonen: `.ops-glas-accent` bär färgen,
+        // oskärpan, den ljusa kanten, skuggan och hover. Ingen `bg-accent` eller `shadow-lg` bredvid, de hade vunnit över klassen.
+        "ops-glas-accent text-accent-contrast",
+        "transition-colors duration-(--duration-fast) ease-standard",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
       )}
     >

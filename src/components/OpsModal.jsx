@@ -86,7 +86,7 @@ export function OpsModal({ open, onOpenChange, title, description, size = "md", 
           onInteractOutside={skyddaOvanforPanel}
           className={cx(
             "fixed inset-x-0 bottom-(--panel-botten) z-(--z-modal) flex max-h-[calc(100dvh-var(--safe-top)-var(--panel-botten))] w-full flex-col",
-            "rounded-t-lg border border-line bg-raised pb-[max(0px,calc(var(--safe-bottom)-var(--panel-botten)))] shadow-lg max-md:border-b-0",
+            "rounded-t-lg border border-line bg-raised pb-(--panel-sakerhet) shadow-lg max-md:border-b-0",
             "md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-[calc(100vw---spacing(8))]",
             "md:max-h-[calc(100dvh---spacing(8))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-base md:pb-0",
             storlekKlass,
@@ -114,10 +114,12 @@ export function OpsModal({ open, onOpenChange, title, description, size = "md", 
           {/* Bottenutrymmet kommer ur kroppens padding nar det inte finns
               nagon fot. En tom distans-div i DOM:en ar en ful losning som en
               skarmlasare dessutom stannar pa. */}
-          <div className={cx("min-h-0 flex-1 overflow-auto px-6", footer ? "" : "pb-6")}>{children}</div>
+          {/* ⛔ `--panel-lyft` (cllp/lifehub.app#1351): med den flytande raden går bladet till skärmens kant och raden ligger ovanpå. Utan fot rullar
+              innehållet bakom kapslarna och får deras höjd som luft; med fot står foten ovanför dem. 0 utan den flytande raden. */}
+          <div className={cx("min-h-0 flex-1 overflow-auto px-6", footer ? "" : "pb-[calc(1.5rem+var(--panel-lyft))]")}>{children}</div>
 
           {/* `shrink-0`: knappraden krymper aldrig, det är innehållet ovanför som rullar. */}
-          {footer ? <div data-ops-modal-fot="" className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-6 pt-4">{footer}</div> : null}
+          {footer ? <div data-ops-modal-fot="" className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-6 pt-4 pb-[calc(1.5rem+var(--panel-lyft))]">{footer}</div> : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -78,7 +78,12 @@ export function Knapprad({ atgarder, dela, ord, onKlar }) {
     <div
       data-knapprad=""
       className={cx(
-        "sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-2 border-t border-line bg-canvas pt-3 pb-[max(0.75rem,var(--safe-bottom,0px))]",
+        // ⛔ `--panel-lyft` (cllp/lifehub.app#1351): med den flytande raden går panelen till skärmens kant och får kapslarnas höjd som luft i botten
+        // (`--panel-luft`). `sticky bottom-0` räknas innanför den luften, så raden står fast ovanför kapslarna. Radens yta fortsätter genom luften
+        // ned till skärmens kant (`after:`), så att inget av panelens innehåll syns mellan knapparna och kapslarna: raden är panelens fot, och
+        // kapslarna ligger ovanpå den. 0 utan den flytande raden, och då är raden som förut.
+        "sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-2 border-t border-line bg-canvas pt-3 pb-[max(0.75rem,calc(var(--safe-bottom,0px)-var(--panel-lyft,0px)))]",
+        "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[var(--panel-lyft,0px)] after:bg-canvas",
         // Panelens kolumn har `px-4`: raden går ut till kanterna så att linjen och bakgrunden täcker hela bredden, och innehållet står kvar i kolumnen.
         "-mx-4 px-4",
       )}

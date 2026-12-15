@@ -45,7 +45,9 @@ export function PanelDialog({ oppen, onStang, titel, children, markor = {} }) {
           onInteractOutside={skyddaOvanforPanel}
           className={cx(
             "fixed inset-x-0 top-0 bottom-(--panel-botten) z-(--z-modal) overflow-y-auto bg-canvas outline-none",
-            "max-md:pt-(--safe-top) max-md:pb-[max(0px,calc(var(--safe-bottom)-var(--panel-botten)))]",
+            // ⛔ `--panel-luft` (cllp/lifehub.app#1351): den säkra ytan när raden inte bär den, och med den flytande raden radens höjd, så att sista raden
+            // går att rulla fram ovanför kapslarna. Panelen går då till skärmens kant och rullar bakom dem (`tokens.css`).
+            "max-md:pt-(--safe-top) max-md:pb-(--panel-luft)",
             "md:inset-auto md:top-[calc(var(--sloja-topp)+1.5rem)] md:left-1/2 md:max-h-[calc(100dvh-var(--sloja-topp)-3rem)] md:w-[min(48rem,calc(100vw-3rem))] md:-translate-x-1/2 md:rounded-base md:border md:border-line",
           )}
         >

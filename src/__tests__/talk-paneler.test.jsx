@@ -259,16 +259,31 @@ describe("⛔ telefonen: medan en panel är öppen är flikarna dämpade och ine
     expect(document.querySelector("[data-skapa-panel]")).not.toBeNull();
   });
 
-  it("⛔ den flytande raden ritar också kanten under panelen (lifehub.app#1337, kalenderdetaljen som skar i botten)", async () => {
+  it("⛔ den flytande raden ritar ingen kant under panelen och ligger ovanför den (lifehub.app#1351, ersätter #1337)", async () => {
+    // CP 2026-12-15: "Man skall alltså scrolla hela vägen ner bakom." Panelen går till skärmens kant (`--panel-botten` 0, `tokens.css`) och
+    // raden ligger ovanpå: ingen solid remsa (`data-panelkant`) och radens lager över panelens medan panelen är öppen.
     render(<Skal flytande talk={skapaTalk()} skapa={{ lage: "g1", handelse: { form: Formular, katalog: null } }} barn={<OppnaSkapa />} />);
     await flush();
     expect(document.querySelector("[data-skapa-panel]")).not.toBeNull();
     const nav = /** @type {HTMLElement} */ (document.querySelector("nav[data-ops-bottenrad][data-flytande-navigering]"));
     expect(nav).not.toBeNull();
-    const kant = /** @type {HTMLElement | null} */ (nav.querySelector("[data-panelkant]"));
-    expect(kant).not.toBeNull();
-    // Kanten tar emot tryck, annars når de sidan bakom eller räknas som ett tryck utanför panelen.
-    expect(kant?.className.split(/\s+/)).toContain("pointer-events-auto");
+    expect(nav.querySelector("[data-panelkant]")).toBeNull();
+    expect(nav.className.split(/\s+/)).toContain("z-[calc(var(--z-modal)+1)]");
+    expect(nav.className.split(/\s+/)).not.toContain("z-(--z-chrome)");
+    // Kapseln och mikrofonen är glas, samma uttryck som plusset.
+    expect(nav.querySelector("[data-flytande-kapsel]")?.className.split(/\s+/)).toContain("ops-glas");
+    expect(bottenMikrofon().className.split(/\s+/)).toContain("ops-glas-accent");
+    // Knappraden står fast ovanför kapslarna, och panelen bär ingen säker yta som kapslarna redan bär.
+    const knappar = /** @type {HTMLElement} */ (document.querySelector("[data-skapa-knappar]"));
+    expect(knappar.className.split(/\s+/)).toEqual(expect.arrayContaining(["mb-(--panel-lyft)", "pb-(--panel-sakerhet)"]));
+  });
+
+  it("den flytande raden utan panel: radens vanliga lager (golvet: lyftet hör till panelen)", async () => {
+    render(<Skal flytande talk={skapaTalk()} barn={<p>Idag</p>} />);
+    await flush();
+    const nav = /** @type {HTMLElement} */ (document.querySelector("nav[data-ops-bottenrad][data-flytande-navigering]"));
+    expect(nav.className.split(/\s+/)).toContain("z-(--z-chrome)");
+    expect(nav.querySelector("[data-panelkant]")).toBeNull();
   });
 
   it("panelen stängd: inget är dämpat och ingen kant ritas (golvet: dämpningen hör till panelen, inte till raden)", async () => {

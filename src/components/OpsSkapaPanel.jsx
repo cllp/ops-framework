@@ -149,7 +149,8 @@ export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, tillbakaEtik
         {klar ? null : (
         <div
           data-skapa-knappar=""
-          className="sticky bottom-0 shrink-0 border-t border-line bg-canvas pb-[max(0px,calc(var(--safe-bottom)-var(--panel-botten)))]"
+          // ⛔ `--panel-lyft` (cllp/lifehub.app#1351): med den flytande raden går panelen till skärmens kant och knappraden står ovanför kapslarna.
+          className="sticky bottom-0 shrink-0 border-t border-line bg-canvas mb-(--panel-lyft) pb-(--panel-sakerhet)"
         >
           <div className={cx("mx-auto flex w-full items-center justify-end gap-2 px-4 py-3", kolumn === "smal" ? "max-w-2xl" : "max-w-4xl")}>
             {/* ⛔ YTAN FINNS HELA TIDEN, TOM NÄR INGET VÄNTAR: en `role="status"` som skapas samtidigt som texten läses inte alltid upp. */}

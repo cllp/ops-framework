@@ -11,6 +11,8 @@ describe("Knappraden i detaljpanelen (lifehub.app#1337)", () => {
     const rad = /** @type {HTMLElement} */ (document.querySelector("[data-knapprad]"));
     expect(rad).not.toBeNull();
     expect(rad.className.split(/\s+/)).toEqual(expect.arrayContaining(["sticky", "bottom-0"]));
+    // lifehub.app#1351: med den flytande raden fortsätter radens yta ned genom panelens luft till skärmens kant (0 utan den raden).
+    expect(rad.className.split(/\s+/)).toEqual(expect.arrayContaining(["after:top-full", "after:h-[var(--panel-lyft,0px)]", "after:bg-canvas"]));
     expect(rad.parentElement?.hasAttribute("data-handelsepanel")).toBe(true);
   });
 });

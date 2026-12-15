@@ -111,7 +111,8 @@ describe("⛔ på telefonen börjar panelen under statusfältet (CP 2026-11-13: 
     // jsdom kör ingen CSS, så det som mäts är att panelen som är `fixed inset-0` på telefonen också bär zonerna. Utan dem låg Tillbaka bakom klockan.
     // ⛔ 0.231.0 (cllp/ops-framework#602): panelen slutar ovanför bottenraden (`bottom-(--panel-botten)`) så att TALK syns, och bär den säkra zonen
     // nedtill själv bara när ingen bottenrad bär den (`--panel-botten` är 0 utan rad). Var den slutar mäts i check-skalyta avsnitt 67.
-    expect(panel.className.split(/\s+/)).toEqual(expect.arrayContaining(["fixed", "inset-x-0", "top-0", "bottom-(--panel-botten)", "max-md:pt-(--safe-top)", "max-md:pb-[max(0px,calc(var(--safe-bottom)-var(--panel-botten)))]"]));
+    // lifehub.app#1351: med den flytande raden går panelen till skärmens kant, och `--panel-luft` är då kapslarnas höjd och den säkra ytan.
+    expect(panel.className.split(/\s+/)).toEqual(expect.arrayContaining(["fixed", "inset-x-0", "top-0", "bottom-(--panel-botten)", "max-md:pt-(--safe-top)", "max-md:pb-(--panel-luft)"]));
   });
 });
 

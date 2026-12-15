@@ -252,6 +252,9 @@
   --color-chart-6: #008300;
   /* ── SLUT GENERERAT (@theme) ── */
 
+  /* Glasets ljusa innerkant (cllp/lifehub.app#1351, `.ops-glas`). Se `--glas-alfa`. */
+  --glas-kant: rgb(255 255 255 / 0.6);
+
   /* Inverterad yta för flytande laborera-UI (popover + sifferbubbla):
    * soft charcoal på ljus sida, varmt papper på mörk. Se .ops-contrast-panel. */
   --color-contrast-panel: #2a2520;
@@ -991,6 +994,7 @@
   --icon-stroke-width: 1.5;
   --topbar-height: 56px;
   /* ── SLUT GENERERAT (:root mörkt) ── */
+  --dark-glas-kant: rgb(255 255 255 / 0.1);
 
   --dark-contrast-panel: #fdf8ef;
   --dark-scrim: rgba(0, 0, 0, 0.6);
@@ -1252,6 +1256,25 @@
   --flytande-skapa-storlek: 3.5rem;
   --flytande-skapa-luft: 1rem;
 
+  /* ─── Glaset (cllp/lifehub.app#1351). ───────────────────────────────────────────────────────────────────────────────────────────
+   * CP 2026-12-15, med en skärmbild av bottenraden: "Meningen är att menyn med raden längst ner skall kännas flytande och ligga ovanpå ...
+   * Och den skall vara lite glasifierad transparent så att man faktiskt ser att den ligger ovanpå." Och om toppen: "Låt det lysa igenom
+   * aningen mer." Ett uttryck för allt som flyter ovanpå sidan, i klassen `.ops-glas` (och `.ops-glas-accent` för mikrofonen och plusset),
+   * så att kapslarna inte ser olika ut för att någon skrev sin egen blandning. Före #1351 var kapseln `bg-raised/90` med `backdrop-blur-md`,
+   * alltså nästan täckande: innehållet bakom syntes knappt, och kapseln såg ut att ligga i sidan och inte ovanpå den.
+   *
+   *   --glas-alfa         hur mycket av ytan (`--color-raised`) som täcker. Resten är det som ligger bakom, suddat.
+   *   --glas-accent-alfa  samma för de accentfyllda knapparna. Högre, eftersom ikonen på dem är `accent-contrast` och ska hålla mot vad som helst.
+   *   --glas-oskarpa      hur suddigt det bakom är. Stor nog att text bakom blir en ton och inte bokstäver som slåss med ikonerna.
+   *   --glas-kant         en tunn ljus kant innanför kanten (`inset` skugga, inte en `border`), så att lagret syns också där sidan bakom har
+   *                       samma färg som glaset. Ljusare i mörkt tema, där skuggan inte syns.
+   *
+   * ⛔ MÄTT, INTE ANTAGET: `scripts/lib/skalytaGlas.mjs` (check-skalyta avsnitt 70) lägger hård text och accentytor bakom kapslarna och
+   * mäter kontrasten mellan ikonerna och det som faktiskt ritas, pixel för pixel, i båda temana. */
+  --glas-alfa: 72%;
+  --glas-accent-alfa: 86%;
+  --glas-oskarpa: 1.25rem;
+
   /* ─── Grupp-panelens bredd (#161). Delad mellan `OpsGruppanel` (kolumnen
    * själv) och `OpsAppShell` (toppradens vänsterkolumn, där brandet sitter).
    *
@@ -1323,7 +1346,12 @@
  * och en panel på datorn ska inte sluta 84 px ovanför fönstrets underkant. */
 :root {
   --panel-botten: 0px;
+  --panel-lyft: 0px;
   --sloja-topp: 0px;
+  /* Den säkra ytan som panelen själv bär: bara när varken raden (`--panel-botten`) eller kapslarnas luft (`--panel-lyft`) redan räknar med den. */
+  --panel-sakerhet: max(0px, calc(var(--safe-bottom) - var(--panel-botten) - var(--panel-lyft)));
+  /* Hela luften under en panels sista rad: den säkra ytan och kapslarna. */
+  --panel-luft: calc(var(--panel-sakerhet) + var(--panel-lyft));
 }
 :root[data-ops-med-huvud] {
   --sloja-topp: calc(var(--safe-top) + var(--topbar-height) + 1px);
@@ -1331,6 +1359,18 @@
 @media (width < 48rem) {
   :root[data-ops-med-bottenrad] {
     --panel-botten: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--bottom-nav-overhang));
+  }
+  /* ─── Den flytande raden (cllp/lifehub.app#1351). ─────────────────────────────────────────────────────────────────────────────────
+   * CP 2026-12-15: "Se hur panelen huggs av vid bubblorna ... Man skall alltså scrolla hela vägen ner bakom." Med kapslarna
+   * (`data-flytande-navigering`) slutar panelerna inte ovanför raden: de går till skärmens kant (`--panel-botten` 0) och raden ligger ovanpå
+   * dem (`OpsBottomNav` lyfts över panelens lager medan en panel är öppen). I stället får panelens innehåll luft i botten,
+   * `--panel-lyft`, radens höjd och den säkra ytan, så att sista raden går att rulla fram ovanför kapslarna. En knapprad som står fast i
+   * panelens botten står `--panel-lyft` upp. Kanten `data-panelkant` (0.322.1) som fyllde glappet med panelens färg finns inte här längre: den
+   * var den solida remsan bakom raden. Med tangentbordet uppe är raden borta (`--bottom-nav-h` 0), och då är luften bara den säkra ytan.
+   * ⛔ Den klassiska raden (utan kapslar) är oförändrad: där slutar panelen ovanför raden som förut. */
+  :root[data-ops-med-bottenrad]:has([data-flytande-navigering]) {
+    --panel-botten: 0px;
+    --panel-lyft: calc(var(--bottom-nav-h) + var(--safe-bottom));
   }
 }
 
@@ -1478,6 +1518,8 @@
     --shadow-sm: var(--dark-shadow-sm);
     --shadow-md: var(--dark-shadow-md);
     --shadow-lg: var(--dark-shadow-lg);
+
+    --glas-kant: var(--dark-glas-kant);
   }
 }
 
@@ -1583,6 +1625,8 @@
   --shadow-sm: var(--dark-shadow-sm);
   --shadow-md: var(--dark-shadow-md);
   --shadow-lg: var(--dark-shadow-lg);
+
+  --glas-kant: var(--dark-glas-kant);
 }
 } /* slut @layer ops-ramverk (mörkerplumbing) */
 
@@ -1823,6 +1867,42 @@
 }
 
 @layer components {
+  /*
+   * Glaset (cllp/lifehub.app#1351): det som flyter ovanpå sidan, med samma uttryck överallt. En halvgenomskinlig yta i ytans färg
+   * (`--glas-alfa`), det bakom suddat (`--glas-oskarpa`), en tunn ljus kant innanför (`--glas-kant`, en `inset`-skugga och inte en
+   * `border`, så att den inte läses som en avdelare) och samma skugga som kapseln hade. `.ops-glas-accent` är samma glas i accentens färg,
+   * för mikrofonen och plusset. Med "minska genomskinlighet" påslaget i telefonen är ytan täckande och utan oskärpa.
+   * ⛔ KLASSEN BÄR SKUGGAN. En `shadow-*` eller `bg-*` bredvid den vinner (verktygsklasserna ligger i lagret efter) och tar bort halva glaset.
+   */
+  .ops-glas,
+  .ops-glas-accent {
+    -webkit-backdrop-filter: blur(var(--glas-oskarpa)) saturate(1.5);
+    backdrop-filter: blur(var(--glas-oskarpa)) saturate(1.5);
+    box-shadow: inset 0 0 0 1px var(--glas-kant), var(--shadow-lg);
+  }
+  .ops-glas {
+    background-color: color-mix(in oklab, var(--color-raised) var(--glas-alfa), transparent);
+  }
+  .ops-glas-accent {
+    background-color: color-mix(in oklab, var(--color-accent) var(--glas-accent-alfa), transparent);
+  }
+  .ops-glas-accent:hover {
+    background-color: var(--color-accent-hover);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .ops-glas,
+    .ops-glas-accent {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .ops-glas {
+      background-color: var(--color-raised);
+    }
+    .ops-glas-accent {
+      background-color: var(--color-accent);
+    }
+  }
+
   /*
    * Gruppens märke (0.65.0, #265): ikonen eller initialerna i gruppens kulör, på en tonad platta av samma kulör.
    * Kulören sätts per märke som `--grupp-kulor` (grader, utan enhet) av `OpsIdentity`. Ljushet och mättnad

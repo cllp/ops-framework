@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { cx } from "../lib/cx.js";
-import { FULL_HEIGHT_CLASSES, useFullHeight } from "../lib/fullHeight.js";
+import { FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT, useFullHeight } from "../lib/fullHeight.js";
 
 /**
  * En yta som rullar i sig själv, hela vägen ner till skärmens underkant.
@@ -22,6 +22,8 @@ import { FULL_HEIGHT_CLASSES, useFullHeight } from "../lib/fullHeight.js";
  * rulla fram ovanför bottenradens kant i stället för att ligga tätt mot den.
  * ⛔ 0.33.1: DET ÄR HÄR LUFTEN BOR, och ingen annanstans. Ytans underkant möter
  * bottenraden med 0 px (`useFullHeight`); luften ligger inuti rullytan.
+ * ⛔ cllp/lifehub.app#1351: med den flytande raden går ytan ända ned till skärmens kant och rullar bakom kapslarna, och luften växer med
+ * deras höjd (`FULL_HEIGHT_LUFT`).
  *
  * @param {object} props
  * @param {import("react").ReactNode} props.children
@@ -31,7 +33,7 @@ export function OpsScrollArea({ children }) {
   const stil = useFullHeight(ref);
 
   return (
-    <div ref={ref} style={stil} className={cx("relative", FULL_HEIGHT_CLASSES, "pb-6")}>
+    <div ref={ref} style={stil} className={cx("relative", FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT)}>
       {children}
     </div>
   );
