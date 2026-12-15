@@ -95,7 +95,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} userId
  * @property {string} [namn]
  * @property {string} [bild]
- * @property {string} [epost] Medlemskapets adress (0.234.0, cllp/lifehub.app#861). Ritas inte längre som namn åt andra (0.323.0, #1334): namnet saknas visas som "Ny medlem".
+ * @property {string} [epost] Medlemskapets adress (0.234.0, cllp/lifehub.app#861). Ritas inte längre som namn åt andra (0.322.2, #1334): namnet saknas visas som "Ny medlem".
  * @property {string} [typ]
  * @property {string} [status]
  */

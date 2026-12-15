@@ -5,11 +5,11 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Löser en persons visningsnamn i en vy (0.40.1, #218): medlemskapets namn, annars den inloggades namn ur
- * inloggningen om raden är hens, annars hens e-post, annars "Ny medlem" (0.323.0, cllp/lifehub.app#1334: en annan persons
+ * inloggningen om raden är hens, annars hens e-post, annars "Ny medlem" (0.322.2, cllp/lifehub.app#1334: en annan persons
  * adress visas aldrig, och inte heller en del av den). Ett namn som är uid:t räknas som saknat (lifehub.app#714). Aldrig
  * ett id. Se `lib/personnamn.js`.
  *
- * ⛔ RADENS `epost` RITAS INTE LÄNGRE FÖR ANDRA (0.323.0, #1334). Parametern finns kvar så att anropen inte ändras.
+ * ⛔ RADENS `epost` RITAS INTE LÄNGRE FÖR ANDRA (0.322.2, #1334). Parametern finns kvar så att anropen inte ändras.
  * CP 2026-11-16 ville ha adressen som reserv ("Det får ALDRIG stå namn saknas"), men en ny medlem utan namn visades då
  * med sin adress för hela gruppen. Reserven är nu den neutrala texten "Ny medlem".
  *
