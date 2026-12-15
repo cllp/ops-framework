@@ -24,6 +24,8 @@ valfritt i `OpsInstallningar`: en app som inte ger de nya fälten ritas som för
 - **`tillbakaTill`**: en väg tillbaka ovanför sidans rubrik, till det inställningarna gäller (gruppens sida).
 - **`OpsInstallningslankar`**: samma rad som inställningslistan, men som en länk till en annan sida. Gruppens Verktyg öppnar verktygets egna
   inställningar, samma sida som kugghjulet i verktyget. En tom lista kräver `tom`.
+- **`IKON_FOR`** får fyra betydelser som gruppens inställningar behöver: `utseende` (`Palette`), `kopplingar` (`Plug`), `kalender` (`CalendarDays`, och
+  `KalenderIkon` hämtar den härifrån) och `aktivitet` (`History`, skild från `streamhub`). Appen ritade dem förut med direkta importer.
 
 ## 0.322.0
 

@@ -152,6 +152,8 @@ fryst) är det enda stället där en betydelse får en bild, och appen ska rita 
 | `arende` | `ListChecks` | `temaLjust`, `temaMorkt`, `temaSystem` | `Sun`, `Moon`, `Monitor` |
 | `meddelande` | `MessageSquare` | `nal` (0.187.0, överst för alla) | `Pin` |
 | `stjarna` (0.187.0, personens egen) | `Star` | `oppna` (0.249.0, öppna detaljen) | `ArrowUpRight` |
+| `utseende` (0.323.0, namn, ikon och färg) | `Palette` | `kopplingar` (0.323.0, GitHub och händelser ut) | `Plug` |
+| `kalender` (0.323.0, verktyget Kalender) | `CalendarDays` | `aktivitet` (0.323.0, det som hänt i gruppen) | `History` |
 
 `check-ikonlexikon` blir röd om två betydelser delar ikon (jämfört på identitet, så ett alias räknas)
 och om en fil i `src/components` eller `src/lib` importerar en ikon ur kartan direkt ur `lucide-react`.
