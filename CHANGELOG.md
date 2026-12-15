@@ -24,6 +24,12 @@ Två fel från CP:s inspelning på iPhone 2026-12-15, första morgonen med Idag 
 - **Ett verktyg ur Verktyg tar hela ytan på telefonen.** `OpsHubTillbaka` (och därmed `OpsModulRam`) ritade "‹ Tillbaka" upp till Verktyg
   överst, också på telefonen där Verktyg redan står markerad i bottenraden. Raden döljs nu under `md` och står kvar från `md`, där
   bottenraden saknas. Rubrikraden med verktygets namn och knappar står kvar.
+- **Långtryck på ett kort i Biblioteket öppnade ingen meny på iPhone.** Kortets rad i `OpsAtgardsblad` saknade långtryckets klass
+  (`select-none`, `-webkit-touch-callout:none`), så iPhone tog själv över ett långt tryck på texten och avbröt pekhändelsen. Idags rader
+  hade klassen. Nu har varje rad i `OpsAtgardsblad` den.
+- **Menyn hamnade under statusfältet.** En lång meny som inte fick plats under ⋮ vändes uppåt och fick hela höjden upp till 8 px från
+  kanten, bakom skalets topprad och klockan. Toppraden räknas nu som en kant, som bottenraden redan gjorde (`toppReservPx`,
+  `data-ops-topprad` på skalets `header`).
 
 ## 0.322.0
 

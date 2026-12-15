@@ -35,3 +35,19 @@ export function bottenReservPx(doc = typeof document === "undefined" ? undefined
   const under = win.innerHeight - topp;
   return under > 0 ? Math.round(under) : 0;
 }
+
+/**
+ * Hur många px av fönstrets överkant skalets topprad täcker, med statusfältets säkra zon (lifehub.app#1337). Bibliotekets meny med nio val
+ * fick inte plats under ⋮, vändes uppåt och fick hela höjden upp till 8 px från kanten, så Byt namn hamnade under klockan och menyn täckte
+ * sidans rubrik och sökfält (CP:s skärmbild 2026-12-15). Utan topprad är det 0, och då räknas bara den säkra zonen som en vanlig kant.
+ * @param {Document} [doc] @param {Window} [win]
+ */
+export function toppReservPx(doc = typeof document === "undefined" ? undefined : document, win = typeof window === "undefined" ? undefined : window) {
+  if (!doc || !win) return 0;
+  const rad = doc.querySelector("[data-ops-topprad]");
+  if (!rad) return 0;
+  const stil = win.getComputedStyle(rad);
+  if (stil.display === "none" || stil.visibility === "hidden") return 0;
+  const botten = rad.getBoundingClientRect().bottom;
+  return botten > 0 ? Math.round(botten) : 0;
+}

@@ -5,8 +5,8 @@ import { cx } from "../lib/cx.js";
 import { ordet } from "../lib/ord.js";
 import { radBehallare, radKlass } from "../lib/radKlass.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
-import { useLangtryck } from "./useLangtryck.js";
-import { bottenReservPx, punktRekt } from "../lib/menyAnkare.js";
+import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
+import { bottenReservPx, punktRekt, toppReservPx } from "../lib/menyAnkare.js";
 
 /**
  * Långtryck, högerklick och en ⋮-knapp öppnar samma åtgärder för en post.
@@ -89,6 +89,7 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
   const tryck = useRef(/** @type {{ x: number, y: number } | null} */ (null));
   const lage = useRef(/** @type {"knapp" | "tryck"} */ ("knapp"));
   const [reserv, setReserv] = useState(0);
+  const [toppReserv, setToppReserv] = useState(0);
   const utifranRef = useRef(oppnadVid);
   utifranRef.current = oppnadVid;
   const ankare = useRef({
@@ -105,6 +106,7 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
     if (v) {
       lage.current = hur;
       setReserv(bottenReservPx());
+      setToppReserv(toppReservPx());
     }
     setOppen(v);
     if (!v && utifranRef.current) onOppnadVid?.(false);
@@ -113,6 +115,7 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
     if (!utifran) return;
     lage.current = "tryck";
     setReserv(bottenReservPx());
+    setToppReserv(toppReservPx());
   }, [utifran]);
   const { handelser, iSlappet, stoppaSlappet } = useLangtryck({
     onLangtryck: () => oppna(true, "tryck"),
@@ -269,7 +272,10 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
     <div
       ref={radRef}
       data-ops-atgard=""
-      className={kort ? "flex w-full items-start gap-1 py-4 pr-1 pl-4" : "flex w-full items-center gap-1 px-4 py-3"}
+      // ⛔ LÅNGTRYCKETS KLASS ÄVEN HÄR (lifehub.app#1337, CP 2026-12-15: "Långpress i bibliotek på artefakt öppnar inte menyn"). Utan
+      // `-webkit-touch-callout:none` och `select-none` tog iPhone själv över ett långt tryck på kortets text (markering och utrop), avbröt
+      // pekhändelsen, och menyn öppnades aldrig. Idags rader (`RadGester`) hade klassen och fungerade.
+      className={cx(kort ? "flex w-full items-start gap-1 py-4 pr-1 pl-4" : "flex w-full items-center gap-1 px-4 py-3", LANGTRYCK_KLASS)}
       {...handelser}
       onPointerDownCapture={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
@@ -293,7 +299,7 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
         <Popover.Content
           align="end"
           sideOffset={4}
-          collisionPadding={{ top: 8, left: 8, right: 8, bottom: 8 + reserv }}
+          collisionPadding={{ top: 8 + toppReserv, left: 8, right: 8, bottom: 8 + reserv }}
           aria-label={etikett}
           // ⛔ BREDARE MED NÅGOT ÖVERST (0.106.0, #386 skiva 6). Chattens sex reaktioner om 44 px fick 34 px i en ruta på 224 px (mätt i
           // check-skalyta, chatt (3) vid 390 px). 288 px rymmer sex knappar om 44 px med mellanrum.
