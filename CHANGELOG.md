@@ -43,6 +43,10 @@ En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346
   strecket över knappraden och texten "Går inte att dela … Gör så här i stället" är borta, och skälet står bakom frågetecknet överst.
 - **`OpsAttributes` utan streck och ruta.** Etikett och värde står med luft.
 - **`check-avdelare`:** taket sänkt från 73 till 68.
+- **`check-skalyta` mäter den nya ritningen.** Idag-kortets faktaetikett är 12 px (grå, som panelens faktarutnät) och Försenat-märket på 10 px
+  finns inte längre (avsnitt 25 vaktar att inget synligt märke finns). I detaljpanelen mäts Tillbaka mot typens kant och rubriken 15 px in
+  efter den, med samma tolerans (12 px) som förut mot rubriken. En rad i dagpanelen fäller ut bara när den har en kort text: statusen är
+  etiketten och fäller inte ut något. Scenens möte och lön har därför en text, och golvet på två rader med både länk och utfällning står kvar.
 
 ### För appen
 

@@ -1457,7 +1457,10 @@ function HandelseScen() {
   const [href, setHref] = useState("/");
   const [flik, setFlik] = useState("idag");
   window.__vy = href;
-  const posterMedId = KAL_POSTER.map((p) => (HANDELSE_VY[p.id] ? { ...p, handelseId: p.id } : p));
+  // ⛔ 0.327.0 (lifehub.app#1346): statusen står som radens etikett och fäller inte längre ut något, så en rad har en utfällning bara när den har en
+  // kort text att visa. Mötet och lönen får en, så att dagpanelen har rader som är både en länk och en utfällning att mäta (avsnittet om panelen).
+  const DETALJER = { mote: <p>Handlingarna skickas ut en vecka före.</p>, lon: <p>Tre löner, betalas från företagskontot.</p> };
+  const posterMedId = KAL_POSTER.map((p) => (HANDELSE_VY[p.id] ? { ...p, handelseId: p.id, ...(DETALJER[p.id] ? { details: DETALJER[p.id] } : {}) } : p));
   const panel = OpsHandelsePanel
     ? {
         rita: ({ id, onTillbaka }) => <OpsHandelsePanel handelse={HANDELSE_VY[id] ?? null} onTillbaka={onTillbaka} statusWords={{ oppet: "Öppet", vantar: "Väntar", klart: "Klart" }} svar={<HandelseSvarSlot id={id} />} />,

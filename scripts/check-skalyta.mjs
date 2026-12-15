@@ -3892,7 +3892,10 @@ for (const bredd of [390, 1280]) {
       /** @type {[string, number][]} */
       // 0.33.1: händelsekortet följer inkorgens skala (titel 14, meta 12, pill 10) i alla bredder, CP 2026-09-30 #187. Historik, SS per brytpunkt: titel `text-lg sm:text-xl` (18/20, `TodayView.jsx:89`), metaraden `text-xs sm:text-sm` (12/14, `:83/86`), övrigt `text-sm` (`:258/438/544`).
       const bp = bredd >= 640;
-      const vantat = [["Kundfaktura 119223", 14], ["Bara påminnelser", 14], ["Idag", 14], ["Kommande", 14], ["Belopp inkl moms", 14], ["158 400 kr", 14], ["För 19 dagar", 12], ["Faktura", 12], ["Du", 10], ["Försenat", 10]];
+      // ⛔ 0.327.0 (lifehub.app#1346, CP:s skiss för raden och detaljpanelen): faktans ETIKETT är grå 12 (text-meta) och värdet 14, som i panelens
+      // faktarutnät, och "Försenat" står inte längre som ett 10 px-märke: hur sent det är står i rött i meta-raden ("För 19 dagar", 12), och ordet
+      // finns bara för skärmläsaren. Att inget synligt "Försenat"-märke finns mäts i avsnitt 25.
+      const vantat = [["Kundfaktura 119223", 14], ["Bara påminnelser", 14], ["Idag", 14], ["Kommande", 14], ["Belopp inkl moms", 12], ["158 400 kr", 14], ["För 19 dagar", 12], ["Faktura", 12], ["Du", 10]];
       for (const [t, v] of vantat) {
         const funna = px(t);
         // "Du" är här en ROLLTEXT i omslaget (12, text-meta) eller ett rollmärke (10). Rollmärkets 10/500 mäts i avsnitt 25 (0.33.1).
@@ -6266,7 +6269,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     const tillbaka = /** @type {HTMLElement | null} */ (p.querySelector("button"));
     const h1 = p.querySelector("h1");
     const del = {
-      tillbaka: r(tillbaka), h1: r(h1), meta: r(p.querySelector("[data-handelsemeta]")), info: r(p.querySelector("[data-handelseinfo]")), datum: r(p.querySelector("[data-handelsedatum]")),
+      tillbaka: r(tillbaka), h1: r(h1), kant: r(p.querySelector("[data-handelsekant]")), meta: r(p.querySelector("[data-handelsemeta]")), info: r(p.querySelector("[data-handelseinfo]")), datum: r(p.querySelector("[data-handelsedatum]")),
       tid: r(p.querySelector("[data-handelsetid]")), plats: r(p.querySelector("[data-handelseplats]")), beskrivning: r(p.querySelector("[data-handelsebeskrivning]")), svar: r(p.querySelector("[data-handelsesvar]")),
     };
     /** @type {{ el: string, over: number }[]} */
@@ -6338,7 +6341,11 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     if (d.tillbaka && d.h1) {
       krav(d.tillbaka.height >= 44 - 0.5, `${namn}: Tillbaka är ${d.tillbaka.height.toFixed(1)} px hög, väntat minst 44 (tumme).`);
       krav(d.tillbaka.bottom <= d.h1.top + 4 && d.tillbaka.top < 160, `${namn}: Tillbaka ligger inte överst (${d.tillbaka.top.toFixed(0)}..${d.tillbaka.bottom.toFixed(0)}) ovanför rubriken (${d.h1.top.toFixed(0)}).`);
-      krav(d.tillbaka.left <= p.panelLeft + 24 && d.tillbaka.left >= p.panelLeft - 12 && Math.abs(d.tillbaka.left - d.h1.left) <= 20, `${namn}: Tillbaka står inte till vänster i kolumnen (0.327.0: rubriken står 15 px in efter typens kant) (vänsterkant ${d.tillbaka.left.toFixed(1)}, rubrikens ${d.h1.left.toFixed(1)}, panelens ${p.panelLeft.toFixed(1)}).`);
+      // ⛔ 0.327.0 (lifehub.app#1346, CP:s skiss för detaljpanelen): rubriken står 15 px in efter typens kant (kanten 3 px och luft 12). Kolumnens
+      // vänsterkant är då KANTENS, och Tillbaka mäts mot den med samma tolerans som förut mot rubriken (12). Rubrikens indrag mäts för sig.
+      const kolumn = d.kant ?? d.h1;
+      krav(d.tillbaka.left <= p.panelLeft + 24 && d.tillbaka.left >= p.panelLeft - 12 && Math.abs(d.tillbaka.left - kolumn.left) <= 12, `${namn}: Tillbaka står inte till vänster i kolumnen (vänsterkant ${d.tillbaka.left.toFixed(1)}, kolumnens ${kolumn.left.toFixed(1)}, panelens ${p.panelLeft.toFixed(1)}).`);
+      if (d.kant) krav(Math.abs(d.h1.left - d.kant.left - 15) <= 1, `${namn}: rubriken står ${(d.h1.left - d.kant.left).toFixed(1)} px in efter typens kant, väntat 15 (CP:s skiss, lifehub.app#1346).`);
     }
     const ordning = [["Tillbaka", d.tillbaka], ["rubriken", d.h1], ["typraden", d.meta], ["informationsrutan", d.info], ["beskrivningen", d.beskrivning], ["svaren", d.svar]];
     for (let i = 1; i < ordning.length; i += 1) {
