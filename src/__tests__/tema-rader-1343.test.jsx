@@ -49,8 +49,26 @@ describe("OpsThemeToggle variant=\"rader\", cllp/lifehub.app#1343", () => {
 });
 
 describe("menyns undervy får sin innehållshöjd, cllp/lifehub.app#1343", () => {
-  it("roten har menyns höjd, undervyn Utseende bara ett tak, och valen står direkt i den", async () => {
-    render(<OpsAppShell flytandeNavigering profilInnehall={<span>CP</span>} profilNamn="Claes Philip" onProfil={vi.fn()} fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[]} activeHref="/idag" meny={{ sektioner: [[{ key: "utseende", etikett: "Utseende", undervy: <OpsThemeToggle variant="rader" /> }]], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
+  /** @param {Record<string, unknown>} extra */
+  const rita = (extra) => render(<OpsAppShell flytandeNavigering profilInnehall={<span>CP</span>} profilNamn="Claes Philip" onProfil={vi.fn()} fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[]} activeHref="/idag" meny={{ sektioner: [[{ key: "utseende", etikett: "Utseende", undervy: <OpsThemeToggle variant="rader" />, ...extra }]], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
+
+  it("förvalet är menyns höjd också i undervyn, så att en lista som Aktivitet inte hoppar (CP 2026-09-29)", async () => {
+    rita({});
+    fireEvent.click(screen.getByRole("button", { name: "Meny", exact: true }));
+    const meny = await screen.findByRole("dialog", { name: "Meny" });
+    fireEvent.click(within(meny).getByText("Utseende"));
+    await waitFor(() => expect(within(meny).getByRole("group", { name: "Utseende" })).toBeInTheDocument());
+    expect(meny.className).toMatch(/(^|\s)h-\[min\(32rem/);
+  });
+
+  it("en ogiltig undervyHojd kastar", () => {
+    const fel = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => rita({ undervyHojd: "kort" })).toThrow(/undervyHojd/);
+    fel.mockRestore();
+  });
+
+  it("med undervyHojd innehall: roten har menyns höjd, undervyn Utseende bara ett tak, och valen står direkt i den", async () => {
+    rita({ undervyHojd: "innehall" });
     fireEvent.click(screen.getByRole("button", { name: "Meny", exact: true }));
     const meny = await screen.findByRole("dialog", { name: "Meny" });
     expect(meny.className).toMatch(/(^|\s)h-\[min\(32rem/);

@@ -3244,10 +3244,11 @@ function OpsAppShellRitad({
                       // EN INNEHÅLLSHÖJD. Roten var innehållsstyrd (ingen höjdgräns alls) och undervyn Aktivitet hade eget
                       // tak, så ytan hoppade i höjd när man växlade. Nu är höjden densamma i båda lägena
                       // (fönstrets höjd minus toppraden, tak 32 rem) och innehållet rullar inuti.
-                      // ⛔ cllp/lifehub.app#1343 (CP 2026-12-15, "Och vad är detta för meny?"): EN UNDERVY FÅR SIN INNEHÅLLSHÖJD, MED SAMMA TAK.
-                      // Undervyn Utseende är tre rader, och med rotens fasta höjd stod de överst i en hög tom panel. Roten behåller höjden, och en
-                      // lång undervy (Aktivitet) når samma tak och rullar inuti, så den hoppar inte mer än förut.
-                      meny ? cx("flex w-80 flex-col", aktivUndervy ? "max-h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))]" : "h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))]") : "min-w-52",
+                      // ⛔ cllp/lifehub.app#1343 (CP 2026-12-15, "Och vad är detta för meny?"): EN KORT UNDERVY FÅR SIN INNEHÅLLSHÖJD, MED SAMMA TAK.
+                      // Undervyn Utseende är tre rader, och med rotens fasta höjd stod de överst i en hög tom panel. Men beslutet ovan står kvar för
+                      // listor: Aktivitet ska vara lika hög som menyn (mätt i check-skalyta). Därför väljer raden själv (`undervyHojd: "innehall"`),
+                      // och förvalet är menyns höjd.
+                      meny ? cx("flex w-80 flex-col", aktivUndervy?.undervyHojd === "innehall" ? "max-h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))]" : "h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))]") : "min-w-52",
                       radBehallare(),
                     )}
                   >

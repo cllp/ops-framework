@@ -30,8 +30,9 @@ Meny-ikonen i toppen, plusset på samma plats på dator och färgernas namn (cll
 - **Färgen på en händelsetyp:** väljaren i `OpsKatalogInstallning` visar en prick och färgens namn, Grön, Ockra och Blå (Green, Ochre, Blue),
   aldrig "Plats n". Hjälptexten är en mening: "Färgen syns som prick i kalendern." Platserna är fortfarande tre. Rubriken i väljaren heter Färger.
 
-- **Menyns undervy får sin innehållshöjd**, med samma tak som roten. CP om undervyn Utseende: "Och vad är detta för meny?". Den visade en ensam
-  måne i en hög tom panel. Roten behåller sin fasta höjd, och en lång undervy som Aktivitet når taket och rullar inuti som förut.
+- **En kort undervy får sin innehållshöjd** med `undervyHojd: "innehall"` på raden i `meny.sektioner`, med samma tak som roten. CP om undervyn
+  Utseende: "Och vad är detta för meny?". Den visade en ensam måne i en hög tom panel. Förvalet är fortfarande menyns höjd, eftersom CP
+  2026-09-29 bestämde att Aktivitet ska vara lika hög som menyn så att den inte hoppar (mätt i `check-skalyta`).
 
 ### Nytt
 
