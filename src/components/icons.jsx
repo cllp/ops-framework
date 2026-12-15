@@ -36,7 +36,7 @@
  */
 
 import { KALLMARKEN } from "../lib/kallmarken.js";
-import { Archive, ArchiveRestore, AudioLines, Volume2, VolumeX, Copy, BellOff, Camera, Flame, Folder, Image as BildLucide, Laugh, Link, Mail, PartyPopper, Pause, Play, Reply, SkipBack, SkipForward, Square, StickyNote, ThumbsUp, ArrowRight, BookOpen, Briefcase, Building2, Calendar, CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, Clock, Crown, ExternalLink, FileText, Globe, Hash, Heart, Home, Info, Layers, Lock, LogOut, MessagesSquare, Mic, SendHorizontal, MapPin, Menu, Minimize2, PanelRightOpen, Paperclip, Pencil, Smile, User, UserX, UsersRound, Zap } from "lucide-react";
+import { Archive, ArchiveRestore, AudioLines, Volume2, VolumeX, Copy, BellOff, Camera, Flame, Folder, Image as BildLucide, Laugh, Link, Mail, PartyPopper, Pause, Play, Reply, SkipBack, SkipForward, Square, StickyNote, ThumbsUp, ArrowRight, BookOpen, Briefcase, Building2, Calendar, CalendarDays, CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, Clock, Crown, ExternalLink, FileText, Globe, Hash, Heart, Home, Info, Layers, Lock, LogOut, MessagesSquare, Mic, SendHorizontal, MapPin, Menu, Minimize2, PanelRightOpen, Paperclip, Pencil, Smile, User, UserX, UsersRound, Zap } from "lucide-react";
 import { IKON_FOR } from "./ikonlexikon.js";
 
 /** Reaktionen "tumme" (0.75.0). @param {{ size?: number }} props */
@@ -429,9 +429,7 @@ export function IdagIkon({ size = 20 }) {
 
 /** @param {{ size?: number }} props */
 export function KalenderIkon({ size = 20 }) {
-  // ⛔ UR LEXIKONET SEDAN 0.323.0 (`IKON_FOR.kalender`): verktyget Kalender fick en nyckel där, och samma bild ska inte importeras på två ställen.
-  const Ikon = IKON_FOR.kalender;
-  return <Ikon size={size} aria-hidden="true" strokeWidth={1.5} />;
+  return <CalendarDays size={size} aria-hidden="true" strokeWidth={1.5} />;
 }
 
 /** Visa året (cllp/lifehub.app#874): årsvyn i helskärm. `CalendarRange`, skild från Kalendrar (`CalendarDays`) i samma verktygsrad. @param {{ size?: number }} props */

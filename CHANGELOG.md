@@ -19,13 +19,17 @@ valfritt i `OpsInstallningar`: en app som inte ger de nya fälten ritas som för
 - **`sammanfattning`** på en sektion: radens rad i listan säger läget ("1 medlem · Bjud in", "9 påslagna · 2 jobb"), och `beskrivning` står under
   panelens rubrik. Utelämnad: `beskrivning` i raden, som förut.
 - **`atgard`** på en sektion: en knapp till höger om panelens rubrik, till exempel Bjud in i Medlemmar.
-- **`farliga`**: Lämna gruppen och Radera gruppen längst ned, i ett eget kort i farans ton, avskilt från listan utan streck. Ett löfte ur `onValj`
-  gör raden upptagen (snurra, `aria-busy`, spärrad mot dubbeltryck) tills det är klart. `avstangd` kräver `beskrivning` med skälet.
+- **`farliga`**: Lämna gruppen och Radera gruppen längst ned, avskilda från listan med luft och utan streck, på samma lugna yta som listan; bara
+  etiketten är röd. ⛔ En farlig åtgärd körs aldrig på ett tryck: varje rad har antingen `bekrafta` (`{ titel, text, knapp, vantar }`, och ramverket
+  visar dialogen, vars knapp väntar med verbet och spärras mot dubbeltryck av `OpsButton`), eller `oppnarBekraftelse: true` (`onValj` öppnar appens
+  egen dialog, och väntan bor där). `avstangd` kräver `beskrivning` med skälet. Dubbla id vägras.
 - **`tillbakaTill`**: en väg tillbaka ovanför sidans rubrik, till det inställningarna gäller (gruppens sida).
 - **`OpsInstallningslankar`**: samma rad som inställningslistan, men som en länk till en annan sida. Gruppens Verktyg öppnar verktygets egna
-  inställningar, samma sida som kugghjulet i verktyget. En tom lista kräver `tom`.
-- **`IKON_FOR`** får fyra betydelser som gruppens inställningar behöver: `utseende` (`Palette`), `kopplingar` (`Plug`), `kalender` (`CalendarDays`, och
-  `KalenderIkon` hämtar den härifrån) och `aktivitet` (`History`, skild från `streamhub`). Appen ritade dem förut med direkta importer.
+  inställningar, samma sida som kugghjulet i verktyget. En tom lista kräver `tom`, dubbla id vägras, och i en panel ritas inget eget kort.
+- En tom `sammanfattning` ("") faller tillbaka på `beskrivning`, som en utelämnad.
+- **`IKON_FOR`** får två betydelser som gruppens inställningar behöver: `utseende` (`Palette`) och `kopplingar` (`Plug`). Appen ritade dem förut med
+  direkta importer.
+- **`KalenderIkon` och `AktivitetIkon`** exporteras: skalets bilder för verktygen Kalender och Aktivitet, så att appen ritar samma verktyg med samma bild.
 
 ## 0.322.0
 

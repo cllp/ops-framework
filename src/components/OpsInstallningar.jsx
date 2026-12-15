@@ -3,7 +3,8 @@ import { cx } from "../lib/cx.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { ChevronHogerIkon, KugghjulIkon } from "./icons.jsx";
-import { OpsSpinner } from "./OpsSpinner.jsx";
+import { OpsButton } from "./OpsButton.jsx";
+import { OpsModal } from "./OpsModal.jsx";
 import { SIDRUBRIK_KLASS } from "./OpsTillbaka.jsx";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 
@@ -90,8 +91,14 @@ import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
  *   är ("Roller och ägarskap."). Utan den fick samma mening stå på båda ställena. Saknas den står `beskrivning` i raden, som förut.
  * - **`atgard`** på en sektion: en knapp till höger om panelens rubrik, som Bjud in i Medlemmar. Det befintliga står före det som skapas
  *   (skillen `interaktionsdesign`), och knappen öppnar formuläret.
- * - **`farliga`**: Lämna gruppen och Radera gruppen längst ned, avskilt från listan, i farans ton. De är åtgärder och inte sektioner: de öppnar
- *   en bekräftelse och ingen panel. Ett `onValj` som ger ett löfte gör raden upptagen (snurra, `aria-busy`, spärrad) tills det är klart.
+ * - **`farliga`**: Lämna gruppen och Radera gruppen längst ned, avskilt från listan på samma lugna yta som listan; bara etiketten är röd. De är
+ *   åtgärder och inte sektioner: de öppnar en bekräftelse och ingen panel.
+ *   ⛔ EN FARLIG ÅTGÄRD KÖRS ALDRIG PÅ ETT TRYCK (beslut i granskningen av PR 744). Raden öppnar alltid en bekräftelse, och väntan bor i bekräftelsen,
+ *   aldrig i raden. Kontraktet kräver det: antingen `bekrafta` (`{ titel, text, knapp, vantar }`), och då visar ramverket dialogen och kör `onValj` från
+ *   dess knapp, som väntar med ett verb (`vantar`, "Raderar…") och spärras mot dubbeltryck av `OpsButton`; eller `oppnarBekraftelse: true`, och då är
+ *   `onValj` appens egen dialog (en som behöver ett eget fält, till exempel gruppens namn eller vem som tar över). En rad som väntade själv hade behövt en
+ *   andra kopia av knappens väntläge, och den första versionen av raden gjorde precis det: spärren låg bara i tillståndet, och två tryck i samma tick
+ *   körde åtgärden två gånger.
  * - **`tillbakaTill`**: en väg tillbaka ovanför sidans rubrik, till det inställningarna gäller (gruppens sida). Panelens egen pil går till listan.
  *
  * Och **`OpsInstallningslankar`**: samma rad som listan, men som en länk till en annan sida. Gruppens Verktyg är en sådan lista: ett tryck öppnar
@@ -123,11 +130,15 @@ export const ORD_OPSINSTALLNINGAR = {
 /** @typedef {{ rubrik: string, rubrikId: string, niva: number }} Panel */
 
 /**
- * En farlig åtgärd längst ned under listan (0.323.0, lifehub.app#1341): Lämna gruppen, Radera gruppen.
+ * En farlig åtgärd längst ned under listan (0.323.0, lifehub.app#1341): Lämna gruppen, Radera gruppen. ⛔ Den körs aldrig på ett tryck: se filhuvudet.
  * @typedef {object} FarligAtgard
  * @property {string} id
  * @property {string} etikett
- * @property {() => unknown} [onValj] Öppnar oftast en bekräftelse. Ger den ett löfte är raden upptagen tills löftet är klart. Krävs utom när `avstangd`.
+ * @property {() => unknown} [onValj] Med `bekrafta`: åtgärden, körd från bekräftelsens knapp; ett löfte håller knappen upptagen, och ett avslag står i
+ *   dialogen. Med `oppnarBekraftelse`: öppnar appens egen bekräftelse. Krävs utom när `avstangd`.
+ * @property {{ titel: string, text: string, knapp: string, vantar: string }} [bekrafta] Ramverkets bekräftelse: rubrik, en mening om följden, knappens
+ *   etikett och verbet i pågående form medan den väntar ("Raderar…").
+ * @property {boolean} [oppnarBekraftelse] `onValj` öppnar appens egen bekräftelse, och väntan bor där.
  * @property {string} [beskrivning] En rad under etiketten. Krävs när `avstangd`: varför det inte går.
  * @property {boolean} [avstangd] Raden syns och läses upp som avstängd, men gör ingenting.
  */
@@ -275,6 +286,8 @@ const RADKLASS =
  * Gruppens Verktyg: ett tryck öppnar verktygets egna inställningar, samma sida som kugghjulet i verktyget. Länken är en riktig `<a href>`, så att den går att
  * öppna i en ny flik och läses upp som en länk. `onNavigate(href, event)` låter appen byta sida utan omladdning (den anropar `preventDefault`), som `OpsGruppSida`.
  *
+ * ⛔ I EN PANEL RITAS INGET EGET KORT, bara raderna på panelens yta: ett kort i ett kort är dubbel yta och dubbel luft.
+ *
  * ⛔ EN TOM LISTA ÄR ETT SVAR (regel 5): `tom` står då i stället för en tom ruta. Utan `tom` och utan rader kastar komponenten, eftersom en tom ruta ser trasig ut.
  *
  * @param {object} props
@@ -284,6 +297,7 @@ const RADKLASS =
  * @param {string} [props.tom] Texten när listan är tom.
  */
 export function OpsInstallningslankar({ rader, ariaLabel, onNavigate, tom }) {
+  const panel = useInstallningspanel();
   if (!Array.isArray(rader)) throw new Error("OpsInstallningslankar: rader krävs, en lista med { id, rubrik, href }.");
   if (typeof ariaLabel !== "string" || ariaLabel === "") throw new Error("OpsInstallningslankar: ariaLabel krävs. Listan behöver ett namn för skärmläsaren.");
   for (const r of rader) {
@@ -291,12 +305,15 @@ export function OpsInstallningslankar({ rader, ariaLabel, onNavigate, tom }) {
       throw new Error("OpsInstallningslankar: varje rad behöver id, rubrik och href. En rad utan mål är en länk som inte leder någonstans.");
     }
   }
+  if (new Set(rader.map((r) => r.id)).size !== rader.length) throw new Error("OpsInstallningslankar: två rader har samma id. Id:t ska vara unikt.");
   if (rader.length === 0) {
     if (!tom) throw new Error("OpsInstallningslankar: listan är tom och tom saknas. Säg vad tomheten betyder i stället för en tom ruta.");
     return <p data-installningslankar="tom" className="m-0 text-etikett text-ink-muted">{tom}</p>;
   }
   return (
-    <nav aria-label={ariaLabel} data-installningslankar="" className="rounded-xl bg-surface p-2">
+    // ⛔ INGET KORT I PANELENS KORT (granskningen av PR 744): i en panel står raderna direkt på panelens yta, med radens egen luft (`-mx-3` linjerar
+    // ikonen med panelens text). Utanför en panel är listan ett eget kort, som inställningslistan.
+    <nav aria-label={ariaLabel} data-installningslankar="" className={panel ? "-mx-3" : "rounded-xl bg-surface p-2"}>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {rader.map((r) => (
           <li key={r.id}>
@@ -321,55 +338,94 @@ export function OpsInstallningslankar({ rader, ariaLabel, onNavigate, tom }) {
  */
 function kontrolleraFarliga(farliga) {
   if (farliga === undefined || farliga === null) return [];
-  if (!Array.isArray(farliga)) throw new Error("OpsInstallningar: farliga ska vara en lista med { id, etikett, onValj }.");
+  if (!Array.isArray(farliga)) throw new Error("OpsInstallningar: farliga ska vara en lista med { id, etikett, onValj, bekrafta eller oppnarBekraftelse }.");
+  const sedda = new Set();
   for (const f of farliga) {
     if (!f || typeof f.id !== "string" || !f.id || typeof f.etikett !== "string" || !f.etikett) {
       throw new Error("OpsInstallningar: varje farlig åtgärd behöver ett id och en etikett.");
     }
+    if (sedda.has(f.id)) throw new Error(`OpsInstallningar: två farliga åtgärder har id "${f.id}". Id:t ska vara unikt.`);
+    sedda.add(f.id);
     if (f.avstangd) {
       if (typeof f.beskrivning !== "string" || !f.beskrivning) throw new Error(`OpsInstallningar: den farliga åtgärden "${f.id}" är avstängd utan beskrivning. Säg varför det inte går.`);
-    } else if (typeof f.onValj !== "function") {
+      continue;
+    }
+    if (typeof f.onValj !== "function") {
       throw new Error(`OpsInstallningar: den farliga åtgärden "${f.id}" saknar onValj. En knapp som inte gör något ser trasig ut.`);
+    }
+    const b = f.bekrafta;
+    const harBekrafta = b !== undefined;
+    if (harBekrafta && (!b || ["titel", "text", "knapp", "vantar"].some((k) => typeof b[k] !== "string" || !b[k]))) {
+      throw new Error(`OpsInstallningar: bekrafta för "${f.id}" behöver titel, text, knapp och vantar (verbet medan den väntar, till exempel "Raderar…").`);
+    }
+    if (harBekrafta === (f.oppnarBekraftelse === true)) {
+      throw new Error(
+        `OpsInstallningar: den farliga åtgärden "${f.id}" ska ha antingen bekrafta (ramverkets dialog) eller oppnarBekraftelse: true (appens egen), och inte båda. En farlig åtgärd körs aldrig på ett tryck.`,
+      );
     }
   }
   return farliga;
 }
 
+/** Ramverkets egna ord i bekräftelsen. */
+const ORD_FARLIGA = { avbryt: { sv: "Avbryt", en: "Cancel" }, stang: { sv: "Stäng", en: "Close" } };
+
 /**
- * De farliga åtgärderna längst ned: ett eget kort under listan, i farans ton. Ett löfte ur `onValj` gör raden upptagen tills det är klart
- * (skillen `interaktionsdesign` avsnitt 7), och ett avslag lämnas åt appen: raden blir tryckbar igen och appen säger vad som hände.
- * @param {{ farliga: ReadonlyArray<FarligAtgard> }} p
+ * De farliga åtgärderna längst ned: under listan, på samma lugna yta, med etiketten i farans ton. Ett tryck öppnar alltid en bekräftelse (filhuvudet).
+ *
+ * ⛔ RADEN VÄNTAR INTE. Med `bekrafta` bor väntan i dialogens knapp (`OpsButton`, som spärrar dubbeltryck i en `ref` och visar `vantar`), och dialogen går
+ * inte att stänga medan den väntar. Ett avslag står i dialogen och knappen blir ledig igen; ett uppfyllt löfte stänger dialogen. Med `oppnarBekraftelse`
+ * öppnar appen sin egen dialog, och väntan bor där.
+ * @param {{ farliga: ReadonlyArray<FarligAtgard>, sprak: "sv" | "en" }} p
  */
-function FarligaAtgarder({ farliga }) {
-  const [upptagen, setUpptagen] = useState(/** @type {string | null} */ (null));
+function FarligaAtgarder({ farliga, sprak }) {
+  const [oppen, setOppen] = useState(/** @type {string | null} */ (null));
+  const [fel, setFel] = useState("");
+  const vantar = useRef(false);
   const idPrefix = useId();
   if (farliga.length === 0) return null;
+  const aktiv = farliga.find((f) => f.id === oppen && f.bekrafta) ?? null;
   /** @param {FarligAtgard} f */
   const valj = (f) => {
-    if (f.avstangd || upptagen || typeof f.onValj !== "function") return;
+    if (f.avstangd || typeof f.onValj !== "function") return;
+    if (f.bekrafta) {
+      setFel("");
+      setOppen(f.id);
+      return;
+    }
     const svar = /** @type {any} */ (f.onValj());
     if (svar && typeof svar.then === "function") {
-      setUpptagen(f.id);
-      // ⛔ AVSLAGET SVÄLJS INTE HÄR: det fångas bara för att släppa raden. Appen som gav löftet äger felet och visar det.
-      Promise.resolve(svar).then(
-        () => setUpptagen(null),
-        () => setUpptagen(null),
-      );
+      utvecklingsvarning(`OpsInstallningar: "${f.id}" har oppnarBekraftelse men onValj gav ett löfte. Raden väntar inte: öppna bekräftelsen, och vänta i den.`);
     }
+  };
+  const bekrafta = () => {
+    if (!aktiv || typeof aktiv.onValj !== "function") return undefined;
+    vantar.current = true;
+    setFel("");
+    return Promise.resolve(aktiv.onValj()).then(
+      () => {
+        vantar.current = false;
+        setOppen(null);
+      },
+      (/** @type {unknown} */ e) => {
+        vantar.current = false;
+        // ⛔ AVSLAGET STÅR I DIALOGEN (regel 5), och knappen blir ledig igen. Det sväljs inte: det visas där frågan ställdes.
+        setFel(e instanceof Error && e.message ? e.message : String(e));
+      },
+    );
   };
   return (
     <div data-installningar-farliga="" className="mt-2 rounded-xl bg-surface p-2">
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {farliga.map((f) => {
-          const ar = upptagen === f.id;
           const beskrivningId = f.beskrivning ? `${idPrefix}-${f.id}` : undefined;
           return (
             <li key={f.id}>
               <button
                 type="button"
                 data-farlig={f.id}
-                aria-disabled={f.avstangd || (upptagen !== null && !ar) ? "true" : undefined}
-                aria-busy={ar ? "true" : undefined}
+                aria-disabled={f.avstangd ? "true" : undefined}
+                aria-haspopup={f.avstangd ? undefined : "dialog"}
                 aria-describedby={beskrivningId}
                 onClick={() => valj(f)}
                 className={cx(
@@ -386,12 +442,36 @@ function FarligaAtgarder({ farliga }) {
                     </span>
                   ) : null}
                 </span>
-                {ar ? <OpsSpinner size="sm" decorative /> : null}
               </button>
             </li>
           );
         })}
       </ul>
+      {aktiv && aktiv.bekrafta ? (
+        <OpsModal
+          open
+          onOpenChange={(o) => {
+            if (!o && !vantar.current) setOppen(null);
+          }}
+          title={aktiv.bekrafta.titel}
+          description={aktiv.bekrafta.text}
+          closeLabel={ORD_FARLIGA.stang[sprak]}
+          footer={
+            <>
+              <OpsButton onClick={() => (vantar.current ? undefined : setOppen(null))}>{ORD_FARLIGA.avbryt[sprak]}</OpsButton>
+              <OpsButton variant="danger" busyLabel={aktiv.bekrafta.vantar} onClick={bekrafta}>
+                {aktiv.bekrafta.knapp}
+              </OpsButton>
+            </>
+          }
+        >
+          {fel ? (
+            <p role="alert" data-farlig-fel="" className="m-0 text-etikett text-danger wrap-anywhere">
+              {fel}
+            </p>
+          ) : null}
+        </OpsModal>
+      ) : null}
     </div>
   );
 }
@@ -420,7 +500,7 @@ function utvecklingsvarning(text) {
 export function OpsInstallningar(props) {
   const kontext = useOpsSprak();
   const sprak = props.sprak ?? kontext;
-  return <OpsInstallningarRitad {...forvalda(ORD_OPSINSTALLNINGAR, sprak)} {...definierade(props)} />;
+  return <OpsInstallningarRitad {...forvalda(ORD_OPSINSTALLNINGAR, sprak)} {...definierade(props)} sprakVal={sprak === "en" ? "en" : "sv"} />;
 }
 
 /** @param {any} p */
@@ -435,6 +515,7 @@ function OpsInstallningarRitad({
   rubrikniva = 2,
   farliga: farligaIn,
   tillbakaTill,
+  sprakVal = "sv",
 }) {
   if (!Array.isArray(sektioner)) throw new Error("OpsInstallningar: sektioner krävs, en lista med { id, rubrik, innehall }.");
   if (typeof onValj !== "function") {
@@ -509,14 +590,14 @@ function OpsInstallningarRitad({
                     onClick={() => onValj(s.id)}
                     className={cx(RADKLASS, ar ? "bg-hover" : "hover:bg-hover")}
                   >
-                    <Radinnehall ikon={s.ikon} rubrik={s.rubrik} rad={s.sammanfattning ?? s.beskrivning} antal={s.antal} />
+                    <Radinnehall ikon={s.ikon} rubrik={s.rubrik} rad={s.sammanfattning || s.beskrivning} antal={s.antal} />
                   </button>
                 </li>
               );
             })}
           </ul>
         </nav>
-        <FarligaAtgarder farliga={farliga} />
+        <FarligaAtgarder farliga={farliga} sprak={sprakVal} />
       </div>
 
       {/* ── Panelen, eller på dator raden om att välja ───────────────────────────────────────────────── */}
@@ -530,7 +611,7 @@ function OpsInstallningarRitad({
             <TillbakaKnapp onClick={() => onValj(null)} etikett={tillbakaEtikett} />
           </div>
           <header className="flex flex-col gap-1.5">
-            <div className="flex min-w-0 items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center justify-between gap-3">
               <Sidtagg
                 id={panelrubrikId}
                 ref={panelrubrik}
