@@ -28,7 +28,8 @@ Appens paneler följer i del 2.
 
 ### Nytt
 
-- **`OpsPanelFot`**: panelens fot. Avbryt som tyst textknapp (ritad av foten, `onAvbryt`) och huvudknappen längst till höger, samma storlek,
+- **`OpsButton variant="kontur"`**: tyst med en tunn kant, utan fyllning. Panelens Avbryt i skissen.
+- **`OpsPanelFot`**: panelens fot. Avbryt tyst med en tunn kant (`kontur`, ritad av foten, `onAvbryt`) och huvudknappen längst till höger, samma storlek,
   inget streck. `vanster` för en knapp som inte är fotens huvudsak, `status` för en rad medan något väntar. `OpsSkapaPanel` använder den, och
   `OpsModal`s `footer` ska skrivas med den.
 - **`OpsDisclosure variant="rad"`** och **`OpsMerInstallningar`**: "Mer inställningar" som en tyst rad med pilen före ordet, utan egen ruta,

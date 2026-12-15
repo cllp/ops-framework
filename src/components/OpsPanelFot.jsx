@@ -14,7 +14,7 @@ import { KryssIkon } from "./icons.jsx";
  * ibland till vänster). `OpsSkapaPanel` hade ett streck ovanför sin knapprad och en Tillbaka i stället för ett kryss. Mönstret (punkt 8 och 9):
  * samma fot, Avbryt och huvudknappen till höger i samma storlek, och samma huvud, titel och stäng.
  *
- * ⛔ AVBRYT RITAS HÄR, INTE AV APPEN. Foten tar `onAvbryt` och ritar knappen själv som en tyst textknapp (`ghost`), direkt till vänster om
+ * ⛔ AVBRYT RITAS HÄR, INTE AV APPEN. Foten tar `onAvbryt` och ritar knappen själv, tyst med en tunn kant (`kontur`, som i skissen CP godkände), direkt till vänster om
  * huvudknappen. Huvudknappen är appens (`children`, en `OpsButton` med `variant="primary"`, eller `danger` för det som tar bort), eftersom den
  * bär appens väntan och appens ord. En knapp som hör till en annan sak än att spara eller avbryta (Ta bort i en redigering) står i `vanster`,
  * längst till vänster, så att den inte står intill huvudknappen.
@@ -41,7 +41,7 @@ export function OpsPanelFot({ onAvbryt, avbrytEtikett, avbrytDisabled = false, v
         </span>
       ) : null}
       {onAvbryt ? (
-        <OpsButton variant="ghost" onClick={onAvbryt} disabled={avbrytDisabled}>
+        <OpsButton variant="kontur" onClick={onAvbryt} disabled={avbrytDisabled}>
           {avbrytEtikett ?? ordet(ORD, "avbryt", sprak)}
         </OpsButton>
       ) : null}

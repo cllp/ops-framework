@@ -14,7 +14,7 @@ import { OpsSprakProvider } from "../components/OpsSprak.jsx";
  */
 
 describe("OpsPanelFot", () => {
-  it("Avbryt är en tyst knapp före huvudknappen, som står sist, och foten har inget streck", () => {
+  it("Avbryt är tyst med en tunn kant före huvudknappen, som står sist, och foten har inget streck", () => {
     const avbryt = vi.fn();
     render(
       <OpsPanelFot onAvbryt={avbryt} vanster={<OpsButton variant="ghost">Ta bort</OpsButton>}>
@@ -31,7 +31,9 @@ describe("OpsPanelFot", () => {
     const [, a, s] = within(fot).getAllByRole("button");
     expect(a.className).toMatch(/min-h-11/);
     expect(s.className).toMatch(/min-h-11/);
-    expect(a.className).toMatch(/border-transparent/);
+    // ⛔ Avbryt är tyst med en tunn kant (`kontur`), som i skissen CP godkände: kant, ingen fyllning.
+    expect(a.className).toMatch(/border-line/);
+    expect(a.className.split(/\s+/).filter((k) => k.startsWith("bg-"))).toEqual([]);
   });
 
   it("Avbryt följer appens språk, och utan onAvbryt ritas ingen Avbryt", () => {
