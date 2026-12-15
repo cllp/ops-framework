@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -220,16 +220,20 @@ function OpsBottomNavRitad({
         {...{ [OVANFOR_PANEL]: "" }}
         data-panel-oppen={panelOppen ? "" : undefined}
         data-tangentbord={tangentbordUppe ? "uppe" : undefined}
-        className={cx("pointer-events-none fixed inset-x-0 bottom-0 z-(--z-chrome) px-4 pb-(--safe-bottom) md:hidden", tangentbordUppe && "hidden")}
+        className={cx("pointer-events-none fixed inset-x-0 bottom-0 px-4 pb-(--safe-bottom) md:hidden", panelOppen ? "z-[calc(var(--z-modal)+1)]" : "z-(--z-chrome)", tangentbordUppe && "hidden")}
       >
-        {/* ⛔ KANTEN ÄVEN I DEN FLYTANDE RADEN (lifehub.app#1337, CP:s skärmbild 2026-12-15 "Kolla detalj i kalender hur den skär i botten"). En
-            panel slutar `--panel-botten` upp, som räknar med `--bottom-nav-overhang`. Den klassiska raden fyller remsan med sin kant, den flytande
-            hade ingen och är genomskinlig, så sidan bakom syntes i 16 px mellan panelen och kapseln (mätt i Chromium vid 390 px: panelen slutade
-            på 755,5, raden började på 771,5). Kanten täcker remsan och raden bakom kapseln medan en panel är öppen, i panelens färg och i radens
-            lager bakom knapparna. `pointer-events-auto`: ett tryck på den hör till raden (`OVANFOR_PANEL`) och stänger ingen panel. */}
-        {panelOppen ? <div data-panelkant="" aria-hidden="true" className="pointer-events-auto absolute inset-x-0 -top-(--bottom-nav-overhang) bottom-0 -z-10 bg-canvas" /> : null}
+        {/* ⛔ INGEN KANT I DEN FLYTANDE RADEN (cllp/lifehub.app#1351). 0.322.1 ritade här `data-panelkant`, en solid remsa i panelens färg
+            bakom kapseln medan en panel var öppen, för att dölja 16 px mellan panelen och kapseln. CP 2026-12-15: "Se hur panelen huggs av vid
+            bubblorna ... Man skall alltså scrolla hela vägen ner bakom." Panelen går nu till skärmens kant (`--panel-botten` 0 i `tokens.css`)
+            och får luft i botten (`--panel-lyft`), och raden ligger ovanpå den: lagret lyfts över panelens medan en panel är öppen. */}
+        {/* ⛔ TONINGEN NEDTILL (cllp/lifehub.app#1351, CP:s beslut och skissens `.tona.ned`): innehållet som rullar bakom raden är helt täckt från
+            skärmens kant upp till radens överkant och tonar sedan ut på `--toning-langd`. Kapslarna ligger ovanpå. Ingen solid remsa: ytan har sidans
+            färg (bladets under ett blad) och slutar i en toning, inte i en kant. */}
+        {/* Medan Verktyg-kortet är öppet tonas sidan ned under raden (slöjan), och då hade toningen stått som en ljus remsa över slöjan. */}
+        {ark?.oppen ? null : <div data-ops-bottenton="" aria-hidden="true" className="ops-bottenton pointer-events-none absolute inset-x-0 bottom-0 -z-10" />}
         <div className="mx-auto flex h-(--bottom-nav-h) max-w-md items-center gap-3">
-          <div data-flytande-kapsel="" className="pointer-events-auto flex min-w-0 flex-1 items-stretch rounded-full bg-raised/90 px-2 shadow-lg backdrop-blur-md">
+          <div data-flytande-kapsel="" className="ops-glas pointer-events-auto relative flex min-w-0 flex-1 items-stretch rounded-full px-2">
+            <FlikMarkering nyckel={`${activeHref}|${ark?.oppen ? "ark" : ""}`} />
             <Dampad pa={panelOppen}>
               {inRow.map((entry) => <BottomPost key={entry.href} entry={entry} activeHref={activeHref} ark={ark} onClick={(e) => klick(entry.href, e)} badgeText={badgeText} flytande />)}
             </Dampad>
@@ -526,9 +530,10 @@ export function Huvudatgard({ atgard, langtryckText, flytande = false }) {
           // ⛔ 0.167.0 (cllp/lifehub.app#522): PÅ LÅGA SKÄRMAR KRYMPER KNAPPEN OCH STICKER INTE UPP. Vid 267 px höjd täckte cirkeln
           // raderna ovanför bottenraden, och ett tryck på en rad i Biblioteket eller Inställningar startade TALK i stället.
           !flytande && "[@media(max-height:31.25rem)]:size-11 [@media(max-height:31.25rem)]:translate-y-1",
-          "bg-accent text-accent-contrast",
-          flytande ? "shadow-lg" : "ring-4 ring-surface",
-          "transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-hover",
+          // ⛔ FLYTANDE ÄR KNAPPEN GLAS I ACCENTENS FÄRG (cllp/lifehub.app#1351), samma uttryck som kapseln bredvid (`.ops-glas-accent` bär färgen,
+          // oskärpan, den ljusa kanten, skuggan och hover). En `bg-accent` här hade vunnit över klassen och gjort den täckande igen.
+          flytande ? "ops-glas-accent text-accent-contrast" : "bg-accent text-accent-contrast ring-4 ring-surface hover:bg-accent-hover",
+          "transition-colors duration-(--duration-fast) ease-standard",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         )}
       >
@@ -598,7 +603,10 @@ function platsKlass(active, flytande = false) {
     flytande ? "gap-(--flytande-flik-mellanrum) py-(--flytande-flik-luft)" : "gap-0.5 pt-2",
     "text-center transition-colors duration-(--duration-fast) ease-standard",
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-    active ? "text-accent" : "text-ink-muted hover:text-ink-secondary",
+    // ⛔ PÅ GLASET ÄR EN FLIK SOM INTE ÄR VALD `ink-secondary`, INTE `ink-muted` (cllp/lifehub.app#1351). `ink-muted` ger 3,65:1 mot en täckande
+    // `raised` och föll under 3:1 på glaset när tät text låg bakom (mätt i `check-glas.mjs` avsnitt 5: "Kalender" 2,74:1 i ljust tema). Glaset
+    // ska släppa igenom innehållet, och då är det texten som får bära kontrasten.
+    active ? "text-accent" : flytande ? "text-ink-secondary hover:text-ink" : "text-ink-muted hover:text-ink-secondary",
   );
 }
 
@@ -621,6 +629,61 @@ function ikonPlatta(active, flytande = false) {
 /** @param {boolean} active @param {boolean} [flytande] */
 function etikettKlass(active, flytande = false) {
   return cx("max-w-full truncate text-liten", flytande ? (active ? "font-semibold text-accent" : "font-medium") : (active ? "font-medium text-ink" : ""));
+}
+
+/**
+ * Den valda flikens yta i den flytande raden (cllp/lifehub.app#1351, CP:s beslut 2026-12-15 och skiss 9 till 11, "som i Teams"): en rundad
+ * yta bakom ikon och text, i sidans färg i mörkt tema och cirka 8 procent mörkare i ljust (`.ops-flik-markering`). EN yta som glider mellan
+ * flikarna (`--flik-glid`) och inte en per flik, så att markeringen rör sig i stället för att blinka. Med reducerad rörelse tonar den in på
+ * sin nya plats. Läget mäts ur fliken som bär `aria-current="page"` (också Verktyg medan kortet är öppet); utan vald flik syns ingen yta.
+ *
+ * ⛔ LAGRET MÄTER SIN FÖRÄLDER, INTE EN REF FRÅN RADEN: kapselns ref sätts efter barnens layouteffekter, och vid första ritningen var den tom.
+ *
+ * @param {{ nyckel: string }} props `nyckel` ändras när den valda fliken kan ha bytts.
+ */
+function FlikMarkering({ nyckel }) {
+  const [rut, setRut] = useState(/** @type {null | { x: number, y: number, b: number, h: number }} */ (null));
+  const forsta = useRef(true);
+  const lager = useRef(/** @type {HTMLSpanElement | null} */ (null));
+  useLayoutEffect(() => {
+    const el = lager.current?.parentElement;
+    if (!el) return undefined;
+    const mat = () => {
+      const vald = el.querySelector('[aria-current="page"] [data-bottenplatta]')?.parentElement;
+      if (!vald) return setRut(null);
+      const k = el.getBoundingClientRect();
+      const r = vald.getBoundingClientRect();
+      if (r.width === 0) return setRut(null);
+      // Ytan ligger runt ikonen och texten, med lite luft inom fliken och kapselns höjd.
+      const luft = 4;
+      setRut({ x: r.left - k.left + luft, y: luft, b: r.width - 2 * luft, h: k.height - 2 * luft });
+    };
+    mat();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const obs = new ResizeObserver(mat);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [nyckel]);
+  useEffect(() => {
+    if (rut) forsta.current = false;
+  }, [rut]);
+  // Med reducerad rörelse ritas ytan om på sin nya plats (ny nyckel), och då körs toningen in igen i stället för en glidning.
+  const reducerad = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    <span ref={lager} aria-hidden="true" className="pointer-events-none absolute inset-0">
+    {rut ? <span
+      key={reducerad ? Math.round(rut.x) : "glid"}
+      data-flik-markering=""
+      aria-hidden="true"
+      style={{ transform: `translateX(${rut.x}px)`, width: rut.b, height: rut.h, top: rut.y }}
+      className={cx(
+        "ops-flik-markering pointer-events-none absolute left-0 rounded-full",
+        !forsta.current && "motion-safe:transition-[transform,width] motion-safe:duration-(--flik-glid) motion-safe:ease-standard",
+        "motion-reduce:animate-[ops-tona-in_var(--flik-glid)_linear]",
+      )}
+    /> : null}
+    </span>
+  );
 }
 
 /**

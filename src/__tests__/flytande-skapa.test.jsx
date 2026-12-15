@@ -116,7 +116,8 @@ describe("den flytande Skapa-knappen i skalet", () => {
     // Storleken kommer ur token (3.5rem, 2.75rem på låga skärmar): aldrig under träffytans golv.
     expect(k?.className).toContain("size-(--flytande-skapa-storlek)");
     expect(k?.className).toContain("focus-visible:outline-2");
-    expect(k?.className).toContain("bg-accent");
+    // Glas i accentens färg sedan lifehub.app#1351 (`.ops-glas-accent` bär färgen, oskärpan och kanten).
+    expect(k?.className).toContain("ops-glas-accent");
   });
 
   it("namnet följer språket", () => {

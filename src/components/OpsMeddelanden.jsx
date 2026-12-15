@@ -3,6 +3,7 @@ import { cloneElement, isValidElement, useCallback, useContext, useEffect, useId
 import { OpsSprakProvider, useOpsSprak } from "./OpsSprak.jsx";
 import { forvalda, ordet } from "../lib/ord.js";
 import { cx } from "../lib/cx.js";
+import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
 import { formatDateTime, formatTime, formatRelativeDate } from "../lib/format.js";
 import { KOMMENTARBILAGA_TYPER, MAX_KOMMENTARBILAGA, bilagaUrDokument, kommentarbilagaFel } from "../lib/handelsemodell.js";
 import { readAttachment, sizeText } from "../lib/file.js";
@@ -1960,6 +1961,8 @@ const SKILJETECKEN = /^[.,:;!?)\]}…]$/u;
  *   inte behövs. Sedan kanske skrivfältet kan vara lika brett som chattramen?"
  */
 export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus = false, omnamnande = null, fokusNyckel, onEscape, platstext, onBifoga, onOmrostning, franBiblioteket, harBilaga = false, kamera = "nej", agentArbetar = false, onStoppaAgent, maxTecken = MAX_MEDDELANDE, ram = true, onRostSamtal, rostUpptagen = false, onTextfil, talIFaltet = false }) {
+  const skrivfaltRef = useRef(/** @type {HTMLFormElement | null} */ (null));
+  const undan = useUndanMikrofonen(skrivfaltRef);
   const senasteText = useRef(text);
   useEffect(() => { senasteText.current = text; }, [text]);
   const infogaBibliotekslank = (/** @type {string} */ lank) => {
@@ -2103,6 +2106,7 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
   return (
     <>
     <form
+      ref={skrivfaltRef}
       data-skrivfalt=""
       className={cx("relative flex shrink-0 items-end gap-2 py-2", ram && "border-t border-line px-3")}
       onSubmit={(e) => {
@@ -2301,6 +2305,10 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
       </button>
       )}
       </div>
+      {/* ⛔ SKICKA HAMNAR ALDRIG UNDER MIKROFONEN (cllp/lifehub.app#1360). På datorn står skalets flytande mikrofon nere till höger, och vid 1024 och
+          1280 px låg den över Skicka. Fältet lämnar en tom yta sist i raden, lika bred som det som annars hade legat under mikrofonen
+          (`useUndanMikrofonen`). En reservation och inte ett z-index: mikrofonen ska synas, och Skicka ska gå att trycka på. */}
+      {undan > 0 ? <span aria-hidden="true" data-undan-mikrofonen="" className="shrink-0" style={{ width: undan - (ram ? 12 : 0) > 0 ? undan - (ram ? 12 : 0) : 0 }} /> : null}
     </form>
     {diktering?.textFel ? (
       <p data-diktering-fel="" role="alert" className="m-0 shrink-0 px-4 pb-1.5 text-liten text-danger">

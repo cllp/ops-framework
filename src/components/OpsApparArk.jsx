@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { arkRader, flyttaFore, flyttaId, LANGTRYCK_MS, medInstallningslage, ordningMedSynliga } from "../lib/apparark.js";
 import { cx } from "../lib/cx.js";
@@ -91,8 +91,11 @@ export const ORD_OPSAPPARARK = {
  * @param {import("./PersonligaVerktyg.jsx").PersonligaVerktyg} [props.personligaVerktyg] Personens val, aldrig gruppens installationer.
  * @param {string} props.allaHref Hubbsidans adress, sista rutan.
  * @param {(href: string, event: any) => void} [props.onNavigate]
+ * @param {boolean} [props.flytande] (cllp/lifehub.app#1351) Med skalets flytande rad är arket ett KORT under 768 px: det flyter ovanför bottenraden med
+ *   samma luft mot raden som mellan raden och skärmens kant, har rundade hörn runt om och luft mot sidorna, stiger upp ur Verktyg-fliken och tonar ned
+ *   sidan bakom lite. Raden syns hela tiden och går att trycka på. Förval false: arket som förut.
  */
-export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate, personligaVerktyg }) {
+export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate, personligaVerktyg, flytande = false }) {
   validatePersonligaVerktyg(personligaVerktyg);
   if (typeof farAndra !== "boolean") {
     throw new Error("OpsApparArk: farAndra krävs som true eller false. Utan propen syns Byt ordning för den som inte får ordna, eller tvärtom.");
@@ -130,6 +133,17 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
   const visadeIds = ordnar && utkast ? utkast : hallen && hallenNyckel !== propNyckel ? hallen : propIds;
   const visade = visadeIds.map((id) => rader.find((r) => r.id === id)).filter((r) => r != null);
   const reducerad = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // ⛔ KORTET STIGER UR VERKTYG-FLIKEN (cllp/lifehub.app#1351): rörelsens utgångspunkt är flikens mitt, mätt när kortet öppnas.
+  const [ursprung, setUrsprung] = useState(/** @type {number | null} */ (null));
+  useLayoutEffect(() => {
+    if (!oppen || !flytande || typeof document === "undefined") return;
+    const flik = document.querySelector("nav[data-flytande-navigering] [data-ops-appar-knapp]");
+    if (!flik) return setUrsprung(null);
+    const r = flik.getBoundingClientRect();
+    // Kortets vänsterkant är `1rem` plus den säkra ytan, samma som kapselns.
+    const kant = flik.closest("[data-flytande-kapsel]")?.getBoundingClientRect().left ?? 16;
+    setUrsprung(Math.round(r.left + r.width / 2 - kant));
+  }, [oppen, flytande]);
 
   useEffect(() => {
     if (hallenNyckel !== null && hallenNyckel === propNyckel) setHallen(null);
@@ -291,15 +305,18 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
     <Dialog.Root open={oppen} onOpenChange={stang}>
       <Dialog.Portal>
         <Dialog.Overlay
+          data-appar-kort-sloja={flytande ? "" : undefined}
           className={cx(
-            "fixed inset-x-0 top-0 z-(--z-scrim) bg-scrim",
-            arkOvanforRad,
+            "fixed inset-x-0 top-0 z-(--z-scrim)",
+            // ⛔ cllp/lifehub.app#1351: med kortet tonas sidan bakom ned LITE, hela vägen ned (raden ligger ovanpå, `--z-chrome`).
+            flytande ? "bottom-0 bg-scrim/50" : cx("bg-scrim", arkOvanforRad),
             "md:bottom-0 md:top-[calc(var(--safe-top)+var(--topbar-height))]",
           )}
         />
         <Dialog.Content
           id="ops-appar-ark"
           data-appar-ark=""
+          data-appar-kort={flytande ? "" : undefined}
           data-rorelse={reducerad ? "reducerad" : "normal"}
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
@@ -330,13 +347,16 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
             drag.current = null;
             setDragY(0);
           }}
-          style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
+          style={{ ...(dragY > 0 ? { transform: `translateY(${dragY}px)` } : {}), ...(flytande && ursprung !== null ? { transformOrigin: `${ursprung}px 100%` } : {}) }}
           className={cx(
             "fixed flex flex-col outline-none",
             arkHyllaZ,
-            radBehallare({ ark: true }),
-            "inset-x-0 max-h-[min(24rem,70dvh)]",
-            arkOvanforRad,
+            // ⛔ KORTET (cllp/lifehub.app#1351): luft mot sidorna som raden (`1rem`), rundat runt om, och lika långt ovanför kapseln som kapseln står
+            // ovanför skärmens kant. Kapselns överkant är `--safe-bottom + --bottom-nav-h - --bottom-nav-lyft / 2` från underkanten och luften under
+            // den `--safe-bottom + --bottom-nav-lyft / 2`, så kortets underkant är summan. Ingen rak kant och inget band.
+            flytande
+              ? "max-md:inset-x-[calc(1rem+var(--safe-left))] max-md:bottom-[calc(var(--bottom-nav-h)+2*var(--safe-bottom)+var(--spelrad-h,0px))] max-md:max-h-[min(24rem,60dvh)] max-md:rounded-card max-md:border max-md:border-line max-md:bg-surface max-md:shadow-lg md:border-line md:bg-surface md:shadow-lg"
+              : cx(radBehallare({ ark: true }), "inset-x-0 max-h-[min(24rem,70dvh)]", arkOvanforRad),
             "md:inset-x-auto md:bottom-auto md:left-1/2 md:top-[calc(var(--safe-top)+var(--topbar-height)+0.5rem)] md:w-[28rem] md:max-w-[calc(100vw-2rem)] md:-translate-x-1/2 md:rounded-b-card md:border",
             !reducerad && "motion-safe:transition-transform motion-safe:duration-200",
           )}
@@ -364,7 +384,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
               </button>
             ) : null}
           </div>
-          <div className={cx("min-h-0 flex-1 px-3 pb-4", anpassar ? "flex flex-col overflow-hidden" : "overflow-auto")}>
+          <div data-appar-kort-innehall={flytande ? "" : undefined} className={cx("min-h-0 flex-1 px-3 pb-4", anpassar ? "flex flex-col overflow-hidden" : "overflow-auto")}>
             {/* ⛔ Felet med ramverkets felfärg och etikettstorlek, som TALK:s och fältens fel (0.104.0). Förut stod det ostylat. */}
             {fel ? <p role="alert" data-appar-ark-fel="" className="m-0 pb-2 text-etikett text-danger">{fel}</p> : null}
             {anpassar && personligaVerktyg ? <PersonligaVerktygForm key={personligaVerktyg.omfattning} val={personligaVerktyg} sprak={sprak} onKlar={() => setAnpassar(false)} /> : <>

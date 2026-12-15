@@ -58,6 +58,7 @@ import { apparSnabbPoster, skapaSnabbPoster } from "../lib/snabbmeny.js";
 import { arkRader } from "../lib/apparark.js";
 import { valideraExtraRader, valideraSkapaRader } from "../lib/appensRader.js";
 import { OVANFOR_PANEL, useRotmarke } from "../lib/panellager.js";
+import { MIKROFON_HANDELSE } from "../lib/undanMikrofonen.js";
 
 /**
  * ⛔ EN VÄG IN I INSPELNINGEN UTAN ATT HÅLLA (#276): raden i Skapa och huvudets mikrofonknapp lämnar SAMMA form till
@@ -2169,6 +2170,15 @@ function OpsAppShellRitad({
   // gruppikonen och ett långtryck på Meny öppnar samma panel, och därför ett läge här i skalet och inte ett per väg. Svepet åt höger är
   // borta (CP: "VI kan skita i svepet"). Panelen finns med alla antal grupper, eftersom den ersätter arket. Se `OpsGruppanelGlas.jsx`.
   const [gruppanelOppen, setGruppanelOppen] = useState(false);
+  // ⛔ cllp/lifehub.app#1351: toppradens toning finns bara när sidan har rullats (CP: "I startläget står första raden fritt").
+  const [sidanRullad, setSidanRullad] = useState(false);
+  useEffect(() => {
+    if (!flytandeNavigering || typeof window === "undefined") return undefined;
+    const las = () => setSidanRullad(window.scrollY > 0);
+    las();
+    window.addEventListener("scroll", las, { passive: true });
+    return () => window.removeEventListener("scroll", las);
+  }, [flytandeNavigering]);
   const oppnaGruppanel = grupper ? () => setGruppanelOppen(true) : undefined;
   // ⛔ EN FUNKTION FÖR ATT ÖPPNA SKAPA-LISTAN PÅ TELEFON (0.176.0, cllp/lifehub.app#582). Mikrofonens långtryck, bottenradens plus utan `talk`
   // och den flytande Skapa-knappen går alla hit. Tre kopior hade kunnat glida isär i vad de öppnar.
@@ -2861,6 +2871,14 @@ function OpsAppShellRitad({
     };
   });
 
+  // ⛔ MIKROFONEN NERE TILL HÖGER PÅ DATORN (cllp/lifehub.app#1351, #1360): medan den finns bär <html> `data-ops-dator-talk`, och rullytorna lämnar
+  // plats för den i botten (`--talk-reserv-botten` i `tokens.css`). Rader som skrivfältet och knapprader håller sig undan den med
+  // `useUndanMikrofonen`, och får veta när den kommer eller går (`MIKROFON_HANDELSE`). Inte i `main`: där hade dokumentet rullat ovanpå ytorna.
+  const datorTalk = Boolean(flytandeNavigering && bottenAtgard && "talk" in bottenAtgard && bottenAtgard.talk && !utanBottenrad);
+  useRotmarke("data-ops-dator-talk", datorTalk);
+  useEffect(() => {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(MIKROFON_HANDELSE));
+  }, [datorTalk]);
   // ⛔ SKALET ÄGER SPELAREN (0.102.0): ett ljud som startas i en vy spelar vidare när man byter sida, med spelraden ovanför
   // bottenraden. Se OpsSpelare.jsx.
   return (
@@ -2881,7 +2899,11 @@ function OpsAppShellRitad({
           `top-(--safe-top)` utan padding: den satt 47 px NED, och remsan ovanför, statusfältets höjd, var otäckt, så sidan
           rullade förbi bakom klockan och headern såg ut att flyta. `check-skalyta` avsnitt 21 emulerar zonerna (`--safe-top: 47px`)
           och mäter att headern börjar vid y = 0. Övriga fasta ytor räknar redan `safe-top + topbar-height`, det är headerns nya höjd. */}
-      <header data-ops-topprad="" className={cx("sticky top-0 pt-(--safe-top)", flytandeNavigering ? "bg-canvas" : "border-b border-transparent bg-surface", snabbmenyer && skapaMeny ? "z-(--z-dropdown)" : "z-(--z-chrome)")}>
+      {/* ⛔ cllp/lifehub.app#1351 (CP 2026-12-15, beslutet ca 09.50): MED DEN FLYTANDE RADEN ÄR TOPPRADEN INGET BAND. Bara kapslarna (gruppknappen och
+          klungan till höger) ligger som glas ovanpå sidan, och mellan dem ritas ingenting. Har sidan rullats täcks ytan bakom huvudet och tonar ut
+          på `--toning-langd` under det (`data-ops-toppton`), så att det som rullat upp inte står under kapslarna. I startläget syns ingen toning. */}
+      <header data-ops-topprad="" data-ops-rullad={flytandeNavigering && sidanRullad ? "" : undefined} className={cx("sticky top-0 pt-(--safe-top)", flytandeNavigering ? "bg-transparent" : "border-b border-transparent bg-surface", snabbmenyer && skapaMeny ? "z-(--z-dropdown)" : "z-(--z-chrome)")}>
+        {flytandeNavigering ? <div data-ops-toppton="" aria-hidden="true" className="ops-toppton pointer-events-none absolute inset-x-0 top-0 -z-10" /> : null}
         {/*
           ⛔ TRE KOLUMNER PÅ md+, TVÅ UNDER.
 
@@ -2945,7 +2967,7 @@ function OpsAppShellRitad({
               med `OpsPanel`.
             */}
             {grupper ? (
-              <GenvagRam nyckel="grupp" ikon={grupper.etikett ?? "Byt grupp"} tips={false} className={iOversikt ? "min-w-0" : "min-w-0 lg:hidden"}>
+              <GenvagRam nyckel="grupp" ikon={grupper.etikett ?? "Byt grupp"} tips={false} className={cx(iOversikt ? "min-w-0" : "min-w-0 lg:hidden", flytandeNavigering && "ops-glas rounded-card p-0.5")}>
                 {/* ⛔ 0.139.0: RADEN ÖVERSIKT RITAS BARA NÄR HEMIKONEN INTE GÖR DET. I en grupp (`grupper.oversikt` given och inte `aktiv`) är hemikonen i
                     huvudet vägen till Översikten (0.138.0), och en rad i växlaren ovanför hemgruppens egen var en andra väg till samma plats. I översikten är
                     växlarens knapp hemikonen och `oversikt` behövs för dess namn, så där skickas den in som förut.
@@ -3013,7 +3035,7 @@ function OpsAppShellRitad({
             ⛔ gap-0.5, inte gap-1/gap-2. Klustret är 44 px-ikonknappar;
             CP ville dem tätare än gap-1 på desktop (bolag-ops header polish).
           */}
-          <div data-ops-toppkapsel={flytandeNavigering ? "" : undefined} className={cx("ml-auto flex shrink-0 items-center gap-0.5", flytandeNavigering && "rounded-full bg-raised/90 px-1 shadow-lg backdrop-blur-md")}>
+          <div data-ops-toppkapsel={flytandeNavigering ? "" : undefined} className={cx("ml-auto flex shrink-0 items-center gap-0.5", flytandeNavigering && "ops-glas rounded-full px-1")}>
             {/* ⛔ 0.60.0: PLUSSET LIGGER FÖRST I KLUSTRET, FÖRE actions, avataren
                 och hamburgaren. CP 2026-10-05: "Kan man göra +et sådär
                 framträdande som det är på mobil. Samma position men större och
@@ -3366,7 +3388,11 @@ function OpsAppShellRitad({
         nav={bottenNav}
         moreNav={flytandeNavigering ? [] : [...(harFasta ? [] : navLista.slice(Math.min(smaltTak, primaryAction ? 3 : 4))), ...(meny ? [] : flyttadeRader)]}
         activeHref={activeHref}
-        onNavigate={bottenNavigera}
+        // ⛔ cllp/lifehub.app#1351: ett tryck på Idag eller Kalender medan Verktyg-kortet är öppet går dit OCH stänger kortet.
+        onNavigate={(/** @type {string} */ h, /** @type {any} */ e) => {
+          if (arkOppen) setArkOppen(false);
+          bottenNavigera?.(h, e);
+        }}
         primaryAction={bottenAtgard}
         menuLabel={menuLabel}
         navLabel={bottomNavLabel}
@@ -3452,6 +3478,7 @@ function OpsAppShellRitad({
           personligaVerktyg={personligaVerktyg}
           allaHref={apparHref}
           onNavigate={onActivate}
+          flytande={flytandeNavigering}
         />
       ) : null}
 

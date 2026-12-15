@@ -3,7 +3,7 @@ import { Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo
 import * as Popover from "@radix-ui/react-popover";
 import { cx } from "../lib/cx.js";
 import { slagText } from "../lib/slag.js";
-import { FULL_HEIGHT_CLASSES, useFullHeight } from "../lib/fullHeight.js";
+import { FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT, markeraRullad, useFullHeight } from "../lib/fullHeight.js";
 import { radBehallare, radKlass, radRubrikKlass } from "../lib/radKlass.js";
 import { rapporteraFel } from "../lib/felrapport.js";
 import { STANDARD_TIDSZON, idagI, kontrolleraTidszon } from "../lib/kalendrar.js";
@@ -1788,6 +1788,18 @@ export function OpsCalendar({
   );
 
   const fullhojd = useFullHeight(rulleRef);
+  // Veckodagsraden står fast överst i listan (`sticky`), och toningen börjar under den (cllp/lifehub.app#1351).
+  const [huvudHojd, setHuvudHojd] = useState(0);
+  useEffect(() => {
+    const el = huvudRef.current;
+    if (!el) return undefined;
+    const mat = () => setHuvudHojd(el.offsetHeight);
+    mat();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const obs = new ResizeObserver(mat);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [arVecka]);
 
   /*
    * ⛔ DAGPANELENS HÖJD MÄTS UNDER 1024 PX, för luften under sista månaden (0.37.0; i 0.36.0 drogs den av rullytan). Taket
@@ -1796,6 +1808,8 @@ export function OpsCalendar({
   const [panelHojd, setPanelHojd] = useState(0);
   const matt = /** @type {Record<string, string>} */ (/** @type {unknown} */ (fullhojd));
   const ytan = Math.max(0, parseFloat(matt["--fullhojd-botten"]) - parseFloat(matt["--fullhojd-topp"]));
+  // ⛔ Sträckan rullytan och dagpanelen går in under den flytande raden (cllp/lifehub.app#1351, `useFullHeight`). 0 med den klassiska raden.
+  const under = parseFloat(matt["--fullhojd-under"]) || 0;
 
   useEffect(() => {
     const el = todayRef.current;
@@ -2181,13 +2195,15 @@ export function OpsCalendar({
              * observatören aldrig svarade. Till 0.35.0 syntes det inte: fyra månader rullar man sällan förbi i ett hopp.
              */
             planeraSynliga();
+            // ⛔ cllp/lifehub.app#1351: toningen under veckodagsraden medan listan inte står överst (`.ops-tona`, `markeraRullad`).
+            markeraRullad(e.currentTarget);
             // Rullningen sparas bara när ytan syns: en dold yta (`hidden`) rapporterar 0 och hade skrivit över läget (#543).
             if (e.currentTarget.clientHeight > 0) senasteTopp.current = e.currentTarget.scrollTop;
             const m = todayRef.current;
             if (!m) return;
             setDirection(scrollDirection(m.getBoundingClientRect(), e.currentTarget.getBoundingClientRect()));
           }}
-          style={/** @type {any} */ ({ ...fullhojd, "--ops-kantluft": kantluft(veckonummer) })}
+          style={/** @type {any} */ ({ ...fullhojd, "--ops-kantluft": kantluft(veckonummer), "--ops-tona-fran": `${huvudHojd}px` })}
           // ⛔ MARGINALEN UNDER 640 PX RYMMER ALLTID BRICKANS ÖVERHÄNG (0.61.0, #259). Hörnbrickorna sticker ut över rutnätets kant, och
           // rullytan klipper det som går utanför; förebild 7 visar brickan hel. Överhänget växer när rutan blir smalare, och rutan blir
           // smalare när marginalen växer, så marginalen räknas ur samma tal som brickan (`kantluft`). Från 640 px finns inga brickor.
@@ -2195,7 +2211,7 @@ export function OpsCalendar({
           // klistrade veckodagsraden innanför den, och rullytan klipper först vid sin egen kant: den valda rutan (`scale-[1.05]`) och
           // hörnbrickorna syntes i remsan bredvid raden, där radens bakgrund inte når. Nu täcker raden hela bredden med sin `bg-canvas`,
           // och procenten i `kantluft` räknas mot samma bredd som förut (rullytan utan marginal är lika bred som sin förälder).
-          className={cx("relative bg-canvas", FULL_HEIGHT_CLASSES)}
+          className={cx("ops-tona relative bg-canvas", FULL_HEIGHT_CLASSES)}
         >
           {/* ⛔ Klistrad veckodagsrad, med veckonumrets kolumn när den är på (SS `CalView.jsx:124-138`). */}
           <div ref={huvudRef} className={cx("sticky top-0 z-(--z-sticky) grid gap-1 bg-canvas px-(--ops-kantluft) pt-1 pb-2 sm:gap-1.5 sm:px-1", gridKlass)}>
@@ -2209,7 +2225,7 @@ export function OpsCalendar({
 
           {!harPoster && emptyText ? <p className="m-0 px-(--ops-kantluft) pb-3 text-etikett text-ink-muted sm:px-1">{emptyText}</p> : null}
 
-          <div className="flex flex-col gap-8 px-(--ops-kantluft) pb-6 sm:px-1">
+          <div className={cx("flex flex-col gap-8 px-(--ops-kantluft) sm:px-1", FULL_HEIGHT_LUFT)}>
             {list.map(({ ar, month }) => {
               const isCurrentMonth = `${ar}-${String(month + 1).padStart(2, "0")}` === idagManad;
               const rows = monthGrid(ar, month);
@@ -2296,7 +2312,7 @@ export function OpsCalendar({
           </div>
           {/* ⛔ LUFT UNDER SISTA MÅNADEN SÅ HÖG SOM DAGPANELEN, BARA UNDER 1024 PX: panelen flyter över rutnätet, och utan
               luften går de sista raderna inte att rulla fram ovanför den (SS-appen `paddingBottom: DAY_PANEL_HEIGHT`). */}
-          {platsOppen ? <div aria-hidden="true" data-panelluft="" style={{ height: panelHojd }} className="lg:hidden" /> : null}
+          {platsOppen ? <div aria-hidden="true" data-panelluft="" style={{ height: Math.max(0, panelHojd - under) }} className="lg:hidden" /> : null}
         </div>
         )}
 
@@ -2309,7 +2325,7 @@ export function OpsCalendar({
             type="button"
             data-idagknapp=""
             onClick={() => toToday("smooth")}
-            style={{ bottom: platsOppen && panelHojd > 0 ? panelHojd - 16 : 16 }}
+            style={{ bottom: platsOppen && panelHojd > 0 ? panelHojd - 16 - under : 16 }}
             className={cx(
               "ops-contrast-panel absolute left-1/2 z-(--z-sticky) flex min-h-11 -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full bg-contrast-panel px-4 text-etikett font-semibold text-ink shadow-md lg:bottom-4!",
               "hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -2329,10 +2345,12 @@ export function OpsCalendar({
       <div
         ref={panelRef}
         data-dagpanel-plats=""
-        style={/** @type {import("react").CSSProperties} */ ({ "--ops-dagpanel-max": `${Math.round(ytan * DAGPANEL_TAK)}px` })}
+        style={/** @type {import("react").CSSProperties} */ ({ "--ops-dagpanel-max": `${Math.round(ytan * DAGPANEL_TAK)}px`, "--fullhojd-under": `${under}px` })}
         className={cx(
-          "shrink-0 lg:w-75 lg:overflow-visible xl:w-90",
-          platsOppen && !arVecka && "max-lg:absolute max-lg:inset-x-0 max-lg:-bottom-6 max-lg:z-(--z-sticky) max-lg:max-h-(--ops-dagpanel-max) max-lg:overflow-y-auto max-lg:overscroll-contain",
+          // ⛔ Från 1024 px står dagpanelen i kolumnen till höger, där mikrofonen står på datorn: den får samma luft i botten (cllp/lifehub.app#1360).
+          "shrink-0 lg:w-75 lg:overflow-visible lg:pb-(--talk-reserv-botten) xl:w-90",
+          // ⛔ Med den flytande raden går panelen ända ned till skärmens kant och rullar bakom kapslarna, med deras höjd som luft (cllp/lifehub.app#1351).
+          platsOppen && !arVecka && "max-lg:absolute max-lg:inset-x-0 max-lg:bottom-[calc(-1.5rem_-_var(--fullhojd-under,0px))] max-lg:z-(--z-sticky) max-lg:max-h-[calc(var(--ops-dagpanel-max)_+_var(--fullhojd-under,0px))] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:pb-[var(--fullhojd-under,0px)]",
         )}
       >
         {titt ? (

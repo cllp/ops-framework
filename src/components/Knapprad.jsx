@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
+import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
 import { OpsButton } from "./OpsButton.jsx";
 
 /**
@@ -41,6 +42,8 @@ import { OpsButton } from "./OpsButton.jsx";
  * @param {boolean} [props.indragen] (0.327.0, lifehub.app#1346) Knapparna står i faktans kolumn, efter typens kant (skissen), och inte vid panelens kant.
  */
 export function Knapprad({ atgarder, dela, ord, onKlar, indragen = false }) {
+  const knapparRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const undan = useUndanMikrofonen(knapparRef);
   const kanDela = dela.skal === undefined;
   const [fel, setFel] = useState(/** @type {string | null} */ (null));
   // Panelen kan vara stängd av appen (raden avbockad) innan löftet är klart: då finns inget att skriva felet i, och inget att stänga.
@@ -81,7 +84,12 @@ export function Knapprad({ atgarder, dela, ord, onKlar, indragen = false }) {
     <div
       data-knapprad=""
       className={cx(
-        "sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-2 bg-canvas pt-3 pb-[max(0.75rem,var(--safe-bottom,0px))]",
+        // ⛔ `--panel-lyft` (cllp/lifehub.app#1351): med den flytande raden går panelen till skärmens kant och får kapslarnas höjd som luft i botten
+        // (`--panel-luft`). `sticky bottom-0` räknas innanför den luften, så raden står fast ovanför kapslarna. Radens yta fortsätter genom luften
+        // ned till skärmens kant (`after:`), så att inget av panelens innehåll syns mellan knapparna och kapslarna: raden är panelens fot, och
+        // kapslarna ligger ovanpå den. 0 utan den flytande raden, och då är raden som förut. Inget streck över raden (0.327.0, lifehub.app#1346).
+        "sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-2 bg-canvas pt-3 pb-[max(0.75rem,calc(var(--safe-bottom,0px)-var(--panel-lyft,0px)))]",
+        "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[var(--panel-lyft,0px)] after:bg-canvas",
         // Panelens kolumn har `px-4`: raden går ut till kanterna så att bakgrunden täcker hela bredden, och innehållet står kvar i kolumnen.
         "-mx-4 px-4",
         indragen && "pl-7.75",
@@ -92,7 +100,8 @@ export function Knapprad({ atgarder, dela, ord, onKlar, indragen = false }) {
           {fel}
         </p>
       )}
-      <div role="group" aria-label={ord.etikett} data-knapprad-knappar="" className="flex flex-wrap items-center gap-2">
+      {/* ⛔ Knapparna håller sig undan den flytande mikrofonen på datorn (cllp/lifehub.app#1360, `useUndanMikrofonen`): en reservation till höger, inget z-index. */}
+      <div ref={knapparRef} role="group" aria-label={ord.etikett} data-knapprad-knappar="" className="flex flex-wrap items-center gap-2" style={undan > 0 ? { paddingRight: undan } : undefined}>
         {atgarder.map((a, i) => (
           <OpsButton key={a.id} variant={i === 0 ? "primary" : "secondary"} size="sm" href={a.href} newTab={a.nyFlik === true} busyLabel={a.pagarEtikett} onClick={klick(a, true)}>
             {a.ikon ? (

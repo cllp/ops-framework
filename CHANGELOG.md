@@ -9,6 +9,67 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.328.0
+
+Glaslagren (cllp/lifehub.app#1351, CP:s beslut 2026-12-15 ca 09.50 och 10.05) och buggen i Kalenderns månadslista (cllp/lifehub.app#1352).
+Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bottenraden är oförändrad.
+
+### Nytt
+
+- **Bottenraden flyter ovanpå.** Paneler (`PanelDialog`, `OpsRadPanel`, `OpsSkapaPanel`, `OpsModal`), Idag (`OpsScrollArea`) och kalenderns
+  lista och dagdetalj går ända ned till skärmens kant och rullar bakom kapslarna. Innehållet får radens höjd som luft i botten, så att sista
+  raden går att rulla fram ovanför kapslarna och plusset. Nya tal i `tokens.css`: `--panel-lyft`, `--panel-sakerhet` och `--panel-luft` för
+  panelerna, och `--fullhojd-under` och `--fullhojd-plus` ur `useFullHeight` för ytorna med full höjd. En knapprad i en panel står fast
+  ovanför kapslarna, och dess yta fortsätter ned till kanten. Medan en panel är öppen ligger raden ovanför panelens lager.
+- **Glaset.** `.ops-glas` och `.ops-glas-accent` i `tokens.css`: en halvgenomskinlig yta (`--glas-alfa`, 72 %), oskärpa bakom
+  (`--glas-oskarpa`), en tunn ljus kant innanför (`--glas-kant`, en `inset`-skugga och ingen avdelare) och skuggan. Täckande med "minska
+  genomskinlighet". Samma glas på bottenradens kapsel, mikrofonen, det flytande plusset, toppradens kapslar och gruppanelen.
+- **Toppraden är inget band.** Bara kapslarna (gruppknappen och klungan till höger) ligger som glas ovanpå sidan, och mellan dem ritas
+  ingenting. När sidan har rullats täcks ytan bakom huvudet och tonar ut på 18 px under det (`.ops-toppton`, `--toning-langd`). En egen
+  rullyta tonar på samma sätt under det som står fast ovanför den (`.ops-tona`, kalendern under sin veckodagsrad). I startläget syns ingen toning.
+- **Toningen nedtill.** Innehållet som rullar bakom den flytande raden är täckt från skärmens kant upp till radens överkant och tonar ut
+  på 18 px ovanför den (`.ops-bottenton`), i bladets färg under ett blad. Medan Verktyg-kortet är öppet ritas den inte (slöjan gäller då).
+- **Gruppanelen är ett eget glasark** strax under gruppknappen, med luft runt om (`--gruppark-luft`), rundat runt om och lika högt som sitt
+  innehåll. Den möter inte längre toppraden i en kant.
+- **Den valda fliken** i den flytande raden har en rundad yta bakom ikon och text: sidans färg i mörkt tema, cirka 8 % mörkare än sidan i
+  ljust (`.ops-flik-markering`). Ytan glider mellan flikarna (`--flik-glid`, 0,25 s), och med reducerad rörelse tonar den bara in.
+  Flikar som inte är valda är `ink-secondary` på glaset (förut `ink-muted`, som föll under 3:1 när tät text låg bakom).
+- **Verktyg-kortet.** Med den flytande raden är Verktyg (`OpsApparArk`, ny prop `flytande`) ett kort ovanför bottenraden, med samma luft
+  mot raden som mellan raden och skärmens kant, luft mot sidorna och rundade hörn runt om. Raden syns och går att trycka på: Idag och
+  Kalender går dit och stänger kortet, och ett nytt tryck på Verktyg stänger det. Handtaget, Escape och ett tryck utanför stänger också.
+  Kortet stiger upp ur Verktyg-fliken (`--kort-rorelse`, 0,3 s), verktygen tonar in sist och sidan bakom tonas ned lite. Stängningen är
+  samma rörelse baklänges, och med reducerad rörelse är det bara toningar. Rutnätet, långtrycken och Anpassa är som förut.
+
+### Rättat
+
+- **TALK låg över Skicka på datorn** (lifehub.app#1360). Vid 1024 och 1280 px stod skalets flytande mikrofon nere till höger över Skicka i
+  samtalet, och ett tryck mitt på Skicka träffade TALK. Rader i botten håller sig nu undan mikrofonen med en reservation, inte ett z-index:
+  skrivfältet (`Skrivfalt`), knappraden i panelerna (`Knapprad`), Nytt ärendes knappar (`OpsSkapaPanel`) och bladets fot (`OpsModal`) mäter
+  sig mot mikrofonens ruta och lämnar så mycket plats till höger som annars hade legat under den, plus 8 px (`useUndanMikrofonen`,
+  `src/lib/undanMikrofonen.js`). En rad som inte når mikrofonen förlorar ingen bredd. Rullytorna (`OpsScrollArea`, kalenderns lista och
+  dagpanel) får luft i botten för mikrofonen och plusset (`--talk-reserv-botten`, bara medan `data-ops-dator-talk` står på <html>), så att
+  sista raden går att rulla fram ovanför dem. Reservationen ligger i ytorna och inte i `main`, så dokumentet rullar inte ovanpå dem.
+- **Kalenderns månadslista hoppade på telefonen** (lifehub.app#1352). Medan det flytande plusset syns lägger skalets `main` dess höjd på
+  sin utfyllnad, och ytan med full höjd drog inte bort den: dokumentet blev 72 px högre än fönstret och rullade ovanpå listans egen
+  rullning, så verktygsraden försvann under huvudet och kom tillbaka och listan hoppade. Ytan drar nu bort höjden (`--fullhojd-plus`) och
+  lägger den som luft inuti sig. Mätt i Chromium med ett finger som rullar 1 px i taget i Kalendern och Idag: dokumentet rullar inte, det
+  fasta ovanför står still och första synliga raden följer rullningen.
+
+### Borttaget
+
+- **Kanten `data-panelkant` i den flytande raden** (0.322.1). Den dolde glappet mellan en panel och kapseln med en solid remsa, och CP:s
+  skärmbild visade just den remsan. Panelen går nu ned bakom kapslarna. Den klassiska raden har kvar sin kant.
+
+### Vakter
+
+- **`scripts/check-glas.mjs`** (i `check:skalyta`): mäter i Chromium vid 390 och 1280 px i båda temana att Idag, panelerna och Nytt ärende
+  går ända ned, att kapslarna ligger ovanpå, glaset och kontrasten på det (pixel för pixel med tät text bakom, tionde percentilen minst 3:1),
+  toppraden utan band och toningen överst och nederst (under det fasta elementet och utan fasta element, pixel för pixel), gruppanelens ark,
+  den valda flikens yta, Verktyg-kortet med handtag och Anpassa, och rullningen 1 px i taget. Röd mot 0.322.1. Avsnitt 14 trycker mitt på Skicka
+  och på Skicka in i Nytt ärende vid 1024, 1280 och 1440 px (`elementFromPoint`) och kräver knappen, inte mikrofonen; rött utan
+  reservationen vid 1024 px, och Idags sista rad låg då under mikrofonen vid 1024 och 1280 px.
+- Avsnitt 68 i `check-skalyta` mäter gruppanelens nya form.
+
 ## 0.327.0
 
 En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346, CP:s beslut 2026-12-15: "Gillar din idé på listningar" och
@@ -114,6 +175,7 @@ väljare i verktygsraden. Skissen och skärmbilderna står i `docs/skiss/kalende
   `"Group"` och `"Mine"`.
 - Kalenderraden är en knapp med `role="checkbox"` och `aria-checked`, inte `aria-pressed`. Märket står först i undertexten, följt av " · Visas som ..."
   när kalendern syns. Visningen och Visa bara den här nås i radens meny (`button` "Åtgärder för {namn}", långtryck, högerklick, Shift+F10).
+
 ## 0.324.0
 
 En medlem utan namn visas aldrig med sin e-postadress för de andra i gruppen (lifehub.app#1334). Groks prov i Demo (#1331) 2026-12-15: en ny medlem som inte
@@ -150,6 +212,7 @@ Hindret (vad som saknas) stod som en gul `OpsBanner` mitt i dialogen, ett läsfe
 
 - **`OpsToast` över en öppen dialog:** viewporten saknade märket `OVANFOR_PANEL` och varningarna saknade `pointer-events-auto`. En modal gör resten av sidan otryckbar och räknar ett tryck
   utanför som att dialogen ska stängas, så en varning som lades medan en dialog var öppen gick inte att stänga och ett tryck på krysset stängde dialogen. Märket sitter på viewporten och `pointer-events-auto` på varje varning, aldrig på den tomma viewporten (den är fixed och full bredd och hade svalt tryck på allt under den).
+
 ## 0.322.1
 
 Fel från CP:s inspelningar och skärmbilder på iPhone 2026-12-15, första morgonen med Idag 2.4 i My (v1.0.1945, lifehub.app#1337).

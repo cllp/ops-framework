@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { OpsScrollArea } from "../components/OpsScrollArea.jsx";
-import { FULL_HEIGHT_CLASSES } from "../lib/fullHeight.js";
+import { FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT } from "../lib/fullHeight.js";
 
 /**
  * Rullytan: en yta som rullar i sig själv i stället för att rulla sidan.
@@ -134,14 +134,54 @@ describe("OpsRullyta", () => {
       </>,
     );
     expect(ytan().style.getPropertyValue("--fullhojd-botten")).toBe("700px");
-    // 0.33.1: ytan når raden (0 px), och OpsView:s `pb-6` tas tillbaka med `-mb-6`. Beteendet mäts i check-skalyta avsnitt 24.
-    expect(FULL_HEIGHT_CLASSES).toContain("h-[calc(var(--fullhojd-botten)_-_var(--fullhojd-topp))]");
-    expect(FULL_HEIGHT_CLASSES).toContain("-mb-6");
+    // Den klassiska raden: ytan går inte in under den (lifehub.app#1351 gäller bara den flytande).
+    expect(ytan().style.getPropertyValue("--fullhojd-under")).toBe("0px");
+    // ⛔ lifehub.app#1352: med en bottenrad lägger `main` plussets höjd på sin utfyllnad, och ytan drar bort den (dokumentet rullade annars ovanpå ytan).
+    expect(ytan().style.getPropertyValue("--fullhojd-plus")).toBe("var(--flytande-skapa-h, 0px)");
+    // 0.33.1: ytan når raden (0 px), och OpsView:s `pb-6` tas tillbaka med en negativ marginal på 1,5 rem (plus sträckan under en flytande rad,
+    // 0 här). Beteendet mäts i check-skalyta avsnitt 24 och 70.
+    expect(FULL_HEIGHT_CLASSES).toContain("h-[calc(var(--fullhojd-botten)_-_var(--fullhojd-topp)_+_var(--fullhojd-under,0px))]");
+    expect(FULL_HEIGHT_CLASSES).toContain("mb-[calc(-1.5rem_-_var(--fullhojd-under,0px)_-_var(--fullhojd-plus,0px))]");
     // ⛔ Ingen viewport-enhet får komma tillbaka i höjden: det var den som följde fel kant.
     expect(FULL_HEIGHT_CLASSES).not.toMatch(/\d+(s|l|d)?vh/);
     // ⛔ Golv, för den dag ytan hamnar långt ner på en kort sida: utan det kan
     // uttrycket bli noll och innehållet försvinna helt.
     expect(FULL_HEIGHT_CLASSES).toContain("min-h-60");
+  });
+
+  it("⛔ den flytande raden: ytan går ända ned till fönstrets kant och bär radens höjd och plusset som luft (lifehub.app#1351)", () => {
+    // CP 2026-12-15: "Man skall alltså scrolla hela vägen ner bakom." Raden står vid 700 i ett fönster på 768 px: ytan går 68 px förbi
+    // radens överkant, och samma 68 px plus plusknappen är luft inuti den så att sista raden kommer fram ovanför kapslarna.
+    laggYtanVid(212, 700);
+    render(
+      <>
+        <nav data-ops-bottenrad="" data-flytande-navigering="" />
+        <OpsScrollArea><span>innehåll</span></OpsScrollArea>
+      </>,
+    );
+    expect(ytan().style.getPropertyValue("--fullhojd-botten")).toBe("700px");
+    expect(ytan().style.getPropertyValue("--fullhojd-under")).toBe(`${window.innerHeight - 700}px`);
+    expect(ytan().style.getPropertyValue("--fullhojd-plus")).toBe("var(--flytande-skapa-h, 0px)");
+    expect(ytan().className).toContain(FULL_HEIGHT_LUFT);
+    expect(FULL_HEIGHT_LUFT).toBe("pb-[calc(1.5rem_+_var(--fullhojd-under,0px)_+_var(--fullhojd-plus,0px)_+_var(--talk-reserv-botten))]");
+  });
+
+  it("den flytande raden med en spelrad: ytan slutar ovanför den täckande spelraden som förut", () => {
+    laggYtanVid(212, 700);
+    const org = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      if (this.matches?.("[data-ops-spelrad]")) return /** @type {DOMRect} */ ({ top: 640, bottom: 700, left: 0, right: 390, width: 390, height: 60, x: 0, y: 640, toJSON() {} });
+      return org.call(this);
+    };
+    render(
+      <>
+        <div data-ops-spelrad="" />
+        <nav data-ops-bottenrad="" data-flytande-navigering="" />
+        <OpsScrollArea><span>innehåll</span></OpsScrollArea>
+      </>,
+    );
+    expect(ytan().style.getPropertyValue("--fullhojd-botten")).toBe("640px");
+    expect(ytan().style.getPropertyValue("--fullhojd-under")).toBe("0px");
   });
 
   it("utan synlig bottenrad (dator, `md:hidden`) slutar den vid fönstrets kant", () => {
@@ -157,6 +197,8 @@ describe("OpsRullyta", () => {
       </>,
     );
     expect(ytan().style.getPropertyValue("--fullhojd-botten")).toBe(`${window.innerHeight}px`);
+    // Ingen rad, alltså inget plus i `main`s utfyllnad att dra bort (datorn).
+    expect(ytan().style.getPropertyValue("--fullhojd-plus")).toBe("0px");
   });
 
   it("mäter om när något ovanför ytan ändrar storlek, utan resize (0.32.1)", async () => {

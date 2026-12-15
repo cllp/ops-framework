@@ -88,10 +88,26 @@ import { useEffect, useState } from "react";
  */
 export const FULL_HEIGHT_CLASSES = [
   "overflow-y-auto overflow-x-hidden overscroll-contain",
-  "h-[calc(var(--fullhojd-botten)_-_var(--fullhojd-topp))]",
-  "-mb-6",
+  "h-[calc(var(--fullhojd-botten)_-_var(--fullhojd-topp)_+_var(--fullhojd-under,0px))]",
+  "mb-[calc(-1.5rem_-_var(--fullhojd-under,0px)_-_var(--fullhojd-plus,0px))]",
   "min-h-60",
 ].join(" ");
+
+/**
+ * ⛔ LUFTEN INUTI YTAN, med den flytande raden (cllp/lifehub.app#1351). `pb-6` som förut, plus sträckan ytan går in under kapslarna
+ * (`--fullhojd-under`, 0 med den klassiska raden) och den flytande plusknappen när den syns (`--fullhojd-plus`, 0 på datorn), så att sista
+ * raden går att rulla fram ovanför dem. Delad av `OpsScrollArea` och kalenderns lista, så att de inte räknar olika.
+ */
+export const FULL_HEIGHT_LUFT = "pb-[calc(1.5rem_+_var(--fullhojd-under,0px)_+_var(--fullhojd-plus,0px)_+_var(--talk-reserv-botten))]";
+
+/**
+ * `data-rullad` på en rullyta medan den inte står överst. Delad av `OpsScrollArea` och kalenderns lista (`.ops-tona` i `tokens.css`, cllp/lifehub.app#1351).
+ * @param {HTMLElement} el
+ */
+export function markeraRullad(el) {
+  if (el.scrollTop > 0) el.setAttribute("data-rullad", "");
+  else el.removeAttribute("data-rullad");
+}
 
 /** Reservvärde när inget går att mäta (SSR, jsdom före mount): en telefonhöjd, så att uttrycket aldrig blir tomt. */
 const RESERV_BOTTEN = 800;
@@ -99,13 +115,21 @@ const RESERV_BOTTEN = 800;
 /**
  * Bottenraden, om den finns och SYNS. `OpsBottomNav` är `md:hidden`, så på en
  * dator finns noden men har ingen yta: då räknas den som frånvarande.
- * @returns {DOMRect | null}
+ * @returns {{ top: number, flytande: boolean } | null} Radens överkant, och om den är den flytande.
  */
 function synligBottenrad() {
   const nav = document.querySelector("nav[data-ops-bottenrad]");
   if (!nav) return null;
   const r = nav.getBoundingClientRect();
-  return r.height > 0 && getComputedStyle(nav).display !== "none" ? r : null;
+  return r.height > 0 && getComputedStyle(nav).display !== "none" ? { top: r.top, flytande: arFlytande(nav) } : null;
+}
+
+/**
+ * Är bottenraden den flytande (kapslarna, cllp/lifehub.app#1351)? Då ligger den OVANPÅ sidan, och ytan går ända ned till fönstrets kant.
+ * @param {Element} nav
+ */
+function arFlytande(nav) {
+  return nav.hasAttribute("data-flytande-navigering");
 }
 
 /**
@@ -166,6 +190,8 @@ export function useFullHeight(ref) {
   const [mat, setMat] = useState(() => ({
     topp: 0,
     botten: typeof window !== "undefined" && window.innerHeight > 0 ? window.innerHeight : RESERV_BOTTEN,
+    under: 0,
+    rad: false,
   }));
 
   // ⛔ ELEMENTET, INTE BARA REF-OBJEKTET (#525). Granskningen av PR 524 (0.190.0): ett `key` bytte elementet under hooken, ref-objektet var detsamma,
@@ -189,7 +215,13 @@ export function useFullHeight(ref) {
       // så dokumentet blir fortfarande exakt fönstrets höjd och rullar inte ovanpå ytans egen rullning.
       const kant = Math.min(rad ? rad.top : fonster - sakerBotten(), spelrad ? spelrad.top : Infinity);
       const botten = Math.max(0, Math.round(kant));
-      setMat((f) => (f.topp === topp && f.botten === botten ? f : { topp, botten }));
+      // ⛔ DEN FLYTANDE RADEN LIGGER OVANPÅ (cllp/lifehub.app#1351). CP 2026-12-15: "Man skall alltså scrolla hela vägen ner bakom." Ytan
+      // går då ända ned till fönstrets kant, `under` px förbi radens överkant, och bär samma sträcka som luft inuti sig (`FULL_HEIGHT_LUFT`).
+      // `--fullhojd-botten` står kvar på radens överkant: chatten och gästens yta räknar sin höjd ur den och har ett skrivfält i botten,
+      // som inte ska hamna bakom kapslarna. En spelrad är täckande, och då slutar ytan ovanför den som förut.
+      const under = rad && rad.flytande && !spelrad ? Math.max(0, Math.round(fonster - botten)) : 0;
+      const harRad = rad !== null;
+      setMat((f) => (f.topp === topp && f.botten === botten && f.under === under && f.rad === harRad ? f : { topp, botten, under, rad: harRad }));
     };
 
     let ram = 0;
@@ -230,5 +262,14 @@ export function useFullHeight(ref) {
    * CSS-variabler i ett stilobjekt. Det är typsystemets lucka och inte en
    * osäkerhet: webbläsaren tar emot variablerna som vilken deklaration som helst.
    */
-  return /** @type {import("react").CSSProperties} */ ({ "--fullhojd-topp": `${mat.topp}px`, "--fullhojd-botten": `${mat.botten}px` });
+  return /** @type {import("react").CSSProperties} */ ({
+    "--fullhojd-topp": `${mat.topp}px`,
+    "--fullhojd-botten": `${mat.botten}px`,
+    "--fullhojd-under": `${mat.under}px`,
+    // ⛔ DET FLYTANDE PLUSSET (cllp/lifehub.app#1352). Medan det syns lägger skalets `main` dess höjd på sin nedre utfyllnad (under 768 px, där
+    // bottenraden finns), och ytan drog inte bort den: dokumentet blev 72 px högre än fönstret och rullade ovanpå ytans egen rullning. På en
+    // telefon flyttade det sidan med verktygsraden 50 till 70 px upp och ned medan man rullade listan långsamt (CP:s inspelning 2026-12-15,
+    // Kalenderns månadslista). Nu dras höjden bort ur ytans marginal och läggs som luft inuti den, så att sista raden kommer fram ovanför plusset.
+    "--fullhojd-plus": mat.rad ? "var(--flytande-skapa-h, 0px)" : "0px",
+  });
 }

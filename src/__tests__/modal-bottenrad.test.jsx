@@ -45,7 +45,9 @@ describe("⛔ bladet slutar ovanför bottenraden på telefonen", () => {
   it("den säkra ytan läggs bara på när bottenraden inte redan bär den", () => {
     const { blad } = oppnaBlad();
     const klasser = blad.className.split(/\s+/);
-    expect(klasser).toContain("pb-[max(0px,calc(var(--safe-bottom)-var(--panel-botten)))]");
+    // `--panel-sakerhet` är `max(0px, --safe-bottom - --panel-botten - --panel-lyft)` (`tokens.css`): samma tal som förut med den klassiska raden,
+    // och 0 med den flytande, där luften under kapslarna ligger i kroppen eller foten (`--panel-lyft`, lifehub.app#1351).
+    expect(klasser).toContain("pb-(--panel-sakerhet)");
     expect(klasser).not.toContain("pb-(--safe-bottom)");
   });
   it("knappraden krymper aldrig: det är innehållet som rullar", () => {
@@ -53,6 +55,8 @@ describe("⛔ bladet slutar ovanför bottenraden på telefonen", () => {
     expect(fot).toBeTruthy();
     expect(fot.textContent).toBe("Skapa projekt");
     expect(fot.className.split(/\s+/)).toContain("shrink-0");
+    // Med den flytande raden står foten ovanför kapslarna (lifehub.app#1351). `--panel-lyft` är 0 annars, och då är det `p-6` som förut.
+    expect(fot.className.split(/\s+/)).toContain("pb-[calc(1.5rem+var(--panel-lyft))]");
   });
   it("slöjan slutar också ovanför bottenraden, så att raden och TALK syns", () => {
     oppnaBlad();

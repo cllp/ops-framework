@@ -508,7 +508,8 @@ describe("OpsKalender", () => {
     const plats = /** @type {HTMLElement} */ (document.querySelector("[data-dagpanel-plats]"));
     expect(plats.contains(panelen())).toBe(true);
     const k = String(plats.className).split(/\s+/);
-    for (const c of ["max-lg:absolute", "max-lg:-bottom-6", "max-lg:max-h-(--ops-dagpanel-max)", "max-lg:overflow-y-auto"]) expect(k).toContain(c);
+    // lifehub.app#1351: med den flytande raden går panelen in under kapslarna (`--fullhojd-under`, 0 annars, och då är det `-bottom-6` och taket som förut).
+    for (const c of ["max-lg:absolute", "max-lg:bottom-[calc(-1.5rem_-_var(--fullhojd-under,0px))]", "max-lg:max-h-[calc(var(--ops-dagpanel-max)_+_var(--fullhojd-under,0px))]", "max-lg:pb-[var(--fullhojd-under,0px)]", "max-lg:overflow-y-auto"]) expect(k).toContain(c);
     // ⛔ Ingen egen yta och ingen kant bakom panelen.
     expect(k.some((c) => /bg-|border-t/.test(c))).toBe(false);
     // ⛔ Rullytan krymper inte, den får luft under sista månaden.
