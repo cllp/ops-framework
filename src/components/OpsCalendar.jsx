@@ -1719,7 +1719,9 @@ export function OpsCalendar({
    * webbläsarens helskärm där den finns, annars ett fast lager. Ytan finns alltid i trädet, eftersom helskärmen måste begäras på ett element som redan finns, i själva trycket.
    */
   const arRam = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const { lage: arLage, oppna: oppnaAr, avsluta: stangAr } = useHelskarm(arRam);
+  // ⛔ LAGRET PÅ iPHONE (lifehub.app#1337, CP 2026-12-15: "Den stänger när man försöker scrolla"). Webbläsarens helskärm stängs av ett svep
+  // nedåt på iPhone och iPad, och årsvyn rullas just så. Kartan valde lagret av samma skäl (`undvikSvep`, se `useHelskarm`).
+  const { lage: arLage, oppna: oppnaAr, avsluta: stangAr } = useHelskarm(arRam, { undvikSvep: true });
   const [arVisat, setArVisat] = useState(() => (today ?? new Date()).getFullYear());
   const arKnapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
   // ⛔ FOKUS TILLBAKA PÅ KNAPPEN NÄR ÅRET STÄNGS, hur det än stängs (krysset, Escape, webbläsarens egen helskärm, ett tryck på en dag). Annars hamnar det på

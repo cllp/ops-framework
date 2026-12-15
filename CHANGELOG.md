@@ -30,6 +30,9 @@ Två fel från CP:s inspelning på iPhone 2026-12-15, första morgonen med Idag 
 - **Menyn hamnade under statusfältet.** En lång meny som inte fick plats under ⋮ vändes uppåt och fick hela höjden upp till 8 px från
   kanten, bakom skalets topprad och klockan. Toppraden räknas nu som en kant, som bottenraden redan gjorde (`toppReservPx`,
   `data-ops-topprad` på skalets `header`).
+- **Årsvyn stängdes när man rullade på iPhone.** Den bad om webbläsarens helskärm, och på iPhone och iPad stänger ett svep nedåt den.
+  Den öppnas nu i lagret (`useHelskarm(..., { undvikSvep: true })`), som kartan redan gör, med den säkra zonen som marginal, så rubriken
+  inte heller hamnar under klockan.
 
 ## 0.322.0
 
