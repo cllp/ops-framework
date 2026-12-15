@@ -3,7 +3,7 @@ import { ordet } from "../lib/ord.js";
 import { cx } from "../lib/cx.js";
 import { KryssIkon } from "./icons.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
-import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
+import { LANGTRYCK_KLASS, LANGTRYCK_SYNS, useLangtryck } from "./useLangtryck.js";
 
 /**
  * Långtryck på en ikon i skalets rader skapar i den modulen (0.103.0).
@@ -163,4 +163,30 @@ export function useSkapaGenvag(nyckel, ikon) {
       if (mal && g) g.tryckt(ikon, mal.namn);
     },
   };
+}
+
+/**
+ * Ett verktygs långtryck, var verktyget än ritas (0.330.0, lifehub.app#1349).
+ *
+ * ⛔ HÄNDELSEN: CP 2026-12-15, om verktygen i bubblan: "Långtryck på ett verktyg kanske skall ha en funktion om 'nytt' ... istället för en
+ * inställning". Ett långtryck på ett verktyg öppnar verktygets "Ny …" (Nytt ärende, Nytt meddelande, Ny anteckning), i bubblan, på sidan
+ * Verktyg och i verktygsbladet. Ett verktyg utan något att skapa har inget långtryck.
+ *
+ * ⛔ TVÅ SÄTT ATT SÄGA VAD, SAMMA SOM BOTTENRADENS POST (`NavPost`): `skapa`, en nyckel som skalet öppnar (`useSkapaGenvag`), eller
+ * `langtryck`, appens eget `{ etikett, onLangtryck }` för det som bara appen vet hur man öppnar. Med `langtryck` gäller inte `skapa`.
+ * Formen är densamma som `BottomPost` ger sin länk, så att en yta inte behöver veta vilket av dem den bär.
+ *
+ * ⛔ IKONEN DÄMPAS MEDAN DEN HÅLLS (`LANGTRYCK_SYNS`), som i bottenraden, och bara när det finns något att hålla in.
+ *
+ * @param {{ skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null, label: string }} verktyg
+ * @returns {{ aktiv: boolean, namn: string | null, handelser: Record<string, (e: any) => void>, kortkommando: string | undefined, klass: string, tryckt: () => void }}
+ */
+export function useVerktygGenvag({ skapa, langtryck, label }) {
+  const egen = langtryck ?? null;
+  const genvag = useSkapaGenvag(egen ? undefined : skapa, label);
+  const lang = useLangtryck({ onLangtryck: egen ? egen.onLangtryck : null, haptik: true });
+  if (egen) {
+    return { aktiv: lang.aktiv, namn: egen.etikett, handelser: lang.handelser, kortkommando: lang.kortkommando, klass: lang.aktiv ? cx(LANGTRYCK_KLASS, LANGTRYCK_SYNS) : "", tryckt: () => {} };
+  }
+  return { ...genvag, klass: genvag.aktiv ? cx(genvag.klass, LANGTRYCK_SYNS) : "" };
 }

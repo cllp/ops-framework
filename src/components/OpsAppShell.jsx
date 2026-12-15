@@ -2043,7 +2043,7 @@ function OpsAppShellRitad({
   // bredder. Ingen data ändras.
   // ⛔ BARA `kvarIHuvudet`-IKONER RÄKNAS. Inkorg, sök och de andra åtgärderna har sitt eget tak (`ATGARDER_SMAL`).
   const atgardsLista = flytandeNavigering && personligaVerktyg
-    ? [...new Set(personligaVerktyg.valda)].slice(0, PERSONLIGA_VERKTYG_TAK.dator).map((href) => personligaVerktyg.poster.find((p) => p.href === href)).filter((post) => post != null).map((post) => plattaAtgarder(actions).find((a) => a.type === OpsIconLink && a.props.href === post.href) ?? <OpsIconLink key={post.href} href={post.href} label={post.label} icon={post.icon} badge={post.badge} skapa={post.skapa} active={activeHref === post.href || activeHref.startsWith(`${post.href}/`)} onNavigate={(href, e) => onActivate(href, e)} />)
+    ? [...new Set(personligaVerktyg.valda)].slice(0, PERSONLIGA_VERKTYG_TAK.dator).map((href) => personligaVerktyg.poster.find((p) => p.href === href)).filter((post) => post != null).map((post) => plattaAtgarder(actions).find((a) => a.type === OpsIconLink && a.props.href === post.href) ?? <OpsIconLink key={post.href} href={post.href} label={post.label} icon={post.icon} badge={post.badge} skapa={post.skapa} langtryck={post.langtryck} active={activeHref === post.href || activeHref.startsWith(`${post.href}/`)} onNavigate={(href, e) => onActivate(href, e)} />)
     : plattaAtgarder(actions);
   /** Ordningsnumret (0-räknat) bland appikonerna, per element. */
   const appPlats = new Map();
@@ -2105,7 +2105,7 @@ function OpsAppShellRitad({
     const sparaHuvudmeny = apparArk?.onSparaHuvudmeny;
     if (typeof sparaHuvudmeny !== "function" || apparArk?.farAndra !== true) return a;
     const p = /** @type {any} */ (a.props);
-    if (p.skapa) return a;
+    if (p.skapa || p.langtryck) return a;
     const modul = apparArk.moduler.find((m) => m.hubb?.rutt === p.href);
     if (!modul || !huvudmenyIGruppen.includes(modul.id)) return a;
     return (

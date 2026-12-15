@@ -2,7 +2,7 @@ import { modulTillbaka } from "../lib/modulram.js";
 import { useId, useRef, useState } from "react";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
-import { validateNav } from "../lib/nav.js";
+import { validateLangtryck, validateNav, validateSkapaNyckel } from "../lib/nav.js";
 import { OpsCountBadge } from "./counter.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsSpinner } from "./OpsSpinner.jsx";
@@ -11,7 +11,9 @@ import { ChevronNedIkon, HubIkon, InfoIkon, PlusIkon } from "./icons.jsx";
 import { useLofteVantan } from "../lib/useLofteVantan.js";
 import { OpsView, OpsViewHeader } from "./OpsView.jsx";
 import { radKlass } from "../lib/radKlass.js";
-import { OpsHubTillbaka } from "./OpsTillbaka.jsx";
+import { OpsHubTillbaka, OpsVyAtgard } from "./OpsTillbaka.jsx";
+import { useVerktygGenvag } from "./OpsSkapaGenvag.jsx";
+import { PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 
 export { OpsHubTillbaka };
 import { text } from "../lib/sprak.js";
@@ -109,7 +111,7 @@ export function OpsHub({
   return ram ? <OpsView>{innehall}</OpsView> : innehall;
 }
 
-/** @type {Record<"sv"|"en", { rubrik: string, tomRubrik: string, tomText: (namn: string, medVag: boolean) => string, valbara: string, ingaValbara: string, installera: string, agarenInstallerar: string, tillaggRubrik: string, synsPa: string, synsPaEgenYta: string, synsPaIngenting: string, ingaRitbara: string, ingaRitbaraText: string, saknadRubrik: string, interegistrerad: (id: string) => string, ingetKort: (id: string) => string, moduler: (namn: string) => string, om: (namn: string) => string, oppna: (namn: string) => string, stang: string, delar: string, ingetNytt: string, delarText: string }>} */
+/** @type {Record<"sv"|"en", { rubrik: string, tomRubrik: string, tomText: (namn: string, medVag: boolean) => string, valbara: string, ingaValbara: string, installera: string, agarenInstallerar: string, tillaggRubrik: string, synsPa: string, synsPaEgenYta: string, synsPaIngenting: string, ingaRitbara: string, ingaRitbaraText: string, saknadRubrik: string, interegistrerad: (id: string) => string, ingetKort: (id: string) => string, moduler: (namn: string) => string, om: (namn: string) => string, oppna: (namn: string) => string, stang: string, delar: string, ingetNytt: string, delarText: string, anpassa: string, anpassaAria: string, anpassaRubrik: string, langtryckTips: string }>} */
 const GRUPPHUBB_TEXT = {
   sv: {
     tomRubrik: "Gruppen har inga verktyg ännu",
@@ -137,6 +139,10 @@ const GRUPPHUBB_TEXT = {
     delar: "Delar",
     ingetNytt: "Inget nytt",
     delarText: "Delar",
+    anpassa: "Anpassa",
+    anpassaAria: "Anpassa verktygen i toppen",
+    anpassaRubrik: "Verktyg i toppen",
+    langtryckTips: "Håll in ett verktyg för att skapa något nytt i det.",
   },
   en: {
     tomRubrik: "The group has no tools yet",
@@ -164,6 +170,10 @@ const GRUPPHUBB_TEXT = {
     delar: "Parts",
     ingetNytt: "Nothing new",
     delarText: "Parts",
+    anpassa: "Customize",
+    anpassaAria: "Customize the tools in the top bar",
+    anpassaRubrik: "Tools in the top bar",
+    langtryckTips: "Press and hold a tool to create something new in it.",
   },
 };
 
@@ -265,8 +275,9 @@ const INFO_HORN = "absolute top-0.5 right-0.5 flex size-11 items-center justify-
  * @param {(typeof GRUPPHUBB_TEXT)["sv"]} props.t
  * @param {string | null} props.oppen Nyckeln för den öppna panelen, delad med de streckade rutorna: en panel åt gången på sidan.
  * @param {(nyckel: string | null) => void} props.setOppen
+ * @param {Readonly<Record<string, Verktygsgenvag>>} [props.genvagar] Långtrycket per modul-id (0.330.0).
  */
-function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sprak, t, oppen, setOppen }) {
+function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sprak, t, oppen, setOppen, genvagar }) {
   const basId = useId();
   /** @type {import("react").MutableRefObject<Record<string, HTMLButtonElement | null>>} */
   const knappar = useRef({});
@@ -284,9 +295,10 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
         const lage = m.info === undefined ? "" : m.info === null ? t.ingetNytt : text(m.info, sprak);
         const ruta = (
           <li key={m.href} data-verktyg={m.id} className="relative min-w-0">
-            <a
-              href={m.href}
-              onClick={(e) => onNavigate?.(m.href, e)}
+            <VerktygKortLank
+              post={m}
+              genvag={genvagar?.[m.id] ?? null}
+              onNavigate={onNavigate}
               aria-current={aktiv ? "page" : undefined}
               className={cx(VERKTYGSKORT, "border border-line bg-surface text-ink shadow-sm hover:bg-raised", KORT_FOKUS, (aktiv || ar) && "ring-2 ring-accent")}
             >
@@ -304,7 +316,7 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
                   <OpsCountBadge count={m.badge} text={badgeText} placement="icon" />
                 </span>
               ) : null}
-            </a>
+            </VerktygKortLank>
             <button
               type="button"
               ref={(el) => {
@@ -333,6 +345,39 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
     </ul>
   );
 }
+
+/**
+ * Rutans länk, med verktygets långtryck (0.330.0, lifehub.app#1349). CP 2026-12-15: ett långtryck på ett verktyg öppnar dess "Ny …", också här
+ * på sidan Verktyg. `genvag` är appens `skapa` eller `langtryck` för verktyget (`genvagar` på `OpsGruppHubb`), och utan den går rutan inte att
+ * hålla in och beter sig som förut. Rutan dämpas medan den hålls, som bottenraden.
+ *
+ * @param {{ post: { href: string, label: string }, genvag: Verktygsgenvag | null, onNavigate?: (href: string, event: any) => void, className: string, "aria-current"?: "page", children: import("react").ReactNode }} props
+ */
+function VerktygKortLank({ post, genvag, onNavigate, className, children, ...rest }) {
+  const g = useVerktygGenvag({ skapa: genvag?.skapa, langtryck: genvag?.langtryck, label: post.label });
+  return (
+    <a
+      href={post.href}
+      {...g.handelser}
+      data-skapa-genvag={g.aktiv && !genvag?.langtryck ? genvag?.skapa ?? undefined : undefined}
+      data-langtryck={g.aktiv && genvag?.langtryck ? "" : undefined}
+      aria-keyshortcuts={g.kortkommando}
+      aria-current={rest["aria-current"]}
+      onClick={(e) => {
+        g.tryckt();
+        onNavigate?.(post.href, e);
+      }}
+      className={cx(className, g.klass)}
+    >
+      {children}
+    </a>
+  );
+}
+
+/**
+ * Ett verktygs långtryck på sidan Verktyg: en nyckel som skalet öppnar (`skapa`) eller appens eget (`langtryck`), samma form som `NavPost`.
+ * @typedef {{ skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} Verktygsgenvag
+ */
 
 /**
  * @typedef {object} VerktygPost
@@ -571,8 +616,22 @@ function ValbarPost({ modul: m, sprak, t, installera, onNavigate, visaAgarRad, a
  * @param {{ href?: string, onClick?: (id?: string) => void | Promise<unknown>, onInstallera?: (id: string) => void | Promise<unknown>, etikett?: string }} [props.installera] Vägen till modulvalet. Appen skickar den bara för den som får välja appar: ägaren, och sedan 0.128.0 en admin (0.87.0, lifehub.app#129). Ett tryck på en streckad ruta anropar `onInstallera` med appens id, annars `onClick` med appens id, eller så öppnas `href`. Ett löfte ur appen gör rutan upptagen tills det är klart. `etikett` är första ordet i rutans namn, förval "Lägg till" (sv), "Add" (en).
  * @param {Readonly<Record<string, import("react").ReactNode>>} [props.ikoner] (0.241.0) Ikonen per modul-id för ett tillägg utan kort (`hubb: null`), på dess streckade kort. Ett kort med egen ikon (`hubb.ikon`) använder den. Utan ikon ritas ett plus.
  * @param {import("react").ReactNode} [props.atgard] (0.103.0) Åtgärden i sidans huvud, till exempel `<OpsVyAtgard>Skapa app</OpsVyAtgard>`.
+ * @param {Readonly<Record<string, Verktygsgenvag>>} [props.genvagar] (0.330.0, lifehub.app#1349) Vad ett långtryck på rutan skapar, per modul-id: `skapa`
+ *   (en nyckel som skalet öppnar) eller `langtryck` (appens egen). CP 2026-12-15: ett långtryck på ett verktyg öppnar dess "Ny …". En ruta utan genväg går
+ *   inte att hålla in. Med minst en genväg står en rad under rutorna som säger att verktygen går att hålla in.
+ * @param {{ val: import("./PersonligaVerktyg.jsx").PersonligaVerktyg, oppen: boolean, onOppen: (oppen: boolean) => void }} [props.anpassa] (0.330.0, lifehub.app#1349)
+ *   Personens verktyg i toppen. CP 2026-12-15: valet görs under Anpassa i Verktyg, "som ska synas tydligt". Huvudet får knappen Anpassa, och öppen visar
+ *   sidan samma formulär som verktygsbladet ovanför rutorna. `oppen` styrs av appen, så att en rad i Menyn kan leda hit öppen.
  */
-export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, sprak: sprakProp, info, badge, badgeText, ram = true, installera, atgard, ikoner }) {
+export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, sprak: sprakProp, info, badge, badgeText, ram = true, installera, atgard, ikoner, genvagar, anpassa }) {
+  validatePersonligaVerktyg(anpassa?.val);
+  if (anpassa && (typeof anpassa.oppen !== "boolean" || typeof anpassa.onOppen !== "function")) {
+    throw new Error("OpsGruppHubb: anpassa kräver val, oppen (true eller false) och onOppen. En knapp som inte öppnar något är en tyst nedsläppsväg.");
+  }
+  for (const [id, g] of Object.entries(genvagar ?? {})) {
+    validateSkapaNyckel(g?.skapa, "OpsGruppHubb: genvagar", id);
+    validateLangtryck({ ...g, label: id }, "OpsGruppHubb: genvagar");
+  }
   // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
@@ -601,9 +660,25 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
     <div className="flex flex-col gap-4" data-grupphubb={grupp.id}>
       {/* ⛔ SIDAN HAR VYNS TUNNA HUVUD (0.103.0), som Meddelanden: ikonen, "Appar" och appens åtgärd. CP 2026-10-14: "App panelen och
           Skapa app kan få vara enligt samma princip i header som meddelanden." Förut började sidan direkt med korten. */}
-      <OpsViewHeader title={t.rubrik} ikon={<HubIkon size={18} />} actions={atgard ?? undefined} />
+      <OpsViewHeader
+        title={t.rubrik}
+        ikon={<HubIkon size={18} />}
+        actions={anpassa || atgard ? (
+          <>
+            {/* ⛔ ANPASSA STÅR I HUVUDET, INTE BARA I BLADET (lifehub.app#1349, CP 2026-12-15: "som ska synas tydligt"). Utan plus: den skapar inget. */}
+            {anpassa ? <OpsVyAtgard plus={false} pressed={anpassa.oppen} ariaLabel={t.anpassaAria} onClick={() => anpassa.onOppen(!anpassa.oppen)}>{t.anpassa}</OpsVyAtgard> : null}
+            {atgard ?? null}
+          </>
+        ) : undefined}
+      />
+      {anpassa && anpassa.oppen ? (
+        <section aria-label={t.anpassaRubrik} data-grupphubb-anpassa="" className="flex flex-col gap-3 rounded-base border border-line bg-surface p-3">
+          <h2 className="m-0 text-etikett font-medium text-ink">{t.anpassaRubrik}</h2>
+          <PersonligaVerktygForm key={anpassa.val.omfattning} val={anpassa.val} sprak={sprak === "en" ? "en" : "sv"} onKlar={() => anpassa.onOppen(false)} />
+        </section>
+      ) : null}
       {poster.length > 0 ? (
-        <VerktygRutor poster={poster} activeHref={activeHref} onNavigate={onNavigate} ariaLabel={t.moduler(gruppnamn)} badgeText={badgeText ?? (sprak === "en" ? "new" : "nya")} sprak={sprak === "en" ? "en" : "sv"} t={t} oppen={oppen} setOppen={setOppen} />
+        <VerktygRutor poster={poster} activeHref={activeHref} onNavigate={onNavigate} ariaLabel={t.moduler(gruppnamn)} badgeText={badgeText ?? (sprak === "en" ? "new" : "nya")} sprak={sprak === "en" ? "en" : "sv"} t={t} oppen={oppen} setOppen={setOppen} genvagar={genvagar} />
       ) : tillaggsmoduler.length > 0 ? null : saknade.length > 0 ? (
         <OpsEmpty title={t.ingaRitbara} description={t.ingaRitbaraText} />
       ) : (
@@ -613,6 +688,9 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
           action={tillaggningsbara.length > 0 ? undefined : <p className="m-0 text-etikett text-ink-secondary">{t.ingaValbara}</p>}
         />
       )}
+      {poster.length > 0 && poster.some((p) => genvagar?.[p.id]?.skapa || genvagar?.[p.id]?.langtryck) ? (
+        <p data-grupphubb-langtryck="" className="m-0 text-hjalp text-ink-secondary">{t.langtryckTips}</p>
+      ) : null}
       {tillaggsmoduler.length > 0 ? (
         <section aria-label={t.tillaggRubrik} data-hubb-tillagg="" className="flex w-full flex-col gap-2 text-left">
           <h2 className="m-0 text-etikett font-medium text-ink">{t.tillaggRubrik}</h2>

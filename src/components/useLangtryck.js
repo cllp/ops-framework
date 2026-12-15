@@ -52,6 +52,14 @@ const RORELSE_PX = 8;
 export const LANGTRYCK_KLASS = "select-none [-webkit-touch-callout:none]";
 
 /**
+ * ⛔ #685: ETT FINGER SOM HÅLLER SER ATT DET HÅLLER. Vibrationen (`haptik`) finns bara på Android: Safari har ingen `navigator.vibrate`, och i
+ * iPhone syntes ingenting medan tummen låg kvar. Ikonen dämpas medan den trycks, så att den som håller ser att trycket tagits emot innan det som
+ * långtrycket öppnar dyker upp. Flyttad hit ur `OpsBottomNav` i 0.330.0 (lifehub.app#1349), så att verktygen i bubblan, på sidan Verktyg och i
+ * verktygsbladet visar samma sak som bottenraden. Bara på en yta som har ett långtryck.
+ */
+export const LANGTRYCK_SYNS = "active:opacity-60";
+
+/**
  * En kort vibration när genvägen öppnas, där webbläsaren har den (Android). Safari har ingen `navigator.vibrate`, och då händer
  * inget: att den saknas är ingen felväg, och ett kast hade stoppat genvägen den bara skulle bekräfta.
  */
