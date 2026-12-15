@@ -57,7 +57,7 @@ describe("skapa-vyns rubrik", () => {
     expect(within(region).getByRole("button", { name: "Tillbaka" })).toBeTruthy();
   });
 
-  it("Ny händelse: panelens rubrik är text, utan pluscirkel, och krysset finns (0.323.0, förut Tillbaka)", () => {
+  it("Ny händelse: panelens rubrik är text, utan pluscirkel, och krysset finns (0.329.0, förut Tillbaka)", () => {
     render(
       <OpsSkapaPanel titel="Ny händelse" onTillbaka={() => {}}>
         <p>formulär</p>

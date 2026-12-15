@@ -133,7 +133,7 @@ const TILLATNA_TYPER = ["text", "email", "search", "tel", "url", "password", "nu
  * @param {boolean} [props.readOnly]
  * @param {number} [props.maxLength]
  * @param {string} [props.ariaLabel] Bara när fältet står utanför en OpsField.
- * @param {false} [props.tal] (0.323.0, cllp/lifehub.app#1348) `tal={false}` stänger av mikrofonen: fältet får ingen mikrofon och TALK skriver
+ * @param {false} [props.tal] (0.329.0, cllp/lifehub.app#1348) `tal={false}` stänger av mikrofonen: fältet får ingen mikrofon och TALK skriver
  *   aldrig i det. För fält där en taltjänst skriver fel sak: en kod, en tagg, en sökväg, ett servernamn, ett användarnamn eller en bekräftelse
  *   som ska skrivas exakt. Mikrofonen hör till fritext (namn, beskrivning, anteckning). Utan propen är fältet registrerat för TALK när det har
  *   `onChange`, inte är `disabled` eller `readOnly`, och inte är av en typ i `UTAN_TAL` (`password`, `email`, `number`, `search`, `tel`, `url`).
@@ -312,18 +312,18 @@ export function OpsInput({
 }
 
 /**
- * ⛔ `tal` ÄR BARA ETT NEJ (0.230.0, cllp/ops-framework#602; 0.323.0, cllp/lifehub.app#1348). CP 2026-11-15: en röstknapp, och den är TALK.
+ * ⛔ `tal` ÄR BARA ETT NEJ (0.230.0, cllp/ops-framework#602; 0.329.0, cllp/lifehub.app#1348). CP 2026-11-15: en röstknapp, och den är TALK.
  * Fältets egen ljudvåg är borta, så `tal={true}` och ett objekt kastar: en app som bad om ljudvågen ska få veta att den är borta, och inte
  * tro att den ritas. `tal={false}` stänger av mikrofonen i fältet (`useTalkfalt` `utanTal`).
  *
- * ⛔ FÖRE 0.323.0 TOGS `tal={false}` EMOT OCH IGNORERADES. CP 2026-12-15, Nytt projekt: mikrofonen stod i fältet för taggen och i sökvägen, och
+ * ⛔ FÖRE 0.329.0 TOGS `tal={false}` EMOT OCH IGNORERADES. CP 2026-12-15, Nytt projekt: mikrofonen stod i fältet för taggen och i sökvägen, och
  * en app som skrivit `tal={false}` på ett kodfält trodde att den var borta. En prop som tas emot och inte gör något är ett löfte som inte hålls.
  * @param {unknown} tal @param {string} vem
  */
 function avvisaTal(tal, vem) {
   if (tal === undefined || tal === false) return;
   throw new Error(
-    `${vem}: tal finns inte längre som ljudvåg (0.230.0). TALK är den enda röstknappen: står markören i fältet när man trycker på TALK skrivs det sagda in där. tal={false} stänger av mikrofonen i fältet (0.323.0); allt annat kastar.`,
+    `${vem}: tal finns inte längre som ljudvåg (0.230.0). TALK är den enda röstknappen: står markören i fältet när man trycker på TALK skrivs det sagda in där. tal={false} stänger av mikrofonen i fältet (0.329.0); allt annat kastar.`,
   );
 }
 
@@ -346,7 +346,7 @@ function avvisaTal(tal, vem) {
  *
  *   ⛔ ENTER ENSAMT SKICKAR ALDRIG. En textarea bär flera rader, och en ruta där
  *   Enter skickar gör radbrytning omöjlig utan att man först lärt sig en genväg.
- * @param {false} [props.tal] (0.323.0) `tal={false}` stänger av mikrofonen, se `OpsInput`. Förvalt har en textarea den, eftersom den bär fritext.
+ * @param {false} [props.tal] (0.329.0) `tal={false}` stänger av mikrofonen, se `OpsInput`. Förvalt har en textarea den, eftersom den bär fritext.
  *   `tal={true}` och objekt kastar.
  * @param {(plats: HTMLElement | null) => void} [props.bifogaPlats] (0.132.0) En plats i fältets nedre kant, bredvid mikrofonen, för en knapp som bifogar en fil. Ramverket ger platsen (en ref-callback: `useState`s
  *   setter duger) och `OpsFilePicker` med `knappPlats` ritar gemknappen i den. Fältet lämnar plats för knappen (`pe-14`, och `pe-28` med mikrofonen). Utan propen är fältet som förut.

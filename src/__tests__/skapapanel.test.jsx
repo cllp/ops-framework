@@ -63,7 +63,7 @@ describe("panelen i stället för modalen", () => {
     expect(within(panel).getByRole("button", { name: "Stäng" })).toBeTruthy();
   });
 
-  it("krysset (0.323.0, förut Tillbaka) återställer vyn man kom från", () => {
+  it("krysset (0.329.0, förut Tillbaka) återställer vyn man kom från", () => {
     skal();
     expect(screen.getByText("appens vy")).toBeVisible();
     oppnaSkapa();

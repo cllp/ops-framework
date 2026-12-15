@@ -30,7 +30,7 @@ import { cx } from "../lib/cx.js";
  * något hörn i varje kodbas som har den. Det är dessutom omöjligt att se att den
  * är fel utan att prova med tangentbord.
  *
- * ── ⛔ TVÅ UTSEENDEN, INGA RUTOR (0.323.0, cllp/lifehub.app#1348) ─────────
+ * ── ⛔ TVÅ UTSEENDEN, INGA RUTOR (0.329.0, cllp/lifehub.app#1348) ─────────
  *
  * Fram till 0.322 var varje alternativ en egen ruta med kant ("knappar med text
  * och rundade hörn", CP:s förslag 2026-09). CP 2026-12-15 om panelerna: "Kolla
@@ -70,8 +70,8 @@ import { cx } from "../lib/cx.js";
  * @param {string} [props.ariaLabel] Vad gruppen frågar om. ⛔ Utelämnas bara när gruppen ligger i en `OpsField`, som redan namnger den.
  * @param {string} [props.name] Formulärnamn. Ett genereras när det saknas.
  * @param {1 | 2} [props.columns] Två kolumner på bred skärm. Alltid en på smal: en etikett med förklaring i halva telefonbredden bryts sönder. Bara `lugn`.
- * @param {"lugn" | "segment"} [props.variant] (0.323.0) `lugn` (förval) eller `segment` för två eller tre korta val. Se filhuvudet.
- * @param {boolean} [props.disabled] (0.323.0) Alla val låsta, till exempel medan formuläret sparar.
+ * @param {"lugn" | "segment"} [props.variant] (0.329.0) `lugn` (förval) eller `segment` för två eller tre korta val. Se filhuvudet.
+ * @param {boolean} [props.disabled] (0.329.0) Alla val låsta, till exempel medan formuläret sparar.
  */
 export function OpsRadioGroup({ options, value, onChange, ariaLabel, name, columns = 1, variant = "lugn", disabled = false }) {
   const genererat = useId();
@@ -152,7 +152,7 @@ export function OpsRadioGroup({ options, value, onChange, ariaLabel, name, colum
           <label
             key={o.value}
             className={cx(
-              // ⛔ INGEN RUTA (0.323.0, cllp/lifehub.app#1348): ingen kant och ingen egen yta, bara pricken och texten. `min-h-11` (44 px) står
+              // ⛔ INGEN RUTA (0.329.0, cllp/lifehub.app#1348): ingen kant och ingen egen yta, bara pricken och texten. `min-h-11` (44 px) står
               // kvar: det är ett tumkrav, inte luft. Valet syns på pricken och på texten (vald `text-ink`, ovald `text-ink-secondary`).
               "flex min-h-11 flex-col justify-center gap-0.5 rounded-base py-1.5",
               "transition-colors duration-(--duration-fast) ease-standard",

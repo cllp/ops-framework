@@ -50,7 +50,7 @@ const STORLEKAR = {
  * @param {string} props.title
  * @param {string} [props.description]
  * @param {"sm"|"md"|"lg"} [props.size]
- * @param {import("react").ReactNode} [props.footer] Foten. ⛔ (0.323.0, cllp/lifehub.app#1348) Skriv den med `OpsPanelFot`: Avbryt som tyst knapp och
+ * @param {import("react").ReactNode} [props.footer] Foten. ⛔ (0.329.0, cllp/lifehub.app#1348) Skriv den med `OpsPanelFot`: Avbryt som tyst knapp och
  *   huvudknappen längst till höger, samma fot som `OpsSkapaPanel`. Modalen ritar inget streck ovanför den.
  * @param {string} [props.closeLabel] Skärmläsarnamn på stängknappen. Ska översättas.
  * @param {import("react").ReactNode} props.children
@@ -101,7 +101,7 @@ export function OpsModal({ open, onOpenChange, title, description, size = "md", 
                 <Dialog.Description className="mt-1 text-etikett text-ink-secondary">{description}</Dialog.Description>
               ) : null}
             </div>
-            {/* ⛔ SAMMA KRYSS SOM SKAPA-PANELEN (0.323.0, cllp/lifehub.app#1348): klasserna bor i `OpsPanelFot.jsx` (`STANG_KLASS`). */}
+            {/* ⛔ SAMMA KRYSS SOM SKAPA-PANELEN (0.329.0, cllp/lifehub.app#1348): klasserna bor i `OpsPanelFot.jsx` (`STANG_KLASS`). */}
             <Dialog.Close className={STANG_KLASS} aria-label={closeLabel}>
               <KryssIkon size={20} />
             </Dialog.Close>

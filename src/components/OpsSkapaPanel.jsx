@@ -61,7 +61,7 @@ import { SkapaPanelArKlarKontext, SkapaPanelKlarKontext, SkapaPanelStatusKontext
  * `max-w-2xl` (672 px) och `EventEditRouteView.jsx:145` är `max-w-4xl` (896 px). Bredden är därför en prop, `kolumn`: `"smal"` (672, grupp) och
  * `"bred"` (896, händelse, ärende och en moduls formulär). Båda breddarna inkluderar sidomarginalen `px-4`, som SS `box-border`. Skalet väljer.
  *
- * ══ ⛔ TITEL OCH KRYSS, INGET STRECK (0.323.0, cllp/lifehub.app#1348) ═══════════════════════════════════════════════════════════
+ * ══ ⛔ TITEL OCH KRYSS, INGET STRECK (0.329.0, cllp/lifehub.app#1348) ═══════════════════════════════════════════════════════════
  *
  * CP 2026-12-15, mönstret för alla paneler: samma huvud (titel och stäng) och samma fot (Avbryt och huvudknappen till höger, samma storlek). Panelen
  * hade "‹ Tillbaka" ovanför rubriken (helskärm: bredvid en centrerad rubrik, med ett streck under raden) och ett streck ovanför knappraden, och
@@ -70,7 +70,7 @@ import { SkapaPanelArKlarKontext, SkapaPanelKlarKontext, SkapaPanelStatusKontext
  *
  * @param {string} props.titel
  * @param {() => void} props.onTillbaka Krysset och Avbryt.
- * @param {string} [props.tillbakaEtikett] (före 0.323.0 Tillbaka-knappens ord) Tas emot och används inte: krysset heter "Stäng" (`stangEtikett`).
+ * @param {string} [props.tillbakaEtikett] (före 0.329.0 Tillbaka-knappens ord) Tas emot och används inte: krysset heter "Stäng" (`stangEtikett`).
  * @param {string} [props.stangEtikett] Krysset för skärmläsaren. Förval "Stäng" eller "Close".
  * @param {string} [props.skapasIEtikett] Förval "Skapas i".
  * @param {string | null} [props.skapasI] Namnet på målet. Utelämnad/`null`: ingen rad.
@@ -121,7 +121,7 @@ export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, stangEtikett
         )}
       >
         <div className={cx("mx-auto flex w-full min-h-0 flex-1 flex-col px-4 max-md:pt-(--safe-top) md:pt-4", kolumn === "smal" ? "max-w-2xl" : "max-w-4xl")}>
-          {/* ⛔ (0.323.0) Titel och kryss på en rad, som `OpsModal`, och inget streck under. `OpsSkapaRubrik`: ingen plusikon. Plusset hör
+          {/* ⛔ (0.329.0) Titel och kryss på en rad, som `OpsModal`, och inget streck under. `OpsSkapaRubrik`: ingen plusikon. Plusset hör
               till ingången, inte till vyn. */}
           <div data-skapa-huvud="" className="flex min-h-14 shrink-0 items-center justify-between gap-4">
             <OpsSkapaRubrik id={rubrikId}>{titel}</OpsSkapaRubrik>
@@ -161,7 +161,7 @@ export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, stangEtikett
         >
           <div className={cx("mx-auto flex w-full items-center justify-end gap-2 px-4 py-3", kolumn === "smal" ? "max-w-2xl" : "max-w-4xl")}>
             {/* ⛔ YTAN FINNS HELA TIDEN, TOM NÄR INGET VÄNTAR: en `role="status"` som skapas samtidigt som texten läses inte alltid upp.
-                (0.323.0) Ingen kantlinje ovanför: foten är `OpsPanelFot`, samma som dialogernas. */}
+                (0.329.0) Ingen kantlinje ovanför: foten är `OpsPanelFot`, samma som dialogernas. */}
             <OpsPanelFot onAvbryt={onTillbaka} avbrytEtikett={avbrytEtikett} status={status?.text ?? ""}>
               {sparaEtikett ? (
                 <OpsButton variant="primary" type="submit" form={formId} busy={status ? true : undefined}>

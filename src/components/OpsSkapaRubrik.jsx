@@ -22,7 +22,7 @@
 const VARIANTER = {
   panel: {
     tagg: "h2",
-    // ⛔ (0.323.0, cllp/lifehub.app#1348) Till vänster i raden med krysset, på alla bredder, som `OpsModal`s titel. Förut centrerad bredvid
+    // ⛔ (0.329.0, cllp/lifehub.app#1348) Till vänster i raden med krysset, på alla bredder, som `OpsModal`s titel. Förut centrerad bredvid
     // Tillbaka på telefonen och under Tillbaka på datorn.
     klass: "m-0 min-w-0 flex-1 truncate text-sida leading-tight text-ink max-md:text-titel",
   },

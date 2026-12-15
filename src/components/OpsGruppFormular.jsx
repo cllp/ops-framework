@@ -79,7 +79,7 @@ import { useSkapaPanelStatus } from "./skapaPanelStatus.js";
 
 /**
  * @typedef {object} GruppFormularEtiketter
- * @property {string} [visuellIdentitet] "Visuell identitet". (0.323.0) Ritas inte längre: panelen har inga versala rubriker (cllp/lifehub.app#1348).
+ * @property {string} [visuellIdentitet] "Visuell identitet". (0.329.0) Ritas inte längre: panelen har inga versala rubriker (cllp/lifehub.app#1348).
  * @property {string} [fargOchIkon] "Färg och ikon".
  * @property {string} [bildFargOchIkon] "Bild, färg och ikon": raden när gruppen kan få en bild (#905). Utan ordet bild letar den som vill byta ut ikonen mot en bild inte här.
  * @property {string} [visuellIdentitetHint]
@@ -122,7 +122,7 @@ import { useSkapaPanelStatus } from "./skapaPanelStatus.js";
  * @property {string} [epostDubblett] Felet när adressen redan är tillagd.
  * @property {string} [medlemmarHint]
  * @property {Record<"admin"|"medlem", string>} [roller]
- * @property {string} [merInstallningar] (0.323.0) Ritas inte längre: raden är `OpsMerInstallningar`, med ramverkets ord på appens språk.
+ * @property {string} [merInstallningar] (0.329.0) Ritas inte längre: raden är `OpsMerInstallningar`, med ramverkets ord på appens språk.
  * @property {string} [epostsprak] "E-postspråk".
  * @property {string} [epostsprakHint]
  * @property {Record<"sv"|"en", string>} [spraknamn]
@@ -530,7 +530,7 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
       ) : null}
 
       {/* ── 1. Visuell identitet (SS ManageGroupModalGroupImages.jsx:34-45) ───────────────────────────── */}
-      {/* ⛔ (0.323.0, cllp/lifehub.app#1348) Ingen versal rubrik och ingen ruta: CP 2026-12-15, mönstret för panelerna (punkt 7) är inga egna ytor,
+      {/* ⛔ (0.329.0, cllp/lifehub.app#1348) Ingen versal rubrik och ingen ruta: CP 2026-12-15, mönstret för panelerna (punkt 7) är inga egna ytor,
           ramar eller versala rubriker inne i panelen. Raden är märket, vad det är och pilen; det utfällda står i samma linje som fälten. */}
       <div data-gruppidentitet="">
         <button
@@ -780,7 +780,7 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
       ) : null}
 
       {/* ── 4. Mer inställningar (SS MoreSettingsDisclosure.jsx:56-100), hopfälld ────────────────────── */}
-      {/* ⛔ (0.323.0, cllp/lifehub.app#1348) Ramverkets rad (`OpsMerInstallningar`), inte en egen knapp med streck ovanför: samma rad, samma ord
+      {/* ⛔ (0.329.0, cllp/lifehub.app#1348) Ramverkets rad (`OpsMerInstallningar`), inte en egen knapp med streck ovanför: samma rad, samma ord
           och samma vänsterkant som i varje annan panel. */}
       <div data-mer-installningar="">
         <OpsMerInstallningar sprak={sprak}>

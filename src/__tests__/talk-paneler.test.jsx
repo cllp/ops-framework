@@ -81,10 +81,10 @@ function Falt() {
   );
 }
 
-/** Skalet med TALK och en vy. @param {{ talk: any, barn: import("react").ReactNode, skapa?: any }} p */
-function Skal({ talk, barn, skapa }) {
+/** Skalet med TALK och en vy. @param {{ talk: any, barn: import("react").ReactNode, skapa?: any, flytande?: boolean }} p */
+function Skal({ talk, barn, skapa, flytande = false }) {
   return (
-    <OpsAppShell brand="Ops" fasta={fasta} moduler={[]} activeHref="/" talk={talk} skapa={skapa}>
+    <OpsAppShell brand="Ops" fasta={fasta} moduler={[]} activeHref="/" talk={talk} skapa={skapa} flytandeNavigering={flytande} profilInnehall={flytande ? <span>P</span> : undefined} meny={flytande ? { sektioner: [], onLoggaUt: () => {} } : undefined}>
       {barn}
     </OpsAppShell>
   );
@@ -257,6 +257,18 @@ describe("⛔ telefonen: medan en panel är öppen är flikarna dämpade och ine
     expect(window.__panelfalt).toBe(`Mixern i rum B brummar ${SAGT}`);
     expect(talk.onTalk).not.toHaveBeenCalled();
     expect(document.querySelector("[data-skapa-panel]")).not.toBeNull();
+  });
+
+  it("⛔ den flytande raden ritar också kanten under panelen (lifehub.app#1337, kalenderdetaljen som skar i botten)", async () => {
+    render(<Skal flytande talk={skapaTalk()} skapa={{ lage: "g1", handelse: { form: Formular, katalog: null } }} barn={<OppnaSkapa />} />);
+    await flush();
+    expect(document.querySelector("[data-skapa-panel]")).not.toBeNull();
+    const nav = /** @type {HTMLElement} */ (document.querySelector("nav[data-ops-bottenrad][data-flytande-navigering]"));
+    expect(nav).not.toBeNull();
+    const kant = /** @type {HTMLElement | null} */ (nav.querySelector("[data-panelkant]"));
+    expect(kant).not.toBeNull();
+    // Kanten tar emot tryck, annars når de sidan bakom eller räknas som ett tryck utanför panelen.
+    expect(kant?.className.split(/\s+/)).toContain("pointer-events-auto");
   });
 
   it("panelen stängd: inget är dämpat och ingen kant ritas (golvet: dämpningen hör till panelen, inte till raden)", async () => {

@@ -387,8 +387,8 @@ describe("textfälten har ingen egen röstknapp", () => {
     expect(container.querySelectorAll("textarea, input")).toHaveLength(2);
   });
 
-  it("⛔ (0.323.0, lifehub.app#1348) tal={false} stänger av mikrofonen på riktigt: ingen mikrofon i skalet och inget TALK-mål", () => {
-    // Före 0.323.0 togs propen emot och ignorerades, och mikrofonen stod kvar i fältet för en tagg och en sökväg.
+  it("⛔ (0.329.0, lifehub.app#1348) tal={false} stänger av mikrofonen på riktigt: ingen mikrofon i skalet och inget TALK-mål", () => {
+    // Före 0.329.0 togs propen emot och ignorerades, och mikrofonen stod kvar i fältet för en tagg och en sökväg.
     render(
       <Tradet
         talk={skapaTalk()}

@@ -5,7 +5,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { KryssIkon } from "./icons.jsx";
 
 /**
- * Panelens fot och panelens stängknapp: en gång, för `OpsModal`, `OpsSkapaPanel` och appens dialoger (0.323.0, cllp/lifehub.app#1348).
+ * Panelens fot och panelens stängknapp: en gång, för `OpsModal`, `OpsSkapaPanel` och appens dialoger (0.329.0, cllp/lifehub.app#1348).
  *
  * ══ ⛔ HÄNDELSEN ═════════════════════════════════════════════════════════
  *

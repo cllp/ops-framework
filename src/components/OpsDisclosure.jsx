@@ -59,7 +59,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  * @param {string} [props.id]
  * @param {boolean} [props.lat] (0.209.0, cllp/lifehub.app#706) Innehållet ritas först när avsnittet är utfällt, och tas bort när det fälls ihop. `<details>` ritar annars sitt innehåll
  *   också hopfällt (bara dolt), och ett innehåll som läser något när det ritas ("I repot" i Biblioteket läser repot) hade då läst det för varje plats som visas, utan att någon bett om det.
- * @param {"kort" | "rad"} [props.variant] (0.323.0, cllp/lifehub.app#1348) `kort` (förval): ett avsnitt med svag yta och pilen till höger, för en
+ * @param {"kort" | "rad"} [props.variant] (0.329.0, cllp/lifehub.app#1348) `kort` (förval): ett avsnitt med svag yta och pilen till höger, för en
  *   post eller en grupp av rader. `rad`: en tyst rad i ett formulär, utan egen yta, med pilen före texten och samma vänsterkant som fälten; det
  *   utfällda står i samma linje som resten av formuläret. Se `OpsMerInstallningar`, som är den raden med ramverkets ord.
  */
@@ -84,7 +84,7 @@ export function OpsDisclosure({ summary, children, defaultOpen = false, open, on
   }
 
   if (variant === "rad") {
-    // ⛔ EN TYST RAD, INGEN RUTA (0.323.0, cllp/lifehub.app#1348). CP 2026-12-15 om Nytt projekt: "Mer inställningar" var en fylld ruta
+    // ⛔ EN TYST RAD, INGEN RUTA (0.329.0, cllp/lifehub.app#1348). CP 2026-12-15 om Nytt projekt: "Mer inställningar" var en fylld ruta
     // (`rounded-lg bg-hover`) med fälten indragna inuti, alltså en egen yta mitt i panelen. Mönstret (punkt 4): en rad med pil, utan egen ruta,
     // och det utfällda står i samma linje som resten. Pilen står före ordet, som i skissen, och raden har ingen vågrät luft: dess vänsterkant
     // är fältens. 44 px träffyta som kortet.
@@ -149,13 +149,13 @@ export function OpsDisclosure({ summary, children, defaultOpen = false, open, on
   );
 }
 
-/** Ramverkets ord för raden (0.323.0). */
+/** Ramverkets ord för raden (0.329.0). */
 const ORD = {
   merInstallningar: { sv: "Mer inställningar", en: "More settings" },
 };
 
 /**
- * "Mer inställningar" i ett formulär (0.323.0, cllp/lifehub.app#1348): en `OpsDisclosure` med `variant="rad"` och ramverkets ord.
+ * "Mer inställningar" i ett formulär (0.329.0, cllp/lifehub.app#1348): en `OpsDisclosure` med `variant="rad"` och ramverkets ord.
  *
  * ⛔ ETIKETTEN ÄR INTE APPENS. CP 2026-12-15: samma rad hette "Mer inställningar", "Mer" och "Mer uppgifter" i olika paneler, och samma sak med
  * tre namn ser ut som tre olika saker. Raden heter därför samma sak överallt, på appens språk, och tar ingen egen text. Det som inte är

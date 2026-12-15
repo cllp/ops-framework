@@ -152,7 +152,7 @@ describe("skalet: redigeringsläget i skapa-panelen", () => {
     expect([param("skapa"), param("redigera"), param("handelse")]).toEqual(["handelse", "h1", "h1"]);
   });
 
-  it("krysset (0.323.0, förut Tillbaka) går tillbaka till händelsepanelen utan att spara, och adressen tappar redigera", async () => {
+  it("krysset (0.329.0, förut Tillbaka) går tillbaka till händelsepanelen utan att spara, och adressen tappar redigera", async () => {
     const user = await oppnaPanelOchPenna();
     const p = await screen.findByRole("region", { name: "Redigera händelse" });
     await user.clear(within(p).getByRole("textbox", { name: "Rubrik" }));

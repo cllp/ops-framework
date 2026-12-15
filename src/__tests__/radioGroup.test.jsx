@@ -64,7 +64,7 @@ describe("OpsRadioGroup", () => {
     expect(() => render(<OpsRadioGroup options={[]} value="a" onChange={() => {}} />)).toThrow(/minst två/);
   });
 
-  it("⛔ (0.323.0, lifehub.app#1348) förvalet är lugnt: ingen ruta och ingen kant runt valen", () => {
+  it("⛔ (0.329.0, lifehub.app#1348) förvalet är lugnt: ingen ruta och ingen kant runt valen", () => {
     render(<OpsRadioGroup options={choice} value="ekonomi" onChange={() => {}} ariaLabel="Sort" />);
     const grupp = screen.getByRole("radiogroup", { name: "Sort" });
     expect(grupp.getAttribute("data-radio-variant")).toBe("lugn");
@@ -73,7 +73,7 @@ describe("OpsRadioGroup", () => {
     }
   });
 
-  it("⛔ (0.323.0) segment: två eller tre val på en rad, fortfarande nativa radios i en radiogroup (inte en tablist)", () => {
+  it("⛔ (0.329.0) segment: två eller tre val på en rad, fortfarande nativa radios i en radiogroup (inte en tablist)", () => {
     const onChange = vi.fn();
     const val = [{ value: "grupp", label: "Gruppens" }, { value: "befintlig", label: "Befintlig" }, { value: "egen", label: "Egen" }];
     render(<OpsRadioGroup variant="segment" options={val} value="grupp" onChange={onChange} ariaLabel="Kalender" />);
@@ -88,7 +88,7 @@ describe("OpsRadioGroup", () => {
     expect(onChange).toHaveBeenCalledWith("egen");
   });
 
-  it("⛔ (0.323.0) segment kastar vid fyra val och vid hint, och disabled låser alla val", () => {
+  it("⛔ (0.329.0) segment kastar vid fyra val och vid hint, och disabled låser alla val", () => {
     expect(() => render(<OpsRadioGroup variant="segment" options={choice.map((c) => ({ value: c.value, label: c.label }))} value="ekonomi" onChange={() => {}} />)).toThrow(/två eller tre/);
     expect(() => render(<OpsRadioGroup variant="segment" options={choice.slice(0, 2)} value="ekonomi" onChange={() => {}} />)).toThrow(/ingen hint/);
     render(<OpsRadioGroup variant="segment" disabled options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} value="a" onChange={() => {}} ariaLabel="Låst" />);

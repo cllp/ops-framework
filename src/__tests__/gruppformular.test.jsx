@@ -37,7 +37,7 @@ const rita = (p = {}) => {
 
 const skicka = () => fireEvent.submit(document.querySelector("form#f"));
 
-/** "Mer inställningar" är ramverkets rad (`OpsMerInstallningar`, 0.323.0): en `<summary>`, inte en knapp med aria-expanded. */
+/** "Mer inställningar" är ramverkets rad (`OpsMerInstallningar`, 0.329.0): en `<summary>`, inte en knapp med aria-expanded. */
 const merRad = (ord = "Mer inställningar") => /** @type {HTMLElement} */ (screen.getByText(ord).closest("summary"));
 
 describe("⛔ fälten i SS ordning", () => {
@@ -66,7 +66,7 @@ describe("⛔ fälten i SS ordning", () => {
     rita();
     expect(screen.getByRole("button", { name: /Färg och ikon/ })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("group", { name: "Färg" })).toBeNull();
-    // ⛔ (0.323.0) Raden är ramverkets `OpsMerInstallningar` (`<details>`): hopfälld, och fälten finns i den utan att synas.
+    // ⛔ (0.329.0) Raden är ramverkets `OpsMerInstallningar` (`<details>`): hopfälld, och fälten finns i den utan att synas.
     const mer = /** @type {HTMLDetailsElement} */ (merRad().closest("details"));
     expect(mer.open).toBe(false);
     expect(mer.getAttribute("data-ops-disclosure")).toBe("rad");

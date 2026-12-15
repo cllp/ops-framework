@@ -8,7 +8,7 @@ import { OpsSkapaPanel } from "../components/OpsSkapaPanel.jsx";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
 
 /**
- * Panelmönstret (0.323.0, cllp/lifehub.app#1348, CP 2026-12-15: "Bygg panelmönstret."). Det jsdom kan mäta: ordningen i foten, att Avbryt är
+ * Panelmönstret (0.329.0, cllp/lifehub.app#1348, CP 2026-12-15: "Bygg panelmönstret."). Det jsdom kan mäta: ordningen i foten, att Avbryt är
  * tyst och huvudknappen sist, att varken foten eller skapa-panelen bär ett streck, att skapa-panelens huvud är titel och kryss, och att
  * "Mer inställningar" är en tyst rad med ramverkets ord. Hur det ser ut mäts i webbläsaren (`check-skalyta`, avsnitt 15).
  */
