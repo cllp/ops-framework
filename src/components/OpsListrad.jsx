@@ -66,6 +66,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  * @param {boolean} [props.forvaltOppen] Raden börjar utfälld.
  * @param {(oppen: boolean) => void} [props.onVaxla] Anropas när raden fälls ut eller ihop. För en app som monterar det tunga i utfällningen först när
  *   raden öppnats (en fillista som annars hade prenumererat per rad).
+ * @param {"li" | "div"} [props.som] `div` när anroparen redan ritar listans `<li>` (en rad i ett svep- eller markeringsomslag som själv är listposten). Förval `li`.
  * @param {(inre: import("react").ReactNode) => import("react").ReactNode} [props.omslag] Lägger radens innehåll i ett omslag inuti `<li>`, för gester
  *   (svep och långtryck, `RadGester`). Raden själv förblir listans `<li>`, så listan är en giltig lista.
  * @param {string} [props.expandLabel] Förval "Visa detaljer för".
@@ -95,6 +96,7 @@ function OpsListradRitad({
   forvaltOppen = false,
   onVaxla,
   omslag,
+  som = "li",
   expandLabel = ORD_OPSLISTRAD.expandLabel.sv,
   knapparEtikett = ORD_OPSLISTRAD.knapparEtikett.sv,
 }) {
@@ -235,8 +237,10 @@ function OpsListradRitad({
     </div>
   );
 
+  if (som !== "li" && som !== "div") throw new Error(`OpsListrad: okänt som "${som}". Giltiga: li, div.`);
+  const Rad = som;
   return (
-    <li
+    <Rad
       {...markor}
       data-listrad=""
       data-oppen={harUtfallning && oppen ? "" : undefined}
@@ -246,7 +250,7 @@ function OpsListradRitad({
       )}
     >
       {omslag ? omslag(inre) : inre}
-    </li>
+    </Rad>
   );
 }
 

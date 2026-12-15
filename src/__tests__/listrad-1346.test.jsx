@@ -104,6 +104,18 @@ describe("OpsListrad", () => {
     fel.mockRestore();
   });
 
+  it("ritas som div när anroparen redan ritar listans li", () => {
+    const { container } = render(
+      <ul>
+        <li data-omslag="">
+          <OpsListrad som="div" namn="Rad" titel="Rad" />
+        </li>
+      </ul>,
+    );
+    expect(container.querySelector("[data-omslag] > div[data-listrad]")).not.toBeNull();
+    expect(container.querySelectorAll("li")).toHaveLength(1);
+  });
+
   it("en preliminär post har en streckad kant", () => {
     const { container } = rita({ preliminar: true });
     expect(container.querySelector("[data-listrad-kant]")).toHaveClass("border-dashed", "border-l-3", "border-l-slag-1");
