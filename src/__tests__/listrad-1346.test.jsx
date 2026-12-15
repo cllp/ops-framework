@@ -184,6 +184,14 @@ describe("OpsEventList ritar OpsListrad (Idag och Kommande)", () => {
   });
 });
 
+describe("anteckningen som radens korta text", () => {
+  it("en rad utan details fäller ut sin anteckning", () => {
+    render(<OpsEventList events={[{ id: "a", title: "Faktum", daysLeft: 2, anteckning: "Betalningsdatum saknas." }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Visa detaljer för Faktum" }));
+    expect(screen.getByText("Betalningsdatum saknas.")).toBeVisible();
+  });
+});
+
 describe("Detaljpanelen utan rutor och streck", () => {
   const RAD = {
     id: "ekonomi:forsakring",

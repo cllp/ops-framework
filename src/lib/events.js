@@ -73,7 +73,7 @@
  * @property {import("react").ReactNode} [bilagor] (0.323.0) Bilagorna i den utfällda raden, appens noder (en länk med namn och storlek).
  * @property {ReadonlyArray<{ etikett: string, varde: import("react").ReactNode, under?: import("react").ReactNode }>} [fakta] (0.323.0) Faktan i radens panel,
  *   som etikett och värde (`HandelseVy.fakta`).
- * @property {string} [anteckning] (0.323.0) En anteckning i panelens mjuka ruta.
+ * @property {string} [anteckning] (0.323.0) En anteckning i panelens mjuka ruta. Har raden ingen `details` är den också radens korta text när raden fälls ut.
  * @property {string} [hjalp] (0.323.0) Systemtext om raden ("Försvinner när underlaget ändras"), bakom panelens frågetecken.
  * @property {string} [updatedAt] Senast ändrad (t.ex. "2026-09-18"), höger i kompakta raden.
  * @property {string} [handelseId] (0.40.0, #214) Raden ÄR en händelse med en egen panel (`OpsHandelsePanel`): ett tryck på kortet öppnar den. Id:t är appens, och

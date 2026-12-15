@@ -375,7 +375,9 @@ function OpsEventListRitad({
         }
         // ⛔ PILEN BARA NÄR DET FINNS NÅGOT ATT FÄLLA UT: text, bilagor, ursprunget (listan utan panel) eller källans egna knappar. Öppna ensamt är
         // ingen utfällning: titeln öppnar redan panelen.
-        const harInnehall = Boolean(h.details || h.bilagor || (!rader && (h.skapadAv || h.ursprung)));
+        // ⛔ ANTECKNINGEN ÄR RADENS KORTA TEXT NÄR RADEN INTE HAR `details` (0.323.0): i panelen står den i sin mjuka ruta, i den utfällda raden som texten.
+        const utfallning = h.details ?? (typeof h.anteckning === "string" && h.anteckning ? <p className="m-0 whitespace-pre-line">{h.anteckning}</p> : undefined);
+        const harInnehall = Boolean(utfallning || h.bilagor || (!rader && (h.skapadAv || h.ursprung)));
 
         const under = h.atgard || h.svar ? (
           <>
@@ -408,7 +410,7 @@ function OpsEventListRitad({
             tid={h.tid}
             etikett={h.status && h.status !== "akut" ? statusWords[h.status] : undefined}
             sedd={h.ny === false}
-            utfallning={h.details}
+            utfallning={utfallning}
             bilagor={h.bilagor}
             knappar={harInnehall || kallanHarKnappar ? knappar : []}
             under={under}
