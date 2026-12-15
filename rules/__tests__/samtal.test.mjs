@@ -279,6 +279,11 @@ describe("⛔ läst-status: bara personen själv, bara i ett samtal hen får lä
     await assertSucceeds(getDoc(doc(som(ANNA), `samtal/${annaBo}/last/${ANNA}`)));
     await assertSucceeds(setDoc(doc(som(ANNA), `samtal/${annaBo}/last/${ANNA}`), { lastTill: nu() }));
   });
+  it("Anna flyttar sitt läsmärke BAKÅT (Markera oläst, cllp/lifehub.app#1344): märket är hennes eget, och en äldre tid är en tid", async () => {
+    await assertSucceeds(setDoc(doc(som(ANNA), `samtal/${annaBo}/last/${ANNA}`), { lastTill: nu() }));
+    await assertSucceeds(setDoc(doc(som(ANNA), `samtal/${annaBo}/last/${ANNA}`), { lastTill: nu() - 3600000 }));
+    await assertSucceeds(setDoc(doc(som(ANNA), `samtal/${annaBo}/last/${ANNA}`), { lastTill: 0 }));
+  });
   it("Bo sätter sitt första läsmärke", async () => {
     await assertSucceeds(setDoc(doc(som(BO), `samtal/${annaBo}/last/${BO}`), { lastTill: nu() }));
   });

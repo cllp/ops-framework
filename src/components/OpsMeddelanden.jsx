@@ -117,6 +117,8 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [alla] Förval "Alla".
  * @property {string} [olasta] Förval "Olästa".
  * @property {string} [oppnaSamtal] (cllp/lifehub.app#1344) Åtgärden i menyn som ett långtryck på en samtalsrad ger. Förval "Öppna".
+ * @property {string} [markeraOlast] (cllp/lifehub.app#1344) Åtgärden som flyttar läsmärket tillbaka, så att samtalet räknas som oläst igen. Förval "Markera oläst".
+ * @property {string} [markeraOlastFel] (cllp/lifehub.app#1344) Texten när läsmärket inte gick att flytta. Förval "Det gick inte att markera som oläst."
  * @property {string} [sok] Förval "Sök i meddelanden".
  * @property {string} [rensaSok] Förval "Rensa sökningen".
  * @property {string} [tomt] Förval "Inga samtal än".
@@ -348,6 +350,8 @@ const ORD_MEDDELANDEN = {
   alla: { sv: "Alla", en: "All" },
   olasta: { sv: "Olästa", en: "Unread" },
   oppnaSamtal: { sv: "Öppna", en: "Open" },
+  markeraOlast: { sv: "Markera oläst", en: "Mark as unread" },
+  markeraOlastFel: { sv: "Det gick inte att markera som oläst.", en: "Could not mark it as unread." },
   sok: { sv: "Sök i meddelanden", en: "Search messages" },
   rensaSok: { sv: "Rensa sökningen", en: "Clear the search" },
   tomt: { sv: "Inga samtal än", en: "No conversations yet" },
@@ -972,6 +976,10 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
   const valdId = nyttLage || nyttAmneLage ? null : valt !== undefined ? valt : egetVal;
   // ⛔ `oppet`: det öppna samtalet räknas inte lokalt av inkorgen (omgranskningen av PR 390), se `useSamtal`.
   const { rader, laddar, fel, olasta, olastaFler, lasOm, laggIn } = useSamtal({ kalla, groupId, uid, oppet: valdId });
+  // (cllp/lifehub.app#1344) "Markera oläst" i radernas meny. Ett nej står över listan tills nästa försök, det sväljs inte.
+  const [olastFel, setOlastFel] = useState(false);
+  /** @param {any} r */
+  const olastPost = (r) => olastposter(kalla, uid, r, t, () => { setOlastFel(false); lasOm(); }, () => setOlastFel(true));
   /** @param {string | null} id @param {{ nytt?: true | "agent", agent?: string }} [val] */
   const valj = (id, val) => {
     if (valt === undefined) setEgetVal(id);
@@ -1308,13 +1316,18 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             </div>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+              {olastFel ? (
+                <li data-olast-fel="" role="alert" className="px-2 pb-1 text-hjalp text-danger">
+                  {t.markeraOlastFel}
+                </li>
+              ) : null}
               {poster.map((post) => {
                 if (post.typ === "agent") {
                   const aktivAgent = listadAgent === post.agent || amnesAgent === post.agent;
                   const m = namn.get(post.agent);
                   return (
                     <li key={`agent-${post.agent}`}>
-                      <RadGester namn={namnFor(post.agent)} poster={[{ id: "oppna", etikett: t.oppnaSamtal, onValj: () => valj(null, { agent: post.agent }) }]}>
+                      <RadGester namn={namnFor(post.agent)} poster={[{ id: "oppna", etikett: t.oppnaSamtal, onValj: () => valj(null, { agent: post.agent }) }, ...(post.olasta === 0 ? olastPost(agentensSenasteLasta(post.rader, uid)) : [])]}>
                       <button
                         type="button"
                         data-agentrad={post.agent}
@@ -1353,7 +1366,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                 const s = r.senaste;
                 return (
                   <li key={r.samtal.id}>
-                    <RadGester namn={rubrikFor(r)} poster={[{ id: "oppna", etikett: t.oppnaSamtal, onValj: () => valj(r.samtal.id) }]}>
+                    <RadGester namn={rubrikFor(r)} poster={[{ id: "oppna", etikett: t.oppnaSamtal, onValj: () => valj(r.samtal.id) }, ...olastPost(r)]}>
                     <button
                       type="button"
                       data-samtalsrad={r.samtal.slag}
@@ -1658,6 +1671,48 @@ function NyttAmne({ kalla, uid, groupId, agent, utkast, marke, samtalsprops, onT
 }
 
 /**
+ * ⛔ MENYPOSTEN "MARKERA OLÄST" (cllp/lifehub.app#1344, CP 2026-12-15). Flyttar personens läsmärke tillbaka (`kalla.markeraOlast`), så att samtalet
+ * räknas som oläst igen i räknaren, på raden och i filtret Olästa.
+ *
+ * Posten finns BARA när den kan göra något: raden är ett riktigt samtal (inte gruppchattens platshållare, `ej`), den är läst nu (`olasta` 0, annars
+ * är den redan oläst), och det senaste meddelandet är någon annans (är det ditt eget finns inget som kan bli oläst, och märket flyttades inte).
+ * Saknar källan `markeraOlast` (en egen källa utan funktionen) utebliver posten, så att menyn aldrig lovar något den inte kan.
+ *
+ * ⛔ ETT NEJ SVÄLJS INTE (regel 5): `vidFel` anropas när märket inte gick att flytta, med eller utan felet, och vyn säger det.
+ *
+ * @param {any} kalla @param {string} uid
+ * @param {any} r En rad ur inkorgens översikt, eller `null`.
+ * @param {{ markeraOlast: string }} t
+ * @param {() => void} klart Anropas när märket flyttats, för att läsa om inkorgen.
+ * @param {() => void} vidFel
+ * @returns {Array<{ id: string, etikett: string, onValj: () => void }>}
+ */
+function olastposter(kalla, uid, r, t, klart, vidFel) {
+  if (typeof kalla?.markeraOlast !== "function" || !r || r.ej || !r.senaste || r.senaste.av === uid || r.olasta > 0) return [];
+  return [
+    {
+      id: "olast",
+      etikett: t.markeraOlast,
+      onValj: () => {
+        Promise.resolve(kalla.markeraOlast(r.samtal.id, uid)).then((ok) => (ok === false ? vidFel() : klart()), vidFel);
+      },
+    },
+  ];
+}
+
+/**
+ * Agentens senaste samtal som är läst och vars senaste meddelande är agentens, för "Markera oläst" på agentens rad. Agentens rad är summan av ämnena:
+ * den är oläst så fort ett ämne är det, och posten behövs bara när allt är läst. Då är det det senaste ämnet som blir oläst igen.
+ *
+ * @param {ReadonlyArray<any>} rader @param {string} uid
+ */
+function agentensSenasteLasta(rader, uid) {
+  let b = null;
+  for (const r of rader) if (r.senaste && r.senaste.av !== uid && (!b || r.senaste.tid > b.senaste.tid)) b = r;
+  return b;
+}
+
+/**
  * Agentens samtal (0.106.0, #386 skiva 2, skissen CP godkände): "Nytt samtal" överst, och under den ett samtal per ämne med
  * rubriken, senaste raden och tiden. Arkiverade ämnen läses först när "Visa arkiverade" trycks, och då en gång.
  *
@@ -1698,7 +1753,7 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, marke, rader, t
     return (
       <li key={r.samtal.id} className="flex items-center gap-1">
         <div className="min-w-0 flex-1">
-        <RadGester namn={rubrik} poster={[{ id: "oppna", etikett: t.oppnaSamtal, onValj: () => onValj(r.samtal.id) }]}>
+        <RadGester namn={rubrik} poster={[{ id: "oppna", etikett: t.oppnaSamtal, onValj: () => onValj(r.samtal.id) }, ...(arkiverad ? [] : olastposter(kalla, uid, r, t, () => onAndrat?.(), () => setArkiv((a) => ({ ...a, fel: t.markeraOlastFel }))))]}>
         <button
           type="button"
           data-amnesrad={r.samtal.id}

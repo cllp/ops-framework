@@ -9,7 +9,7 @@ import { LANGTRYCK_MS } from "../lib/apparark.js";
  * Långtryck på en samtalsrad i Meddelanden ger en meny (cllp/lifehub.app#1344, CP 2026-12-15: "Kör på förslaget").
  *
  * Rött utan ändringen: raderna var rena knappar utan `useLangtryck`, och ett långt tryck gav ingen meny. Menyn har Öppna, som gör det raden gör vid ett tryck.
- * ⛔ "Markera oläst" finns inte: ingen funktion för det finns i källan (`markeraLast` sätter bara ett läsmärke framåt, och vyn skickar aldrig en äldre tid).
+ * Markera oläst har sitt eget prov (`meddelanden-markera-olast-1344.test.jsx`). Raderna här är olästa, så de ger bara Öppna.
  */
 const MEDLEMMAR = [
   { userId: "anna", namn: "Anna Ek", typ: "person", status: "aktiv" },
