@@ -23,8 +23,8 @@ Hindret (vad som saknas) stod som en gul `OpsBanner` mitt i dialogen, ett läsfe
 
 ### Rättat
 
-- **`OpsToast` över en öppen dialog:** viewporten saknade `pointer-events-auto` och märket `OVANFOR_PANEL`. En modal gör resten av sidan otryckbar och räknar ett tryck
-  utanför som att dialogen ska stängas, så en varning som lades medan en dialog var öppen gick inte att stänga och ett tryck på krysset stängde dialogen. Samma märke som TALK:s yta och bottenraden.
+- **`OpsToast` över en öppen dialog:** viewporten saknade märket `OVANFOR_PANEL` och varningarna saknade `pointer-events-auto`. En modal gör resten av sidan otryckbar och räknar ett tryck
+  utanför som att dialogen ska stängas, så en varning som lades medan en dialog var öppen gick inte att stänga och ett tryck på krysset stängde dialogen. Märket sitter på viewporten och `pointer-events-auto` på varje varning, aldrig på den tomma viewporten (den är fixed och full bredd och hade svalt tryck på allt under den).
 
 ## 0.322.0
 

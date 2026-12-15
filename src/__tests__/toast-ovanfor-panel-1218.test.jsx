@@ -23,10 +23,23 @@ describe("toast över en öppen dialog, #1218", () => {
     await act(async () => fireEvent.click(screen.getByText("Visa")));
     const viewport = document.querySelector("[data-ops-ovanfor-panel]");
     expect(viewport).not.toBeNull();
-    expect(viewport.className).toContain("pointer-events-auto");
+    expect(viewport.className).not.toContain("pointer-events-auto");
+    expect(document.querySelector("[data-toast-kvar]").className).toContain("pointer-events-auto");
     const kryss = /** @type {HTMLElement} */ (document.querySelector("[data-toast-kvar] button[aria-label='Stäng']"));
     await act(async () => { fireEvent.pointerDown(kryss); fireEvent.click(kryss); });
     expect(document.querySelector("[data-toast-kvar]")).toBeNull();
     expect(stang).not.toHaveBeenCalled();
+  });
+});
+
+describe("tom viewport, #1218", () => {
+  it("ger inte pointer-events-auto, så att tryck på det som ligger under går igenom", () => {
+    const klick = vi.fn();
+    render(<OpsToastProvider><button onClick={klick}>Under</button></OpsToastProvider>);
+    const viewport = /** @type {HTMLElement} */ (document.querySelector("[data-ops-ovanfor-panel]"));
+    expect(viewport.className).not.toMatch(/pointer-events-auto/);
+    expect(viewport.querySelector("[data-toast-kvar]")).toBeNull();
+    fireEvent.click(screen.getByText("Under"));
+    expect(klick).toHaveBeenCalledOnce();
   });
 });

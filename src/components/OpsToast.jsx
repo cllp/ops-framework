@@ -130,7 +130,7 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
             onOpenChange={(open) => {
               if (!open) setPoster((tidigare) => tidigare.filter((t) => t.id !== p.id));
             }}
-            className={cx("flex rounded-md border shadow-md", p.kompakt ? "items-center gap-1 py-0 pl-3 pr-0" : "items-start gap-3 p-3", TONER[p.tone] ?? TONER.info)}
+            className={cx("pointer-events-auto flex rounded-md border shadow-md", p.kompakt ? "items-center gap-1 py-0 pl-3 pr-0" : "items-start gap-3 p-3", TONER[p.tone] ?? TONER.info)}
           >
             <div className={cx("min-w-0 flex-1", p.kompakt && "flex items-center gap-2")}>
               <Toast.Title className={cx("m-0 text-etikett", p.kompakt && "min-w-0 flex-1 truncate")} title={p.kompakt ? p.title : undefined}>{p.title}</Toast.Title>
@@ -172,8 +172,8 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
             hamnar toasten bakom/under bottennavigeringen på en telefon. På
             desktop finns ingen bottenrad, så då räcker den säkra ytan. */}
         {/* ⛔ OVANFÖR EN ÖPPEN PANEL (cllp/lifehub.app#1218): en modal gör resten av sidan otryckbar (`pointer-events: none` på kroppen), så en varning som lades medan dialogen var öppen
-            gick inte att stänga, och ett tryck på dess kryss räknades som ett tryck utanför och stängde dialogen. Samma märke och samma `pointer-events-auto` som TALK:s yta och bottenraden. */}
-        <Toast.Viewport {...{ [OVANFOR_PANEL]: "" }} className="pointer-events-auto fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
+            gick inte att stänga, och ett tryck på dess kryss räknades som ett tryck utanför och stängde dialogen. Märket sitter på viewporten, `pointer-events-auto` på varje varning och INTE på viewporten: den är fixed och full bredd, och med auto hade en tom viewport svalt tryck på allt under den. */}
+        <Toast.Viewport {...{ [OVANFOR_PANEL]: "" }} className="fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
       </Toast.Provider>
     </ToastContext.Provider>
   );
