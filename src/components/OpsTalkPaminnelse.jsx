@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { OpsBanner } from "./OpsBanner.jsx";
+import { useEffect, useState } from "react";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsDatePicker } from "./OpsDatePicker.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
@@ -7,6 +6,7 @@ import { OpsModal } from "./OpsModal.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 import { OpsTimePicker } from "./OpsTimePicker.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
+import { useOpsToast } from "./OpsToast.jsx";
 import { rapporteraFel } from "../lib/felrapport.js";
 import { ordet } from "../lib/ord.js";
 import { tolkaTalkPaminnelse } from "../lib/talkpaminnelse.js";
@@ -38,6 +38,12 @@ const ORD = {
  * när den lyckats), till exempel "Spara i Kalender och visa den". `atgard.onClick` är en knapp i rutan, till exempel vägen till kalendrarna.
  * Utan `hinder` står den allmänna texten kvar, utan återvändsgränden.
  *
+ * ⛔ HINDER OCH FEL SYNS SOM EN FLYTANDE VARNING, ALDRIG SOM EN GUL RUTA I FLÖDET (0.323.0, cllp/lifehub.app#1218 och beslutet i #1310). CP: "Bort med
+ * dom jävla rutorna", "De behöver vara flytande varningar om det skall komma upp, som man kan stänga". Hindret, ett läsfel och ett misslyckat sparande
+ * visas i `OpsToast` (kvar tills de stängs, med kryss, `nyckel` så att samma varning inte läggs på hög) och trycker inte undan dialogens fält. En
+ * stängd varning visas inte igen förrän hindret ändras. Texten ligger också som `sr-only` i dialogen, eftersom Radix döljer allt utanför dialogen för
+ * skärmläsare. Fältfelet "Fyll i rubrik, dag och tid" hör till fälten och står kvar under dem. Kräver `OpsToastProvider` (skalet har den).
+ *
  * @param {{text:string,onStang:()=>void,kanSpara:boolean,onSpara:(utkast:Paminnelseutkast)=>Promise<unknown>,nu?:Date,laddar?:boolean,lasfel?:string,hinder?:Paminnelsehinder}} p
  */
 export function OpsTalkPaminnelse({ text, onStang, kanSpara, onSpara, nu, laddar = false, lasfel, hinder }) {
@@ -46,28 +52,39 @@ export function OpsTalkPaminnelse({ text, onStang, kanSpara, onSpara, nu, laddar
   const [utkast, setUtkast] = useState(() => tolkaTalkPaminnelse(text, nu));
   const [fel, setFel] = useState("");
   const [sparar, setSparar] = useState(false);
+  const toast = useOpsToast();
   const visaHinder = !kanSpara && !laddar && !lasfel;
   const atgard = visaHinder ? hinder?.atgard : undefined;
   // Spara, eller hindrets sparande när Spara inte går (`atgard.spara`). `null`: inget att spara med.
   const sparaMed = kanSpara ? onSpara : atgard && "spara" in atgard ? atgard.spara : null;
+  const hinderText = visaHinder ? hinder?.text ?? ordet(ORD, "saknas", sprak) : "";
+  const hinderKlick = atgard && "onClick" in atgard ? atgard.onClick : undefined;
+  const hinderEtikett = atgard && "onClick" in atgard ? atgard.etikett : undefined;
+  // Varningen läggs när hindret uppstår eller ändras, och går att stänga. `toast.show` byter ut en med samma nyckel.
+  useEffect(() => {
+    if (hinderText) toast.show({ tone: "info", title: hinderText, kvar: true, nyckel: "talk-paminnelse-hinder", atgard: hinderKlick && hinderEtikett ? { etikett: hinderEtikett, onKlick: hinderKlick } : undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `toast` är en ny omslagsfunktion i varje rendering, och varningen ska bara läggas när hindret ändras.
+  }, [hinderText, hinderEtikett]);
+  useEffect(() => {
+    if (lasfel) toast.show({ tone: "danger", title: lasfel, kvar: true, nyckel: "talk-paminnelse-lasfel" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- samma skäl som ovan.
+  }, [lasfel]);
   const spara = async () => {
     if (sparar || !sparaMed) return;
     if (!utkast.rubrik.trim() || !utkast.datum || !utkast.tid) { setFel(ordet(ORD, "falt", sprak)); return; }
     setSparar(true); setFel("");
     try { await sparaMed(utkast); onStang(); }
-    catch (e) { rapporteraFel(e, { yta: "OpsTalkPaminnelse", steg: "spara" }); setFel(ordet(ORD, "misslyckades", sprak)); }
+    catch (e) { rapporteraFel(e, { yta: "OpsTalkPaminnelse", steg: "spara" }); toast.show({ tone: "danger", title: ordet(ORD, "misslyckades", sprak), kvar: true, nyckel: "talk-paminnelse-misslyckades" }); }
     finally { setSparar(false); }
   };
   const sparaEtikett = !kanSpara && atgard && "spara" in atgard ? atgard.etikett : ordet(ORD, "spara", sprak);
-  const rutansKnapp = atgard && "onClick" in atgard ? <OpsButton variant="secondary" size="sm" onClick={atgard.onClick}>{atgard.etikett}</OpsButton> : undefined;
   return <OpsModal open onOpenChange={open => { if (!open && !sparar) onStang(); }} title={ordet(ORD, "titel", sprak)} size="sm" footer={<><OpsButton variant="secondary" disabled={sparar} onClick={onStang}>{ordet(ORD, "avbryt", sprak)}</OpsButton><OpsButton variant="primary" disabled={!sparaMed} busy={sparar} busyLabel={ordet(ORD, "sparar", sprak)} onClick={spara}>{sparaEtikett}</OpsButton></>}>
     <div className="flex flex-col gap-4">
       <OpsField label={ordet(ORD, "rubrik", sprak)}><OpsInput value={utkast.rubrik} disabled={sparar} onChange={rubrik => setUtkast({ ...utkast, rubrik })} /></OpsField>
       <OpsField label={ordet(ORD, "dag", sprak)}><OpsDatePicker locale={sprak === "en" ? "en-GB" : "sv-SE"} placeholder={ordet(ORD, "valjDag", sprak)} value={utkast.datum} disabled={sparar} onChange={datum => setUtkast({ ...utkast, datum: datum ?? "" })} /></OpsField>
       <OpsField label={ordet(ORD, "tid", sprak)}><OpsTimePicker value={utkast.tid} disabled={sparar} timAriaLabel={ordet(ORD, "timme", sprak)} minutAriaLabel={ordet(ORD, "minut", sprak)} onChange={tid => setUtkast({ ...utkast, tid: tid ?? "" })} /></OpsField>
       {laddar ? <OpsVantar text={ordet(ORD, "laser", sprak)} /> : null}
-      {lasfel ? <OpsBanner tone="danger" title={lasfel} /> : null}
-      {visaHinder ? <OpsBanner tone="warning" title={hinder?.text ?? ordet(ORD, "saknas", sprak)} action={rutansKnapp} /> : null}
+      {hinderText || lasfel ? <p role="status" className="sr-only">{lasfel || hinderText}</p> : null}
       {fel ? <p role="alert" className="text-etikett text-danger">{fel}</p> : null}
     </div>
   </OpsModal>;
