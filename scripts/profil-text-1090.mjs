@@ -24,7 +24,9 @@ try {
    const vr = await p.locator("[data-profil-sprak]").boundingBox();
    if (!nr || !vr || vr.x < nr.x || vr.y >= nr.y + nr.height || vr.y + vr.height <= nr.y) fel.push(`${width}: språkvalet ligger inte till höger på namnraden`);
    if (matt.scroll > matt.client + 1) fel.push(`${width}: e-posten klipps, ${matt.client} px för ${matt.scroll} px text`);
-   if (await p.getByRole("link",{name:"Back to Tools",exact:true}).count() !== 1) fel.push(`${width}: tillbaka-länken är inte helt engelsk`);
+   // ⛔ Under 768 px är länken upp till Verktyg dold sedan 0.322.1 (lifehub.app#1337): bottenraden är vägen ut. Ingen svensk rest får synas där heller.
+   if (width >= 768 && await p.getByRole("link",{name:"Back to Tools",exact:true}).count() !== 1) fel.push(`${width}: tillbaka-länken är inte helt engelsk`);
+   if (width < 768 && await p.getByRole("link",{name:/Tillbaka|Back to/}).count() !== 0) fel.push(`${width}: tillbaka-länken syns på telefonen, väntat dold (0.322.1)`);
    if (await p.getByRole("heading",{name:"Files on GitHub",exact:true}).count() !== 1) fel.push(`${width}: GitHub-delens rubrik är inte begriplig`);
    await p.screenshot({path:path.join(ut,`${width}.png`),fullPage:true,animations:"disabled"});
   } catch (e) { fel.push(`${width}: ${e.message}`); }
