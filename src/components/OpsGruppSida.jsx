@@ -71,6 +71,8 @@ const ORD_OPSGRUPPSIDA = {
  * @param {{ tillbaka?: string, redigera?: string, redigeraGrupp?: string, medlemmar?: string, inga?: string, agare?: string, admin?: string, ort?: string, ai?: string, avstangd?: string, agentPa?: string, agentPaHjalp?: string, skrivTill?: string, agenter?: string, online?: string }} [props.etiketter]
  * @param {import("react").ReactNode} [props.fore] (0.114.0) Ritas efter snabbvalen och FÖRE medlemslistan, så att appen kan visa gruppens läge överst.
  *   `children` ligger kvar under medlemmarna som förut. Utelämnad: ingenting ritas, och sidan är som förut.
+ * @param {boolean} [props.visaAdress] (0.324.0, lifehub.app#1334) Appen ger den som får se adresser (ägare och admin) `true`. En rad som saknar namn säger då
+ *   "Ny medlem" med radens `epost` i grått under. Utan propen, och för varje rad som har ett namn, står ingen adress. En annan medlem ser aldrig adressen.
  * @param {boolean} [props.namnLaddas] (0.240.0) Sant medan appen hämtar namn eller adresser till medlemmarna. En rad som ännu saknar båda säger då
  *   "Hämtar namn …" i stället för reserven. CP 2026-11-18: "Namn Saknas skall aldrig finnas inte ens under progress."
  * @param {ReadonlySet<string>} [props.online] (0.114.0) Vilka medlemmar (userId) som är online. Med den får varje online-medlem en grön
@@ -86,7 +88,7 @@ const ORD_OPSGRUPPSIDA = {
  *   står kvar efter sektionen, för det som inte är medlemmar.
  * @param {import("react").ReactNode} [props.children] Appens egna sektioner under medlemmarna.
  */
-export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, medlemsAtgarder, medlemsknapp, underMedlemmar, children }) {
+export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, visaAdress = false, medlemsAtgarder, medlemsknapp, underMedlemmar, children }) {
   const personnamn = usePersonnamn();
   const sprakKontext = useOpsSprak();
   if (!grupp || typeof grupp.id !== "string" || !grupp.id) {
@@ -205,7 +207,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {medlemsrader.map((m) => {
               // ⛔ ALDRIG ETT ID SOM NAMN (#218): medlemskapets namn, den inloggades eget, annars adressen (0.234.0, lifehub.app#861), "Hämtar namn …" medan
-              // appen hämtar (`namnLaddas`, 0.240.0), annars "Okänd person". Aldrig "Namn saknas" (CP 2026-11-18).
+              // appen hämtar (`namnLaddas`, 0.240.0), annars "Ny medlem". Aldrig "Namn saknas" (CP 2026-11-18).
               const { text: visat, saknas, laddar } = personnamn(m.namn, m.id, m.epost, namnLaddas);
               const rad = (
                 <>
@@ -221,6 +223,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
                   )}
                   <span className="min-w-0 flex-1">
                     <span className={cx("text-etikett", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>{visat}</span>
+                    {visaAdress && saknas && !laddar && m.epost ? <span className="block truncate text-liten text-ink-muted" data-medlem-adress="">{m.epost}</span> : null}
                     {m.roll === "agare" || m.roll === "admin" ? (
                       <span className="ml-2 text-liten uppercase tracking-wide text-ink-muted">{m.roll === "agare" ? t.agare : t.admin}</span>
                     ) : null}
