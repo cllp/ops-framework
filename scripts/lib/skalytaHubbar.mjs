@@ -25,12 +25,15 @@ function profilen(page) {
     const avsnitt = document.querySelector('section[aria-label="Dina hubbar"]');
     const r = avsnitt?.getBoundingClientRect();
     const lankar = avsnitt ? [...avsnitt.querySelectorAll("a")].map((a) => ({ text: (a.textContent || "").trim(), href: a.getAttribute("href") })) : [];
+    // 0.330.0 (cllp/lifehub.app#1101): varje hubb är en knapp som öppnar en kikning, ingen länk.
+    const knappar = avsnitt ? [...avsnitt.querySelectorAll("button[data-hubb]")].map((b) => ({ id: b.getAttribute("data-hubb"), text: (b.textContent || "").trim() })) : [];
     const aktiva = avsnitt ? [...avsnitt.querySelectorAll('[aria-current="true"]')].map((e) => ({ text: (e.textContent || "").trim(), tagg: e.tagName })) : [];
     return {
       rubrik: [...document.querySelectorAll("h1")].some((h) => (h.textContent || "").trim() === "Profil"),
       avsnitt: !!avsnitt,
       synligt: !!r && r.width > 0 && r.height > 0,
       lankar,
+      knappar,
       aktiva,
       // innerText och inte textContent: sidans inbäddade skript bär ordet som text.
       allaPaSidan: document.body.innerText.includes("Alla hubbar"),
@@ -54,9 +57,21 @@ export async function hubbarnasPlats(v) {
       v.krav(p.avsnitt && p.synligt, `${namn}: avsnittet "Dina hubbar" saknas eller syns inte i profilen (${JSON.stringify(p)}).`);
       v.krav(p.aktiva.length === 1 && p.aktiva[0].text.includes("MY HUB") && p.aktiva[0].tagg !== "A", `${namn}: den aktiva hubben ska vara en markerad rad som inte är en länk (${JSON.stringify(p.aktiva)}).`);
       v.krav(
-        p.lankar.length === 2 && p.lankar[0].href === "https://id.example/?open=music" && p.lankar[1].text.includes("Alla hubbar") && p.lankar[1].href === "https://id.example/app",
-        `${namn}: väntat länken till MUSIC HUB och sist "Alla hubbar" (${JSON.stringify(p.lankar)}).`,
+        p.lankar.length === 1 && p.lankar[0].text.includes("Alla hubbar") && p.lankar[0].href === "https://id.example/app" && p.knappar.length === 2,
+        `${namn}: väntat två hubbknappar (ingen länk till MUSIC HUB) och "Alla hubbar" som enda länk (${JSON.stringify({ lankar: p.lankar, knappar: p.knappar })}).`,
       );
+      // Ett tryck på MUSIC HUB öppnar kikningen, och länken till hubben står där.
+      await o.page.locator('button[data-hubb="music"]').click();
+      const kik = o.page.getByRole("dialog", { name: "MUSIC HUB" });
+      await kik.waitFor();
+      const kikLank = await kik.locator("a").evaluateAll((as) => as.map((a) => ({ text: (a.textContent || "").trim(), href: a.getAttribute("href") })));
+      v.krav(
+        kikLank.length === 1 && kikLank[0].href === "https://id.example/?open=music",
+        `${namn}: kikningen ska bära en länk Öppna MUSIC HUB till hubben (${JSON.stringify(kikLank)}).`,
+      );
+      if (v.bildmapp) await o.page.screenshot({ path: `${v.bildmapp}/hubbar-kikning-390.png` });
+      await o.page.keyboard.press("Escape");
+      await kik.waitFor({ state: "detached" });
       v.krav(p.over <= 0, `${namn}: sidan rullar ${p.over} px i sidled.`);
       v.matt.push(`${namn}, profilen: ${JSON.stringify({ aktiva: p.aktiva, lankar: p.lankar, over: p.over })}`);
       if (v.bildmapp) await o.page.screenshot({ path: `${v.bildmapp}/hubbar-profil-2-390.png`, fullPage: true });
@@ -93,7 +108,7 @@ export async function hubbarnasPlats(v) {
       const chevron = await o.page.getByRole("button", { name: /Byt hubb/ }).count();
       v.krav(p.rubrik, `${namn}: profilens rubrik "Profil" saknas. Golv.`);
       v.krav(chevron === 0, `${namn}: ${chevron} knappar "Byt hubb" vid märket, väntat 0.`);
-      v.krav(p.avsnitt && p.synligt && p.lankar.length === 2, `${namn}: avsnittet "Dina hubbar" saknas i profilen (${JSON.stringify(p)}).`);
+      v.krav(p.avsnitt && p.synligt && p.knappar.length === 2, `${namn}: avsnittet "Dina hubbar" saknas i profilen (${JSON.stringify(p)}).`);
       v.matt.push(`${namn}: chevron ${chevron}, profilen ${JSON.stringify({ aktiva: p.aktiva, lankar: p.lankar })}`);
       if (v.bildmapp) await o.page.screenshot({ path: `${v.bildmapp}/hubbar-profil-2-1280.png`, fullPage: true });
     } catch (e) {

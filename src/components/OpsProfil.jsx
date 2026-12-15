@@ -564,33 +564,51 @@ function OpsProfilRitad({
   const obeskrivnaPlattformar = plattformar.filter((p) => !lankar.some((l) => l.plattform === p.id));
 
   // ⛔ 0.289.0: hubbarna före grupperna, och inget alls under två hubbar. Se filhuvudet och `OpsHubbar.jsx`.
+  // ⛔ cllp/lifehub.app#1101 (kikningen, CP 2026-12-08): "Listan I den här hubben står inte på profilen." Med två hubbar eller fler står grupperna
+  // med sina roller i den aktiva hubbens kikning (ett tryck på dess ruta). Med en hubb finns ingen ruta att trycka på, och då står listan kvar
+  // här: en person ska alltid kunna se sina grupper.
+  const grupperIKikning = visaHubbar(hubbar);
+  const grupperLista = (
+    <OpsList ariaLabel={grupperEtikett}>
+      {grupper.length === 0 ? (
+        <OpsListRow>
+          <span className="text-ink-secondary">{ingaGrupperText}</span>
+        </OpsListRow>
+      ) : (
+        grupper.map(({ grupp, roll }) => (
+          <OpsListRow key={grupp.id}>
+            <span className="min-w-0 flex-1 truncate text-ink">{text(grupp.namn, sprak) || grupp.id}</span>
+            <OpsPill tone={roll === "agare" ? "info" : "neutral"}>{rollNamn[roll] || roll}</OpsPill>
+          </OpsListRow>
+        ))
+      )}
+    </OpsList>
+  );
   const hubbarna = visaHubbar(hubbar) ? (
     <section aria-label={hubbarEtikett} className="flex flex-col gap-2" data-profil-hubbar="">
       <OpsSectionLabel>{hubbarEtikett}</OpsSectionLabel>
-      <HubbRader hubbar={hubbar} allaEtikett={allaHubbarEtikett} sprak={sprak} etikett={hubbarEtikett} />
+      <HubbRader
+        hubbar={hubbar}
+        allaEtikett={allaHubbarEtikett}
+        sprak={sprak}
+        etikett={hubbarEtikett}
+        aktivInnehall={
+          <div className="flex flex-col gap-2" data-hubbkikning-grupper="">
+            <OpsSectionLabel>{grupperEtikett}</OpsSectionLabel>
+            {grupperLista}
+          </div>
+        }
+      />
     </section>
   ) : null;
 
-  const grupplistan = (
+  const grupplistan = grupperIKikning ? null : (
     <>
       {/* ⛔ TOMHET ÄR ETT SVAR. En person utan grupper ser en mening om det,
           aldrig en rubrik med ingenting under. Arbetsreglernas punkt 5. */}
       {/* ⛔ 0.32.1: samma sektionsrubrik som korten ovanför. Förut en egen `text-etikett font-semibold` i sekundärfärg. */}
       <OpsSectionLabel>{grupperEtikett}</OpsSectionLabel>
-      <OpsList ariaLabel={grupperEtikett}>
-        {grupper.length === 0 ? (
-          <OpsListRow>
-            <span className="text-ink-secondary">{ingaGrupperText}</span>
-          </OpsListRow>
-        ) : (
-          grupper.map(({ grupp, roll }) => (
-            <OpsListRow key={grupp.id}>
-              <span className="min-w-0 flex-1 truncate text-ink">{text(grupp.namn, sprak) || grupp.id}</span>
-              <OpsPill tone={roll === "agare" ? "info" : "neutral"}>{rollNamn[roll] || roll}</OpsPill>
-            </OpsListRow>
-          ))
-        )}
-      </OpsList>
+      {grupperLista}
     </>
   );
 
@@ -932,21 +950,12 @@ function OpsProfilRitad({
 
         {hubbarna}
 
-        <OpsSectionLabel>{hubbGrupperEtikett}</OpsSectionLabel>
-        <OpsList ariaLabel={grupperEtikett}>
-          {grupper.length === 0 ? (
-            <OpsListRow>
-              <span className="text-ink-secondary">{ingaGrupperText}</span>
-            </OpsListRow>
-          ) : (
-            grupper.map(({ grupp, roll }) => (
-              <OpsListRow key={grupp.id}>
-                <span className="min-w-0 flex-1 truncate text-ink">{text(grupp.namn, sprak) || grupp.id}</span>
-                <OpsPill tone={roll === "agare" ? "info" : "neutral"}>{rollNamn[roll] || roll}</OpsPill>
-              </OpsListRow>
-            ))
-          )}
-        </OpsList>
+        {grupperIKikning ? null : (
+          <>
+            <OpsSectionLabel>{hubbGrupperEtikett}</OpsSectionLabel>
+            {grupperLista}
+          </>
+        )}
       </OpsView>
     );
   }
