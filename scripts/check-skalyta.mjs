@@ -7868,7 +7868,7 @@ async function verktygMeny() {
  * yta, så två rundade ytor låg på varandra så fort båda var tonade (vald rad och hovring). Mätningen: varje yta som kan tonas i listan (kalenderradens yta,
  * knappen Visas som och Visa bara den här) slutar innan nästa börjar, i den ordning de står. Golv: minst fyra ytor och minst en knapp under en rad.
  * ⛔ 0.325.0 (cllp/lifehub.app#1342): knapparna under raderna är borta (visningen och Visa bara den här ligger i radens meny). Mätningen står kvar för raderna, och nu ska
- * det INTE finnas någon yta under en rad, och varje rad är minst 44 px hög.
+ * det INTE finnas någon yta under en rad, och varje rad är minst 44 px hög. Golvet är ytans tre kalendrar, alla som rader.
  */
 async function kalenderRader() {
   for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
@@ -7889,9 +7889,18 @@ async function kalenderRader() {
           const y = rad.querySelector("[data-kalenderrad-yta]");
           if (!y) return [];
           const botten = y.getBoundingClientRect().bottom;
+          // ⛔ DET SOM ÄR DOLT FÖR ÖGAT RÄKNAS INTE: under 768 px är ⋮ `sr-only` (1 px och klippt), men knappen inuti har sin fulla ruta, och den låg nedanför ytan
+          // (mätt i CI på 6bc0e327: "3 knappar under en rad" vid 390). En förälder i raden på högst 1 px klipper bort den för den som ser.
+          const dold = (/** @type {Element} */ e) => {
+            for (let x = e; x && x !== rad; x = x.parentElement) {
+              const r = x.getBoundingClientRect();
+              if (r.width <= 1 || r.height <= 1) return true;
+            }
+            return false;
+          };
           return [...rad.querySelectorAll("*")].filter((e) => {
             const r = e.getBoundingClientRect();
-            return r.height > 0 && r.width > 1 && r.top >= botten - 0.5;
+            return r.height > 0 && r.width > 1 && r.top >= botten - 0.5 && !dold(e);
           });
         });
         const brott = [];
@@ -7904,7 +7913,10 @@ async function kalenderRader() {
         return { ytor: ytor.length, under: underRad.length, laga, brott };
       });
       matt.push(`${namn}: ${m.ytor} ytor, ${m.under} knappar under en rad, ${m.laga} rader under 44 px, ${m.brott.length} överlapp`);
-      krav(m.ytor >= 4 && m.under === 0 && m.laga === 0, `${namn}: ${m.ytor} rader, ${m.under} knappar under en rad och ${m.laga} rader under 44 px, väntat minst 4 rader (golv), ingen knapp under en rad och inga låga rader (0.325.0).`);
+      // ⛔ GOLVET ÄR KALENDRARNA I YTAN, ALLA TRE (Styrelsen, Resor, Privat i `KAL_KALENDRAR`), och varje kalender ska stå i listan (granskningen av PR 743).
+      // Till 0.322.0 var golvet 4 ytor, och det räknade raderna (3) plus minst en knapp under en rad ("Visas som"). Sedan #1342 (0.325.0) finns inga knappar under
+      // raderna, så golvet är raderna själva: färre än tre betyder att en kalender saknas.
+      krav(m.ytor === 3 && m.under === 0 && m.laga === 0, `${namn}: ${m.ytor} rader, ${m.under} knappar under en rad och ${m.laga} rader under 44 px, väntat alla 3 kalendrar som rader (golv), ingen knapp under en rad och inga låga rader (0.325.0, #1342).`);
       krav(m.brott.length === 0, `${namn}: ytorna ligger i varandra: ${m.brott.join("; ")}.`);
       if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `kalendermenyn-rader-${vp.width}.png`) });
     } catch (e) {
