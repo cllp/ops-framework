@@ -21,8 +21,15 @@ export const LAGE_PARAM = "lage";
 /** Värdet som betyder att modulens ram visar inställningar, inte vyn. */
 export const INSTALLNINGSLAGE = "installningar";
 
-/** Hur länge ett tryck ska stå innan det räknas som långt och öppnar inställningarna. */
-export const LANGTRYCK_MS = 500;
+/**
+ * Hur länge ett tryck ska stå innan det räknas som långt: EN hålltid för alla ytor som kan hållas in (lifehub.app#1340). Före 0.323.0 var den 500 här och 450 i
+ * `talk.js`, och appen svalde klicket vid 450 men öppnade menyn först vid 500, så ett tryck på 450 till 499 ms gjorde ingenting. `talk.js` återexporterar
+ * den här, så att det bara finns ett tal.
+ */
+export const LANGTRYCK_MS = 450;
+
+/** Efter så här lång tid med fingret kvar ser ytan ut att hållas in (`data-haller`, se `useLangtryck`). Ett tryck som släpps före den ser ut som ett vanligt. */
+export const LANGTRYCK_HALLNING_MS = 150;
 
 /**
  * @param {string} href

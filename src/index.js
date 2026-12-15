@@ -19,7 +19,7 @@ export { OpsTalk, useTalk, TALK_PRICKAR } from "./components/OpsTalk.jsx";
 export { OpsInspelning } from "./components/OpsInspelning.jsx";
 export { OpsForslag } from "./components/OpsForslag.jsx";
 export { FORSLAG_IKONER, MAX_FORSLAG, MAX_FORSLAG_ETIKETT, MAX_FORSLAG_TEXT, forslagUrData, forslagetsFel, kontrolleraForslag, forslagssvar } from "./lib/forslag.js";
-export { LANGTRYCK_MS, TALK_ORD, MAX_SEKUNDER, LJUDFORMAT, MIKROFON_SPARRAD_AV_SIDAN, mikrofonenTillatenAvSidan, kanBeOmMikrofon, talkNasta, valjFormat, talkFeltext, webblasarensInspelare } from "./lib/talk.js";
+export { TALK_ORD, MAX_SEKUNDER, LJUDFORMAT, MIKROFON_SPARRAD_AV_SIDAN, mikrofonenTillatenAvSidan, kanBeOmMikrofon, talkNasta, valjFormat, talkFeltext, webblasarensInspelare } from "./lib/talk.js";
 // ⛔ RÖSTSAMTALET BYGGS AV APPEN (0.238.1, cllp/lifehub.app#870): `onAgent` löser till en `Talkrost`, och appen bygger den med samma två
 // byggstenar som agentchatten. Utan exporten hade appen fått kopiera logiken (regel 2).
 export { samtalssvar, vidareISamtal, talkrostUr, helaMeningar, lasIOrdning, MENING_MINST } from "./lib/talkrost.js";
@@ -37,7 +37,8 @@ export { OpsTillbakaKnapp } from "./components/TillbakaKnapp.jsx";
 export { OpsModulSida } from "./components/OpsModulSida.jsx";
 export { OpsApparArk, ORD_OPSAPPARARK } from "./components/OpsApparArk.jsx";
 export { OpsModulRam, ORD_OPSMODULRAM } from "./components/OpsModulRam.jsx";
-export { LAGE_PARAM, INSTALLNINGSLAGE, arInstallningslage, medInstallningslage, utanInstallningslage } from "./lib/apparark.js";
+export { LANGTRYCK_MS, LANGTRYCK_HALLNING_MS, LAGE_PARAM, INSTALLNINGSLAGE, arInstallningslage, medInstallningslage, utanInstallningslage } from "./lib/apparark.js";
+export { useLangtryck, LANGTRYCK_KLASS, LANGTRYCK_SYNS, KORTKOMMANDO as LANGTRYCK_KORTKOMMANDO, vibrera as vibreraKort } from "./components/useLangtryck.js";
 /*
  * ⛔ AGENTER (0.90.0, inställningsvyn 0.90.2). Ytan är ramverkets. Dokumentet, modellen och nyckeln är appens.
  * Ingen samling här: en andra kopia hade glidit isär från den appen redan skriver.
