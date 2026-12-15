@@ -31,8 +31,8 @@ import { rapporteraFel } from "./felrapport.js";
 import { ordet } from "./ord.js";
 import { skapaOmgangslogg } from "./talklogg.js";
 
-/** Hur länge ett tryck måste ligga kvar för att vara ett långtryck. Samma tal som kalenderns snabbtitt och SessionStudio. */
-export const LANGTRYCK_MS = 450;
+/** Hur länge ett tryck måste ligga kvar för att vara ett långtryck. Samma tal som överallt: det bor i `apparark.js` (lifehub.app#1340). */
+export { LANGTRYCK_MS } from "./apparark.js";
 
 /** Den enda text knappen visar medan fingret ligger kvar (CP 2026-10-04: "Den skall bara heta en sak"). */
 export const TALK_ORD = "TALK";

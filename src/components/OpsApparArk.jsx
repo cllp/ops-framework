@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { arkRader, flyttaFore, flyttaId, LANGTRYCK_MS, medInstallningslage, ordningMedSynliga } from "../lib/apparark.js";
+import { arkRader, flyttaFore, flyttaId, medInstallningslage, ordningMedSynliga } from "../lib/apparark.js";
 import { cx } from "../lib/cx.js";
 import { ordet } from "../lib/ord.js";
 import { arkHyllaZ, arkOvanforRad, radBehallare } from "../lib/radKlass.js";
@@ -10,6 +10,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { medKarna } from "../lib/karna.js";
 import { PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { LANGTRYCK_KLASS, LANGTRYCK_SYNS, useLangtryck } from "./useLangtryck.js";
 import { OpsCountBadge } from "./counter.jsx";
 import { useVerktygGenvag } from "./OpsSkapaGenvag.jsx";
 
@@ -538,51 +539,32 @@ function OrdnaRuta({ rad, sprak, flyttaEtikett, vansterEtikett, hogerEtikett, fo
  * @param {(e: any) => void} [props.onInstallningar] Bara destinationer med riktiga modulinställningar.
  */
 function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar }) {
-  const timer = useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
-  const langt = useRef(false);
   const namn = text(rad.namn, sprak);
-  const avbryt = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-  };
-  const start = () => {
-    langt.current = false;
-    avbryt();
-    timer.current = setTimeout(() => {
-      langt.current = true;
-      onInstallningar?.(null);
-    }, LANGTRYCK_MS);
-  };
+  // ⛔ #1340: ETT LÅNGTRYCK, EN KROK. Rutan hade en egen timer, och utan synlig hållning, haptik eller Shift+F10. Nu är det `useLangtryck`: samma hålltid som överallt,
+  // klicket efter släppet sväljs, rutan trycks in medan den hålls och högerklick öppnar inställningarna. Musen håller inte in (`utanMus`): den har högerklick.
+  const lang = useLangtryck({ onLangtryck: onInstallningar ? () => onInstallningar(null) : null, hogerklick: true, utanMus: true, haptik: true });
   return (
     <a
       href={rad.href}
       data-ark-id={rad.id}
       aria-label={namn}
       title={onInstallningar ? installningarEtikett : undefined}
-      onPointerDown={onInstallningar ? start : undefined}
-      onPointerUp={avbryt}
-      onPointerCancel={avbryt}
-      onPointerLeave={avbryt}
-      onContextMenu={onInstallningar ? (e) => {
-        e.preventDefault();
-        onInstallningar(e);
-      } : undefined}
+      aria-keyshortcuts={lang.kortkommando}
+      {...lang.handelser}
       onKeyDown={(e) => {
+        // Shift+Enter är ramverkets äldre tangent för rutan och står kvar bredvid Shift+F10.
         if (onInstallningar && e.key === "Enter" && e.shiftKey) {
           e.preventDefault();
           onInstallningar(e);
-        }
-      }}
-      onClick={(e) => {
-        avbryt();
-        if (langt.current) {
-          e.preventDefault();
-          langt.current = false;
           return;
         }
+        lang.handelser.onKeyDown?.(e);
+      }}
+      onClick={(e) => {
+        // `onClickCapture` i kroken har redan svalt klicket efter ett långtryck.
         onOppna(e);
       }}
-      className={rutaKlass()}
+      className={onInstallningar ? `${rutaKlass()} ${LANGTRYCK_KLASS} ${LANGTRYCK_SYNS}` : rutaKlass()}
     >
       <Ikonruta ikon={rad.ikon} />
       <span className="line-clamp-2 w-full">{namn}</span>

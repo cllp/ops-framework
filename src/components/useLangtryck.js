@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { LANGTRYCK_MS } from "../lib/apparark.js";
+import { LANGTRYCK_HALLNING_MS, LANGTRYCK_MS } from "../lib/apparark.js";
 
 /**
  * Långtrycket: EN logik för raden i `OpsAtgardsblad` och för ikonerna i skalets rader (0.103.0).
@@ -57,7 +57,10 @@ export const LANGTRYCK_KLASS = "select-none [-webkit-touch-callout:none]";
  * långtrycket öppnar dyker upp. Flyttad hit ur `OpsBottomNav` i 0.329.0 (lifehub.app#1349), så att verktygen i bubblan, på sidan Verktyg och i
  * verktygsbladet visar samma sak som bottenraden. Bara på en yta som har ett långtryck.
  */
-export const LANGTRYCK_SYNS = "active:opacity-60";
+export const LANGTRYCK_SYNS = "active:opacity-60 transition-transform data-[haller]:scale-[0.97] data-[haller]:opacity-60";
+
+/** Attributet kroken sätter på ytan medan den hålls in, från `LANGTRYCK_HALLNING_MS` tills fingret lyfts. `LANGTRYCK_SYNS` ritar det. */
+export const HALLER_ATTRIBUT = "data-haller";
 
 /**
  * En kort vibration när genvägen öppnas, där webbläsaren har den (Android). Safari har ingen `navigator.vibrate`, och då händer
@@ -99,12 +102,25 @@ export function useLangtryck({ onLangtryck, hogerklick = false, hoppaOver, hapti
   const tangentTid = useRef(/** @type {number | null} */ (null));
   const senaste = useRef(onLangtryck);
   senaste.current = onLangtryck;
+  /**
+   * ⛔ #1340: SYNLIG HÅLLNING UTAN OMRITNING. Efter `LANGTRYCK_HALLNING_MS` sätts `data-haller` direkt på ytan (DOM, inget tillstånd), och det tas bort när fingret lyfts, trycket
+   * avbryts eller ytan försvinner. På iPhone finns ingen vibration, så detta är den enda återkoppling ett finger som håller kan få. Ett tryck som släpps före gränsen syns inte alls.
+   */
+  const hallTimer = useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
+  const hallYta = useRef(/** @type {Element | null} */ (null));
+  const slappHallning = () => {
+    if (hallTimer.current) clearTimeout(hallTimer.current);
+    hallTimer.current = null;
+    hallYta.current?.removeAttribute(HALLER_ATTRIBUT);
+    hallYta.current = null;
+  };
 
   // ⛔ En yta som försvinner mitt i ett tryck (navigering, ett ark som stängs) får inte öppna något efteråt.
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
+      slappHallning();
       stada.current?.();
     },
     [],
@@ -148,6 +164,15 @@ export function useLangtryck({ onLangtryck, hogerklick = false, hoppaOver, hapti
     const startX = e.clientX;
     const startY = e.clientY;
     timer.current = setTimeout(utlos, LANGTRYCK_MS);
+    slappHallning();
+    const yta = e.currentTarget instanceof Element ? e.currentTarget : null;
+    if (yta) {
+      hallYta.current = yta;
+      hallTimer.current = setTimeout(() => {
+        hallTimer.current = null;
+        yta.setAttribute(HALLER_ATTRIBUT, "");
+      }, LANGTRYCK_HALLNING_MS);
+    }
     const move = (/** @type {PointerEvent} */ ev) => {
       // ⛔ EFTER ATT LÅNGTRYCKET NÅTTS AVBRYTER RÖRELSE INGENTING: fingret ligger kvar, och släppet ska mätas när det kommer.
       if (langt.current) return;
@@ -157,6 +182,7 @@ export function useLangtryck({ onLangtryck, hogerklick = false, hoppaOver, hapti
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
       pagar.current = false;
+      slappHallning();
       // Klicket efter släppet kommer i en senare händelse. Fönstret räknas från släppet, inte från att långtrycket nåddes.
       if (slappSkydd.current && slappSkydd.current.slappt === null) slappSkydd.current = { ...slappSkydd.current, slappt: Date.now() };
       stada.current?.();

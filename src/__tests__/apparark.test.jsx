@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OpsAppShell } from "../components/OpsAppShell.jsx";
 import { defineModule } from "../lib/modul.js";
-import { arkRader, flyttaFore, flyttaId, flyttSida, medInstallningslage, ordningMedSynliga, utanInstallningslage } from "../lib/apparark.js";
+import { arkRader, flyttaFore, flyttaId, flyttSida, LANGTRYCK_HALLNING_MS, LANGTRYCK_MS, medInstallningslage, ordningMedSynliga, utanInstallningslage } from "../lib/apparark.js";
 import { huvudmenyPoster } from "../lib/hubb.js";
 
 /**
@@ -274,6 +274,33 @@ describe("OpsAppShell apparArk", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("⛔ #1340: rutan går genom ramverkets långtryck: hålltiden, Shift+F10, aria-keyshortcuts och ett svalt klick", () => {
+    vi.useFakeTimers();
+    try {
+      const { onNavigate } = skal();
+      fireEvent.click(within(screen.getByRole("navigation", { name: "Snabbnavigering" })).getByRole("button", { name: "Verktyg" }));
+      const ekonomi = within(screen.getByRole("dialog")).getByRole("link", { name: "Ekonomi" });
+      expect(ekonomi).toHaveAttribute("aria-keyshortcuts", "Shift+F10");
+      fireEvent.pointerDown(ekonomi);
+      act(() => { vi.advanceTimersByTime(LANGTRYCK_MS - 1); });
+      expect(onNavigate).not.toHaveBeenCalled();
+      act(() => { vi.advanceTimersByTime(LANGTRYCK_HALLNING_MS); });
+      expect(onNavigate).toHaveBeenCalledTimes(1);
+      fireEvent.pointerUp(ekonomi);
+      fireEvent.click(ekonomi);
+      expect(onNavigate).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("⛔ #1340: Shift+F10 öppnar inställningsläget, som Shift+Enter", () => {
+    const { onNavigate } = skal();
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Snabbnavigering" })).getByRole("button", { name: "Verktyg" }));
+    fireEvent.keyDown(within(screen.getByRole("dialog")).getByRole("link", { name: "Ekonomi" }), { key: "F10", shiftKey: true });
+    expect(onNavigate).toHaveBeenCalledWith("/ekonomi?lage=installningar", null);
   });
 
   it("skift-enter öppnar inställningsläget", () => {
