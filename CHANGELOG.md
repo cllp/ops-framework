@@ -70,6 +70,23 @@ Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bott
   reservationen vid 1024 px, och Idags sista rad låg då under mikrofonen vid 1024 och 1280 px.
 - Avsnitt 68 i `check-skalyta` mäter gruppanelens nya form.
 
+## 0.323.0
+
+Påminnelsen ur TALK varnar flytande och inte med en gul ruta (cllp/lifehub.app#1218, beslutet i #1310). CP 2026-12-08: "Kunde inte spara en påminnelse. Se gul."
+Hindret (vad som saknas) stod som en gul `OpsBanner` mitt i dialogen, ett läsfel som en röd, och dialogen blev högre och tryckte undan fälten.
+
+### Ändrat
+
+- **`OpsTalkPaminnelse`:** hindret, ett läsfel och ett misslyckat sparande visas i `OpsToast` (kvar tills de stängs, med kryss, en varning per slag, och
+  en stängd varning kommer inte tillbaka förrän hindret ändras). Hindrets `atgard.onClick` är toastens åtgärdsknapp, och `atgard.spara` är fortfarande Spara-knappen.
+  Texten ligger också som `sr-only` i dialogen, eftersom Radix döljer allt utanför dialogen för skärmläsare. Fältfelet "Fyll i rubrik, dag och tid" står kvar under fälten.
+  **Kräver `OpsToastProvider`** (skalet har den). Utan den kastar `useOpsToast`, som förut.
+
+### Rättat
+
+- **`OpsToast` över en öppen dialog:** viewporten saknade märket `OVANFOR_PANEL` och varningarna saknade `pointer-events-auto`. En modal gör resten av sidan otryckbar och räknar ett tryck
+  utanför som att dialogen ska stängas, så en varning som lades medan en dialog var öppen gick inte att stänga och ett tryck på krysset stängde dialogen. Märket sitter på viewporten och `pointer-events-auto` på varje varning, aldrig på den tomma viewporten (den är fixed och full bredd och hade svalt tryck på allt under den).
+
 ## 0.322.1
 
 Fel från CP:s inspelningar och skärmbilder på iPhone 2026-12-15, första morgonen med Idag 2.4 i My (v1.0.1945, lifehub.app#1337).
