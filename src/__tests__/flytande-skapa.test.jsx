@@ -257,7 +257,7 @@ describe("den flytande Skapa-knappen i skalet", () => {
     const main = /** @type {HTMLElement} */ (document.querySelector("main"));
     // Marginalen är en del av main:s padding-bottom, räknad ur samma mått som komponenten sätter på <html>.
     expect(main.className).toContain("var(--flytande-skapa-h,0px)");
-    expect(rot().style.getPropertyValue("--flytande-skapa-h")).toBe("calc(var(--flytande-skapa-storlek) + var(--flytande-skapa-luft))");
+    expect(rot().style.getPropertyValue("--flytande-skapa-h")).toBe("var(--flytande-skapa-reserv)");
     fireEvent.click(mik());
     await flush();
     expect(rot().style.getPropertyValue("--flytande-skapa-h")).toBe("");

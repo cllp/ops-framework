@@ -1,5 +1,6 @@
 import { useDraForAttHamta } from "./useDraForAttHamta.js";
 import { Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { MENY_HOJD_KLASS, useMenyKant } from "./useMenyKant.js";
 import * as Popover from "@radix-ui/react-popover";
 import { cx } from "../lib/cx.js";
 import { kantKlass } from "../lib/kant.js";
@@ -951,6 +952,8 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
   const [ryms, setRyms] = useState(Math.min(APPRAD_SYNLIGA, appar.length));
   const [visaPlats, setVisaPlats] = useState(true);
   const harDolda = dolda.size > 0;
+  // ⛔ "FLER"-RUTAN RÄKNAR BOTTENRADEN SOM EN KANT (0.333.0, cllp/lifehub.app#1366, punkt 2). Se `useMenyKant`.
+  const flerKant = useMenyKant();
   useLayoutEffect(() => {
     const rad = radRef.current;
     const mat = matRef.current;
@@ -1007,7 +1010,7 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
       </div>
       {forsta.map(knapp)}
       {resten.length > 0 ? (
-        <Popover.Root>
+        <Popover.Root open={flerKant.oppen} onOpenChange={flerKant.onOpenChange}>
           <Popover.Trigger
             data-appar-fler=""
             aria-label={doldaIResten > 0 ? `Fler verktyg, ${doldaIResten} dolda` : "Fler verktyg"}
@@ -1020,7 +1023,7 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
             <ChevronNedIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="start" sideOffset={6} aria-label="Fler verktyg" className={cx("z-(--z-dropdown) max-h-[70vh] w-56 overflow-y-auto p-1", radBehallare())}>
+            <Popover.Content align="start" sideOffset={6} aria-label="Fler verktyg" {...flerKant.innehall} className={cx("z-(--z-dropdown) w-56 max-w-[calc(100vw-1rem)] overflow-y-auto p-1", MENY_HOJD_KLASS, radBehallare())}>
               {harDolda ? (
                 <button type="button" data-appar-visa-alla="" onClick={onVisaAlla} className={radKlass({ accentFarg: true })}>
                   Visa alla
@@ -1102,11 +1105,14 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
   // att knappen säger vad som syns i stället: namnet om en, annars antalet. Ingen synlig alls heter "Inga kalendrar" och inte "Alla".
   const etikett = syn.arForval ? o.allaKalendrar : synliga.length === 0 ? o.ingaKalendrar : synliga.length === 1 ? synliga[0].namn : `${synliga.length} ${o.kalendrarAntal}`;
   const filtrerat = typ !== "alla" || status !== "alla";
+  // ⛔ RULLGARDINERNA RÄKNAR BOTTENRADEN SOM EN KANT (0.333.0, cllp/lifehub.app#1366, punkt 2). Se `useMenyKant`.
+  const kalenderKant = useMenyKant();
+  const filterKant = useMenyKant();
 
   return (
     <div role="toolbar" aria-label={o.verktyg} data-kalender-verktyg="" className="flex shrink-0 items-center gap-1.5 pb-2 max-md:gap-0 md:justify-end">
       {kalendrar ? (
-        <Popover.Root>
+        <Popover.Root open={kalenderKant.oppen} onOpenChange={kalenderKant.onOpenChange}>
           <Popover.Trigger
             aria-label={`${o.kalendrar}: ${etikett}`}
             data-kalenderval=""
@@ -1126,7 +1132,7 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
             <ChevronNedIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} className={cx("z-(--z-dropdown) max-h-[70vh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto px-1 pt-2 pb-1", radBehallare())}>
+            <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} {...kalenderKant.innehall} className={cx("z-(--z-dropdown) w-80 max-w-[calc(100vw-1rem)] overflow-y-auto px-1 pt-2 pb-1", MENY_HOJD_KLASS, radBehallare())}>
               {/* ⛔ LISTAN ÄR EN KOMPONENT (0.134.0, cllp/lifehub.app#402): en rad per kalender med en ruta, sektioner som appen namnger, och visningen i radens meny (0.325.0, #1342).
                   Till 0.133.0 stod här "visa bara"-rader, och 0.84.0:s regel om att en rubrik bara ritas med något under bor nu i `OpsKalenderLista`.
                   ⛔ GRUPPEN ÄR KALENDERN (0.120.0, cllp/lifehub.app#367): händelser utan kalenderId hör till gruppen och ingen rad styr dem (`filtreraPoster`). */}
@@ -1182,12 +1188,12 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
       </button>
 
       {harFilter ? (
-        <Popover.Root>
+        <Popover.Root open={filterKant.oppen} onOpenChange={filterKant.onOpenChange}>
           <Popover.Trigger aria-label={filtrerat ? `${o.typOchStatus}, ${o.filtrerat}` : o.typOchStatus} aria-pressed={filtrerat} className={verktygsklass(filtrerat)}>
             <ReglageIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="end" sideOffset={6} aria-label={o.typOchStatus} className={cx("z-(--z-dropdown) max-h-[70vh] w-56 overflow-y-auto p-1", radBehallare())}>
+            <Popover.Content align="end" sideOffset={6} aria-label={o.typOchStatus} {...filterKant.innehall} className={cx("z-(--z-dropdown) w-56 max-w-[calc(100vw-1rem)] overflow-y-auto p-1", MENY_HOJD_KLASS, radBehallare())}>
               {typer.length > 0 ? (
                 <div className="flex flex-col">
                   <p className={radRubrikKlass}>{o.typ}</p>

@@ -519,7 +519,7 @@ export function Huvudatgard({ atgard, langtryckText, flytande = false }) {
         aria-keyshortcuts={lang.kortkommando}
         className={cx(
           "group relative inline-flex cursor-pointer items-center justify-center rounded-full",
-          flytande ? "size-(--flytande-kapsel-hojd) md:size-14" : "size-14",
+          flytande ? "size-(--flytande-kapsel-hojd) md:size-(--flytande-talk-storlek)" : "size-14",
           !flytande && "translate-y-[calc(0.25rem-var(--bottom-nav-overhang))]",
           // `touch-none` och utan förhandsvisning bara när knappen går att hålla in: en vanlig knapp ska bete sig som en.
           (knapp || lang.aktiv) && cx("touch-none", LANGTRYCK_KLASS),
@@ -615,7 +615,7 @@ function platsKlass(active, flytande = false) {
 function ikonPlatta(active, flytande = false) {
   // ⛔ `-my-0.5` TAR TILLBAKA PLATTANS `py-0.5`: plattan ritas 2 px utanför ikonen, men ikonen står kvar där `check-skalyta` mäter den
   // (8 px under radens överkant, bolag-ops#565). Utan den flyttade plattan ikonen 2 px nedåt, och `scaffold` blev röd på 30 kontroller (PR 591, 56793fc).
-  return cx("relative inline-flex items-center justify-center rounded-full px-3 [&_svg]:size-6", !flytande && "-my-0.5 py-0.5", !flytande && active ? "bg-accent-subtle" : "", flytande && (active ? "[&_svg]:stroke-[2.1] [&_svg]:fill-accent/14" : "[&_svg]:stroke-[1.6]"));
+  return cx("relative inline-flex items-center justify-center rounded-full px-3", flytande ? "[&_svg]:size-(--flytande-flik-ikon)" : "[&_svg]:size-6", !flytande && "-my-0.5 py-0.5", !flytande && active ? "bg-accent-subtle" : "", flytande && (active ? "[&_svg]:stroke-[2.1] [&_svg]:fill-accent/14" : "[&_svg]:stroke-[1.6]"));
 }
 
 /** @param {boolean} active @param {boolean} [flytande] */

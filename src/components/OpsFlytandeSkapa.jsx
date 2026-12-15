@@ -31,7 +31,7 @@ export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label,
   useLayoutEffect(() => {
     if (!syns || typeof document === "undefined") return undefined;
     const rot = document.documentElement;
-    rot.style.setProperty("--flytande-skapa-h", "calc(var(--flytande-skapa-storlek) + var(--flytande-skapa-luft))");
+    rot.style.setProperty("--flytande-skapa-h", "var(--flytande-skapa-reserv)");
     return () => {
       rot.style.removeProperty("--flytande-skapa-h");
     };
@@ -50,9 +50,10 @@ export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label,
       className={cx(
         "fixed inline-flex size-(--flytande-skapa-storlek) cursor-pointer items-center justify-center rounded-full",
         !dator && "md:hidden",
-        dator && "md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px)+5.5rem)]",
+        dator && "md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-dator-lyft))]",
         oppen ? "z-(--z-dropdown)" : "z-(--z-chrome)",
         "right-[calc(var(--flytande-skapa-luft)+var(--safe-right))]",
+        dator && "md:right-[calc(var(--flytande-skapa-luft)+var(--safe-right)+var(--flytande-skapa-dator-sidled))]",
         "bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-luft))]",
         "bg-accent text-accent-contrast shadow-lg",
         "transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-hover",

@@ -9,6 +9,23 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.333.0
+
+Tre av de åtta felen i cllp/lifehub.app#1366 (del av det ärendet: punkt 2, 3 och 8). Mätta i Chromium med `scripts/atta-fel-matt.mjs`, röda mot 0.325.0 och gröna nu.
+Skärmbilder före och efter står i `docs/bilder/0.333.0-atta-fel/`.
+
+### Rättat
+
+- **Kalenderns filter (punkt 2):** rullgardinerna Kalendrar, Typ och status och Fler i kalenderns verktygsrader ligger under sin knapp, håller 8 px till fönstrets sidor och
+  slutar ovanför bottenraden. Rutan var `max-h-[70vh]` oavsett utrymmet och låg mot vänsterkanten, och Radix ser bara fönstrets kanter, inte bottenraden. Ny intern krok
+  `useMenyKant` räknar bottenradens och toppradens höjd som kanter när rutan öppnas, och höjden är utrymmet som finns. Det som inte ryms rullar i rutan.
+- **Långtryck i Idag (punkt 3):** menyn Öppna/Dela förankras vid radens höjd och fingrets sida i stället för vid fingrets punkt (`radSidoRekt`). Den ligger under raden som
+  hölls in, eller över den när det inte finns plats, och täcker aldrig den. Förut täckte den radens undre halva, och för en rad långt ned radens övre halva och raden ovanför.
+  Bara radlistan i Idag (`RadGester`) får det. Bibliotekets kort och chattens bubbla förankras som förut.
+- **Liggande telefon (punkt 8):** på en låg skärm (under 500 px höjd) tar bottenraden och knapparna en femtedel av höjden i stället för en tredjedel. Kapseln är 44,5 px
+  (ikon 20 px, etiketten kvar), mikrofon och plus står bredvid varandra på bred skärm (844 x 390: 60 px i stället för 132) och i radens höjd under 768 px. Alla kontroller är minst
+  44 px. Stående telefon och dator är oförändrade. Nya token: `--flytande-talk-storlek`, `--flytande-skapa-dator-lyft`, `--flytande-skapa-dator-sidled`, `--flytande-skapa-reserv`.
+
 ## 0.325.0
 
 Kalendervalet enligt skissen CP godkände 2026-12-15 (cllp/lifehub.app#1342, "Bygg båda"). Gäller `OpsKalenderLista`, alltså filterbladet i Idag och kalenderns
