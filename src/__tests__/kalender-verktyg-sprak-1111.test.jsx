@@ -46,9 +46,9 @@ describe("verktygsraden på personens språk (#1111)", () => {
     expect(within(rad).getByRole("button", { name: "Search the calendar" })).toBeInTheDocument();
     expect(within(rad).getByRole("button", { name: "Type and status" })).toBeInTheDocument();
     fireEvent.click(within(rad).getByRole("button", { name: "Calendars: All calendars" }));
-    fireEvent.click(await screen.findByRole("button", { name: kalenderrad("Styrelsen") }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: kalenderrad("Styrelsen") }));
     expect(screen.getByRole("button", { name: "Calendars: 2 calendars" })).toHaveTextContent("2 calendars");
-    for (const namn of ["Resor", "Privat"]) fireEvent.click(screen.getByRole("button", { name: kalenderrad(namn) }));
+    for (const namn of ["Resor", "Privat"]) fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad(namn) }));
     expect(screen.getByRole("button", { name: "Calendars: No calendars" })).toHaveTextContent("No calendars");
   });
 

@@ -31,6 +31,73 @@ valfritt i `OpsInstallningar`: en app som inte ger de nya fälten ritas som för
   direkta importer.
 - **`KalenderIkon` och `AktivitetIkon`** exporteras: skalets bilder för verktygen Kalender och Aktivitet, så att appen ritar samma verktyg med samma bild.
 
+## 0.325.0
+
+Kalendervalet enligt skissen CP godkände 2026-12-15 (cllp/lifehub.app#1342, "Bygg båda"). Gäller `OpsKalenderLista`, alltså filterbladet i Idag och kalenderns
+väljare i verktygsraden. Skissen och skärmbilderna står i `docs/skiss/kalendervalet/`.
+
+### Ändrat
+
+- **Rubriken och Visa alla:** listan börjar med rubriken Kalendrar (`rubrik` byter ordet) och länken **Visa alla** på samma rad. Raden "Alla kalendrar"
+  finns inte längre. Visa alla gör varje kalender synlig, också de som är av från start (`avFranStart`, till exempel Ärenden). Raden gick tillbaka till
+  förvalen. Nytt i `useKalenderSynlighet`: `visaAlla()`, och den rena `visaAllaKalendrar(rader, val)`. `aterstall()` finns kvar och går till förvalen.
+- **Sektionerna** heter Gruppens och Mina i liten metatext, utan versaler. Appens egna namn ("Från Mitt konto") står som de är. De uttryckliga namnen
+  "Gruppens kalendrar" och "Mina kalendrar" (och "Group calendars", "My calendars") hamnar i samma sektion som förut. De korta namnen binds inte: en sektion
+  appen själv döper till "Mina" eller "Mine" är appens egen.
+- **En rad per kalender:** prick, namn, undertext och en ruta till höger. Raden är en knapp med `role="checkbox"` och `aria-checked`, minst 44 px hög.
+  Undertexten är appens märke och, när kalendern syns, "Visas som Händelser". Ett tryck visar eller döljer kalendern, som förut.
+- **Visa bara den här och hur kalendern visas** ligger i radens meny (`OpsAtgardsblad`). Långtrycket öppnar den (förut gjorde det raden ensam direkt),
+  liksom högerklick, Shift+F10 och ⋮. ⋮ syns från 768 px. Under 768 px är den dold för ögat men nås av skärmläsare och tangentbord. Raden "Visa bara den här"
+  under varje kalender och utfällningen "Visas som ⌄" är borta.
+- **En rad längst ned:** "Tryck för att visa eller dölja. Håll in en kalender för Visa bara den här och hur den visas." Från 768 px, där musen inte
+  håller in: "Klicka för att visa eller dölja. Högerklicka eller välj ⋮ för Visa bara den här och hur kalendern visas."
+- **Menyn efter ett långtryck väljer inget när fingret lyfts:** `OpsAtgardsblad slapp` tar öppnarens släppskydd. Efter Shift+F10 eller ett långtryck går
+  fokus tillbaka till rutan (`OpsAtgardsblad aterFokus`), inte till ⋮. ⋮ krymper inte medan menyn är öppen.
+- Kalenderns väljare: 320 px bred i stället för 288, och inget streck ovanför Hantera kalendrar.
+
+### För appen
+
+- Ta bort en egen rubrik "Kalendrar" och en egen ruta runt listan: listan har rubriken själv och ska inte ligga i en ruta.
+- `data-kalendersektion` på standardsektionerna är nu `"Gruppens"` och `"Mina"` (förut `"Gruppens kalendrar"` och `"Mina kalendrar"`), på engelska
+  `"Group"` och `"Mine"`.
+- Kalenderraden är en knapp med `role="checkbox"` och `aria-checked`, inte `aria-pressed`. Märket står först i undertexten, följt av " · Visas som ..."
+  när kalendern syns. Visningen och Visa bara den här nås i radens meny (`button` "Åtgärder för {namn}", långtryck, högerklick, Shift+F10).
+## 0.324.0
+
+En medlem utan namn visas aldrig med sin e-postadress för de andra i gruppen (lifehub.app#1334). Groks prov i Demo (#1331) 2026-12-15: en ny medlem som inte
+angett något namn stod för hela gruppen med allt före @ i sin adress. Inför Tech Meetup Gotland (30 personer, #1328) hade varje adress, eller en del av den, synts för alla.
+
+### Ändrat
+
+- **`personnamn` ritar aldrig en annans adress.** Utfallet "radens `epost`" (0.234.0, lifehub.app#861) är borta. Saknas namnet visas `NAMN_SAKNAS`, som nu är
+  **"Ny medlem"** (på engelska "New member"; förut "Okänd person"). Den inloggades egen adress står kvar på hens egen rad. Parametern `epost` finns kvar och påverkar inget,
+  så inga anrop behöver ändras. `data-namn-saknas` och varningen i konsolen är oförändrade.
+- **Ett `namn` som är en adress är inget namn.** Hubbens växling skrev förut adressen som namn när tokenen saknade ett, och de raderna finns kvar i produktion. De ritas som "Ny medlem".
+- **Det här ändrar CP:s beslut 2026-11-16 på en punkt** ("Det måste alltid finnas en fallback på eposten"): reserven är inte längre adressen. Det som beslutet skyddade, att det aldrig står
+  något som ser ut som ett fel, gäller oförändrat. Skälet och händelsen står i `lib/personnamn.js`.
+- **`OpsGruppSida visaAdress`** (valfri, förval av): appen ger `true` till den som får se adresser (ägare och admin). En rad utan namn säger då "Ny medlem" med radens `epost` i grått under. Ingen annan ser adressen, och en rad med namn har ingen.
+- Prov: `namn-saknas-epost`, `namn-laddas`, `medlemmar` och `kommentarer` väntade sig adressen eller "Okänd person" och väntar sig nu det omvända. Rött utan ändringen: adressen ritas, och "Okänd person" står kvar.
+
+### Appen behöver pinna om
+
+Texterna ändras för alla appar som ritar medlemmar, så en app ska pinna om i samma pass (arbetsregel 11). En app som lämnar `epost` på raderna ritar ändå inte adressen längre.
+
+## 0.323.0
+
+Påminnelsen ur TALK varnar flytande och inte med en gul ruta (cllp/lifehub.app#1218, beslutet i #1310). CP 2026-12-08: "Kunde inte spara en påminnelse. Se gul."
+Hindret (vad som saknas) stod som en gul `OpsBanner` mitt i dialogen, ett läsfel som en röd, och dialogen blev högre och tryckte undan fälten.
+
+### Ändrat
+
+- **`OpsTalkPaminnelse`:** hindret, ett läsfel och ett misslyckat sparande visas i `OpsToast` (kvar tills de stängs, med kryss, en varning per slag, och
+  en stängd varning kommer inte tillbaka förrän hindret ändras). Hindrets `atgard.onClick` är toastens åtgärdsknapp, och `atgard.spara` är fortfarande Spara-knappen.
+  Texten ligger också som `sr-only` i dialogen, eftersom Radix döljer allt utanför dialogen för skärmläsare. Fältfelet "Fyll i rubrik, dag och tid" står kvar under fälten.
+  **Kräver `OpsToastProvider`** (skalet har den). Utan den kastar `useOpsToast`, som förut.
+
+### Rättat
+
+- **`OpsToast` över en öppen dialog:** viewporten saknade märket `OVANFOR_PANEL` och varningarna saknade `pointer-events-auto`. En modal gör resten av sidan otryckbar och räknar ett tryck
+  utanför som att dialogen ska stängas, så en varning som lades medan en dialog var öppen gick inte att stänga och ett tryck på krysset stängde dialogen. Märket sitter på viewporten och `pointer-events-auto` på varje varning, aldrig på den tomma viewporten (den är fixed och full bredd och hade svalt tryck på allt under den).
 ## 0.322.1
 
 Fel från CP:s inspelningar och skärmbilder på iPhone 2026-12-15, första morgonen med Idag 2.4 i My (v1.0.1945, lifehub.app#1337).

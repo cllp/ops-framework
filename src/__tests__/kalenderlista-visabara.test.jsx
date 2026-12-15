@@ -9,17 +9,16 @@ import { registreraFelmottagare } from "../lib/felrapport.js";
 import { KORTKOMMANDO } from "../components/useLangtryck.js";
 
 /**
- * ⛔ RADEN ÄR EN VALRAD MED BOCK (0.225.0), INTE EN STRÖMBRYTARE. Namnet är kalenderns namn, följt av märket när det finns ("Delad av Anna. Bara läsning"),
- * så det matchas från början. Raden "Alla kalendrar" har ett annat namn och träffas inte.
+ * ⛔ RADEN ÄR EN RUTA (0.325.0, cllp/lifehub.app#1342; 0.225.0 till 0.322.0 en valrad med bock). Namnet är kalenderns namn, och märket är radens beskrivning.
  * @param {string} namn
  */
 const kalenderrad = (namn) => new RegExp("^" + namn.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&") + "(\\s|$)");
 
 /**
- * Långtryck i kalenderlistan visar bara den kalendern (0.151.0, CP 2026-10-28: "kör").
+ * "Visa bara den här" i kalenderlistan (0.151.0, CP 2026-10-28: "kör"). Sedan 0.325.0 (cllp/lifehub.app#1342) ligger valet i radens meny, som långtrycket öppnar.
  *
- * Provet gör det en person gör: håller in en rad, släpper, och ser att de andra är avslagna; håller in samma rad igen och ser att allt är som förut. Med mus och tangentbord nås
- * samma val med högerklick, Shift+F10 och knappen "Visa bara den här". Ett vanligt tryck gör som förut. ⛔ Valet sparas som vilket synlighetsval som helst, med "före" i samma dokument.
+ * Provet gör det en person gör: håller in en rad, väljer Visa bara den här, och ser att de andra är avslagna; gör samma sak igen (Visa som förut) och ser att allt är som förut.
+ * Med mus och tangentbord nås samma meny med högerklick, Shift+F10 och ⋮. Ett vanligt tryck gör som förut. ⛔ Valet sparas som vilket synlighetsval som helst, med "före" i samma dokument.
  */
 
 beforeEach(() => {
@@ -57,31 +56,46 @@ function peka(el, typ, pos = {}) {
 }
 const rad = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.querySelector(`[data-kalenderrad="${id}"]`));
 const yta = (/** @type {string} */ id) => /** @type {HTMLElement} */ (rad(id).querySelector("[data-kalenderrad-yta]"));
-const paslagna = () => [...document.querySelectorAll('[data-kalenderrad] [aria-pressed="true"]')].map((s) => s.querySelector(".truncate")?.textContent);
+const paslagna = () => [...document.querySelectorAll('[data-kalenderrad] [role="checkbox"][aria-checked="true"]')].map((s) => document.getElementById(/** @type {string} */ (s.getAttribute("aria-labelledby")))?.textContent);
 
-/** Håller in en rad och släpper: ett långtryck, med fingret som lyfts efteråt och klicket som följer. @param {string} id */
-function langtryck(id) {
+/** Håller in en rad och släpper: ett långtryck, med fingret som lyfts efteråt och klicket som följer. Menyn är öppen efteråt. @param {string} id */
+function hallIn(id) {
   peka(yta(id), "pointerdown");
   act(() => {
     vi.advanceTimersByTime(LANGTRYCK_MS + 50);
   });
   peka(document, "pointerup");
-  // Klicket webbläsaren skickar när fingret lyfts, på radens knapp (en `ValRad` sedan 0.225.0, förut strömbrytarens etikett).
-  fireEvent.click(/** @type {HTMLElement} */ (rad(id).querySelector("[aria-pressed]")));
+  // Klicket webbläsaren skickar när fingret lyfts, på radens ruta (sedan 0.325.0; 0.225.0 en `ValRad`, förut strömbrytarens etikett).
+  fireEvent.click(/** @type {HTMLElement} */ (rad(id).querySelector('[role="checkbox"]')));
+}
+
+/** Väljer "Visa bara den här" eller "Visa som förut" i menyn som är öppen. */
+function valjVisaBara() {
+  fireEvent.click(screen.getByRole("menuitem", { name: /^(Visa bara den här|Visa som förut|Show only this|Show as before)$/ }));
+}
+
+/** Långtrycket och valet i menyn: det 0.151.0 till 0.322.0 gjorde med långtrycket ensamt. @param {string} id */
+function langtryck(id) {
+  hallIn(id);
+  // Släppskyddet (granskningen av PR 743): ett tryck i menyn inom släppfönstret räknas inte.
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
+  valjVisaBara();
 }
 
 describe("långtryck på en rad", () => {
   it("gör den ensam synlig, och ett nytt långtryck på samma rad tar tillbaka valen som gällde före", () => {
     render(<Lista lagring={minne()} />);
     // Före: personen har själv slagit av Privat och på Ärenden.
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Privat") }));
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Ärenden") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Privat") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Ärenden") }));
     expect(paslagna()).toEqual(["Styrelsen", "Apple Calendar", "Ärenden"]);
 
     langtryck("apple");
     expect(paslagna()).toEqual(["Apple Calendar"]);
     // ⛔ Klicket som följde släppet växlade inte raden: den är kvar på.
-    expect(screen.getByRole("button", { name: kalenderrad("Apple Calendar") })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") })).toHaveAttribute("aria-checked", "true");
 
     act(() => {
       vi.advanceTimersByTime(500);
@@ -92,16 +106,16 @@ describe("långtryck på en rad", () => {
 
   it("en dold rad blir synlig och ensam", () => {
     render(<Lista lagring={minne()} />);
-    expect(screen.getByRole("button", { name: kalenderrad("Ärenden") })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("checkbox", { name: kalenderrad("Ärenden") })).toHaveAttribute("aria-checked", "false");
     langtryck("arenden");
     expect(paslagna()).toEqual(["Ärenden"]);
   });
 
   it("⛔ ett vanligt tryck gör som förut: växlar raden, och ingenting annat", () => {
     render(<Lista lagring={minne()} />);
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     expect(paslagna()).toEqual(["Styrelsen", "Privat"]);
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     expect(paslagna()).toEqual(["Styrelsen", "Privat", "Apple Calendar"]);
   });
 
@@ -128,7 +142,7 @@ describe("långtryck på en rad", () => {
   it("valet sparas som vilket val som helst, med 'före' i samma dokument", () => {
     const lag = minne();
     render(<Lista lagring={lag} />);
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Privat") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Privat") }));
     langtryck("apple");
     const sparat = JSON.parse(lag.varden.get("ops-kalender-synlighet:p:g"));
     expect(sparat).toEqual({ v: 1, syns: { mina: false, gruppen: false }, visning: {}, fore: { mina: false } });
@@ -143,77 +157,75 @@ describe("långtryck på en rad", () => {
   });
 });
 
-describe("⛔ mus och tangentbord: samma val utan långtryck", () => {
-  it("Shift+F10 på raden, och menytangenten, gör samma sak", () => {
+describe("⛔ mus och tangentbord: samma meny utan långtryck", () => {
+  it("Shift+F10 på raden, och menytangenten, öppnar menyn", () => {
     render(<Lista lagring={minne()} />);
-    fireEvent.keyDown(screen.getByRole("button", { name: kalenderrad("Apple Calendar") }), { key: "F10", shiftKey: true });
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") }), { key: "F10", shiftKey: true });
+    valjVisaBara();
     expect(paslagna()).toEqual(["Apple Calendar"]);
-    fireEvent.keyDown(screen.getByRole("button", { name: kalenderrad("Apple Calendar") }), { key: "ContextMenu" });
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") }), { key: "ContextMenu" });
+    valjVisaBara();
     expect(paslagna()).toEqual(["Styrelsen", "Privat", "Apple Calendar"]);
     expect(KORTKOMMANDO).toBe("Shift+F10");
   });
 
-  it("högerklick på raden gör samma sak", () => {
+  it("högerklick på raden öppnar menyn", () => {
     render(<Lista lagring={minne()} />);
     fireEvent.contextMenu(yta("mina"));
+    valjVisaBara();
     expect(paslagna()).toEqual(["Privat"]);
   });
 
-  it("knappen 'Visa bara den här' finns på en dold rad som egen rad, och i utfällningen på en synlig", () => {
+  it("⋮ öppnar menyn på en dold och på en synlig rad, och valet heter Visa som förut när raden är ensam", () => {
     render(<Lista lagring={minne()} />);
-    // Dold rad (Ärenden): knappen syns utan att något fälls ut.
-    const dold = within(rad("arenden")).getByRole("button", { name: "Visa bara den här" });
-    // Synlig rad (Apple): knappen finns först när utfällningen är öppen.
-    expect(within(rad("apple")).queryByRole("button", { name: "Visa bara den här" })).toBeNull();
-    fireEvent.click(within(rad("apple")).getByRole("button", { name: /Visas som/ }));
-    const synlig = within(rad("apple")).getByRole("button", { name: "Visa bara den här" });
-    fireEvent.click(synlig);
+    // ⛔ Ingen rad "Visa bara den här" under raderna längre (0.325.0): listan är en rad per kalender.
+    expect(screen.queryByRole("button", { name: "Visa bara den här" })).toBeNull();
+    fireEvent.click(within(rad("apple")).getByRole("button", { name: "Åtgärder för Apple Calendar" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Visa bara den här" }));
     expect(paslagna()).toEqual(["Apple Calendar"]);
-    // Raden är ensam: knappen heter nu Visa som förut, och tar tillbaka.
-    expect(within(rad("apple")).getByRole("button", { name: "Visa som förut" })).toBeTruthy();
-    fireEvent.click(within(rad("apple")).getByRole("button", { name: "Visa som förut" }));
+    fireEvent.click(within(rad("apple")).getByRole("button", { name: "Åtgärder för Apple Calendar" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Visa som förut" }));
     expect(paslagna()).toEqual(["Styrelsen", "Privat", "Apple Calendar"]);
-    // Och den dolda radens knapp gör den ensam.
-    fireEvent.click(dold);
+    // Den dolda raden (Ärenden) blir synlig och ensam.
+    fireEvent.click(within(rad("arenden")).getByRole("button", { name: "Åtgärder för Ärenden" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Visa bara den här" }));
     expect(paslagna()).toEqual(["Ärenden"]);
   });
 });
 
-describe("med en enda kalender finns varken gesten eller knappen", () => {
-  it("'bara den här' betyder ingenting när det inte finns någon annan", () => {
+describe("med en enda kalender finns inget Visa bara", () => {
+  it("'bara den här' betyder ingenting när det inte finns någon annan: menyn har bara hur kalendern visas, och ingenting sparas", () => {
     const lag = minne();
     render(<Lista kalendrar={[KAL[0]]} lagring={lag} />);
-    expect(screen.queryByRole("button", { name: "Visa bara den här" })).toBeNull();
-    fireEvent.click(within(rad("gruppen")).getByRole("button", { name: /Visas som/ }));
-    expect(screen.queryByRole("button", { name: "Visa bara den här" })).toBeNull();
-    // Ingen gest: ett långt tryck är bara ett långsamt tryck, och klicket efter släppet växlar raden som vilket klick som helst.
-    langtryck("gruppen");
-    expect(paslagna()).toEqual([]);
-    expect(yta("gruppen").className).not.toContain("select-none");
-    expect(JSON.parse(lag.varden.get("ops-kalender-synlighet:p:g"))).toEqual({ v: 1, syns: { gruppen: false }, visning: {} });
+    // ⛔ 0.325.0: långtrycket finns ändå, för menyn har visningen. Klicket efter släppet växlar inte raden.
+    hallIn("gruppen");
+    expect(screen.getByRole("tablist", { name: "Visning för Styrelsen" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    expect(paslagna()).toEqual(["Styrelsen"]);
+    expect(lag.varden.get("ops-kalender-synlighet:p:g")).toBeUndefined();
   });
 });
 
 describe("språket", () => {
   it("listans egna ord följer språket, och appens ord passerar orörda", () => {
     render(<Lista lagring={minne()} sprak="en" />);
-    expect(screen.getByRole("button", { name: "All calendars" })).toBeTruthy();
-    expect(within(rad("arenden")).getByRole("button", { name: "Show only this" })).toBeTruthy();
-    fireEvent.click(within(rad("apple")).getByRole("button", { name: /Shown as/ }));
-    expect(within(rad("apple")).getByRole("tab", { name: "Frame" })).toBeTruthy();
-    expect(within(rad("apple")).getByRole("tablist", { name: "Display for Apple Calendar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show all" })).toBeTruthy();
+    hallIn("apple");
+    expect(screen.getByRole("menuitem", { name: "Show only this" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Frame" })).toBeTruthy();
+    expect(screen.getByRole("tablist", { name: "Display for Apple Calendar" })).toBeTruthy();
     // Appens eget namn och sektionsnamn är appens.
-    expect(screen.getByRole("button", { name: kalenderrad("Apple Calendar") })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") })).toBeTruthy();
     expect(document.querySelector('[data-kalendersektion="Från Mitt konto"]')).toBeTruthy();
     // De två förvalda sektionerna är listans, på listans språk.
-    expect(document.querySelector('[data-kalendersektion="Group calendars"]')).toBeTruthy();
-    expect(document.querySelector('[data-kalendersektion="My calendars"]')).toBeTruthy();
+    expect(document.querySelector('[data-kalendersektion="Group"]')).toBeTruthy();
+    expect(document.querySelector('[data-kalendersektion="Mine"]')).toBeTruthy();
   });
 
   it("svenska är förvalet", () => {
     render(<Lista lagring={minne()} />);
-    expect(screen.getByRole("button", { name: "Alla kalendrar" })).toBeTruthy();
-    expect(document.querySelector('[data-kalendersektion="Gruppens kalendrar"]')).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Visa alla" })).toBeTruthy();
+    expect(document.querySelector('[data-kalendersektion="Gruppens"]')).toBeTruthy();
   });
 });
 
@@ -226,13 +238,13 @@ describe("⛔ felet mot kontot syns i listan, med en knapp", () => {
     const konto = { las: () => Promise.resolve(null), skriv };
     render(<Lista lagring={minne()} konto={konto} />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     await act(async () => {});
     const larm = await screen.findByRole("alert");
     expect(larm.textContent).toContain("Valet sparades inte på kontot");
     expect(larm.getAttribute("data-kalender-kontofel")).toBe("skriv");
     // Valet står kvar.
-    expect(screen.getByRole("button", { name: kalenderrad("Apple Calendar") })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") })).toHaveAttribute("aria-checked", "false");
     nekar = false;
     fireEvent.click(within(larm).getByRole("button", { name: "Försök igen" }));
     await act(async () => {});
@@ -273,9 +285,9 @@ describe("⛔ felet mot kontot syns i listan, med en knapp", () => {
     expect(larm.textContent).toContain("För många val sparade");
     expect(within(larm).queryByRole("button")).toBeNull();
     // Tryck vid tryck: inga skrivförsök, ingen ny rapport.
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     await act(async () => {});
     expect(skriv).not.toHaveBeenCalled();
     expect(fanget).toHaveLength(1);
@@ -317,8 +329,9 @@ describe("listan följer kalenderns språk", () => {
     // ⛔ 0.304.0 (cllp/lifehub.app#1111): knappen och listans namn följer också språket. Här stod "Kalendrar: " under en engelsk locale.
     fireEvent.click(screen.getByRole("button", { name: /^Calendars: / }));
     const lista = await screen.findByRole("dialog", { name: "Calendars" });
-    expect(within(lista).getByRole("button", { name: "All calendars" })).toBeTruthy();
-    expect(within(lista).getAllByRole("button", { name: "Show only this" }).length).toBeGreaterThan(0);
+    expect(within(lista).getByRole("button", { name: "Show all" })).toBeTruthy();
+    expect(within(lista).getByRole("heading", { name: "Calendars" })).toBeTruthy();
+    expect(within(lista).getAllByRole("button", { name: /^Actions for / }).length).toBe(KAL.length);
     unmount();
   });
 });

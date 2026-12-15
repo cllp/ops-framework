@@ -102,7 +102,7 @@ describe("två ramar på en dag", () => {
     rita({ gruppen: "ram", resor: "ram" });
     fireEvent.click(screen.getByRole("button", { name: /^Kalendrar: / }));
     const lista = await screen.findByRole("dialog", { name: "Kalendrar" });
-    fireEvent.click(within(lista).getByRole("button", { name: kalenderrad("Styrelsen") }));
+    fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Styrelsen") }));
     expect(yttre("2026-10-12")?.getAttribute("data-dagram")).toBe(H(1));
     expect(inre("2026-10-12")).toBeNull();
   });

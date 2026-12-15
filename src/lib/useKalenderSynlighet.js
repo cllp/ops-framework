@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { rapporteraFel } from "./felrapport.js";
 import {
   aterstallKalenderSynlighet,
+  visaAllaKalendrar,
   arEnsamSynlig,
   arForvaldSynlighet,
   arKalenderSynlig,
@@ -291,6 +292,8 @@ export function useKalenderSynlighet({ minne = "", kalendrar, lagring, konto, on
       else if (c.status === "klar") planera(c, valRef.current, skrivKalenderSynlighet(valRef.current), setKontoFel, true);
     },
     aterstall: () => andra(aterstallKalenderSynlighet),
+    /** (0.325.0) "Visa alla": varje rad syns, också de som är av från start (`visaAllaKalendrar`). `aterstall` går i stället tillbaka till förvalen. */
+    visaAlla: () => andra((v) => visaAllaKalendrar(rader, v)),
   };
 }
 
