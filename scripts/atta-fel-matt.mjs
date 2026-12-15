@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Vakt: tre av de åtta felen i cllp/lifehub.app#1366, mätta i en riktig webbläsare mot en byggd dist (0.329.0).
+ * Vakt: fyra av de åtta felen i cllp/lifehub.app#1366, mätta i en riktig webbläsare mot en byggd dist (0.329.0).
  *
  * Kör:  npm run build && node scripts/atta-fel-matt.mjs
  *       node scripts/atta-fel-matt.mjs --dist <fil>      mät en annan byggd version (röd-beviset mot origin/main, regel 4)
@@ -14,6 +14,7 @@
  *   PUNKT 3, LÅNGTRYCK I IDAG (390 x 844, pekskärm): rutan Öppna/Dela för en rad ligger vid raden som hölls in: aldrig över den, högst 12 px från dess över- eller
  *     underkant, inom fönstret och ovanför bottenraden. Förankrad vid fingrets punkt började rutan på fingret och täckte radens undre halva, och för en rad långt ned
  *     vändes den uppåt med underkanten på fingret och täckte radens övre halva och raden ovanför.
+ *   PUNKT 7, KALENDERNS VERKTYGSRAD (320 x 568): kalenderväljaren är minst 44 px bred, ingen kontroll ligger över en annan eller utanför marginalen och sidan rullar inte i sidled.
  *   PUNKT 8, LIGGANDE TELEFON (844 x 390 och 667 x 375): bottenraden och knapparna tar högst en femtedel av höjden, varje kontroll är minst 44 x 44 px, flikarnas
  *     etiketter syns hela, och mikrofon och plus ligger inte över varandra. Från 768 px finns den flytande plusknappen inte: plusset står i toppkapseln
  *     (0.329.0, cllp/lifehub.app#1343), och det mäts att det finns där. Och OFÖRÄNDRAT: stående telefon (390 x 844, kapseln 60,5 px) och dator (1280 x 800,
@@ -213,6 +214,38 @@ for (const tema of /** @type {const} */ (["light", "dark"])) {
   }
 }
 
+// ═══ PUNKT 7: kalenderns verktygsrad på 320 px ══════════════════════════════════════════════════
+// Raden har fem ikonknappar (44 px), kalenderväljaren och appens kugghjul. På 320 px är raden 288 px bred, och sju kontroller på 44 px är 308. Väljaren hade
+// `min-w-0` och gav efter: 30 px bred, en ikon klämd mot kugghjulet (cllp/lifehub.app#1366 punkt 7).
+for (const tema of /** @type {const} */ (["light", "dark"])) {
+  const { context, page, fel } = await oppna(browser, { w: 320, h: 568, start: "/kalender", tema, touch: true });
+  const m = await page.evaluate(() => {
+    const rad = document.querySelector("[data-kalender-verktyg]");
+    if (!rad) return null;
+    const kon = [...rad.querySelectorAll("button, [data-kalenderval]")].filter((e) => e.getBoundingClientRect().width > 0 && !e.closest("[data-radix-popper-content-wrapper]"));
+    const rum = kon.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { namn: e.getAttribute("aria-label") || e.textContent || "?", l: r.left, r: r.right, w: r.width, h: r.height };
+    });
+    return { rum, radR: rad.getBoundingClientRect().right, bredd: innerWidth, rullar: document.documentElement.scrollWidth > innerWidth };
+  });
+  const id = `punkt 7, 320 x 568 ${temaNamn(tema)}`;
+  krav(!!m && m.rum.length >= 6, `${id}: verktygsraden eller dess kontroller hittades inte (golv).`);
+  if (m) {
+    const val = m.rum.find((k) => /^Kalendrar:/.test(k.namn));
+    krav(!!val, `${id}: kalenderväljaren hittades inte (golv).`);
+    if (val) krav(val.w >= 44 - 0.5, `${id}: kalenderväljaren är ${rund(val.w)} px bred, väntat minst 44 (den klämdes ihop till en ikon mot kugghjulet).`);
+    for (const k of m.rum) krav(k.w >= 36 - 0.5 && k.h >= 44 - 0.5, `${id}: "${k.namn}" är ${rund(k.w)} x ${rund(k.h)} px, väntat minst 36 x 44.`);
+    const sorterade = [...m.rum].sort((a, b) => a.l - b.l);
+    for (let i = 1; i < sorterade.length; i += 1) krav(sorterade[i].l >= sorterade[i - 1].r - 0.5, `${id}: "${sorterade[i].namn}" ligger över "${sorterade[i - 1].namn}" (${rund(sorterade[i].l)} mot ${rund(sorterade[i - 1].r)}).`);
+    krav(sorterade[sorterade.length - 1].r <= m.bredd - 8 + 0.5 && sorterade[0].l >= 8 - 0.5, `${id}: kontrollerna går utanför fönstrets marginal (${rund(sorterade[0].l)} till ${rund(sorterade[sorterade.length - 1].r)} av ${m.bredd}).`);
+    krav(!m.rullar, `${id}: sidan rullar i sidled.`);
+  }
+  krav(fel.length === 0, `${id}: sidfel ${fel.join("; ")}`);
+  if (bilder) await page.screenshot({ path: path.join(bilder, `kalender-verktyg-${temaFil(tema)}-320x568.png`) });
+  await context.close();
+}
+
 // Oförändrat: stående telefon och dator.
 {
   const { context, page } = await oppna(browser, { w: 390, h: 844, start: "/idag", tema: "light" });
@@ -237,4 +270,4 @@ if (brott.length) {
   for (const t of brott) console.error(` - ${t}`);
   process.exit(1);
 }
-console.log("atta-fel-matt: punkt 2, 3 och 8 gröna.");
+console.log("atta-fel-matt: punkt 2, 3, 7 och 8 gröna.");

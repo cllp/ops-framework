@@ -72,6 +72,7 @@ function Sida() {
               today={new Date(2026, 11, 15, 12)}
               onHanteraKalendrar={() => {}}
               onSkapa={() => {}}
+              tillganglighet={{ pa: false, onByt: () => {} }}
               verktygsradSlut={<OpsButton variant="ghost" iconOnly ariaLabel="Kalenderns inställningar"><Settings /></OpsButton>}
             />
           ) : (
