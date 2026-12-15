@@ -21,7 +21,7 @@ const ROLLORDNING = /** @type {Record<string, number>} */ ({ agare: 0, admin: 1,
  * @property {string} id Personens uid, samma som `OpsIdentity seed`.
  * @property {string} namn Ur medlemskapets denormaliserade `namn` (#138). Tom sträng om det saknas.
  * @property {string} bild Ur medlemskapets `bild`, eller tom sträng.
- * @property {string} [epost] Ur medlemskapets `epost` (0.234.0, cllp/lifehub.app#861). `medlemsinfo` sätter den alltid, tom sträng när adressen saknas; valfri så att en app som bygger raden själv inte måste ha den. Visas när namnet saknas (`personnamn`).
+ * @property {string} [epost] Ur medlemskapets `epost` (0.234.0, cllp/lifehub.app#861). `medlemsinfo` sätter den alltid, tom sträng när adressen saknas; valfri så att en app som bygger raden själv inte måste ha den. Används för sortering och för att räkna bort den som redan är medlem, aldrig som namn åt andra (0.324.0, cllp/lifehub.app#1334).
  * @property {"agare"|"admin"|"medlem"} roll
  */
 
@@ -76,8 +76,8 @@ export function medlemsinfo(medlemskap, groupId) {
     const roll = m.roll === "agare" || m.roll === "admin" ? m.roll : "medlem";
     /*
      * ⛔ ADRESSEN FÖLJER MED (0.234.0, cllp/lifehub.app#861). CP 2026-11-16: "Det får ALDRIG stå namn saknas. Det måste
-     * alltid finnas en fallback på eposten." Kortet och listan ritar med `personnamn`, som visar adressen när namnet saknas,
-     * och då måste adressen finnas på raden de ritar ur.
+     * alltid finnas en fallback på eposten." Sedan 0.324.0 (#1334) ritar `personnamn` inte längre adressen som
+     * namn åt andra ("Ny medlem" i stället). Adressen står kvar på raden för sortering och för att räkna bort den som redan är medlem.
      */
     medlemmar.push({ id: m.userId, namn: typeof m.namn === "string" ? m.namn : "", bild: typeof m.bild === "string" ? m.bild : "", epost: typeof m.epost === "string" ? m.epost : "", roll });
   }

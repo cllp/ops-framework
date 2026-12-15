@@ -69,6 +69,25 @@ Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bott
   och på Skicka in i Nytt ärende vid 1024, 1280 och 1440 px (`elementFromPoint`) och kräver knappen, inte mikrofonen; rött utan
   reservationen vid 1024 px, och Idags sista rad låg då under mikrofonen vid 1024 och 1280 px.
 - Avsnitt 68 i `check-skalyta` mäter gruppanelens nya form.
+## 0.324.0
+
+En medlem utan namn visas aldrig med sin e-postadress för de andra i gruppen (lifehub.app#1334). Groks prov i Demo (#1331) 2026-12-15: en ny medlem som inte
+angett något namn stod för hela gruppen med allt före @ i sin adress. Inför Tech Meetup Gotland (30 personer, #1328) hade varje adress, eller en del av den, synts för alla.
+
+### Ändrat
+
+- **`personnamn` ritar aldrig en annans adress.** Utfallet "radens `epost`" (0.234.0, lifehub.app#861) är borta. Saknas namnet visas `NAMN_SAKNAS`, som nu är
+  **"Ny medlem"** (på engelska "New member"; förut "Okänd person"). Den inloggades egen adress står kvar på hens egen rad. Parametern `epost` finns kvar och påverkar inget,
+  så inga anrop behöver ändras. `data-namn-saknas` och varningen i konsolen är oförändrade.
+- **Ett `namn` som är en adress är inget namn.** Hubbens växling skrev förut adressen som namn när tokenen saknade ett, och de raderna finns kvar i produktion. De ritas som "Ny medlem".
+- **Det här ändrar CP:s beslut 2026-11-16 på en punkt** ("Det måste alltid finnas en fallback på eposten"): reserven är inte längre adressen. Det som beslutet skyddade, att det aldrig står
+  något som ser ut som ett fel, gäller oförändrat. Skälet och händelsen står i `lib/personnamn.js`.
+- **`OpsGruppSida visaAdress`** (valfri, förval av): appen ger `true` till den som får se adresser (ägare och admin). En rad utan namn säger då "Ny medlem" med radens `epost` i grått under. Ingen annan ser adressen, och en rad med namn har ingen.
+- Prov: `namn-saknas-epost`, `namn-laddas`, `medlemmar` och `kommentarer` väntade sig adressen eller "Okänd person" och väntar sig nu det omvända. Rött utan ändringen: adressen ritas, och "Okänd person" står kvar.
+
+### Appen behöver pinna om
+
+Texterna ändras för alla appar som ritar medlemmar, så en app ska pinna om i samma pass (arbetsregel 11). En app som lämnar `epost` på raderna ritar ändå inte adressen längre.
 
 ## 0.323.0
 
