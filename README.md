@@ -4390,3 +4390,7 @@ Rullytorna får luft i botten (`--talk-reserv-botten`). En ny rad som kan hamna 
 ned och kapslarna ligger ovanpå, glaset och kontrasten på det pixel för pixel med tät text bakom, toppraden och toningen, gruppanelens ark, den
 valda flikens yta, Verktyg-kortet och en rullning 1 px i taget i Kalendern och Idag där dokumentet inte får rulla och det fasta ska stå still
 (cllp/lifehub.app#1352). `--bilder <mapp>` sparar skärmbilderna.
+
+## En version per utgivningsomgång
+
+Arbetsgrenen lämnar ett eget fragment i `changelog/kommande/<ärende>.md`, utan att ändra version eller `CHANGELOG.md`. `check-utgivningsgren` i `npm run check` jämför de tre versionsfälten och ändringsloggen med PR:ens verkliga bas och fäller direkta ändringar. På main får utgivaren köra `npm run stampla -- X.Y.Z` för att samla fragmenten och synka versionerna inför befintliga Publish. De tidigare vakterna för låsversion och utgivna taggrubriker står kvar. Se [ändringsfragmenten](changelog/README.md) för arbetssättet.

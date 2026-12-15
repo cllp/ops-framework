@@ -94,6 +94,7 @@ jobs:
         # för varje publicerad tagg, och utan taggar läser den noll och blir röd på sitt golv i stället för grön på tomt.
         with:
           fetch-tags: true
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
