@@ -5,6 +5,7 @@ import { ordet } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { ANGRA_MS } from "./OpsSvepRad.jsx";
+import { OVANFOR_PANEL } from "../lib/panellager.js";
 import { KryssIkon } from "./icons.jsx";
 
 /**
@@ -129,7 +130,7 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
             onOpenChange={(open) => {
               if (!open) setPoster((tidigare) => tidigare.filter((t) => t.id !== p.id));
             }}
-            className={cx("flex rounded-md border shadow-md", p.kompakt ? "items-center gap-1 py-0 pl-3 pr-0" : "items-start gap-3 p-3", TONER[p.tone] ?? TONER.info)}
+            className={cx("pointer-events-auto flex rounded-md border shadow-md", p.kompakt ? "items-center gap-1 py-0 pl-3 pr-0" : "items-start gap-3 p-3", TONER[p.tone] ?? TONER.info)}
           >
             <div className={cx("min-w-0 flex-1", p.kompakt && "flex items-center gap-2")}>
               <Toast.Title className={cx("m-0 text-etikett", p.kompakt && "min-w-0 flex-1 truncate")} title={p.kompakt ? p.title : undefined}>{p.title}</Toast.Title>
@@ -170,14 +171,16 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
         {/* Botteninset räknar in säker yta OCH bottenradens höjd under md, annars
             hamnar toasten bakom/under bottennavigeringen på en telefon. På
             desktop finns ingen bottenrad, så då räcker den säkra ytan. */}
-        <Toast.Viewport className="fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
+        {/* ⛔ OVANFÖR EN ÖPPEN PANEL (cllp/lifehub.app#1218): en modal gör resten av sidan otryckbar (`pointer-events: none` på kroppen), så en varning som lades medan dialogen var öppen
+            gick inte att stänga, och ett tryck på dess kryss räknades som ett tryck utanför och stängde dialogen. Märket sitter på viewporten, `pointer-events-auto` på varje varning och INTE på viewporten: den är fixed och full bredd, och med auto hade en tom viewport svalt tryck på allt under den. */}
+        <Toast.Viewport {...{ [OVANFOR_PANEL]: "" }} className="fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
       </Toast.Provider>
     </ToastContext.Provider>
   );
 }
 
 /**
- * @returns {{ show: (t: { title: string, description?: string, tone?: "success"|"danger"|"info", atgard?: Toastatgard, kompakt?: boolean, nyckel?: string }) => void }}
+ * @returns {{ show: (t: { title: string, description?: string, tone?: "success"|"danger"|"info", atgard?: Toastatgard, kvar?: boolean, kompakt?: boolean, nyckel?: string }) => void }}
  */
 export function useOpsToast() {
   const ctx = useContext(ToastContext);
