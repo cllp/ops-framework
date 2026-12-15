@@ -1,7 +1,12 @@
 import { createContext, useContext, useState } from "react";
 import { cx } from "../lib/cx.js";
+import { ordet } from "../lib/ord.js";
 import { text } from "../lib/sprak.js";
 import { ChevronHogerIkon } from "./icons.jsx";
+import { OpsButton } from "./OpsButton.jsx";
+import { OpsModal } from "./OpsModal.jsx";
+import { OpsPanelFot } from "./OpsPanelFot.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Hubbarna: instanserna personen får öppna (0.52.0, cllp/lifehub.app#27). Sedan 0.289.0 i profilen, inte i Byt grupp.
@@ -40,6 +45,15 @@ import { ChevronHogerIkon } from "./icons.jsx";
  * @property {string} [ikon] Hubbens ikon (0.296.0, cllp/lifehub.app#1101): en bild som står före namnet, så att hubbarna går att skilja
  *   åt med en blick. En `https:`-adress eller en adress på den egna webbplatsen (`/...`). Något annat ritas inte, och då står bara namnet.
  *   Bilden är dekor (`alt=""`), eftersom namnet bredvid säger vilken hubb det är.
+ *
+ * @property {string} [roll] (cllp/lifehub.app#1101, kikningen) Personens roll i hubben, redan översatt ("Ägare", "Medlem"). Står i kikningen. Utelämnad: ingen rad.
+ * @property {OpsHubbTal} [tal] Tal om hubben, bara de appen känner. Appen räknar dem ur sin egen data (den aktiva hubben) eller får dem av Identity
+ *   (en annan hubb). Ramverket räknar ingenting och frågar ingen annan hubb. Ett tal som saknas får ingen rad: ett påhittat 0 vore en lögn.
+ *
+ * @typedef {object} OpsHubbTal
+ * @property {number} [grupper] Antal grupper personen är med i.
+ * @property {number} [olasta] Olästa meddelanden.
+ * @property {number} [vantar] Ärenden som väntar på personen.
  *
  * @typedef {object} OpsHubbarna
  * @property {string} aktiv Den hubb appen ÄR. Måste finnas i `lista`.
@@ -148,42 +162,124 @@ function HubbIkon({ ikon, namn }) {
   return <img src={src} alt="" width={56} height={56} data-hubbikon="" onError={() => setFel(src)} className={cx(IKON_RUTA, "object-cover")} />;
 }
 
+const KIKNING_ORD = {
+  oppna: { sv: "Öppna {namn}", en: "Open {namn}" },
+  roll: { sv: "Din roll", en: "Your role" },
+  grupper: { sv: "Grupper", en: "Groups" },
+  olasta: { sv: "Olästa meddelanden", en: "Unread messages" },
+  vantar: { sv: "Ärenden som väntar på dig", en: "Items waiting for you" },
+  harAr: { sv: "Du är i den här hubben", en: "You are in this hub" },
+  stang: { sv: "Stäng", en: "Close" },
+};
+
+/*
+ * ══ ⛔ ETT TRYCK PÅ EN HUBB ÖPPNAR EN KIKNING, OCH EN KNAPP BYTER (cllp/lifehub.app#1101, CP 2026-12-08) ════════════════════════════════
+ *
+ * CP: ett tryck på hubben öppnar en sammanfattning, och en knapp byter hubb. Genomgången med Fable samma dag: tryck, inte långtryck. Ett långtryck
+ * syns inte, finns inte med mus eller tangentbord, krockar med systemets meny på en iPhone-länk, och betyder redan "skapa" i skalet.
+ *
+ * - ⛔ **Rutan är en knapp, aldrig en länk.** Ett tryck byter inte hubb: att byta är att lämna sidan, och det ska vara ett val (knappen i kikningen).
+ *   Förut var en annan hubb en länk, och ett felträff på en ruta laddade om hela appen.
+ * - ⛔ **Knappen heter "Öppna SessionStudio", inte "Växla hubb?".** En fråga läses som en bekräftelseruta.
+ * - ⛔ **Den aktiva hubbens kikning har ingen knapp.** Där står det som är sant i hubben man redan är i (`aktivInnehall`, profilens grupper med roller).
+ * - ⛔ **Bara tal appen har.** Ramverket räknar ingenting. Ett tal som saknas får ingen rad, eftersom ett påhittat 0 säger att inget väntar.
+ */
+/**
+ * @param {{ hubb: OpsHubb, namn: string, vald: boolean, sprak: string, aktivInnehall?: import("react").ReactNode, onStang: () => void }} props
+ */
+function HubbKikning({ hubb, namn, vald, sprak, aktivInnehall, onStang }) {
+  const o = (/** @type {string} */ n) => ordet(KIKNING_ORD, n, sprak);
+  const tal = hubb.tal ?? {};
+  const rader = /** @type {Array<[string, string, number]>} */ ([
+    ["grupper", o("grupper"), /** @type {number} */ (tal.grupper)],
+    ["olasta", o("olasta"), /** @type {number} */ (tal.olasta)],
+    ["vantar", o("vantar"), /** @type {number} */ (tal.vantar)],
+  ]).filter(([, , n]) => Number.isFinite(n));
+  return (
+    <OpsModal
+      open
+      onOpenChange={(oppen) => {
+        if (!oppen) onStang();
+      }}
+      title={namn}
+      description={vald ? o("harAr") : undefined}
+      size="sm"
+      closeLabel={o("stang")}
+      footer={
+        vald ? undefined : (
+          <OpsPanelFot onAvbryt={onStang} avbrytEtikett={o("stang")}>
+            <OpsButton variant="primary" href={hubb.href}>
+              {o("oppna").replace("{namn}", namn)}
+            </OpsButton>
+          </OpsPanelFot>
+        )
+      }
+    >
+      <div data-hubbkikning="" className="flex flex-col gap-4">
+        <div className="flex items-center gap-3">
+          <HubbIkon ikon={hubb.ikon} namn={namn} />
+          {hubb.roll ? (
+            <p className="m-0 text-etikett text-ink-secondary" data-hubbroll="">
+              {o("roll")}: <span className="font-medium text-ink">{hubb.roll}</span>
+            </p>
+          ) : null}
+        </div>
+        {rader.length > 0 ? (
+          <dl className="m-0 flex flex-col gap-2" data-hubbtal="">
+            {rader.map(([id, etikett, n]) => (
+              <div key={id} className="flex items-baseline justify-between gap-4" data-hubbtal-rad={id}>
+                <dt className="text-etikett text-ink-secondary">{etikett}</dt>
+                <dd className="m-0 text-etikett font-medium text-ink">{n}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {vald ? aktivInnehall : null}
+      </div>
+    </OpsModal>
+  );
+}
+
 /**
  * Rutorna: hubbarna på en rad som bryts, och "Alla hubbar" sist. Delas av `OpsHubblista` och profilen, så en hubb ser
  * likadan ut var den än står. Prövar inte själv: den som ritar har redan gått genom `provaHubbar` eller `visaHubbar`.
  *
- * ⛔ DEN HUBB MAN STÅR I ÄR MARKERAD OCH ÄR INGEN LÄNK (`aria-current`): kant i accentfärg och svag bakgrund. Bocken som stod i pillret behövs
+ * ⛔ DEN HUBB MAN STÅR I ÄR MARKERAD (`aria-current`): kant i neutral färg och svag bakgrund. Bocken som stod i pillret behövs
  * inte i en ruta: markeringen syns på hela rutan.
  *
- * @param {{ hubbar: OpsHubbarna, allaEtikett: string, sprak?: string, etikett?: string }} props
+ * ⛔ (cllp/lifehub.app#1101) VARJE RUTA ÄR EN KNAPP SOM ÖPPNAR EN KIKNING, också den aktiva. En annan hubb öppnas från knappen i kikningen
+ * (`hubb.href`), inte från rutan. Se `HubbKikning`.
+ *
+ * @param {{ hubbar: OpsHubbarna, allaEtikett: string, sprak?: string, etikett?: string, aktivInnehall?: import("react").ReactNode }} props
+ *   `aktivInnehall`: det som står i den aktiva hubbens kikning, normalt profilens grupper med roller.
  */
-export function HubbRader({ hubbar, allaEtikett, sprak, etikett }) {
-  const sprakNu = hubbar.sprak ?? sprak;
+export function HubbRader({ hubbar, allaEtikett, sprak, etikett, aktivInnehall }) {
+  const kontext = useOpsSprak();
+  const sprakNu = hubbar.sprak ?? sprak ?? kontext;
+  const [oppen, setOppen] = useState(/** @type {string | null} */ (null));
+  const kikad = oppen ? hubbar.lista.find((h) => h.id === oppen) : undefined;
   return (
     <ul aria-label={etikett} className="m-0 flex list-none flex-wrap items-start gap-2 p-0">
       {hubbar.lista.map((h) => {
         const namn = text(h.namn, sprakNu);
         const vald = h.id === hubbar.aktiv;
-        const innehall = (
-          <>
-            <HubbIkon ikon={h.ikon} namn={namn} />
-            <span data-hubbnamn="" className="w-full truncate font-medium">{namn}</span>
-          </>
-        );
         return (
           <li key={h.id}>
-            {vald ? (
-              // ⛔ 0.307.0 (cllp/lifehub.app#1101, CP 2026-12-09): DISKRET MARKERING. En ram i accentfärgen var för framträdande ("ramen runt
-              // den valda hubben är lite för framträdande. Kan du göra den mer subtil?"). Nu en tunn neutral linje och en svag yta, som valda rader
-              // i resten av ramverket. Namnet och aria-current säger vilken hubb man står i.
-              <span aria-current="true" className={cx(RUTA, "border-line bg-sunken")}>
-                {innehall}
-              </span>
-            ) : (
-              <a href={h.href} aria-label={namn} className={cx(RUTA, "border-transparent hover:bg-sunken")}>
-                {innehall}
-              </a>
-            )}
+            {/* ⛔ 0.307.0 (cllp/lifehub.app#1101, CP 2026-12-09): DISKRET MARKERING. En ram i accentfärgen var för framträdande ("ramen runt
+                den valda hubben är lite för framträdande. Kan du göra den mer subtil?"). Nu en tunn neutral linje och en svag yta, som valda rader
+                i resten av ramverket. Namnet och aria-current säger vilken hubb man står i. */}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={namn}
+              aria-current={vald ? "true" : undefined}
+              data-hubb={h.id}
+              onClick={() => setOppen(h.id)}
+              className={cx(RUTA, "cursor-pointer", vald ? "border-line bg-sunken" : "border-transparent hover:bg-sunken")}
+            >
+              <HubbIkon ikon={h.ikon} namn={namn} />
+              <span data-hubbnamn="" className="w-full truncate font-medium">{namn}</span>
+            </button>
           </li>
         );
       })}
@@ -197,6 +293,16 @@ export function HubbRader({ hubbar, allaEtikett, sprak, etikett }) {
             <ChevronHogerIkon size={14} />
           </a>
         </li>
+      ) : null}
+      {kikad ? (
+        <HubbKikning
+          hubb={kikad}
+          namn={text(kikad.namn, sprakNu)}
+          vald={kikad.id === hubbar.aktiv}
+          sprak={sprakNu ?? "sv"}
+          aktivInnehall={aktivInnehall}
+          onStang={() => setOppen(null)}
+        />
       ) : null}
     </ul>
   );
