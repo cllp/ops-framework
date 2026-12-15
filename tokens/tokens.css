@@ -1255,6 +1255,22 @@
    * träffytans golv, 44 px. */
   --flytande-skapa-storlek: 3.5rem;
   --flytande-skapa-luft: 1rem;
+  /* Platsen plusset reserverar ovanför bottenraden (`main`:s padding, toasten). Sätts på <html> av `OpsFlytandeSkapa` medan knappen syns (0.333.0: ett token, så att
+     en låg skärm kan ställa plusset i radens höjd och reservera 0). */
+  --flytande-skapa-reserv: calc(var(--flytande-skapa-storlek) + var(--flytande-skapa-luft));
+
+  /* ─── Mikrofonen och plusset på bred skärm (0.333.0, cllp/lifehub.app#1366, punkt 8). ───────────────────────────────────
+   * Från 768 px har skalet ingen bottenrad: mikrofonen står nere till höger och plusset ovanför den. Siffrorna var handskrivna i två komponenter
+   * (`md:size-14`, `md:bottom-[...5.5rem]`), och en liggande telefon (844 x 390) räknas som bred: de två knapparna tog 132 av 390 px, en tredjedel av höjden.
+   * Nu är de token, så att den låga skärmen (blocket `max-height` nedan) kan lägga dem bredvid varandra och göra dem lika små som träffytan.
+   *   --flytande-talk-storlek          mikrofonens storlek på bred skärm
+   *   --flytande-skapa-dator-lyft      plusset på bred skärm: hur högt över fönstrets underkant (utöver säker yta och spelraden)
+   *   --flytande-skapa-dator-sidled    plusset på bred skärm: hur långt in från högerkanten utöver mikrofonens plats, 0 när knapparna står över varandra */
+  /* Spelradens höjd: 0 tills `OpsSpelare` sätter den på <html> (0.333.0, så att en regel här kan räkna med den utan fallback). */
+  --spelrad-h: 0px;
+  --flytande-talk-storlek: 3.5rem;
+  --flytande-skapa-dator-lyft: 5.5rem;
+  --flytande-skapa-dator-sidled: 0px;
 
   /* ─── Glaset (cllp/lifehub.app#1351). ───────────────────────────────────────────────────────────────────────────────────────────
    * CP 2026-12-15, med en skärmbild av bottenraden: "Meningen är att menyn med raden längst ner skall kännas flytande och ligga ovanpå ...
@@ -1423,6 +1439,36 @@
 @media (max-height: 31.25rem) {
   :root {
     --flytande-skapa-storlek: 2.75rem;
+  }
+}
+
+/* ─── Låg skärm: bottenraden och knapparna ger höjden tillbaka (0.333.0, cllp/lifehub.app#1366, punkt 8). ──────────────────────────
+ * CP 2026-12-15, liggande telefon (844 x 390): "bottenraden och knapparna tar ungefär en tredjedel av höjden." Mätt i Chromium: de två flytande knapparna
+ * (mikrofon 56 px, plus 44 px över den) stod över varandra och tog 132 av 390 px, och under 768 px (667 x 375) tog kapseln 73 px och plusset 44 px ovanför
+ * den. Under 500 px höjd gäller därför:
+ *   - Kapseln (flytande bottenrad) tar 44,5 px i stället för 60,5: luften runt ikonen 6 px i stället för 10, ikonen 20 px i stället för 24 och ingen luft mellan
+ *     ikon och etikett. Etiketten är kvar, 10 px som alltid (rollen `liten`), och varje flik är fortfarande minst 44 px hög. Luften under raden 8 px i stället för 12.
+ *   - På bred skärm (liggande telefon från 768 px) står mikrofonen och plusset bredvid varandra, båda 44 px, i stället för över varandra: 60 px av höjden i stället för 132.
+ * Stående telefon och dator rörs inte: blocket gäller bara en låg skärm, och en dator med fönstret lågt får samma kompakta knappar, vilket är rätt där också. */
+@media (max-height: 31.25rem) {
+  :root {
+    --flytande-flik-luft: 0.375rem;
+    --flytande-flik-ikon: 1.25rem;
+    --flytande-flik-mellanrum: 0rem;
+    --flytande-talk-storlek: 2.75rem;
+    --flytande-skapa-dator-lyft: var(--flytande-skapa-luft);
+    --flytande-skapa-dator-sidled: calc(var(--flytande-talk-storlek) + 0.5rem);
+  }
+}
+/* Under 768 px (liggande telefon som SE eller 8) står plusset i kapselns höjd, vid högerkanten bredvid raden, och reserverar ingen egen plats ovanför den.
+   Raden är högst 448 px (`max-w-md`), så plusset ryms vid sidan från 568 px bredd. */
+@media (width < 48rem) and (max-height: 31.25rem) {
+  :root:not([data-ops-tangentbord]):has([data-flytande-navigering]) {
+    --bottom-nav-lyft: 0.5rem;
+    --flytande-skapa-reserv: 0px;
+  }
+  :root:has([data-flytande-navigering]) [data-ops-flytande-skapa] {
+    bottom: calc(var(--safe-bottom) + var(--spelrad-h) + (var(--bottom-nav-h) - var(--flytande-skapa-storlek)) / 2);
   }
 }
 

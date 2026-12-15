@@ -22,9 +22,9 @@ import { cx } from "../lib/cx.js";
  */
 export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   if (bockaAv && !bockaAvEtikett) throw new Error(`RadGester: svepet på raden "${namn}" saknar sitt ord (bockaAvEtikett). Ett svep utan ord är en gest ingen kan läsa upp.`);
-  const [punkt, setPunkt] = useState(/** @type {{ x: number, y: number } | null} */ (null));
-  // Punkten där fingret gick ner, så att menyn öppnas där och inte i ett hörn.
-  const senaste = useRef(/** @type {{ x: number, y: number } | null} */ (null));
+  const [punkt, setPunkt] = useState(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
+  // Punkten där fingret gick ner, och raden den träffade, så att menyn öppnas vid raden och inte i ett hörn (0.333.0: raden bestämmer höjden, se `radSidoRekt`).
+  const senaste = useRef(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
   const harMeny = poster.length > 0;
   const { handelser, stoppaSlappet } = useLangtryck({
     onLangtryck: harMeny ? () => setPunkt(senaste.current ?? { x: 0, y: 0 }) : null,
@@ -34,7 +34,7 @@ export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   });
   /** @param {any} e */
   const minnsPunkt = (e) => {
-    if (typeof e.clientX === "number") senaste.current = { x: e.clientX, y: e.clientY };
+    if (typeof e.clientX === "number") senaste.current = { x: e.clientX, y: e.clientY, rad: e.currentTarget instanceof Element ? e.currentTarget : null };
   };
   const inre = (
     <div
