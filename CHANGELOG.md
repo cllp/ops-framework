@@ -9,6 +9,22 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.323.0
+
+Gruppens inställningar som en kort lista med en sida per del (lifehub.app#1341, CP:s beslut 2026-12-15 efter skissen: "Bygg båda"). Allt är nytt och
+valfritt i `OpsInstallningar`: en app som inte ger de nya fälten ritas som förut.
+
+### Nytt
+
+- **`sammanfattning`** på en sektion: radens rad i listan säger läget ("1 medlem · Bjud in", "9 påslagna · 2 jobb"), och `beskrivning` står under
+  panelens rubrik. Utelämnad: `beskrivning` i raden, som förut.
+- **`atgard`** på en sektion: en knapp till höger om panelens rubrik, till exempel Bjud in i Medlemmar.
+- **`farliga`**: Lämna gruppen och Radera gruppen längst ned, i ett eget kort i farans ton, avskilt från listan utan streck. Ett löfte ur `onValj`
+  gör raden upptagen (snurra, `aria-busy`, spärrad mot dubbeltryck) tills det är klart. `avstangd` kräver `beskrivning` med skälet.
+- **`tillbakaTill`**: en väg tillbaka ovanför sidans rubrik, till det inställningarna gäller (gruppens sida).
+- **`OpsInstallningslankar`**: samma rad som inställningslistan, men som en länk till en annan sida. Gruppens Verktyg öppnar verktygets egna
+  inställningar, samma sida som kugghjulet i verktyget. En tom lista kräver `tom`.
+
 ## 0.322.0
 
 Idag 2.4 del 2 (lifehub.app#1240, CP:s beslut 2026-12-14): svepet, långtrycket, svaret i raden och rubrikens vikt. Allt gäller radlistan

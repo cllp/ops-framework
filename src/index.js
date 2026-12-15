@@ -513,7 +513,7 @@ export { createMinneskalla } from "./data/minneskalla.js";
 export { OpsMinne } from "./components/OpsMinne.jsx";
 export { OpsKatalogInstallning } from "./components/OpsKatalogInstallning.jsx";
 export { OpsModulTyper } from "./components/OpsModulTyper.jsx";
-export { OpsInstallningar, ORD_OPSINSTALLNINGAR, useInstallningspanel } from "./components/OpsInstallningar.jsx";
+export { OpsInstallningar, OpsInstallningslankar, ORD_OPSINSTALLNINGAR, useInstallningspanel } from "./components/OpsInstallningar.jsx";
 export { installningsSektioner } from "./components/installningsSektioner.jsx";
 /*
  * ⛔ IKONLEXIKONET (cllp/lifehub.app#634): betydelse till Lucide-ikon, en bild per betydelse. Designgenomgången 2026-11-04

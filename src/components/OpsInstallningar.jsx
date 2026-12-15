@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useId, useRef } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { ChevronHogerIkon, KugghjulIkon } from "./icons.jsx";
+import { OpsSpinner } from "./OpsSpinner.jsx";
 import { SIDRUBRIK_KLASS } from "./OpsTillbaka.jsx";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 
@@ -78,12 +79,35 @@ import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
  * "Prioriteter" börjat med rubriken PRIORITETER en gång till, som första rad i innehållet.
  */
 
+/*
+ * ══ ⛔ RADEN SAMMANFATTAR, PANELEN FÖRKLARAR (0.323.0, cllp/lifehub.app#1341) ══════════════════════════════════════════════════
+ *
+ * CP 2026-12-15 om gruppens inställningar, efter skissen: "Bygg båda". Gruppens sida i LifeHub var ett enda långt flöde med sju versala rubriker
+ * (Medlemmar, Ägarskap, Röst i TALK, Skicka händelser, GitHub, Verktygen, Jobb) och Lämna och Radera längst ned. Beslutet blev samma form som
+ * Inställningar: en kort lista, sedan en sida per del. Fyra saker saknades här för att det skulle gå utan en egen lista i appen:
+ *
+ * - **`sammanfattning`** på en sektion: raden i listan säger LÄGET ("1 medlem · Bjud in", "9 påslagna · 2 jobb"), panelens rubrik säger VAD delen
+ *   är ("Roller och ägarskap."). Utan den fick samma mening stå på båda ställena. Saknas den står `beskrivning` i raden, som förut.
+ * - **`atgard`** på en sektion: en knapp till höger om panelens rubrik, som Bjud in i Medlemmar. Det befintliga står före det som skapas
+ *   (skillen `interaktionsdesign`), och knappen öppnar formuläret.
+ * - **`farliga`**: Lämna gruppen och Radera gruppen längst ned, avskilt från listan, i farans ton. De är åtgärder och inte sektioner: de öppnar
+ *   en bekräftelse och ingen panel. Ett `onValj` som ger ett löfte gör raden upptagen (snurra, `aria-busy`, spärrad) tills det är klart.
+ * - **`tillbakaTill`**: en väg tillbaka ovanför sidans rubrik, till det inställningarna gäller (gruppens sida). Panelens egen pil går till listan.
+ *
+ * Och **`OpsInstallningslankar`**: samma rad som listan, men som en länk till en annan sida. Gruppens Verktyg är en sådan lista: ett tryck öppnar
+ * verktygets egna inställningar, samma sida som kugghjulet i verktyget, så att varje inställning har ett hem (regel 2).
+ *
+ * ⛔ INGA STRECK MELLAN RADERNA ELLER MELLAN LISTAN OCH DET FARLIGA (skillen `interaktionsdesign` avsnitt 8): luft och ytans ton skiljer dem åt.
+ */
+
 /**
  * @typedef {object} Installningssektion
  * @property {string} id Sektionens nyckel. Står i adressen, så den ska vara stabil och läsbar (`medlemmar`, inte ett slumpat id).
  * @property {import("react").ReactNode} [ikon] Ritad ikon, 20 px. Utelämnad: kugghjulet.
  * @property {string} rubrik
- * @property {string} [beskrivning] En rad om vad sektionen gäller, på användarens språk.
+ * @property {string} [beskrivning] En rad om vad sektionen gäller, på användarens språk. Står under panelens rubrik, och i raden när `sammanfattning` saknas.
+ * @property {string} [sammanfattning] (0.323.0) Radens rad i listan: läget i korthet ("1 medlem · Bjud in"). Utelämnad: `beskrivning`.
+ * @property {import("react").ReactNode} [atgard] (0.323.0) En knapp till höger om panelens rubrik, till exempel Bjud in.
  * @property {number | string | null} [antal] Antalet där det passar (medlemmar, kalendrar). ⛔ 0 ritas som 0: tomt är ett svar.
  *   `undefined` och `null` ritar inget tal, för sektioner där ett antal inte säger något.
  * @property {import("react").ReactNode} innehall Panelens innehåll. Monteras bara när sektionen är vald.
@@ -97,6 +121,26 @@ export const ORD_OPSINSTALLNINGAR = {
 };
 
 /** @typedef {{ rubrik: string, rubrikId: string, niva: number }} Panel */
+
+/**
+ * En farlig åtgärd längst ned under listan (0.323.0, lifehub.app#1341): Lämna gruppen, Radera gruppen.
+ * @typedef {object} FarligAtgard
+ * @property {string} id
+ * @property {string} etikett
+ * @property {() => unknown} [onValj] Öppnar oftast en bekräftelse. Ger den ett löfte är raden upptagen tills löftet är klart. Krävs utom när `avstangd`.
+ * @property {string} [beskrivning] En rad under etiketten. Krävs när `avstangd`: varför det inte går.
+ * @property {boolean} [avstangd] Raden syns och läses upp som avstängd, men gör ingenting.
+ */
+
+/**
+ * En rad som leder till en annan sida (0.323.0, lifehub.app#1341).
+ * @typedef {object} Installningslank
+ * @property {string} id
+ * @property {import("react").ReactNode} [ikon] Ritad ikon, 20 px. Utelämnad: kugghjulet.
+ * @property {string} rubrik
+ * @property {string} [beskrivning] Läget i korthet, en rad.
+ * @property {string} href
+ */
 
 const Panelkontext = createContext(/** @type {Panel | null} */ (null));
 
@@ -190,6 +234,168 @@ export function kontrolleraRubrikniva(niva) {
   return niva;
 }
 
+/**
+ * Radens innehåll, samma i listan och i `OpsInstallningslankar`: ikonen i en ruta på 36 px, rubriken, raden under, antalet och en chevron.
+ * @param {{ ikon?: import("react").ReactNode, rubrik: string, rad?: string, antal?: number | string | null }} p
+ */
+function Radinnehall({ ikon, rubrik, rad, antal }) {
+  return (
+    <>
+      <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-base bg-accent-faint text-accent">
+        {ikon ?? <KugghjulIkon size={20} />}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span data-radrubrik="" className="text-rubrik text-ink">
+          {rubrik}
+        </span>
+        {rad ? (
+          <span data-radbeskrivning="" className="text-etikett text-ink-muted">
+            {rad}
+          </span>
+        ) : null}
+      </span>
+      {antal !== undefined && antal !== null ? (
+        <span data-antal="" className="shrink-0 text-etikett tabular-nums text-ink-muted">
+          {antal}
+        </span>
+      ) : null}
+      <span aria-hidden="true" className="inline-flex shrink-0 text-ink-muted">
+        <ChevronHogerIkon size={18} />
+      </span>
+    </>
+  );
+}
+
+const RADKLASS =
+  "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-card px-3 py-3 text-left no-underline transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
+
+/**
+ * Rader som leder till en annan sida, med samma utseende som inställningslistan (0.323.0, lifehub.app#1341).
+ *
+ * Gruppens Verktyg: ett tryck öppnar verktygets egna inställningar, samma sida som kugghjulet i verktyget. Länken är en riktig `<a href>`, så att den går att
+ * öppna i en ny flik och läses upp som en länk. `onNavigate(href, event)` låter appen byta sida utan omladdning (den anropar `preventDefault`), som `OpsGruppSida`.
+ *
+ * ⛔ EN TOM LISTA ÄR ETT SVAR (regel 5): `tom` står då i stället för en tom ruta. Utan `tom` och utan rader kastar komponenten, eftersom en tom ruta ser trasig ut.
+ *
+ * @param {object} props
+ * @param {ReadonlyArray<Installningslank>} props.rader
+ * @param {string} props.ariaLabel Listans namn för skärmläsaren.
+ * @param {(href: string, event: any) => void} [props.onNavigate]
+ * @param {string} [props.tom] Texten när listan är tom.
+ */
+export function OpsInstallningslankar({ rader, ariaLabel, onNavigate, tom }) {
+  if (!Array.isArray(rader)) throw new Error("OpsInstallningslankar: rader krävs, en lista med { id, rubrik, href }.");
+  if (typeof ariaLabel !== "string" || ariaLabel === "") throw new Error("OpsInstallningslankar: ariaLabel krävs. Listan behöver ett namn för skärmläsaren.");
+  for (const r of rader) {
+    if (!r || typeof r.id !== "string" || !r.id || typeof r.rubrik !== "string" || !r.rubrik || typeof r.href !== "string" || !r.href) {
+      throw new Error("OpsInstallningslankar: varje rad behöver id, rubrik och href. En rad utan mål är en länk som inte leder någonstans.");
+    }
+  }
+  if (rader.length === 0) {
+    if (!tom) throw new Error("OpsInstallningslankar: listan är tom och tom saknas. Säg vad tomheten betyder i stället för en tom ruta.");
+    return <p data-installningslankar="tom" className="m-0 text-etikett text-ink-muted">{tom}</p>;
+  }
+  return (
+    <nav aria-label={ariaLabel} data-installningslankar="" className="rounded-xl bg-surface p-2">
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {rader.map((r) => (
+          <li key={r.id}>
+            <a
+              href={r.href}
+              data-installningslank={r.id}
+              onClick={onNavigate ? (e) => onNavigate(r.href, e) : undefined}
+              className={cx(RADKLASS, "hover:bg-hover")}
+            >
+              <Radinnehall ikon={r.ikon} rubrik={r.rubrik} rad={r.beskrivning} />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/**
+ * @param {unknown} farliga
+ * @returns {ReadonlyArray<FarligAtgard>}
+ */
+function kontrolleraFarliga(farliga) {
+  if (farliga === undefined || farliga === null) return [];
+  if (!Array.isArray(farliga)) throw new Error("OpsInstallningar: farliga ska vara en lista med { id, etikett, onValj }.");
+  for (const f of farliga) {
+    if (!f || typeof f.id !== "string" || !f.id || typeof f.etikett !== "string" || !f.etikett) {
+      throw new Error("OpsInstallningar: varje farlig åtgärd behöver ett id och en etikett.");
+    }
+    if (f.avstangd) {
+      if (typeof f.beskrivning !== "string" || !f.beskrivning) throw new Error(`OpsInstallningar: den farliga åtgärden "${f.id}" är avstängd utan beskrivning. Säg varför det inte går.`);
+    } else if (typeof f.onValj !== "function") {
+      throw new Error(`OpsInstallningar: den farliga åtgärden "${f.id}" saknar onValj. En knapp som inte gör något ser trasig ut.`);
+    }
+  }
+  return farliga;
+}
+
+/**
+ * De farliga åtgärderna längst ned: ett eget kort under listan, i farans ton. Ett löfte ur `onValj` gör raden upptagen tills det är klart
+ * (skillen `interaktionsdesign` avsnitt 7), och ett avslag lämnas åt appen: raden blir tryckbar igen och appen säger vad som hände.
+ * @param {{ farliga: ReadonlyArray<FarligAtgard> }} p
+ */
+function FarligaAtgarder({ farliga }) {
+  const [upptagen, setUpptagen] = useState(/** @type {string | null} */ (null));
+  const idPrefix = useId();
+  if (farliga.length === 0) return null;
+  /** @param {FarligAtgard} f */
+  const valj = (f) => {
+    if (f.avstangd || upptagen || typeof f.onValj !== "function") return;
+    const svar = /** @type {any} */ (f.onValj());
+    if (svar && typeof svar.then === "function") {
+      setUpptagen(f.id);
+      // ⛔ AVSLAGET SVÄLJS INTE HÄR: det fångas bara för att släppa raden. Appen som gav löftet äger felet och visar det.
+      Promise.resolve(svar).then(
+        () => setUpptagen(null),
+        () => setUpptagen(null),
+      );
+    }
+  };
+  return (
+    <div data-installningar-farliga="" className="mt-2 rounded-xl bg-surface p-2">
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {farliga.map((f) => {
+          const ar = upptagen === f.id;
+          const beskrivningId = f.beskrivning ? `${idPrefix}-${f.id}` : undefined;
+          return (
+            <li key={f.id}>
+              <button
+                type="button"
+                data-farlig={f.id}
+                aria-disabled={f.avstangd || (upptagen !== null && !ar) ? "true" : undefined}
+                aria-busy={ar ? "true" : undefined}
+                aria-describedby={beskrivningId}
+                onClick={() => valj(f)}
+                className={cx(
+                  "flex min-h-14 w-full items-center gap-3 rounded-card px-3 py-3 text-left transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+                  f.avstangd ? "cursor-default" : "cursor-pointer hover:bg-hover",
+                )}
+              >
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className={cx("text-rubrik", f.avstangd ? "text-ink-muted" : "text-danger")}>{f.etikett}</span>
+                  {f.beskrivning ? (
+                    // ⛔ Dold i namnet och uppläst som beskrivning (`aria-describedby`): annars läses raden "Radera gruppen Hemgruppen kan …" och sedan samma mening en gång till.
+                    <span id={beskrivningId} aria-hidden="true" className="text-etikett text-ink-muted">
+                      {f.beskrivning}
+                    </span>
+                  ) : null}
+                </span>
+                {ar ? <OpsSpinner size="sm" decorative /> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** @param {string} text */
 function utvecklingsvarning(text) {
   // ⛔ Bara när bygget säger att det är utveckling (Vite och Vitest sätter `import.meta.env.DEV`), som i OpsCalendarDagruta.
@@ -208,6 +414,8 @@ function utvecklingsvarning(text) {
  * @param {string} [props.tillbakaEtikett] Förval "Tillbaka".
  * @param {string} [props.valjText] Texten i högerkolumnen på dator när inget är valt.
  * @param {"sv" | "en"} [props.sprak]
+ * @param {ReadonlyArray<FarligAtgard>} [props.farliga] (0.323.0) Åtgärder längst ned, avskilda från listan: Lämna gruppen, Radera gruppen.
+ * @param {{ etikett: string, onClick: () => void }} [props.tillbakaTill] (0.323.0) En väg tillbaka ovanför sidans rubrik, till det inställningarna gäller.
  */
 export function OpsInstallningar(props) {
   const kontext = useOpsSprak();
@@ -225,6 +433,8 @@ function OpsInstallningarRitad({
   tillbakaEtikett = ORD_OPSINSTALLNINGAR.tillbakaEtikett.sv,
   valjText = ORD_OPSINSTALLNINGAR.valjText.sv,
   rubrikniva = 2,
+  farliga: farligaIn,
+  tillbakaTill,
 }) {
   if (!Array.isArray(sektioner)) throw new Error("OpsInstallningar: sektioner krävs, en lista med { id, rubrik, innehall }.");
   if (typeof onValj !== "function") {
@@ -239,6 +449,10 @@ function OpsInstallningarRitad({
     if (s.innehall === undefined) throw new Error(`OpsInstallningar: sektionen "${s.id}" saknar innehall. En rad som öppnar en tom panel ser trasig ut.`);
     if (sedda.has(s.id)) throw new Error(`OpsInstallningar: två sektioner har id "${s.id}". Id:t står i adressen och måste vara unikt.`);
     sedda.add(s.id);
+  }
+  const farliga = kontrolleraFarliga(farligaIn);
+  if (tillbakaTill !== undefined && (!tillbakaTill || typeof tillbakaTill.etikett !== "string" || typeof tillbakaTill.onClick !== "function")) {
+    throw new Error("OpsInstallningar: tillbakaTill ska vara { etikett, onClick }.");
   }
 
   /** @type {Installningssektion | null} */
@@ -268,6 +482,11 @@ function OpsInstallningarRitad({
       {/* ── Listan ─────────────────────────────────────────────────────────────────────────────────────── */}
       <div data-installningslista="" className={cx("min-w-0 flex-col gap-4", aktiv ? "hidden lg:flex" : "flex")}>
         <header className="flex flex-col gap-1.5 px-1">
+          {tillbakaTill ? (
+            <div className="-mt-1" data-installningar-tillbaka="">
+              <TillbakaKnapp onClick={tillbakaTill.onClick} etikett={tillbakaTill.etikett} />
+            </div>
+          ) : null}
           <Sidtagg id={sidrubrikId} className={SIDRUBRIK_KLASS}>
             {rubrik}
           </Sidtagg>
@@ -288,39 +507,16 @@ function OpsInstallningarRitad({
                       else rader.current.delete(s.id);
                     }}
                     onClick={() => onValj(s.id)}
-                    className={cx(
-                      "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-card px-3 py-3 text-left transition-colors duration-(--duration-fast) ease-standard",
-                      "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-                      ar ? "bg-hover" : "hover:bg-hover",
-                    )}
+                    className={cx(RADKLASS, ar ? "bg-hover" : "hover:bg-hover")}
                   >
-                    <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-base bg-accent-faint text-accent">
-                      {s.ikon ?? <KugghjulIkon size={20} />}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span data-radrubrik="" className="text-rubrik text-ink">
-                        {s.rubrik}
-                      </span>
-                      {s.beskrivning ? (
-                        <span data-radbeskrivning="" className="text-etikett text-ink-muted">
-                          {s.beskrivning}
-                        </span>
-                      ) : null}
-                    </span>
-                    {s.antal !== undefined && s.antal !== null ? (
-                      <span data-antal="" className="shrink-0 text-etikett tabular-nums text-ink-muted">
-                        {s.antal}
-                      </span>
-                    ) : null}
-                    <span aria-hidden="true" className="inline-flex shrink-0 text-ink-muted">
-                      <ChevronHogerIkon size={18} />
-                    </span>
+                    <Radinnehall ikon={s.ikon} rubrik={s.rubrik} rad={s.sammanfattning ?? s.beskrivning} antal={s.antal} />
                   </button>
                 </li>
               );
             })}
           </ul>
         </nav>
+        <FarligaAtgarder farliga={farliga} />
       </div>
 
       {/* ── Panelen, eller på dator raden om att välja ───────────────────────────────────────────────── */}
@@ -334,14 +530,21 @@ function OpsInstallningarRitad({
             <TillbakaKnapp onClick={() => onValj(null)} etikett={tillbakaEtikett} />
           </div>
           <header className="flex flex-col gap-1.5">
-            <Sidtagg
-              id={panelrubrikId}
-              ref={panelrubrik}
-              tabIndex={-1}
-              className="m-0 font-display text-titel leading-tight tracking-tight text-ink outline-none"
-            >
-              {aktiv.rubrik}
-            </Sidtagg>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <Sidtagg
+                id={panelrubrikId}
+                ref={panelrubrik}
+                tabIndex={-1}
+                className="m-0 font-display text-titel leading-tight tracking-tight text-ink outline-none"
+              >
+                {aktiv.rubrik}
+              </Sidtagg>
+              {aktiv.atgard ? (
+                <div className="shrink-0" data-panelatgard="">
+                  {aktiv.atgard}
+                </div>
+              ) : null}
+            </div>
             {aktiv.beskrivning ? <p className="m-0 text-etikett text-ink-muted">{aktiv.beskrivning}</p> : null}
           </header>
           <Panelkontext.Provider value={{ rubrik: aktiv.rubrik, rubrikId: panelrubrikId, niva: rubrikniva }}>
