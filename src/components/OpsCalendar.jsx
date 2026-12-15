@@ -948,8 +948,8 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
  * @property {1|2|3|4|5|6|string} farg En kulör (`kulor:<grader>`, 0.238.0) eller en äldre ton.
  * @property {boolean} [grupp] Gruppens kalender (annars en av mina).
  * @property {boolean} [forvald] Den som en post utan `kalender` hör till.
- * @property {string} [sektion] (0.134.0) Rubriken kalendern står under i listan Kalendrar, till exempel "Från Mitt konto" eller "Ärenden". Saknas den står en gruppkalender under "Gruppens kalendrar" och
- *   en annan under "Mina kalendrar". Ramverket känner inga sektioner: appen skickar namnet.
+ * @property {string} [sektion] (0.134.0) Rubriken kalendern står under i listan Kalendrar, till exempel "Från Mitt konto" eller "Ärenden". Saknas den står en gruppkalender under "Gruppens" och
+ *   en annan under "Mina" (0.325.0; förut "Gruppens kalendrar" och "Mina kalendrar", som appen fortfarande kan skicka och som hamnar i samma sektion). Ramverket känner inga sektioner: appen skickar namnet.
  * @property {string} [marke] (0.134.0) En rad text under namnet i listan, appens ord, till exempel "Apple, skrivskyddad". Dekor för den som ser, men läses upp med raden.
  * @property {boolean} [avFranStart] (0.134.0) Kalendern är AV tills personen slår på den (Ärenden). Personens eget val vinner alltid, och ett val som en gång gjorts ligger kvar.
  */
@@ -1023,8 +1023,8 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
             <ChevronNedIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} className={cx("z-(--z-dropdown) max-h-[70vh] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-1", radBehallare())}>
-              {/* ⛔ LISTAN ÄR EN KOMPONENT (0.134.0, cllp/lifehub.app#402): en rad per kalender med en växel, sektioner som appen namnger, och visningen under raden.
+            <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} className={cx("z-(--z-dropdown) max-h-[70vh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto px-1 pt-2 pb-1", radBehallare())}>
+              {/* ⛔ LISTAN ÄR EN KOMPONENT (0.134.0, cllp/lifehub.app#402): en rad per kalender med en ruta, sektioner som appen namnger, och visningen i radens meny (0.325.0, #1342).
                   Till 0.133.0 stod här "visa bara"-rader, och 0.84.0:s regel om att en rubrik bara ritas med något under bor nu i `OpsKalenderLista`.
                   ⛔ GRUPPEN ÄR KALENDERN (0.120.0, cllp/lifehub.app#367): händelser utan kalenderId hör till gruppen och ingen rad styr dem (`filtreraPoster`). */}
               <OpsKalenderLista
@@ -1035,8 +1035,9 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
                 efter={
                   /* ⛔ 0.37.0 (#179 F2): "Hantera kalendrar" ÖPPNAR `OpsKalendrar`. Utan `onHanteraKalendrar` ritas ingen rad alls: en kontroll finns bara när den
                      gör något, och en app som inte låter någon hantera kalendrar här har inget löfte att ge. */
+                  /* ⛔ INGET STRECK OVANFÖR (0.325.0, interaktionsdesign avsnitt 8): luften och accentfärgen skiljer länken från listan. */
                   onHanteraKalendrar ? (
-                    <div className="mt-2 border-t border-line pt-1">
+                    <div className="mt-2">
                       <Popover.Close asChild>
                         <button type="button" data-hantera-kalendrar="" onClick={onHanteraKalendrar} className={radKlass({ accentFarg: true })}>
                           {o.hantera}
@@ -1320,7 +1321,8 @@ export const VECKONUMMER_NYCKEL = "ops-kalender-veckonummer";
  *   `createKalendervalskalla({ kalla, kalenderval }).konto(uid, gruppId)` är Firestore-vägen (reglerna: `kalendervalsregelfragment`). `lagring` är kvar som förhandscache: kalendern ritas direkt med det senast kända och byter
  *   till kontots värde när det kommer. ⛔ Ett val skrivs direkt och ett fel syns i listan, aldrig tyst. Utan `kalenderKonto` (en app utan Firebase) är allt som förut. Se `useKalenderSynlighet`.
  * @param {ReadonlyArray<{ namn: string, tomText?: string }>} [props.kalendersektioner] (0.134.0) Sektionernas ordning och vad som står i en sektion utan kalendrar ("Du har inga kalendrar från Mitt konto
- *   ännu."). Utan den: "Gruppens kalendrar" (bara med rader) och "Mina kalendrar", sedan övriga i den ordning raderna kommer. En sektion utan rader och utan `tomText` ritas inte.
+ *   ännu."). Utan den: Gruppens (bara med rader) och Mina, sedan övriga i den ordning raderna kommer. En sektion utan rader och utan `tomText` ritas inte. ⛔ 0.325.0: "Gruppens kalendrar" och
+ *   "Mina kalendrar" (och "Group calendars", "My calendars") binds till de två standardsektionerna och ritas som Gruppens och Mina; andra namn står som de är.
  * @param {(ids: string[]) => void} [props.onSynligaKalendrar] (0.134.0) Id:n på kalendrarna som syns, i listans ordning, en gång vid start och varje gång mängden ändras. För en vy
  *   som ska följa samma val (Idag) utan en egen lagring. En vy som inte är monterad samtidigt läser i stället samma minne med `useKalenderSynlighet({ minne, kalendrar })`.
  * @param {ReadonlyArray<{ id: string, namn: string, farg?: 1|2|3|4|5|6|string }>} [props.kopieraTill] (0.134.0) Kalendrarna personen får skapa i, för "Kopiera till…" i läspanelen för en

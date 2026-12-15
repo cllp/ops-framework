@@ -9,8 +9,7 @@ import { kalenderSynlighetNyckel } from "../lib/kalendersynlighet.js";
 import { useKalenderSynlighet } from "../lib/useKalenderSynlighet.js";
 
 /**
- * ⛔ RADEN ÄR EN VALRAD MED BOCK (0.225.0), INTE EN STRÖMBRYTARE. Namnet är kalenderns namn, följt av märket när det finns ("Delad av Anna. Bara läsning"),
- * så det matchas från början. Raden "Alla kalendrar" har ett annat namn och träffas inte.
+ * ⛔ RADEN ÄR EN RUTA (0.325.0, cllp/lifehub.app#1342; 0.225.0 till 0.322.0 en valrad med bock). Namnet är kalenderns namn, och märket är radens beskrivning.
  * @param {string} namn
  */
 const kalenderrad = (namn) => new RegExp("^" + namn.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&") + "(\\s|$)");
@@ -102,25 +101,25 @@ describe("listan Kalendrar: en rad per kalender, en växel per rad", () => {
     rita();
     const lista = await oppnaListan();
     const sektioner = [...lista.querySelectorAll("[data-kalendersektion]")].map((s) => s.getAttribute("data-kalendersektion"));
-    expect(sektioner).toEqual(["Gruppens kalendrar", "Mina kalendrar", "Från Mitt konto", "Ärenden"]);
+    expect(sektioner).toEqual(["Gruppens", "Mina", "Från Mitt konto", "Ärenden"]);
     // Golv: fyra rader lästa, inte noll. Ett prov som går igenom en tom lista är grönt av att ingenting mättes.
     const rader = [...lista.querySelectorAll("[data-kalenderrad]")];
     expect(rader.map((r) => r.getAttribute("data-kalenderrad"))).toEqual(["gruppen", "mina", "apple", "arenden"]);
 
     const apple = /** @type {HTMLElement} */ (lista.querySelector('[data-kalenderrad="apple"]'));
-    expect(within(apple).getByText("Apple, skrivskyddad")).toBeTruthy();
+    expect(within(apple).getByText("Apple, skrivskyddad · Visas som Händelser")).toBeTruthy();
     // Kalenderns prick är dess kulör (0.238.0): tonen 2 läses som sin kulör.
     expect(apple.querySelector(`[data-kalenderprick="${ARV_TON_KULOR[2]}"]`)?.className).toContain("ops-kulor-prick");
-    expect(within(lista).getByRole("button", { name: kalenderrad("Apple Calendar") })).toHaveAttribute("aria-pressed", "true");
-    expect(within(lista).getByRole("button", { name: kalenderrad("Styrelsen") })).toHaveAttribute("aria-pressed", "true");
-    expect(within(lista).getByRole("button", { name: kalenderrad("Ärenden") })).toHaveAttribute("aria-pressed", "false");
+    expect(within(lista).getByRole("checkbox", { name: kalenderrad("Apple Calendar") })).toHaveAttribute("aria-checked", "true");
+    expect(within(lista).getByRole("checkbox", { name: kalenderrad("Styrelsen") })).toHaveAttribute("aria-checked", "true");
+    expect(within(lista).getByRole("checkbox", { name: kalenderrad("Ärenden") })).toHaveAttribute("aria-checked", "false");
   });
 
-  it("⛔ inga råa kryssrutor: varje rad är en OpsSwitch, och ingen kontroll i listan har rollen kryssruta", async () => {
+  it("⛔ inga råa kryssrutor: varje rad är en knapp med rollen kryssruta (0.325.0), och ingen är ett formulärfält", async () => {
     rita();
     const lista = await oppnaListan();
-    expect(lista.querySelectorAll("[data-kalenderrad] [aria-pressed]")).toHaveLength(4);
-    expect(within(lista).queryAllByRole("checkbox")).toHaveLength(0);
+    expect(within(lista).getAllByRole("checkbox").map((r) => r.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON", "BUTTON"]);
+    expect(lista.querySelectorAll("input")).toHaveLength(0);
   });
 
   it("⛔ en tom sektion med en tomtext säger det, och en utan tomtext ritas inte som en ensam rubrik", async () => {
@@ -134,8 +133,8 @@ describe("listan Kalendrar: en rad per kalender, en växel per rad", () => {
   it("utan deklarerade sektioner gäller de två gamla: gruppens (bara med rader) och mina (alltid)", async () => {
     rita({ kalendrar: [KALENDRAR[1]], kalendersektioner: undefined, entries: [] });
     const lista = await oppnaListan();
-    expect(within(lista).getByText("Mina kalendrar")).toBeTruthy();
-    expect(within(lista).queryByText("Gruppens kalendrar")).toBeNull();
+    expect(within(lista).getByText("Mina")).toBeTruthy();
+    expect(within(lista).queryByText("Gruppens")).toBeNull();
   });
 });
 
@@ -145,11 +144,11 @@ describe("⛔ samma valrad som resten av ramverket: bock till höger, ingen str�
     rita();
     const lista = await oppnaListan();
     expect(within(lista).queryAllByRole("switch")).toHaveLength(0);
-    const bock = (/** @type {string} */ id) => lista.querySelector(`[data-kalenderrad="${id}"] [aria-pressed] svg`);
+    const bock = (/** @type {string} */ id) => lista.querySelector(`[data-kalenderrad="${id}"] [role="checkbox"] svg`);
     // Golv: en rad med bock och en utan, båda lästa.
     expect(bock("apple")).not.toBeNull();
     expect(bock("arenden")).toBeNull();
-    fireEvent.click(within(lista).getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     expect(bock("apple")).toBeNull();
   });
 });
@@ -173,12 +172,13 @@ describe("⛔ lagren är borta: varje kalender finns EN gång, och Ärenden är 
     const lista = await oppnaListan();
     // Av från start: ärendet på den 13:e syns inte.
     expect(dagnamn("2026-10-13")).toBe("13");
-    fireEvent.click(within(lista).getByRole("button", { name: kalenderrad("Ärenden") }));
+    fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Ärenden") }));
     expect(dagnamn("2026-10-13")).toBe("13, 1 post");
     const rad = /** @type {HTMLElement} */ (lista.querySelector('[data-kalenderrad="arenden"]'));
     expect(rad.querySelector(`[data-kalenderprick="${ARV_TON_KULOR[6]}"]`)).toBeTruthy();
-    fireEvent.click(within(rad).getByRole("button", { name: /Visas som/ }));
-    fireEvent.click(within(rad).getByRole("tab", { name: "Ram" }));
+    // ⛔ Visningen ligger i radens meny (0.325.0, #1342).
+    fireEvent.click(within(rad).getByRole("button", { name: "Åtgärder för Ärenden" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Ram" }));
     expect(dag("2026-10-13").querySelector("[data-dagram]")?.getAttribute("data-dagram")).toBe(String(ARV_TON_KULOR[6]));
     expect([...document.querySelectorAll("[data-prick]")].map((p) => p.getAttribute("data-prick"))).not.toContain("arende");
   });
@@ -190,7 +190,7 @@ describe("valet: ändras direkt och sparas efteråt, per person och grupp", () =
     rita({ lagring });
     expect(dagnamn("2026-10-12")).toBe("12, 3 poster");
     const lista = await oppnaListan();
-    fireEvent.click(within(lista).getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     expect(dagnamn("2026-10-12")).toBe("12, 2 poster");
     await waitFor(() => expect(lagring.varden.has(kalenderSynlighetNyckel("person-a:grupp-1"))).toBe(true));
     expect(JSON.parse(/** @type {string} */ (lagring.varden.get("ops-kalender-synlighet:person-a:grupp-1")))).toEqual({ v: 1, syns: { apple: false }, visning: {} });
@@ -199,7 +199,7 @@ describe("valet: ändras direkt och sparas efteråt, per person och grupp", () =
   it("minnet överlever en ny montering, och en annan grupp har sitt eget", async () => {
     const lagring = minne();
     const forsta = rita({ lagring });
-    fireEvent.click(within(await oppnaListan()).getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(within(await oppnaListan()).getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     await waitFor(() => expect(lagring.varden.size).toBe(1));
     forsta.unmount();
 
@@ -228,28 +228,33 @@ describe("valet: ändras direkt och sparas efteråt, per person och grupp", () =
     rita({ onSynligaKalendrar: (/** @type {string[]} */ ids) => anrop.push(ids) });
     expect(anrop).toEqual([["gruppen", "mina", "apple"]]);
     const lista = await oppnaListan();
-    fireEvent.click(within(lista).getByRole("button", { name: kalenderrad("Privat") }));
-    fireEvent.click(within(lista).getByRole("button", { name: kalenderrad("Ärenden") }));
+    fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Privat") }));
+    fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Ärenden") }));
     expect(anrop.at(-1)).toEqual(["gruppen", "apple", "arenden"]);
     expect(anrop).toHaveLength(3);
   });
 
-  it("Alla kalendrar tar fram allt som är på från start igen, och rör inte visningen", async () => {
+  /*
+   * ⛔ 0.325.0 (granskningen av PR 743): Visa alla gör VARJE kalender synlig, också Ärenden som är av från start. Raden "Alla kalendrar" gick tillbaka till förvalen, och då stod
+   * Ärenden kvar dold. Knappen i verktygsraden säger antalet, eftersom läget inte är förvalet ("Alla kalendrar" där betyder att allt är som från start).
+   */
+  it("Visa alla (förut raden Alla kalendrar) gör varje kalender synlig, också den som är av från start, och rör inte visningen", async () => {
     rita();
     const lista = await oppnaListan();
-    fireEvent.click(within(lista).getByRole("button", { name: kalenderrad("Apple Calendar") }));
-    fireEvent.click(within(lista).getByRole("button", { name: kalenderrad("Ärenden") }));
-    expect(screen.getByRole("button", { name: "Kalendrar: 3 kalendrar" })).toBeTruthy();
-    fireEvent.click(within(lista).getByRole("button", { name: "Alla kalendrar" }));
-    expect(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" })).toBeTruthy();
-    expect(within(lista).getByRole("button", { name: kalenderrad("Ärenden") })).toHaveAttribute("aria-pressed", "false");
-    expect(within(lista).getByRole("button", { name: kalenderrad("Apple Calendar") })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(lista).getByRole("button", { name: "Åtgärder för Privat" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Ram" }));
+    fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
+    expect(screen.getByRole("button", { name: "Kalendrar: 2 kalendrar" })).toBeTruthy();
+    fireEvent.click(within(lista).getByRole("button", { name: "Visa alla" }));
+    expect(screen.getByRole("button", { name: "Kalendrar: 4 kalendrar" })).toBeTruthy();
+    for (const namn of ["Styrelsen", "Privat", "Apple Calendar", "Ärenden"]) expect(within(lista).getByRole("checkbox", { name: kalenderrad(namn) })).toHaveAttribute("aria-checked", "true");
+    expect(/** @type {HTMLElement} */ (lista.querySelector('[data-kalenderrad="mina"]'))).toHaveAttribute("data-visning", "ram");
   });
 
   it("utan kalenderMinne fungerar listan för den här visningen, och inget skrivs", async () => {
     const lagring = minne();
     rita({ lagring, kalenderMinne: undefined });
-    fireEvent.click(within(await oppnaListan()).getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(within(await oppnaListan()).getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     expect(dagnamn("2026-10-12")).toBe("12, 2 poster");
     await new Promise((klar) => setTimeout(klar, 20));
     expect(lagring.varden.size).toBe(0);
@@ -282,7 +287,7 @@ describe("⛔ utan fördröjning: ett tryck ändrar kalendern direkt, mätt", ()
     for (let d = 1; d <= 28; d++) for (let m = 0; m < 3; m++) manga.push(post(`a-${m}-${d}`, `Apple ${m}-${d}`, `2026-10-${String(d).padStart(2, "0")}`, { kalender: kal(KALENDRAR[2]), extern: { kalla: "Från Apple, ändras i Apple" } }));
     render(<OpsCalendar ariaLabel="Kalender" today={IDAG} entries={manga} kalendrar={KALENDRAR} kalenderMinne="p:g" lagring={lagring} />);
     const lista = await oppnaListan();
-    const vaxel = within(lista).getByRole("button", { name: kalenderrad("Apple Calendar") });
+    const vaxel = within(lista).getByRole("checkbox", { name: kalenderrad("Apple Calendar") });
 
     const foreMarken = document.querySelectorAll("[data-prick]").length;
     expect(dagnamn("2026-10-20")).toBe("20, 3 poster");
@@ -304,9 +309,9 @@ describe("visning per kalender: Händelser, Ram eller Båda", () => {
   /** @param {HTMLElement} lista @param {string} id @param {string} visning */
   async function valjVisning(lista, id, visning) {
     const rad = /** @type {HTMLElement} */ (lista.querySelector(`[data-kalenderrad="${id}"]`));
-    const knapp = within(rad).getByRole("button", { name: /Visas som/ });
-    if (knapp.getAttribute("aria-expanded") !== "true") fireEvent.click(knapp);
-    fireEvent.click(within(rad).getByRole("tab", { name: visning }));
+    // ⛔ Visningen ligger i radens meny (0.325.0, #1342), som ⋮ öppnar.
+    if (!document.querySelector('[role="tablist"]')) fireEvent.click(within(rad).getByRole("button", { name: /^Åtgärder för / }));
+    fireEvent.click(screen.getByRole("tab", { name: visning }));
   }
   const prickar = () => [...document.querySelectorAll("[data-prick]")].map((p) => p.getAttribute("data-prick"));
   const ramTon = (/** @type {string} */ d) => dag(d).querySelector("[data-dagram]")?.getAttribute("data-dagram") ?? null;
@@ -357,7 +362,7 @@ describe("visning per kalender: Händelser, Ram eller Båda", () => {
     const lista = await oppnaListan();
     await valjVisning(lista, "apple", "Ram");
     expect(ramTon("2026-10-12")).toBe(String(ARV_TON_KULOR[2]));
-    fireEvent.click(within(lista).getByRole("button", { name: kalenderrad("Apple Calendar") }));
+    fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
     expect(ramTon("2026-10-12")).toBeNull();
   });
 

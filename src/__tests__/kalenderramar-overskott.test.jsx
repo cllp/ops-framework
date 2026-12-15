@@ -113,7 +113,7 @@ describe("lagerbrickan för ramar som inte får plats", () => {
     rita();
     fireEvent.click(screen.getByRole("button", { name: /^Kalendrar: / }));
     // Listan öppnas i ett ark: slå av Familj.
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Familj") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Familj") }));
     expect(bricka("2026-10-12")).toEqual(["+1"]);
   });
 

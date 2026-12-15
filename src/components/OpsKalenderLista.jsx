@@ -1,23 +1,26 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
 import { KULORKLASS, kalenderKulor } from "../lib/kalenderfarg.js";
 import { kulorStil } from "../lib/gruppfarg.js";
-import { radRubrikKlass } from "../lib/radKlass.js";
 import { forvalda } from "../lib/ord.js";
-import { ChevronNedIkon, KalenderIkon } from "./icons.jsx";
-import { useOpsSprak } from "./OpsSprak.jsx";
+import { BockIkon } from "./icons.jsx";
+import { OpsSprakProvider, useOpsSprak } from "./OpsSprak.jsx";
+import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { OpsSegmented } from "./OpsSegmented.jsx";
-import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
-import { ValRad } from "./ValRad.jsx";
+import { KORTKOMMANDO, LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
 
 /**
  * Listans egna ord på båda språken (0.151.0). Före 0.151.0 stod de som svenska litteraler i JSX; nu bor de här, och appens egna ord (sektionernas namn, kalendrarnas namn och märken)
  * är fortfarande appens och passerar orörda. `{namn}` byts mot kalenderns namn.
+ *
+ * ⛔ 0.325.0 (cllp/lifehub.app#1342): "Alla kalendrar" är länken Visa alla på rubrikens rad, och sektionerna heter Gruppens och Mina i liten metatext, utan versaler.
+ * De gamla långa namnen ("Gruppens kalendrar", "Mina kalendrar") är fortfarande det appen deklarerar, och de binds till samma sektion (`SEKTIONSNYCKEL`).
  */
 export const ORD_OPSKALENDERLISTA = {
-  alla: { sv: "Alla kalendrar", en: "All calendars" },
-  gruppens: { sv: "Gruppens kalendrar", en: "Group calendars" },
-  mina: { sv: "Mina kalendrar", en: "My calendars" },
+  rubrik: { sv: "Kalendrar", en: "Calendars" },
+  visaAlla: { sv: "Visa alla", en: "Show all" },
+  gruppens: { sv: "Gruppens", en: "Group" },
+  mina: { sv: "Mina", en: "Mine" },
   minaTom: { sv: "Du har inga egna kalendrar ännu.", en: "You have no calendars of your own yet." },
   visasSom: { sv: "Visas som", en: "Shown as" },
   visningFor: { sv: "Visning för {namn}", en: "Display for {namn}" },
@@ -26,24 +29,46 @@ export const ORD_OPSKALENDERLISTA = {
   bada: { sv: "Båda", en: "Both" },
   visaBara: { sv: "Visa bara den här", en: "Show only this" },
   visaSomForut: { sv: "Visa som förut", en: "Show as before" },
+  tips: { sv: "Tryck för att visa eller dölja. Håll in en kalender för Visa bara den här och hur den visas.", en: "Tap to show or hide. Press and hold a calendar for Show only this and how it is shown." },
+  tipsEn: { sv: "Tryck för att visa eller dölja. Håll in kalendern för hur den visas.", en: "Tap to show or hide. Press and hold the calendar for how it is shown." },
+  tipsMus: { sv: "Klicka för att visa eller dölja. Högerklicka eller välj ⋮ för Visa bara den här och hur kalendern visas.", en: "Click to show or hide. Right-click or choose ⋮ for Show only this and how the calendar is shown." },
+  tipsMusEn: { sv: "Klicka för att visa eller dölja. Högerklicka eller välj ⋮ för hur kalendern visas.", en: "Click to show or hide. Right-click or choose ⋮ for how the calendar is shown." },
   kontoFelLas: { sv: "Valen gick inte att hämta från kontot. Det som visas är från den här enheten.", en: "Your choices could not be fetched from your account. What you see is from this device." },
   kontoFelSkriv: { sv: "Valet sparades inte på kontot. Det gäller på den här enheten tills det lyckas.", en: "Your choice was not saved to your account. It applies on this device until it succeeds." },
-  kontoFelForManga: { sv: "För många val sparade. De får inte plats på kontot och gäller bara på den här enheten. Välj Alla kalendrar för att börja om.", en: "Too many choices saved. They do not fit on your account and apply only on this device. Choose All calendars to start over." },
+  kontoFelForManga: { sv: "För många val sparade. De får inte plats på kontot och gäller bara på den här enheten. Välj Visa alla för att börja om.", en: "Too many choices saved. They do not fit on your account and apply only on this device. Choose Show all to start over." },
   forsokIgen: { sv: "Försök igen", en: "Try again" },
 };
 
 /**
- * Listan Kalendrar (0.134.0, cllp/lifehub.app#402): EN rad per kalender med färgprick, namn, en bock när den syns (`ValRad`, 0.225.0; förut `OpsSwitch`), och en utfällning för
- * hur den visas (Händelser, Ram eller Båda).
+ * De uttryckliga namnen på standardsektionerna, som appen deklarerar (lifehub.app `kalendersektioner`). De binds till standardsektionerna (`SEKTIONSNYCKEL`), och rubriken
+ * som ritas är det korta namnet på listans språk (Gruppens, Mina).
+ */
+const GAMLA_SEKTIONSNAMN = { gruppens: ["Gruppens kalendrar", "Group calendars"], mina: ["Mina kalendrar", "My calendars"] };
+
+/**
+ * Listan Kalendrar (0.134.0, cllp/lifehub.app#402): EN rad per kalender med färgprick, namn och en bock när den syns. Rubriken Kalendrar och länken Visa alla står överst.
+ *
+ * ══ ⛔ 0.325.0: UTAN INRE RUTA, UTAN VERSALER, OCH EN RAD PER KALENDER (CP 2026-12-15, cllp/lifehub.app#1342: "Bygg båda") ═══════
+ *
+ * CP:s skärmbild av filterbladet: listan låg i en egen ruta med ram, sektionerna stod i versaler (GRUPPENS KALENDRAR), raden "Alla kalendrar" stod överst, och under varje kalender
+ * stod en egen rad "Visa bara den här", som gjorde listan dubbelt så hög. Under den valda stod "Visas som Händelser ⌄". CP: "när man skall välja kalendrar behöver designas om."
+ * Skissen han godkände (`docs/skiss/kalendervalet/kalendrar.png`):
+ *   - Rubriken Kalendrar som bladets andra rubriker, och länken **Visa alla** till höger på samma rad. Den gör det raden Alla kalendrar gjorde (`syn.aterstall`).
+ *   - Sektionerna i liten metatext: Gruppens, Mina, och appens egna namn ("Från Mitt konto") som de är.
+ *   - En rad per kalender: prick, namn, en undertext (appens märke och, när kalendern syns, hur den visas) och en ruta till höger. Ett tryck visar eller döljer.
+ *   - **Visa bara den här** och **hur kalendern visas** ligger i radens meny (`OpsAtgardsblad`), som öppnas med ramverkets långtryck (`useLangtryck`), högerklick, Shift+F10
+ *     och ⋮. ⋮ syns från 768 px. Under 768 px är den dold för ögat men finns för skärmläsaren och för tangentbordet, och syns när den får fokus från tangentbordet.
+ *   - En rad längst ned som säger hur det går till.
  *
  * ══ ⛔ DEN ERSÄTTER "VISA BARA" OCH KALENDERLAGREN, INTE BARA KOMPLETTERAR DEM ═══════════════════════════════════════
  *
  * Till 0.133.0 betydde ett tryck på en kalender i väljaren "visa bara den", och valet sparades inte alls. Samtidigt matade appen in samma
  * Apple-kalender en andra gång som ett LAGER, med ett eget val som sparades någon annanstans. CP 2026-10-20: "Kaka på kaka. Det är allvarliga
- * saker som skall fixas." Nu är varje kalender en rad, raden har en växel, och växeln är det enda som avgör om kalendern syns. Ett tryck
+ * saker som skall fixas." Nu är varje kalender en rad, raden har en ruta, och rutan är det enda som avgör om kalendern syns. Ett tryck
  * på en rad slår AV den (och på igen), aldrig "visa bara denna".
  *
- * ⛔ INGA RÅA KRYSSRUTOR. Raden är `ValRad` (0.225.0), samma valrad som filtermenyerna: hela raden är träffytan och bocken visar att kalendern syns.
+ * ⛔ INGEN RÅ KRYSSRUTA. Raden är en knapp med `role="checkbox"` och `aria-checked`: hela raden är träffytan (minst 44 px), och rutan till höger är ritad.
+ * En `<input type="checkbox">` hade betytt något som sparas senare (`OpsCheckbox`); här slår trycket om direkt, som förut.
  *
  * ⛔ RAMVERKET KÄNNER INGA SEKTIONER. Appen skickar `sektion` per kalender ("Gruppens kalendrar", "Mina kalendrar", "Från Mitt konto", "Ärenden"), och
  * ordningen är raderna första uppträdande, utom att gruppens kommer före mina när appen inte skickat `sektioner`. En sektion utan rader ritas bara
@@ -55,29 +80,46 @@ export const ORD_OPSKALENDERLISTA = {
  * @param {ReadonlyArray<{ namn: string, tomText?: string }>} [props.sektioner] Ordningen och tomtexterna. Utan den: gruppens, mina, resten.
  * @param {import("react").ReactNode} [props.efter] Raden Hantera kalendrar.
  * @param {string} [props.sprak] Förval språket ur `OpsSprakProvider`.
+ * @param {string} [props.rubrik] (0.325.0) Rubriken på raden med Visa alla. Förval "Kalendrar".
  *
- * ══ ⛔ VISA BARA DEN HÄR: LÅNGTRYCK, OCH EN KNAPP FÖR DEN SOM INTE HAR ETT (0.151.0, CP 2026-10-28) ══════════════════
+ * ══ ⛔ VISA BARA DEN HÄR: I RADENS MENY, OCH MENYN NÅS UTAN GEST (0.151.0, 0.325.0) ══════════════════════════════════
  *
- * Långtryck på en rad gör den ensam synlig och döljer de andra; ett nytt långtryck på samma rad, när den redan är ensam, tar tillbaka valen som gällde före (`useKalenderSynlighet().visaBara`).
- * Gesten är ramverkets enda (`useLangtryck`, samma hålltid och samma släppskydd som skalets ikoner): ett vanligt tryck på raden växlar den som förut.
- * ⛔ LÅNGTRYCK FINNS INTE MED MUS OCH INTE MED TANGENTBORD, och en funktion som bara nås med en gest är inte nåbar. Därför: Shift+F10 och högerklick på raden gör samma sak (kroken har båda),
- * och en knapp med ordet står i radens utfällning, eller, för en rad som är dold och alltså inte har någon utfällning, som en egen rad under den.
- * ⛔ MED EN ENDA KALENDER FINNS VARKEN GESTEN ELLER KNAPPEN: "bara den här" betyder ingenting när det inte finns någon annan.
+ * "Visa bara den här" gör raden ensam synlig och döljer de andra; samma val på en rad som redan är ensam heter "Visa som förut" och tar tillbaka valen som gällde före
+ * (`useKalenderSynlighet().visaBara`). Till 0.322.0 gjorde långtrycket det direkt, och en knapp stod under raden. Nu öppnar långtrycket menyn med båda valen, så att gesten
+ * gör samma sak på varje rad i ramverket (`RadGester`, Biblioteket, chatten).
+ * ⛔ LÅNGTRYCK FINNS INTE MED MUS OCH INTE MED TANGENTBORD, och en funktion som bara nås med en gest är inte nåbar. Därför: Shift+F10 och högerklick på raden öppnar samma meny
+ * (kroken har båda), och ⋮ öppnar den med ett klick och med skärmläsaren.
+ * ⛔ MED EN ENDA KALENDER FINNS INGET "VISA BARA": det betyder ingenting när det inte finns någon annan. Menyn har då bara hur kalendern visas.
  */
-export function OpsKalenderLista({ kalendrar, syn, sektioner, efter, sprak: sprakProp }) {
+export function OpsKalenderLista({ kalendrar, syn, sektioner, efter, sprak: sprakProp, rubrik }) {
   const kontext = useOpsSprak();
   const sprak = sprakProp ?? kontext;
   const o = /** @type {Record<keyof typeof ORD_OPSKALENDERLISTA, string>} */ (forvalda(ORD_OPSKALENDERLISTA, sprak));
-  const [oppen, setOppen] = useState(/** @type {string | null} */ (null));
+  const id = useId();
   const grupper = sektionerFor(kalendrar, sektioner, o);
+  // ⛔ RADENS MENY TALAR LISTANS SPRÅK. `OpsAtgardsblad` läser språket ur providern, och Kalender skickar sitt eget (`locale`) till listan: utan en provider här hade ⋮ hetat
+  // "Åtgärder för ..." i en engelsk kalender.
   return (
-    <div data-kalenderlista="" className="flex flex-col">
-      <ValRad chosen={syn.arForval} onClick={syn.aterstall} ikon={<KalenderIkon size={16} />}>
-        {o.alla}
-      </ValRad>
+    <OpsSprakProvider sprak={sprak}>
+    <section data-kalenderlista="" aria-labelledby={`${id}-rubrik`} className="flex flex-col">
+      <div data-kalenderlista-rubrik="" className="flex items-center justify-between gap-3 px-2">
+        <h3 id={`${id}-rubrik`} className="m-0 text-meta font-medium text-ink-muted">
+          {rubrik || o.rubrik}
+        </h3>
+        {/* ⛔ VISA ALLA GÖR DET DEN SÄGER (granskningen av PR 743): varje kalender syns, också de som är av från start (Ärenden). Raden "Alla kalendrar" gick tillbaka till
+            förvalen (`aterstall`), och då syntes inte en kalender som var av från start. Den är alltid tryckbar: ett tryck när allt redan syns ändrar ingenting. */}
+        <button
+          type="button"
+          data-visa-alla=""
+          onClick={syn.visaAlla}
+          className="-mr-2 inline-flex min-h-11 cursor-pointer items-center rounded-base px-2 text-etikett font-medium text-accent transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-8"
+        >
+          {o.visaAlla}
+        </button>
+      </div>
       {/* ⛔ FELET SYNS (punkt 5): ett val som inte sparades på kontot ser annars ut som ett som gjorde det, och personen ser det först på en annan enhet. */}
       {syn.kontoFel ? (
-        <div role="alert" data-kalender-kontofel={syn.kontoFel} className="mx-3 my-1 flex flex-col items-start gap-1 rounded-base border border-danger/40 px-3 py-2 text-etikett text-ink">
+        <div role="alert" data-kalender-kontofel={syn.kontoFel} className="mx-2 my-1 flex flex-col items-start gap-1 rounded-base border border-danger/40 px-3 py-2 text-etikett text-ink">
           <p className="m-0">{syn.kontoFel === "las" ? o.kontoFelLas : syn.kontoFel === "formanga" ? o.kontoFelForManga : o.kontoFelSkriv}</p>
           {/* Försök igen hjälper inte när valen inte ryms: det som hjälper är färre val. */}
           {syn.kontoFel === "formanga" ? null : (
@@ -92,111 +134,155 @@ export function OpsKalenderLista({ kalendrar, syn, sektioner, efter, sprak: spra
           )}
         </div>
       ) : null}
-      {grupper.map((g) => (
-        <div key={g.namn} role="group" aria-label={g.namn} data-kalendersektion={g.namn} className="mt-2 flex flex-col">
-          <p className={radRubrikKlass}>{g.namn}</p>
+      {grupper.map((g, i) => (
+        <div key={g.namn} role="group" aria-labelledby={`${id}-sektion-${i}`} data-kalendersektion={g.namn} className="mt-3 flex flex-col">
+          {/* ⛔ SEKTIONEN ÄR LITEN METATEXT (0.325.0): inga versaler och ingen fetstil. Fyra versala rubriker i ett blad gör att ingen av dem syns (interaktionsdesign, avsnitt 2). */}
+          <p id={`${id}-sektion-${i}`} className="m-0 px-2 pb-1 text-meta text-ink-muted">
+            {g.namn}
+          </p>
           {g.rader.length > 0 ? (
-            g.rader.map((k) => <Kalenderrad key={k.id} k={k} syn={syn} o={o} oppen={oppen === k.id} onOppna={() => setOppen((x) => (x === k.id ? null : k.id))} />)
+            g.rader.map((k) => <Kalenderrad key={k.id} k={k} syn={syn} o={o} />)
           ) : (
-            <p data-kalendersektion-tom="" className="m-0 px-3 py-1.5 text-meta text-ink-muted">
+            <p data-kalendersektion-tom="" className="m-0 px-2 py-1.5 text-meta text-ink-muted">
               {g.tomText}
             </p>
           )}
         </div>
       ))}
+      {kalendrar.length > 0 ? (
+        // ⛔ TVÅ FORMER AV RADEN (granskningen av PR 743): under 768 px är fingret vägen och långtrycket finns, från 768 px håller musen inte in (`utanMus`) och vägen är högerklick eller ⋮.
+        // Samma brytpunkt som ⋮ syns vid. Den form som inte gäller är `display: none` och läses inte upp.
+        <p data-kalenderlista-tips="" className="m-0 mt-3 px-2 text-meta text-ink-muted">
+          <span className="md:hidden">{syn.kanVisaBara ? o.tips : o.tipsEn}</span>
+          <span className="max-md:hidden">{syn.kanVisaBara ? o.tipsMus : o.tipsMusEn}</span>
+        </p>
+      ) : null}
       {efter}
-    </div>
+    </section>
+    </OpsSprakProvider>
   );
 }
 
 /**
+ * En kalender: prick, namn, undertext och en ruta till höger. Långtryck, högerklick, Shift+F10 och ⋮ öppnar radens meny.
+ *
  * @param {object} props
  * @param {import("./OpsCalendar.jsx").KalenderVal} props.k
  * @param {ReturnType<typeof import("../lib/useKalenderSynlighet.js").useKalenderSynlighet>} props.syn
  * @param {Record<keyof typeof ORD_OPSKALENDERLISTA, string>} props.o
- * @param {boolean} props.oppen
- * @param {() => void} props.onOppna
  */
-function Kalenderrad({ k, syn, o, oppen, onOppna }) {
+function Kalenderrad({ k, syn, o }) {
   const id = useId();
   const syns = syn.arSynlig(k.id);
   const visning = syn.visning(k.id);
   const ensam = syn.arEnsam(k.id);
-  const kanBara = syn.kanVisaBara;
-  // ⛔ ETT LÅNGTRYCK, EN MENY-TANGENT OCH ETT HÖGERKLICK GÖR SAMMA SAK SOM KNAPPEN (`useLangtryck`). Musen håller inte in (`utanMus`): den har högerklick och knappen, och ett långsamt klick ska vara ett klick. Utan fler än en kalender är gesten avslagen: ytan beter sig då som förut.
-  const lang = useLangtryck({ onLangtryck: kanBara ? () => syn.visaBara(k.id) : null, hogerklick: true, haptik: true, utanMus: true });
-  const visaBaraKnapp = kanBara ? (
-    <button
-      type="button"
-      data-visa-bara=""
-      data-visa-bara-lage={ensam ? "tillbaka" : "bara"}
-      onClick={() => syn.visaBara(k.id)}
-      className="inline-flex min-h-8 cursor-pointer items-center self-start rounded-base px-2 py-1 text-etikett text-ink-muted transition-colors duration-(--duration-fast) ease-standard hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-0"
-    >
-      {ensam ? o.visaSomForut : o.visaBara}
-    </button>
-  ) : null;
+  const radRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  // Rutan, dit fokus går när menyn stängs efter Shift+F10 eller ett långtryck (`aterFokus`), i stället för till ⋮.
+  const rutaRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  // Punkten där fingret eller musen gick ner, så att menyn öppnas där och inte i ett hörn (samma som `RadGester`).
+  const senaste = useRef(/** @type {{ x: number, y: number } | null} */ (null));
+  const [punkt, setPunkt] = useState(/** @type {{ x: number, y: number } | null} */ (null));
+  /**
+   * ⛔ SHIFT+F10 HAR INGEN PUNKT. Utan pekare öppnas menyn vid radens högra kant, under raden, och inte i fönstrets hörn.
+   * @returns {{ x: number, y: number }}
+   */
+  const punktFor = () => {
+    if (senaste.current) return senaste.current;
+    const r = radRef.current?.getBoundingClientRect();
+    return r ? { x: r.right - 8, y: r.bottom } : { x: 0, y: 0 };
+  };
+  // ⛔ ETT LÅNGTRYCK, EN MENY-TANGENT OCH ETT HÖGERKLICK ÖPPNAR MENYN (`useLangtryck`). Musen håller inte in (`utanMus`): den har högerklick och ⋮, och ett långsamt klick ska vara ett klick.
+  const lang = useLangtryck({
+    onLangtryck: () => {
+      setPunkt(punktFor());
+      senaste.current = null;
+    },
+    hogerklick: true,
+    haptik: true,
+    utanMus: true,
+  });
+  /** @param {any} e */
+  const minnsPunkt = (e) => {
+    if (typeof e.clientX === "number" && (e.clientX !== 0 || e.clientY !== 0)) senaste.current = { x: e.clientX, y: e.clientY };
+  };
   const ord = { handelser: o.handelser, ram: o.ram, bada: o.bada };
+  // ⛔ UNDERTEXTEN: appens märke ("Apple, skrivskyddad", "Delad av Anna. Bara läsning") och, när kalendern syns, hur den visas. Hur en dold kalender skulle visas är ingen fråga någon ställer.
+  const under = [k.marke || "", syns ? `${o.visasSom} ${ord[visning]}` : ""].filter(Boolean).join(" · ");
+  /** @type {import("./OpsAtgardsblad.jsx").Atgard[]} */
+  const poster = syn.kanVisaBara ? [{ id: "visa-bara", etikett: ensam ? o.visaSomForut : o.visaBara, onValj: () => syn.visaBara(k.id) }] : [];
   return (
-    <div data-kalenderrad={k.id} data-syns={syns ? "ja" : "nej"} data-visning={visning} className="flex flex-col">
-      <div {...lang.handelser} data-kalenderrad-yta="" className={cx(lang.aktiv && LANGTRYCK_KLASS)}>
-        {/* ⛔ EN VALRAD MED BOCK, INTE EN STRÖMBRYTARE (CP 2026-11-13). Idag ritade sina kalendrar som nedtonade rader där på och av knappt syntes ("färgen ... blev
-            så det syns inte. Blek"), Kalender med strömbrytare. CP: "en liten högerställd bock när den är vald" och "VI skall ha enhetligt, alltså så lite dublicerad kod
-            som möjligt." Raden är nu `ValRad`, samma som filtermenyerna, "Alla kalendrar" ovanför och Flytta och Kopiera: tonad yta och en bock till höger när den syns. */}
-        <ValRad
-          chosen={syns}
+    <div ref={radRef} data-kalenderrad={k.id} data-syns={syns ? "ja" : "nej"} data-visning={visning} className="flex items-center">
+      <div {...lang.handelser} onPointerDownCapture={minnsPunkt} onContextMenuCapture={minnsPunkt} onKeyDownCapture={() => { senaste.current = null; }} data-kalenderrad-yta="" className={cx("flex min-w-0 flex-1", LANGTRYCK_KLASS)}>
+        <button
+          ref={rutaRef}
+          type="button"
+          role="checkbox"
+          aria-checked={syns}
+          aria-labelledby={`${id}-namn`}
+          aria-describedby={under ? `${id}-under` : undefined}
+          aria-keyshortcuts={KORTKOMMANDO}
           onClick={() => syn.vaxla(k.id)}
-          under={k.marke || undefined}
-          ikon={<span data-kalenderprick={kalenderKulor(k)} className={cx("block size-2.5 rounded-full", KULORKLASS.prick)} style={kulorStil(kalenderKulor(k))} />}
+          className="flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-3 rounded-base px-2 py-1.5 text-left transition-colors duration-(--duration-fast) ease-standard hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >
-          {k.namn}
-        </ValRad>
-      </div>
-      {/* ⛔ VISNINGEN FINNS BARA FÖR EN KALENDER SOM SYNS. Hur en dold kalender skulle visas är ingen fråga någon ställer, och en rad per kalender
-          med ett val under hade gjort listan dubbelt så hög på en telefon. Ordet står kvar på knappen, så att valet syns utan att fällas ut.
-          ⛔ "VISA BARA DEN HÄR" (0.151.0) LIGGER I UTFÄLLNINGEN för en rad som syns, och som en egen rad under en som är dold: en dold rad har ingen utfällning, och just den är den
-          man oftast vill se ensam. En synlig rad får ingen extra rad i den hopfällda listan. */}
-      {syns ? (
-        <div className="flex flex-col gap-1 pr-3 pb-1 pl-9">
-          {/* ⛔ RADEN UNDER BÖRJAR DÄR KALENDERRADENS YTA SLUTAR (0.241.0). Den var dragen 6 px upp (`-mt-1.5`) in i ytan, och när båda var tonade (vald rad och
-              hovring) låg två rundade ytor på varandra. CP 2026-11-18: "Hover i kalendrars meny överlappar varandras ramar. Ser lite grötigt ut." Mätt i
-              check-skalyta, avsnitt 52f. */}
-          <button
-            type="button"
-            data-kalendervisning-knapp=""
-            aria-expanded={oppen}
-            aria-controls={`${id}-visning`}
-            onClick={onOppna}
-            className="inline-flex min-h-8 cursor-pointer items-center gap-1 self-start rounded-base px-2 py-1 text-etikett text-ink-muted transition-colors duration-(--duration-fast) ease-standard hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-0"
-          >
-            <span>
-              {o.visasSom} <span className="font-medium text-ink-secondary">{ord[visning]}</span>
+          <span aria-hidden="true" data-kalenderprick={kalenderKulor(k)} className={cx("block size-2.5 shrink-0 rounded-full", KULORKLASS.prick)} style={kulorStil(kalenderKulor(k))} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span id={`${id}-namn`} className="truncate text-etikett text-ink">
+              {k.namn}
             </span>
-            <span aria-hidden="true" className={cx("flex shrink-0 transition-transform duration-(--duration-fast) ease-standard", oppen && "rotate-180")}>
-              <ChevronNedIkon size={12} />
-            </span>
-          </button>
-          <div id={`${id}-visning`} hidden={!oppen} className="flex flex-col gap-1">
-            {oppen ? (
-              <>
-                <OpsSegmented
-                  ariaLabel={o.visningFor.replace("{namn}", k.namn)}
-                  value={visning}
-                  onChange={(v) => syn.valjVisning(k.id, v)}
-                  options={[
-                    { value: "handelser", label: o.handelser },
-                    { value: "ram", label: o.ram },
-                    { value: "bada", label: o.bada },
-                  ]}
-                />
-                {visaBaraKnapp}
-              </>
+            {under ? (
+              <span id={`${id}-under`} data-kalenderrad-under="" className="truncate text-meta text-ink-muted">
+                {under}
+              </span>
             ) : null}
-          </div>
-        </div>
-      ) : kanBara ? (
-        <div className="flex flex-col pr-3 pb-1 pl-9">{visaBaraKnapp}</div>
-      ) : null}
+          </span>
+          {/* Rutan är ritad: tillståndet läses ur `aria-checked` på raden. */}
+          <span
+            aria-hidden="true"
+            data-kalenderrad-ruta=""
+            className={cx(
+              // ⛔ RUTAN SKA SYNAS NÄR DEN ÄR TOM: `border-line-strong` var nästan osynlig på mörkt (mätt i montaget 2026-12-15). Hörnet är 8 px, som skissen, och inte 10: på 22 px blev rutan en cirkel.
+              "inline-flex size-5.5 shrink-0 items-center justify-center rounded-sm border-[1.5px] transition-colors duration-(--duration-fast) ease-standard",
+              syns ? "border-accent bg-accent text-accent-contrast" : "border-ink-muted",
+            )}
+          >
+            {syns ? <BockIkon size={14} /> : null}
+          </span>
+        </button>
+      </div>
+      {/* ⛔ ⋮ FÖR MUS, TANGENTBORD OCH SKÄRMLÄSARE. Från 768 px syns den. Under 768 px är långtrycket vägen, och knappen är dold för ögat men inte för skärmläsaren,
+          och den syns när tangentbordet ger den fokus. `focus-visible` och inte `focus-within`: när menyn stängs efter ett långtryck lämnar Radix fokus på knappen, och den ska
+          då inte dyka upp under fingret. */}
+      {/* ⛔ ANKARET KRYMPER INTE MEDAN MENYN ÄR ÖPPEN (granskningen av PR 743): öppnas menyn med ⋮ från tangentbordet flyttar fokus in i menyn, och utan `data-state=open` hade ⋮ blivit 1 px
+          och menyn hoppat dit. */}
+      <span data-kalenderrad-meny="" className="flex shrink-0 max-md:sr-only max-md:has-[:focus-visible]:not-sr-only max-md:has-[[data-state=open]]:not-sr-only">
+        <OpsAtgardsblad
+          namn={k.namn}
+          poster={poster}
+          baraKnapp
+          oppnadVid={punkt}
+          onOppnadVid={(oppen) => {
+            if (!oppen) setPunkt(null);
+          }}
+          // ⛔ SLÄPPSKYDDET ÄR RADENS (granskningen av PR 743): klicket när fingret lyfts efter långtrycket ska inte välja något i menyn som öppnades under det.
+          slapp={lang}
+          aterFokus={rutaRef}
+          overst={() => (
+            <div data-kalendervisning="" className="flex flex-col gap-1.5 px-3 pt-1 pb-2">
+              <p className="m-0 text-meta text-ink-muted">{o.visasSom}</p>
+              <OpsSegmented
+                ariaLabel={o.visningFor.replace("{namn}", k.namn)}
+                value={visning}
+                onChange={(v) => syn.valjVisning(k.id, /** @type {any} */ (v))}
+                options={[
+                  { value: "handelser", label: o.handelser },
+                  { value: "ram", label: o.ram },
+                  { value: "bada", label: o.bada },
+                ]}
+              />
+            </div>
+          )}
+        />
+      </span>
     </div>
   );
 }
@@ -226,12 +312,17 @@ function sektionerFor(kalendrar, deklarerade, o) {
   const nyckelPa = (k) => (typeof k.sektion === "string" && k.sektion.trim() ? nyckelFor(k.sektion.trim()) : k.grupp ? STANDARD_GRUPP : STANDARD_MINA);
   /** @type {Map<string, { namn: string, tomText?: string, rader: import("./OpsCalendar.jsx").KalenderVal[] }>} */
   const karta = new Map();
-  // Utan deklarerade sektioner är det de två gamla som gäller: gruppens (bara med rader) och mina (alltid, med sin tomrad).
-  const start = deklarerade ?? [{ namn: o.gruppens }, { namn: o.mina, tomText: o.minaTom }];
+  // Utan deklarerade sektioner är det de två gamla som gäller: gruppens (bara med rader) och mina (alltid, med sin tomrad). De sätts med sina nycklar, inte sina namn: de korta namnen
+  // ("Gruppens", "Mina") binds inte (`SEKTIONSNYCKEL`).
+  /** @type {{ nyckel: string, namn: string, tomText?: string }[]} */
+  const start = deklarerade
+    ? deklarerade.filter((s) => s && typeof s.namn === "string" && s.namn).map((s) => ({ nyckel: nyckelFor(s.namn), namn: s.namn, tomText: s.tomText }))
+    : [
+        { nyckel: STANDARD_GRUPP, namn: "" },
+        { nyckel: STANDARD_MINA, namn: "", tomText: o.minaTom },
+      ];
   for (const s of start) {
-    if (!s || typeof s.namn !== "string" || !s.namn) continue;
-    const nyckel = nyckelFor(s.namn);
-    if (!karta.has(nyckel)) karta.set(nyckel, { namn: rubrikFor(nyckel, s.namn), tomText: s.tomText, rader: [] });
+    if (!karta.has(s.nyckel)) karta.set(s.nyckel, { namn: rubrikFor(s.nyckel, s.namn), tomText: s.tomText, rader: [] });
   }
   for (const k of kalendrar) {
     const nyckel = nyckelPa(k);
@@ -249,9 +340,14 @@ const STANDARD_GRUPP = "standard:grupp";
 const STANDARD_MINA = "standard:mina";
 const EGEN_SEKTION = "eget:";
 
-/** Standardnamnen på varje språk till sin nyckel. Hämtade ur ordboken, så att ett nytt språk där följer med. */
+/**
+ * Namnen som binds till standardsektionerna, på båda språken: de uttryckliga ("Gruppens kalendrar", "My calendars"), som appen deklarerar.
+ * ⛔ INTE DE KORTA RUBRIKERNA (0.325.0, granskningen av PR 743). "Gruppens", "Mina", "Group" och "Mine" är vanliga ord, och en sektion appen döpt så hade slagits ihop med
+ * standardsektionen. De korta namnen är bara det som ritas; en sektion appen kallar "Mine" är appens egen (`EGEN_SEKTION`).
+ */
 const SEKTIONSNYCKEL = new Map(
-  /** @type {Array<[string, string]>} */ (
-    Object.entries({ [STANDARD_GRUPP]: ORD_OPSKALENDERLISTA.gruppens, [STANDARD_MINA]: ORD_OPSKALENDERLISTA.mina }).flatMap(([nyckel, ord]) => Object.values(ord).map((text) => /** @type {[string, string]} */ ([text, nyckel])))
-  ),
+  /** @type {Array<[string, string]>} */ ([
+    ...GAMLA_SEKTIONSNAMN.gruppens.map((text) => /** @type {[string, string]} */ ([text, STANDARD_GRUPP])),
+    ...GAMLA_SEKTIONSNAMN.mina.map((text) => /** @type {[string, string]} */ ([text, STANDARD_MINA])),
+  ]),
 );
