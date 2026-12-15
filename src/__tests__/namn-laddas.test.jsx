@@ -10,7 +10,7 @@ import { NAMN_LADDAS, NAMN_SAKNAS, glomVarnade, personnamn } from "../lib/person
  *
  * CP 2026-11-18, med en skärmbild av gruppens Medlemmar: medan adresserna hämtades (appens `useMedlemsadresser`, ett eget anrop
  * efter att listan ritats) stod "Namn saknas" för den som saknar namn i medlemskapet. Två ändringar provas här: vyn som vet att
- * namnen hämtas skickar `namnLaddas` och raden säger "Hämtar namn …", och den sista reserven är "Okänd person", aldrig "Namn saknas".
+ * namnen hämtas skickar `namnLaddas` och raden säger "Hämtar namn …", och den sista reserven är "Ny medlem", aldrig "Namn saknas".
  */
 
 const GAMMAL = "Namn saknas";
@@ -31,11 +31,13 @@ describe("personnamn medan namnen hämtas", () => {
 
   it("ett namn eller en adress vinner över laddningen", () => {
     expect(personnamn("Bo", { id: "x", laddar: true }).text).toBe("Bo");
-    expect(personnamn("", { id: "x", epost: "bo@exempel.se", laddar: true }).text).toBe("bo@exempel.se");
+    // ⛔ En annans adress vinner aldrig (0.324.0, #1334): under laddning står laddningstexten.
+    expect(personnamn("", { id: "x", epost: "bo@exempel.se", laddar: true }).text).toBe("Hämtar namn …");
+    expect(personnamn("", { id: "x", inloggad: { id: "x", email: "bo@exempel.se" }, laddar: true }).text).toBe("bo@exempel.se");
   });
 
-  it("⛔ den sista reserven är Okänd person, aldrig Namn saknas", () => {
-    expect(NAMN_SAKNAS).toBe("Okänd person");
+  it("⛔ den sista reserven är Ny medlem, aldrig Namn saknas", () => {
+    expect(NAMN_SAKNAS).toBe("Ny medlem");
     expect(personnamn("", { id: "x" }).text).not.toBe(GAMMAL);
   });
 });
@@ -52,22 +54,23 @@ describe("OpsGruppSida med namnLaddas", () => {
     expect(varn).not.toHaveBeenCalled();
   });
 
-  it("när adressen kommit står adressen, och laddningstexten är borta", () => {
+  it("när hämtningen är klar står reserven och aldrig adressen, och laddningstexten är borta (#1334)", () => {
     const { container, rerender } = render(<OpsGruppSida grupp={G} medlemmar={[MED, UTAN]} namnLaddas />);
     rerender(<OpsGruppSida grupp={G} medlemmar={[MED, { ...UTAN, epost: "ss@exempel.se" }]} namnLaddas={false} />);
-    expect(container.textContent).toContain("ss@exempel.se");
+    expect(container.textContent).toContain("Ny medlem");
+    expect(container.textContent).not.toContain("ss@exempel.se");
     expect(container.textContent).not.toContain("Hämtar namn");
     expect(container.querySelector("[data-namn-laddas]")).toBeNull();
   });
 
-  it("utan namnLaddas och utan adress: Okänd person, märkt för mätning", () => {
+  it("utan namnLaddas: Ny medlem, märkt för mätning", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { container } = render(<OpsGruppSida grupp={G} medlemmar={[UTAN]} />);
-    expect(container.querySelector("[data-namn-saknas]")?.textContent).toBe("Okänd person");
+    expect(container.querySelector("[data-namn-saknas]")?.textContent).toBe("Ny medlem");
     expect(container.textContent).not.toContain(GAMMAL);
   });
 
-  it("på engelska: Loading name … och Unknown person", () => {
+  it("på engelska: Loading name … och New member", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const laddar = render(
       <OpsSprakProvider sprak="en">
@@ -81,7 +84,7 @@ describe("OpsGruppSida med namnLaddas", () => {
         <OpsGruppSida grupp={G} medlemmar={[UTAN]} />
       </OpsSprakProvider>,
     );
-    expect(klar.container.textContent).toContain("Unknown person");
+    expect(klar.container.textContent).toContain("New member");
   });
 });
 

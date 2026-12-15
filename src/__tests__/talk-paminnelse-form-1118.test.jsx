@@ -2,10 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { registreraFelmottagare } from "../lib/felrapport.js";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
+import { OpsToastProvider } from "../components/OpsToast.jsx";
 import { OpsTalkPaminnelse } from "../components/OpsTalkPaminnelse.jsx";
 afterEach(cleanup);
 const nu = new Date("2026-12-05T13:23:00Z");
-function visa(props={}) { return render(<OpsSprakProvider sprak="sv"><OpsTalkPaminnelse text="Köpa bröd imorgon klockan 11" nu={nu} kanSpara onSpara={vi.fn(async()=>{})} onStang={vi.fn()} {...props} /></OpsSprakProvider>); }
+function visa(props={}) { return render(<OpsSprakProvider sprak="sv"><OpsToastProvider><OpsTalkPaminnelse text="Köpa bröd imorgon klockan 11" nu={nu} kanSpara onSpara={vi.fn(async()=>{})} onStang={vi.fn()} {...props} /></OpsToastProvider></OpsSprakProvider>); }
 describe("den korta påminnelsen, #1118", () => {
   it("har rubrik, dag och tid och sparar de tolkade värdena", async () => {
     const spara=vi.fn(async()=>{}),stang=vi.fn();visa({onSpara:spara,onStang:stang});
@@ -22,10 +23,10 @@ describe("den korta påminnelsen, #1118", () => {
     fireEvent.click(screen.getByRole("button",{name:"Spara",exact:true}));
     expect(screen.getByRole("button",{name:"Sparar…"}).getAttribute("aria-busy")).toBe("true");
     await act(async()=>neka(new Error("Nätet svarar inte")));
-    expect(screen.getByRole("alert").textContent).toBe("Påminnelsen kunde inte sparas. Försök igen.");
+    expect(document.querySelector("[data-toast-kvar]")?.textContent).toContain("Påminnelsen kunde inte sparas. Försök igen.");
     expect(fanga).toHaveBeenCalledWith(expect.objectContaining({message:"Nätet svarar inte"}),{yta:"OpsTalkPaminnelse",steg:"spara"});avregistrera();expect(stang).not.toHaveBeenCalled();expect(screen.getByLabelText("Rubrik").value).toContain("Köpa bröd");
   });
   it("sparar inget om det inte finns en synlig kalender", () => {
-    const spara=vi.fn();visa({kanSpara:false,onSpara:spara});fireEvent.click(screen.getByRole("button",{name:"Spara",exact:true}));expect(spara).not.toHaveBeenCalled();expect(screen.getByText(/En synlig kalender/)).toBeTruthy();
+    const spara=vi.fn();visa({kanSpara:false,onSpara:spara});fireEvent.click(screen.getByRole("button",{name:"Spara",exact:true}));expect(spara).not.toHaveBeenCalled();expect(document.querySelector("[data-toast-kvar]")?.textContent).toMatch(/En synlig kalender/);
   });
 });
