@@ -515,13 +515,13 @@ export function Huvudatgard({ atgard, langtryckText, flytande = false }) {
         aria-label={haller ? TALK_ORD : skapaGenomLangtryck ? `${atgard.label}. ${langtryckText}` : atgard.label}
         aria-busy={talk?.laddar || undefined}
         aria-haspopup={lang.aktiv ? "dialog" : undefined}
-        aria-keyshortcuts={lang.kortkommando}
+        aria-keyshortcuts={knapp ? knapp["aria-keyshortcuts"] : lang.kortkommando}
         className={cx(
           "group relative inline-flex cursor-pointer items-center justify-center rounded-full",
           flytande ? "size-(--flytande-kapsel-hojd) md:size-(--flytande-talk-storlek)" : "size-14",
           !flytande && "translate-y-[calc(0.25rem-var(--bottom-nav-overhang))]",
           // `touch-none` och utan förhandsvisning bara när knappen går att hålla in: en vanlig knapp ska bete sig som en.
-          (knapp || lang.aktiv) && cx("touch-none", LANGTRYCK_KLASS),
+          (knapp || lang.aktiv) && cx("touch-none", LANGTRYCK_KLASS, LANGTRYCK_SYNS),
           // ⛔ 0.167.0 (cllp/lifehub.app#522): PÅ LÅGA SKÄRMAR KRYMPER KNAPPEN OCH STICKER INTE UPP. Vid 267 px höjd täckte cirkeln
           // raderna ovanför bottenraden, och ett tryck på en rad i Biblioteket eller Inställningar startade TALK i stället.
           !flytande && "[@media(max-height:31.25rem)]:size-11 [@media(max-height:31.25rem)]:translate-y-1",

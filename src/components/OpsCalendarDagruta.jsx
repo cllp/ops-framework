@@ -2,6 +2,7 @@ import { memo } from "react";
 import { forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
+import { LANGTRYCK_HALLNING, LANGTRYCK_KLASS } from "./useLangtryck.js";
 import { RADER_I_RUTAN, arPreliminar, markorlayout } from "../lib/calendar.js";
 import { KULORKLASS, postklasser, prickklass, prickstil } from "../lib/kalenderfarg.js";
 import { kulorStil } from "../lib/gruppfarg.js";
@@ -128,6 +129,8 @@ function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, 
          * höjden (höjd / 1,1), och växer då ur sin kolumn: mätt, novemberraden hade rutor 91,8 px breda mot 83,6, 10 px ut ur
          * raden och utan glapp mellan dem (check-skalyta avsnitt 48 (e), rött utan raden, grönt med).
          */
+        LANGTRYCK_KLASS,
+        LANGTRYCK_HALLNING,
         "relative flex aspect-[1/1.1] min-w-0 cursor-pointer select-none flex-col items-stretch border p-1 text-left sm:w-full sm:self-stretch sm:p-2",
         "transition-[background-color,border-color,transform] duration-(--duration-fast) ease-standard",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -203,7 +206,7 @@ function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, 
  * tittar på det rutan ritar.
  *
  * ⛔ `pekare` JÄMFÖRS INTE, och det är avsiktligt. Den är ett nytt objekt för varje ritning, men dess funktioner läser bara `dayKey` (som jämförs) och referenser och uppdaterare som aldrig byter
- * identitet (`svaljKlick`, `langRef`, `svepRef`, `setValda`, `rensaLang`). En ruta som behåller sin gamla `pekare` beter sig därför exakt som en med den nya. Läser en pekare någon dag något som
+ * identitet (`svaljKlick`, `dagRef`, `svepRef`, `setValda`, och kroken `useLangtryck`, vars händelser bara läser sina egna refs). En ruta som behåller sin gamla `pekare` beter sig därför exakt som en med den nya. Läser en pekare någon dag något som
  * kan ändras ska den fältet hit, annars blir den inaktuell utan att något syns.
  *
  * @param {Parameters<typeof DagrutaRitad>[0]} a

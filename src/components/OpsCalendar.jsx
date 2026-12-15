@@ -16,7 +16,7 @@ import { forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { useKalenderSynlighet, webblasarlagring } from "../lib/useKalenderSynlighet.js";
 import { useHandelseOppnare } from "../lib/handelsekontext.js";
-import { LANGTRYCK_MS } from "../lib/talk.js";
+import { useLangtryck } from "./useLangtryck.js";
 import { BRICKA_GRANS_CSS, BRICKA_MINSTA_OVERHANG, Dagruta } from "./OpsCalendarDagruta.jsx";
 import { HandelseLank } from "./HandelseLank.jsx";
 import { DOLD_RAD_KLASS, OpsDoldMarke } from "./OpsDoldMarke.jsx";
@@ -1913,17 +1913,9 @@ export function OpsCalendar({
    */
   const svepRef = useRef(/** @type {null | { pekare: number, ankare: string, x: number, y: number, aktiv: boolean, nu: string }} */ (null));
   const svaljKlick = useRef(false);
-  const langRef = useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
   const [svep, setSvep] = useState(/** @type {Set<string> | null} */ (null));
   const [svepar, setSvepar] = useState(false);
-  const rensaLang = useCallback(() => {
-    if (langRef.current) clearTimeout(langRef.current);
-    langRef.current = null;
-  }, []);
-
-  // ⛔ 0.39.1: långtryckets timer rensas också när kalendern försvinner. Förut rensades den bara av släpp, lämna
-  // och avbryt, och sköt då mot en vy som inte fanns (mätt 2026-10-01 som ett fel efter `kalendrar.test.jsx`).
-  useEffect(() => rensaLang, [rensaLang]);
+  // ⛔ 0.39.1: långtryckets timer rensas också när kalendern försvinner (mätt 2026-10-01 som ett fel efter `kalendrar.test.jsx`). Sedan #1340 skiva 2 gör `useLangtryck` det vid avmontering.
 
   useEffect(() => {
     if (!svepar) return undefined;
@@ -1935,7 +1927,6 @@ export function OpsCalendar({
         if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 12) return;
         s.aktiv = true;
         svaljKlick.current = true;
-        rensaLang();
       }
       const el = typeof document.elementFromPoint === "function" ? document.elementFromPoint(e.clientX, e.clientY) : null;
       const dag = el && el.closest ? el.closest("[data-cal-day]")?.getAttribute("data-cal-day") : null;
@@ -1968,11 +1959,32 @@ export function OpsCalendar({
       window.removeEventListener("pointerup", upp);
       window.removeEventListener("pointercancel", avbryt);
     };
-  }, [svepar, rensaLang]);
+  }, [svepar]);
 
 
+  /**
+   * ⛔ #1340 SKIVA 2: LÅNGTRYCKET ÄR `useLangtryck`, INTE EN EGEN TIMER. Samma hålltid (450 ms), synlig hållning (`data-haller`, ritad av dagrutan) och tangentbord
+   * (Shift+F10 och ContextMenu öppnar snabbtitten, `aria-keyshortcuts` på rutan) som i alla andra ytor. En krok för hela månaden: dagen den gäller läses ur `dagRef`, som varje
+   * rutas första händelse sätter (`pekareFor`). Svepet är oförändrat och har sin egen gräns (12 px, `flytt` ovan); kroken avbryter vid 8 px, så ett drag som blir ett svep är
+   * redan avbrutet för långtrycket när svepet tar över.
+   * ⛔ KLICKET EFTER ETT LÅNGTRYCK SVÄLJS AV KROKEN (`onClickCapture` på rutan), INTE AV `svaljKlick`: flaggan sattes förut av långtrycket och åts av klicket, men med kroken når klicket aldrig
+   * `onClick`, och en flagga som ingen äter hade svalt nästa riktiga tryck. `svaljKlick` sätts nu bara av ett drag, som förut.
+   * ⛔ Musen behåller sitt långtryck (`utanMus` är inte satt): ett långsamt musklick öppnade snabbtitten förut också, och högerklicket gör det (`hogerklick`).
+   */
+  const dagRef = useRef("");
+  const lang = useLangtryck({
+    onLangtryck: () => {
+      svepRef.current = null;
+      setSvepar(false);
+      setSvep(null);
+      if (dagRef.current) setTitt(dagRef.current);
+    },
+    hogerklick: true,
+  });
+  const lh = lang.handelser;
   /** @param {string} dayKey */
   const pekareFor = (dayKey) => ({
+    "aria-keyshortcuts": lang.kortkommando,
     onClick: () => {
       if (svaljKlick.current) {
         svaljKlick.current = false;
@@ -1990,26 +2002,22 @@ export function OpsCalendar({
        * sedan tryckte på en fjärde fick ingenting.
        */
       svaljKlick.current = false;
-      rensaLang();
-      langRef.current = setTimeout(() => {
-        svaljKlick.current = true;
-        svepRef.current = null;
-        setSvepar(false);
-        setSvep(null);
-        setTitt(dayKey);
-      }, LANGTRYCK_MS);
+      dagRef.current = dayKey;
       svepRef.current = { pekare: e.pointerId, ankare: dayKey, x: e.clientX, y: e.clientY, aktiv: false, nu: dayKey };
       setSvepar(true);
+      lh.onPointerDown?.(e);
     },
-    onPointerUp: rensaLang,
-    onPointerLeave: rensaLang,
-    onPointerCancel: rensaLang,
+    /** @param {import("react").KeyboardEvent<HTMLButtonElement>} e */
+    onKeyDown: (e) => {
+      dagRef.current = dayKey;
+      lh.onKeyDown?.(e);
+    },
     /** @param {import("react").MouseEvent<HTMLButtonElement>} e */
     onContextMenu: (e) => {
-      e.preventDefault();
-      rensaLang();
-      setTitt(dayKey);
+      dagRef.current = dayKey;
+      lh.onContextMenu?.(e);
     },
+    onClickCapture: lh.onClickCapture,
   });
 
   const skapa = onSkapa ? () => onSkapa(chosen.length > 0 ? [...chosen].sort() : [todayDayKey]) : undefined;

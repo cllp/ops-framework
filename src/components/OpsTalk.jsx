@@ -1,12 +1,13 @@
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { LANGTRYCK_MS, MAX_SEKUNDER, SPARAT_MS, TALK_SKICKAR_TEXT, TALK_INGET_LJUD, TALK_INGET_TAL, barTystnad, TALK_TEXTFEL, TALK_ANSLUTNING_TAPPAD, ORD_TALK, igenkanningensSprak, kontrolleraSamtalet, kontrolleraSkickarText, talkFeltext, talkKvitto, talkMiljo, talkKnappNamn, talkNasta, talkOrd, webblasarensIgenkanning, arWebKit, webblasarensInspelare, skapaIgenkanningsniva, talkAnteckningsLank } from "../lib/talk.js";
+import { MAX_SEKUNDER, SPARAT_MS, TALK_SKICKAR_TEXT, TALK_INGET_LJUD, TALK_INGET_TAL, barTystnad, TALK_TEXTFEL, TALK_ANSLUTNING_TAPPAD, ORD_TALK, igenkanningensSprak, kontrolleraSamtalet, kontrolleraSkickarText, talkFeltext, talkKvitto, talkMiljo, talkKnappNamn, talkNasta, talkOrd, webblasarensIgenkanning, arWebKit, webblasarensInspelare, skapaIgenkanningsniva, talkAnteckningsLank } from "../lib/talk.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { TALK_MAL, fangaTalkfalt, lyssnaPaTryck, tagFangst } from "../lib/talkfalt.js";
 import { OVANFOR_PANEL } from "../lib/panellager.js";
 import { rapporteraFel } from "../lib/felrapport.js";
 import { forraOmgangen, noteraOmgangsslut } from "../lib/talklogg.js";
 import { TALK_PRICKAR, TalkPrickar } from "./TalkPrickar.jsx";
+import { useLangtryck, KORTKOMMANDO } from "./useLangtryck.js";
 import { OpsVantar } from "./OpsVantar.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 
@@ -353,7 +354,6 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
     return () => malElement.removeAttribute(TALK_MAL);
   }, [malElement]);
   const inspRef = useRef(inspelare || null);
-  const timer = useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
   const tak = useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
   const svalj = useRef(false);
   /**
@@ -840,10 +840,6 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
   const nollaUtskrift = () => {
     utskriftPagar.current = false;
     setUtskrift({ pagar: false, fel: "" });
-  };
-  const rensa = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
   };
   const frigor = () => {
     if (mikrofonenUpptagenAv === inspRef) mikrofonenUpptagenAv = null;
@@ -1735,7 +1731,6 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
     return () => {
       monterad.current = false;
       forsok.current += 1;
-      rensa();
       rensaTak();
       if (lageRef.current.lage === "haller" || lageRef.current.lage === "lyssnar") {
         inspRef.current?.kasta();
@@ -1758,20 +1753,33 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
    * Plusknappens händelser. ⛔ KLICKET STYRS HÄR OCH INTE AV `onClick`: ett långtryck följs av ett klick i varje
    * webbläsare, och det klicket får inte öppna Skapa ovanpå fältet.
    */
+  /**
+   * ⛔ #1340 SKIVA 2: TIMERN ÄR `useLangtryck`, INTE EN EGEN. Hålltiden (450 ms), den synliga hållningen (`data-haller` efter 150 ms, ritad av `LANGTRYCK_SYNS`) och tangentbordet
+   * (Shift+F10 och ContextMenu) är samma som i alla andra ytor med ett långtryck. Före skivan hade knappen en egen timer på `talk.js`-talet och inget av det andra.
+   * `rorelsePx: Infinity`: TALK hålls in medan man pratar och knappen är `touch-none`, så en rörelse avbryter ingenting (kroken avbröt annars vid 8 px, och ett släpp då hade blivit ett tryck: Skapa).
+   * Tangentbordet startar inspelningen utan att ett finger hålls: kroken skickar `ner` först om knappen vilar, och inspelningen avslutas med Klar eller Avbryt som när fingret lyfts.
+   * Klicket efter släppet sväljs fortfarande av `svalj` här, inte av kroken (`onClickCapture` tas inte med): två spärrar för samma klick lämnar den ena kvar till nästa tryck.
+   */
+  const lang = useLangtryck({
+    onLangtryck: () => {
+      if (lageRef.current.lage === "vila") skicka({ typ: "ner" });
+      skicka({ typ: "langtryck" });
+    },
+    rorelsePx: Infinity,
+  });
   const knapp = {
+    "aria-keyshortcuts": KORTKOMMANDO,
+    onKeyDown: lang.handelser.onKeyDown,
     onPointerDown: (/** @type {import("react").PointerEvent} */ e) => {
       if (e.button !== undefined && e.button !== 0) return;
       svalj.current = true;
       skicka({ typ: "ner" });
-      rensa();
-      timer.current = setTimeout(() => skicka({ typ: "langtryck" }), LANGTRYCK_MS);
+      lang.handelser.onPointerDown(e);
     },
     onPointerUp: () => {
-      rensa();
       skicka({ typ: "upp" });
     },
     onPointerCancel: () => {
-      rensa();
       if (lageRef.current.lage === "trycker") skicka({ typ: "avbryt" });
       else skicka({ typ: "upp" });
     },
