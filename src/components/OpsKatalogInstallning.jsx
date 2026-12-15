@@ -3,7 +3,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
 import { byggKategori, FASER, harledKategoriId, valjbara } from "../lib/katalog.js";
 import { beskrivKonfigandring } from "../lib/konfiglogg.js";
-import { SLAGPLATSER, slagPrick } from "../lib/slag.js";
+import { SLAGPLATSER, slagNamn, slagPrick } from "../lib/slag.js";
 import { skaparensNamn } from "../lib/skapare.js";
 import { text } from "../lib/sprak.js";
 import { OpsBanner } from "./OpsBanner.jsx";
@@ -466,10 +466,12 @@ export function OpsKatalogInstallning({
               kalendrarna, men platserna och inget reglage. Kulörvägen mättes och håller kontrasten, men inte slagpalettens andra golv: prickarna
               ska gå att skilja åt utan ord (delta E 15), och två kulörer med fast ljushet skiljs bara av vinkeln. Se `OpsFargval.jsx`. */}
           {farger ? (
-            <OpsField label="Färg" hint="En plats i paletten, inte en färgkod. Platserna är mätta mot kontrastgolvet i både ljust och mörkt tema, och går att skilja åt utan ord.">
+            /* ⛔ FÄRGENS NAMN, INTE "PLATS N", OCH EN MENING (cllp/lifehub.app#1343, CP 2026-12-15). Platserna är fortfarande tre och mätta
+               (`lib/slag.js`, `tokens.css`), men det är en sak för den som bygger. Den som väljer ser en prick och ett namn. */
+            <OpsField label={sprak === "en" ? "Colour" : "Färg"} hint={sprak === "en" ? "The colour shows as a dot in the calendar." : "Färgen syns som prick i kalendern."}>
               <OpsFargval
                 slag="palett"
-                platser={SLAGPLATSER.map((n) => ({ varde: n, namn: `Plats ${n}`, klass: /** @type {string} */ (slagPrick(n, `Plats ${n}`, "OpsKatalogInstallning")) }))}
+                platser={SLAGPLATSER.map((n) => ({ varde: n, namn: slagNamn(n, sprak), klass: /** @type {string} */ (slagPrick(n, slagNamn(n, sprak), "OpsKatalogInstallning")) }))}
                 value={utkast.farg}
                 onChange={(v) => setUtkast({ ...utkast, farg: Number(v) })}
               />

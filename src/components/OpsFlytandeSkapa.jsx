@@ -18,12 +18,16 @@ import { useTangentbordUppe } from "../lib/tangentbord.js";
  * ⛔ Knappen ligger ovanför spelraden (`--spelrad-h`) och bottenraden (`--bottom-nav-h`, 0 medan tangentbordet är uppe), under dialoger
  * (`--z-chrome` mot `--z-overlay`). Från 768 px finns den inte (`md:hidden`): där har huvudet ett plus.
  *
- * @param {{ mojlig: boolean, panelOppen: boolean, talkLage: string, onOppna: () => void, label: string, oppen?: boolean, stangEtikett?: string, dator?: boolean }} props
+ * ⛔ ALDRIG PÅ DATOR, OCKSÅ I FLYTANDE LÄGE (cllp/lifehub.app#1343, CP 2026-12-15: "Ibland är +:et i huvudmenyn, och ibland längst ner"). Propen
+ * `dator` (#1313) ritade knappen nere till höger från 768 px på de vyer som har den, och skalet gömde då huvudets plus. Plusset bytte alltså plats
+ * mellan sidorna. Från 768 px står plusset alltid i toppkapseln, och den här knappen är telefonens.
+ *
+ * @param {{ mojlig: boolean, panelOppen: boolean, talkLage: string, onOppna: () => void, label: string, oppen?: boolean, stangEtikett?: string }} props
  *   `mojlig`: appen har slagit på knappen för vyn och skalet har en lista att öppna. `onOppna` är SAMMA funktion som mikrofonens långtryck.
  *   `oppen`: snabbmenyn är uppe. Knappen blir ett kryss och ligger över dimningen, så ett nytt tryck stänger. `stangEtikett` är då knappens namn, på användarens språk
  *   ur skalet (`closeLabel`). Inget svenskt förval här (`check-sprak`): utan den heter knappen `label` som förut.
  */
-export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label, oppen = false, stangEtikett, dator = false }) {
+export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label, oppen = false, stangEtikett }) {
   const tangentbordUppe = useTangentbordUppe();
   const dialogOppen = useDialogOppen(mojlig);
   const syns = flytandeSkapaSyns({ pa: mojlig, tangentbordUppe, panelOppen, dialogOppen, talkLage });
@@ -49,8 +53,7 @@ export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label,
       onClick={onOppna}
       className={cx(
         "fixed inline-flex size-(--flytande-skapa-storlek) cursor-pointer items-center justify-center rounded-full",
-        !dator && "md:hidden",
-        dator && "md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px)+5.5rem)]",
+        "md:hidden",
         oppen ? "z-(--z-dropdown)" : "z-(--z-chrome)",
         "right-[calc(var(--flytande-skapa-luft)+var(--safe-right))]",
         "bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-luft))]",

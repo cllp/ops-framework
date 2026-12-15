@@ -1060,8 +1060,15 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
 /**
  * @param {object} props
  * @param {import("./PersonligaVerktyg.jsx").PersonligaVerktyg} [props.personligaVerktyg] Personens tillåtna verktyg och val, med appens lagring.
- * @param {boolean} [props.flytandeNavigering] (#1313) Väljer kapslar med separat huvudåtgärd och Meny från profilen. Kräver fasta, meny och profilInnehall. Förval false bevarar befintligt skal.
- * @param {import("react").ReactNode} [props.profilInnehall] Profilens icke-interaktiva märke i flytande läge, exempelvis OpsIdentity. Skalets knapp öppnar menyn; skicka inte en länk eller en egen knapp här.
+ * @param {boolean} [props.flytandeNavigering] (#1313) Väljer kapslar med separat huvudåtgärd och en Meny-knapp sist i toppkapseln. Kräver fasta, meny, profilInnehall,
+ *   profilNamn och onProfil. Förval false bevarar befintligt skal.
+ *   ⛔ (cllp/lifehub.app#1343, CP 2026-12-15) KNAPPEN ÄR MENY-IKONEN, INTE PROFILBILDEN. Profilbilden lästes som "min profil", så den som letade efter
+ *   Inställningar eller Logga ut hittade inte dit. Profilen står i stället ÖVERST I MENYN: bilden och namnet på en rad som öppnar profilen (`onProfil`).
+ *   Appen ska därför inte ha en egen rad "Min profil" i `meny.sektioner`: det vore två vägar till samma sida i samma lista.
+ * @param {import("react").ReactNode} [props.profilInnehall] Profilens icke-interaktiva märke i flytande läge, exempelvis `<OpsIdentity size="md" .../>`. Står
+ *   överst i menyn bredvid `profilNamn`; raden är knappen. Skicka inte en länk eller en egen knapp här.
+ * @param {string} [props.profilNamn] (cllp/lifehub.app#1343) Personens namn på profilraden överst i menyn. Krävs med flytandeNavigering.
+ * @param {() => void} [props.onProfil] (cllp/lifehub.app#1343) Öppnar profilen, samma sak som raden "Min profil" gjorde. Menyn stängs först. Krävs med flytandeNavigering.
  * @param {import("react").ReactNode} [props.brand] Märket (0.31.0: TEXT, inga bilder). En sträng blir märkets `namn` (rad 1, förval "OPS HUB", första ordet ljusgrått och resten gråorange); en egen `<OpsBrand namn undertext monogram />` används som den är, med panelläget inklonat. Rad 2 är den aktiva gruppens namn när `grupper` finns och en grupp är vald, annars `undertext` på appens egen `OpsBrand`. Länkar till startsidan. ⛔ Före 0.31.0 var `brand` appens namn och ritades under en bild; nu är den märket självt, så en app som vill ha "OPS HUB" utelämnar propen. ⛔ 0.306.0 (cllp/lifehub.app#1239): en hubb med bilder skickar `<OpsBrand namn bild={{ logga: { ljus, mork }, ikon: { ljus, mork } }} />`; loggan står i den utfällda formen och ikonen i den infällda, och med `bild.ikon` och en vald grupp visas ikonen, strecket och gruppens namn också under `md`. Utan `bild` är märket text som förut.
  * @param {import("../lib/nav.js").NavPost[]} [props.nav] Toppdestinationer, den GAMLA modellen. `{ href, label }` räcker; `icon`, `badge` och `children` (en nivå) är valfria tillägg. ⛔ Krävs när `fasta` saknas, och FÅR INTE skickas tillsammans med `fasta` (två modeller för samma rad är två sanningar, skalet kastar).
  * @param {import("./fasta.jsx").FastaKonfiguration} [props.fasta] (0.30.0, #173) NYA modellen: de tre fasta posterna
@@ -1205,6 +1212,8 @@ function OpsAppShellRitad({
   flytandeNavigering = false,
   personligaVerktyg,
   profilInnehall,
+  profilNamn,
+  onProfil,
   brand,
   nav,
   fasta,
@@ -1264,6 +1273,9 @@ function OpsAppShellRitad({
   validatePersonligaVerktyg(personligaVerktyg);
   if (typeof flytandeNavigering !== "boolean") throw new Error("OpsAppShell: flytandeNavigering ska vara boolean.");
   if (flytandeNavigering && (!harFasta || !meny || profilInnehall == null)) throw new Error("OpsAppShell: flytandeNavigering kräver fasta, meny och profilInnehall så att ingen destination eller meny försvinner.");
+  if (flytandeNavigering && (typeof profilNamn !== "string" || profilNamn.trim() === "" || typeof onProfil !== "function")) {
+    throw new Error("OpsAppShell: flytandeNavigering kräver profilNamn (personens namn) och onProfil (öppnar profilen). Profilen står överst i menyn sedan cllp/lifehub.app#1343, och Meny-knappen är en ikon. Ta bort appens egen rad \"Min profil\" ur meny.sektioner.");
+  }
   if (flytandeNavigering && anvandare != null) throw new Error("OpsAppShell: välj endast profilInnehall med flytandeNavigering, inte även anvandare som en andra profil.");
   // ⛔ (0.227.0) `grupper.hem` prövas alltid när den ges: en hemikon utan funktion hade varit en knapp som inte gör något.
   if (grupper?.hem !== undefined) {
@@ -2762,6 +2774,25 @@ function OpsAppShellRitad({
   // `nav`-modellen: med `fasta` ligger modulerna i Hub och ALDRIG här),
   // `menuExtras`, Logga ut, sist versionerna. Bottenraden bygger SAMMA lista i
   // `OpsBottomNav`, så de två ytorna inte kan glida isär.
+  // ⛔ PROFILRADEN ÖVERST I MENYN (cllp/lifehub.app#1343, CP 2026-12-15). I flytande läge är toppkapselns knapp Meny-ikonen, och personen står
+  // som första rad: bilden och namnet, och ett tryck öppnar profilen. Den ersätter rubriken "Meny" i menyns rot (knappen heter redan Meny, och en
+  // rubrik över namnet vore ett ord till utan ny information). I en undervy står rubrikraden med tillbakapilen som förut.
+  // Skärmläsarnamnet är namnet plus "Min profil", så att raden säger vart den går och inte bara vem man är.
+  const profilRad = flytandeNavigering ? (
+    <div className="px-1 pt-1">
+      <button
+        type="button"
+        data-ops-profilrad=""
+        onClick={kor(onProfil)}
+        aria-label={`${profilNamn}, ${ordet(TEXT_SKAL, "minProfil", sprak)}`}
+        className={radKlass({ stor: true, py: 2 })}
+      >
+        <span aria-hidden="true" className="flex shrink-0 items-center">{profilInnehall}</span>
+        <span aria-hidden="true" className="min-w-0 flex-1 truncate text-rubrik text-ink">{profilNamn}</span>
+      </button>
+    </div>
+  ) : null;
+
   /** @type {import("./OpsMeny.jsx").MenyAvdelning[]} */
   const rotAvdelningar = [];
   if (meny) rotAvdelningar.push(...menySektioner({ sektioner: meny.sektioner ?? [], kor, visaUndervy: setAktivUndervy }));
@@ -3048,7 +3079,10 @@ function OpsAppShellRitad({
                 Ett tryck öppnar en popover med listan, aldrig en yta inuti
                 sidan; en rad öppnar en RIKTIG `OpsModal`, se filhuvudets
                 ärende (#168). */}
-            {visaSkapaKnapp && !iOversikt && !(flytandeNavigering && flytandeMojlig) ? (
+            {/* ⛔ FRÅN 768 PX ALLTID HÄR (cllp/lifehub.app#1343, CP 2026-12-15: "Ibland är +:et i huvudmenyn, och ibland längst ner"). I flytande
+                läge gömdes plusset på alla bredder på de vyer som har den flytande knappen, och den ritades då nere till höger också på dator.
+                Nu ritas plusset alltid, och bara under md göms det när den flytande knappen (som bara finns på telefonen) står i dess ställe. */}
+            {visaSkapaKnapp && !iOversikt ? (
               snabbmenyer ? (
                 <button
                   type="button"
@@ -3060,7 +3094,7 @@ function OpsAppShellRitad({
                     setApparMeny(false);
                     setSkapaMeny((v) => !v);
                   }}
-                  className={huvudPlusKlass({ synligMobil: !bottenPlus, aktiv: skapaMeny })}
+                  className={huvudPlusKlass({ synligMobil: !bottenPlus && !(flytandeNavigering && flytandeMojlig), aktiv: skapaMeny })}
                 >
                   {skapaMeny ? <KryssIkon size={24} /> : <PlusIkon size={24} />}
                 </button>
@@ -3095,7 +3129,7 @@ function OpsAppShellRitad({
                 */}
                 <Popover.Trigger
                   aria-label={skapaLabel}
-                  className={huvudPlusKlass({ synligMobil: !bottenPlus, aktiv: skapaOppen })}
+                  className={huvudPlusKlass({ synligMobil: !bottenPlus && !(flytandeNavigering && flytandeMojlig), aktiv: skapaOppen })}
                 >
                   <PlusIkon size={24} />
                 </Popover.Trigger>
@@ -3210,12 +3244,16 @@ function OpsAppShellRitad({
                       : `${moreLabel}, ${ordet(TEXT_SKAL, "flerAtgarder", sprak)}`
                   }
                 >
-                  {flytandeNavigering ? <span aria-hidden="true">{profilInnehall}</span> : <MenuIcon size={24} />}
+                  {/* ⛔ cllp/lifehub.app#1343: MENY-IKONEN ÄVEN I FLYTANDE LÄGE. Profilbilden stod här (#1313) och lästes som "min profil".
+                      Bilden och namnet står nu överst i menyn, se `profilRad`. */}
+                  <MenuIcon size={24} />
                 </Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Content
                     align="end"
                     sideOffset={4}
+                    // ⛔ cllp/lifehub.app#1343: i flytande läge står profilraden där rubriken "Meny" stod, så panelen får sitt namn här i stället.
+                    aria-label={flytandeNavigering ? (meny?.rubrik ?? menuLabel) : undefined}
                     className={cx(
                       // ⛔ 0.31.0 (CP: "Aktivitet ... modalen blir superbred. Skall vara samma som i dropdown så det inte
                       // känns hackigt"): MENYN HAR EN BREDD, INTE EN INNEHÅLLSBREDD. Före 0.31.0 var den `min-w-52` och
@@ -3228,7 +3266,11 @@ function OpsAppShellRitad({
                       // EN INNEHÅLLSHÖJD. Roten var innehållsstyrd (ingen höjdgräns alls) och undervyn Aktivitet hade eget
                       // tak, så ytan hoppade i höjd när man växlade. Nu är höjden densamma i båda lägena
                       // (fönstrets höjd minus toppraden, tak 32 rem) och innehållet rullar inuti.
-                      meny ? "flex h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))] w-80 flex-col" : "min-w-52",
+                      // ⛔ cllp/lifehub.app#1343 (CP 2026-12-15, "Och vad är detta för meny?"): EN KORT UNDERVY FÅR SIN INNEHÅLLSHÖJD, MED SAMMA TAK.
+                      // Undervyn Utseende är tre rader, och med rotens fasta höjd stod de överst i en hög tom panel. Men beslutet ovan står kvar för
+                      // listor: Aktivitet ska vara lika hög som menyn (mätt i check-skalyta). Därför väljer raden själv (`undervyHojd: "innehall"`),
+                      // och förvalet är menyns höjd.
+                      meny ? cx("flex w-80 flex-col", aktivUndervy?.undervyHojd === "innehall" ? "max-h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))]" : "h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))]") : "min-w-52",
                       radBehallare(),
                     )}
                   >
@@ -3242,7 +3284,7 @@ function OpsAppShellRitad({
                         SAMMA `Popover.Content`, alltså SAMMA panel, som
                         `ss-jamfor-ss-meny.png` (mät: raden byts, den öppnas
                         inte i en ny yta). */}
-                    {meny ? (
+                    {flytandeNavigering && !aktivUndervy ? profilRad : meny ? (
                       <MenyRubrikRad
                         className="px-3 pt-3 pb-1"
                         rubrik={aktivUndervy ? aktivUndervy.etikett : (meny.rubrik ?? "Meny")}
@@ -3431,7 +3473,6 @@ function OpsAppShellRitad({
       {flytandeNavigering && bottenAtgard && "talk" in bottenAtgard && bottenAtgard.talk && !utanBottenrad ? <div data-ops-flytande-talk="" {...{ [OVANFOR_PANEL]: "" }} className="pointer-events-auto fixed right-[calc(var(--safe-right)+1rem)] bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px)+1rem)] z-(--z-chrome) hidden md:block"><Huvudatgard atgard={bottenAtgard} langtryckText={forvalda(ORD_OPSBOTTOMNAV, sprak).langtryckText} flytande /></div> : null}
       {flytandeMojlig ? (
         <OpsFlytandeSkapa
-          dator={flytandeNavigering}
           mojlig
           panelOppen={skapaPanelSyns || handelsePanelSyns || skapaBottenOppen || skapaVaxlare || arkOppen || apparMeny}
           talkLage={talkStyr.lage}
@@ -3623,6 +3664,8 @@ export const TEXT_SKAL = {
   flerAtgarder: { sv: "fler åtgärder", en: "more actions" },
   // (0.227.0) Hemikonens namn när den går till gruppens start (`grupper.hem`).
   gruppensStart: { sv: "Gruppens start", en: "Group home" },
+  // (cllp/lifehub.app#1343) Profilradens skärmläsarnamn efter personens namn, överst i menyn i flytande läge.
+  minProfil: { sv: "Min profil", en: "My profile" },
 };
 
 export const ORD_OPSAPPSHELL = {

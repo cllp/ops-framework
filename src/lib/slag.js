@@ -58,6 +58,37 @@ const TEXT = {
 export const SLAGPLATSER = Object.keys(KANT).map(Number);
 
 /**
+ * Platsernas namn, så som de syns (cllp/lifehub.app#1343, CP 2026-12-15: "Väljaren visar varje färg med en prick och färgens namn på svenska och
+ * engelska, aldrig 'Plats 1'").
+ *
+ * ⛔ NAMNEN ÄR LÄSTA UR FÄRGERNA, INTE VALDA FÖRST. `--color-slag-*` i `tokens.css`, kulören i HSL i båda temana:
+ *   1: #1f8055 ljust, #3b976b mörkt, 153 och 151 grader. Grönt.
+ *   2: #a8781a ljust, #b98d2e mörkt, 40 och 41 grader, mättat och mörkt (ljushet 38 och 45 %). Ockra: "Gul" hade lovat en ljusare färg än den som
+ *      syns, och "Orange" en rödare.
+ *   3: #3a68b0 ljust, #5a85c8 mörkt, 217 grader i båda. Blått.
+ * Byts en färg i paletten ska namnet läsas om här. Ett namn som inte stämmer med pricken är värre än "Plats n", för det låter som ett svar.
+ *
+ * @type {Readonly<Record<number, { sv: string, en: string }>>}
+ */
+export const SLAGNAMN = Object.freeze({
+  1: { sv: "Grön", en: "Green" },
+  2: { sv: "Ockra", en: "Ochre" },
+  3: { sv: "Blå", en: "Blue" },
+});
+
+/**
+ * Platsens namn på språket, med svenskan som reserv.
+ *
+ * @param {number} plats
+ * @param {string} [sprak]
+ */
+export function slagNamn(plats, sprak = "sv") {
+  const namn = SLAGNAMN[plats];
+  if (!namn) throw new Error(`slagNamn: okänt slag "${plats}". Giltiga: ${SLAGPLATSER.join(", ")}.`);
+  return sprak === "en" ? namn.en : namn.sv;
+}
+
+/**
  * ⛔ ETT SLAG UTAN ORD ÄR EN FÄRG SOM LÅTSAS BETYDA NÅGOT.
  *
  * En färg går inte att läsa upp, den är osynlig för var tjugonde man, och den

@@ -74,6 +74,10 @@
  * - (0.291.0, cllp/ops-framework#682) `streamhub`: StreamHub, gruppens sensorer och enheter live (`Activity`, pulslinjen). CP 2026-12-02: "Activity". Förut lånade
  *   appen `temaSystem` (`Monitor`), och då betydde skärmen både "följ systemet" och StreamHub. Inte `matvarde` (`Gauge`) i `SENSORIKON_FOR`: det är ett enskilt
  *   mätvärde, StreamHub är platsen där alla syns.
+ * - (0.331.0, cllp/lifehub.app#1343) `meny`: Menyn (`Menu`, tre streck), knappen sist i toppkapseln som öppnar skalets meny. Inte profilbilden: den lästes som
+ *   "min profil", så den som letade efter Inställningar eller Logga ut hittade inte dit. Inte `mer` (tre punkter): det är en meny med sällanåtgärder för en sak.
+ * - (0.331.0, cllp/lifehub.app#1343) `utseende` (nyckeln finns sedan 0.326.0, se nedan) ritar också raden Utseende i menyn (`Palette`), där ljust, mörkt
+ *   eller systemets läge väljs. Inte `temaSystem` eller ett annat läges bild: raden är valet, och en sol eller en skärm hade sagt att ett läge redan är valt.
  * - (0.249.0, cllp/lifehub.app#921) `oppna`: öppna detaljen (`ArrowUpRight`), ikonen på Tavlans kort. Inte `helskarm`: en annan vy, inte samma yta större.
  * - (0.326.0, cllp/lifehub.app#1341) Gruppens inställningar som en lista med en sida per del ritade två delar med direkta importer, och appens vakt mot
  *   dem blev röd: betydelserna saknade nyckel här. `utseende`: gruppens namn, ikon och färg (`Palette`). `kopplingar`: det en grupp hämtar från och skickar
@@ -82,7 +86,7 @@
  *   `KalenderIkon` och `AktivitetIkon`, samma bilder som skalets egna rader för dem.
  */
 
-import { Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, Palette, Plug, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed } from "lucide-react";
+import { Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, Menu, Palette, Plug, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed } from "lucide-react";
 
 /**
  * Betydelse till ikon. Fryst: en app som vill ha en annan bild för en betydelse ska ändra den här, inte skriva över den.
@@ -133,6 +137,7 @@ import { Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, Palette,
  *   streamhub: import("lucide-react").LucideIcon,
  *   utseende: import("lucide-react").LucideIcon,
  *   kopplingar: import("lucide-react").LucideIcon,
+ *   meny: import("lucide-react").LucideIcon,
  * }>}
  */
 export const IKON_FOR = Object.freeze({
@@ -188,7 +193,11 @@ export const IKON_FOR = Object.freeze({
   // ⛔ STREAMHUB (0.291.0, #682). CP 2026-12-02 20.14: "Activity". Appen ritade StreamHub med `temaSystem`, så samma skärm betydde två saker.
   streamhub: Activity,
   // ⛔ GRUPPENS INSTÄLLNINGAR (0.326.0, cllp/lifehub.app#1341): två betydelser som appen ritade med direkta importer. Se listan ovanför importen.
+  // `utseende` ritar också raden Utseende i menyn (0.331.0, cllp/lifehub.app#1343).
   utseende: Palette,
   kopplingar: Plug,
+  // ⛔ MENYN (0.331.0, cllp/lifehub.app#1343). CP 2026-12-15: Meny-ikonen i stället för profilbilden i toppen, och "Utseende får en ikon som de
+  // andra raderna". Menyn hade redan sin bild i `MenuIcon` med en direkt import; den går nu genom kartan som de andra.
+  meny: Menu,
 });
 

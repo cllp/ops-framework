@@ -59,6 +59,9 @@ import { OPS_FRAMEWORK_VERSION } from "../lib/frameworkVersion.generated.js";
  *   panel (#166): huvudet byts till en tillbakapil + radens `etikett` som rubrik,
  *   och det här innehållet ritas under. Ingen ny Popover/Dialog öppnas. Kan inte
  *   kombineras med `href`.
+ * @property {"meny" | "innehall"} [undervyHojd] (0.331.0, cllp/lifehub.app#1343) Undervyns höjd i huvudets meny. `"meny"` (förval): samma höjd som
+ *   menyns rot, så att en lista som Aktivitet inte hoppar (CP 2026-09-29). `"innehall"`: undervyn får sin innehållshöjd med samma tak, för ett kort val
+ *   som Utseende (tre rader), som annars står överst i en hög tom panel (CP 2026-12-15: "Och vad är detta för meny?"). Kräver `undervy`.
  * @property {import("react").ReactNode} [undervyAction] Ritas i undervyns huvud,
  *   till höger om rubriken (#166, samma plats som `OpsPanel`s `action`). T.ex.
  *   filter- och mer-knapparna till en `OpsActivityList`.
@@ -103,6 +106,9 @@ export function validateMenySektioner(sektioner, vem) {
       // ⛔ #166, SAMMA STIL SOM OpsPanelRows BEFINTLIGA KONTROLL (href+chevron):
       // en rad med `href` lämnar appen, en rad med `undervy` stannar i SAMMA
       // panel. Två olika löften, och en rad kan inte hålla båda.
+      if (rad.undervyHojd !== undefined && (!rad.undervy || (rad.undervyHojd !== "meny" && rad.undervyHojd !== "innehall"))) {
+        throw new Error(`${vem}: raden "${rad.key}" har undervyHojd ${JSON.stringify(rad.undervyHojd)}. Giltiga: "meny" och "innehall", och bara på en rad med undervy.`);
+      }
       if (rad.href && rad.undervy) {
         throw new Error(
           `${vem}: raden "${rad.key}" har både "href" och "undervy". En rad med href lämnar appen och ritar en extern-länk-ikon; en rad med undervy öppnar en undervy i SAMMA panel. De är olika löften och kan inte båda hållas av en rad.`,
