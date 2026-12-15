@@ -53,6 +53,15 @@ describe("OpsListrad", () => {
     expect(meta.querySelector('[data-meta="slag"]')).not.toHaveClass("text-danger");
   });
 
+  it("säger till när raden fälls ut och ihop", () => {
+    const vaxla = vi.fn();
+    rita({ utfallning: "Text", onVaxla: vaxla });
+    const pil = screen.getByRole("button", { name: "Visa detaljer för Godkänn faktura 1001" });
+    fireEvent.click(pil);
+    fireEvent.click(pil);
+    expect(vaxla.mock.calls).toEqual([[true], [false]]);
+  });
+
   it("har högst en etikett och tiden till höger", () => {
     const { container } = rita({ etikett: "Ny", tid: "09.00" });
     expect(container.querySelectorAll("[data-listrad-etikett]")).toHaveLength(1);
@@ -201,7 +210,7 @@ describe("Detaljpanelen utan rutor och streck", () => {
     expect(within(fakta).getByText("000000-0001")).toHaveClass("text-ink-muted");
     expect(fakta.className).not.toMatch(/divide|border/);
     const anteckning = /** @type {HTMLElement} */ (container.querySelector("[data-handelseanteckning]"));
-    expect(anteckning).toHaveClass("bg-sunken");
+    expect(anteckning).toHaveClass("bg-hover");
     expect(anteckning.className).not.toMatch(/\bborder\b/);
     // Systemtexten och skälet till att den inte delas står bakom frågetecknet, inte i panelen.
     const hjalp = /** @type {HTMLElement} */ (container.querySelector("[data-handelsehjalp] details"));
@@ -211,6 +220,8 @@ describe("Detaljpanelen utan rutor och streck", () => {
     // Längst ned bara huvudknappen, ifylld, utan streck.
     const knapprad = /** @type {HTMLElement} */ (container.querySelector("[data-knapprad]"));
     expect(knapprad.className).not.toMatch(/border-t/);
+    // Knapparna står i faktans kolumn, efter typens kant, som i skissen.
+    expect(knapprad).toHaveClass("pl-7.75");
     expect(knapprad.querySelector("[data-knapprad-skal]")).toBeNull();
     const knappar = within(knapprad).getAllByRole("link");
     expect(knappar.map((k) => k.textContent)).toEqual(["Öppna i Ekonomi"]);

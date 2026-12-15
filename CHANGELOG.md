@@ -22,6 +22,7 @@ En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346
   och en pil. Pilen fäller ut raden på plats med en kort text, bilagorna och knapparna för nästa steg (den första ifylld, de andra tysta).
   Listan står direkt på sidan, utan egen ruta (CP 2026-12-15: "Listningen skulle ju inte vara i en egen ruta"), med luft mellan raderna och inga
   streck. Den mjuka tonen finns bara på raden under pekaren och på den utfällda raden.
+- **`OpsListrad` `onVaxla`:** anropas när raden fälls ut eller ihop, för en app som monterar det tunga i utfällningen först då.
 - **`OpsEvent.tid`, `bilagor`, `fakta`, `anteckning` och `hjalp`.** Klockslaget till höger i raden, bilagorna i den utfällda raden, och
   panelens fakta, anteckning och systemtext.
 - **`HandelseVy.fakta`, `anteckning`, `hjalp`, `forsenad` och `narTillagg`.** Faktan som etikett och värde med luft (organisationsnumret
@@ -37,7 +38,8 @@ En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346
 - **Kalenderns dagpanel ritar samma rad.** Avdelarna mellan posterna är borta, statusen är en etikett, och utfällningen bär länken och
   detaljerna.
 - **Detaljpanelen (`OpsHandelsePanel`, `OpsRadPanel`) utan rutor och streck.** Datumet är en rad, typ och källa en meta-rad ("Faktum ·
-  Från Ekonomi") med samma smala kant som i listan, och "Från Ekonomi" står en gång. Längst ned står bara knapparna, den första ifylld:
+  Från Ekonomi") med samma smala kant som i listan, och "Från Ekonomi" står en gång. Längst ned står bara knapparna, indragna till faktans
+  kolumn och den första ifylld:
   strecket över knappraden och texten "Går inte att dela … Gör så här i stället" är borta, och skälet står bakom frågetecknet överst.
 - **`OpsAttributes` utan streck och ruta.** Etikett och värde står med luft.
 - **`check-avdelare`:** taket sänkt från 73 till 68.

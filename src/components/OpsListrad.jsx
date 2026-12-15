@@ -64,6 +64,8 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  * @param {import("react").ReactNode} [props.under] Det som alltid syns under meta-raden, utan att raden fälls ut (appens åtgärd, svar på en inbjudan).
  * @param {import("react").ReactNode} [props.efterUtfallning] Det ramverket själv lägger sist i utfällningen (en postens ursprung).
  * @param {boolean} [props.forvaltOppen] Raden börjar utfälld.
+ * @param {(oppen: boolean) => void} [props.onVaxla] Anropas när raden fälls ut eller ihop. För en app som monterar det tunga i utfällningen först när
+ *   raden öppnats (en fillista som annars hade prenumererat per rad).
  * @param {(inre: import("react").ReactNode) => import("react").ReactNode} [props.omslag] Lägger radens innehåll i ett omslag inuti `<li>`, för gester
  *   (svep och långtryck, `RadGester`). Raden själv förblir listans `<li>`, så listan är en giltig lista.
  * @param {string} [props.expandLabel] Förval "Visa detaljer för".
@@ -91,6 +93,7 @@ function OpsListradRitad({
   under,
   efterUtfallning,
   forvaltOppen = false,
+  onVaxla,
   omslag,
   expandLabel = ORD_OPSLISTRAD.expandLabel.sv,
   knapparEtikett = ORD_OPSLISTRAD.knapparEtikett.sv,
@@ -177,7 +180,11 @@ function OpsListradRitad({
               <button
                 type="button"
                 data-listrad-pil=""
-                onClick={() => setOppen((f) => !f)}
+                onClick={() => {
+                  const nasta = !oppen;
+                  setOppen(nasta);
+                  onVaxla?.(nasta);
+                }}
                 aria-expanded={oppen}
                 aria-controls={panelId}
                 className={cx(

@@ -531,7 +531,7 @@ function OpsHandelsePanelRitad({
 
       {/* ⛔ ANTECKNINGEN I EN MJUK RUTA, skriven för en människa (CP 2026-12-15). Ingen ram: tonen skiljer den från faktan. */}
       {handelse.anteckning ? (
-        <div data-handelseanteckning="" className={cx("mt-5 rounded-lg bg-sunken px-3.5 py-3 text-etikett leading-relaxed text-ink-secondary wrap-anywhere", kantklass && "ml-3.75")}>
+        <div data-handelseanteckning="" className={cx("mt-5 rounded-lg bg-hover px-3.5 py-3 text-etikett leading-relaxed text-ink-secondary wrap-anywhere", kantklass && "ml-3.75")}>
           <p className="m-0 mb-1 text-meta font-medium text-ink-muted">{anteckningEtikett}</p>
           <p className="m-0 whitespace-pre-line">{handelse.anteckning}</p>
         </div>
@@ -571,7 +571,7 @@ function OpsHandelsePanelRitad({
       {/* ⛔ SS `CollapsibleDescription.jsx`: `text-base` (16) med tre rader och "Visa hela beskrivningen". Texten här är HELA beskrivningen utan tak: panelen
           är sidan där man läser den, och ett "visa mer" för tre rader på en egen sida är ett tryck för ingenting. Storleken är SS. */}
       {handelse.beskrivning ? (
-        <div data-handelsebeskrivning="" className={cx("mt-5 rounded-lg bg-sunken px-3.5 py-3 text-etikett leading-relaxed text-ink-secondary whitespace-pre-line wrap-anywhere", kantklass && "ml-3.75")}>
+        <div data-handelsebeskrivning="" className={cx("mt-5 rounded-lg bg-hover px-3.5 py-3 text-etikett leading-relaxed text-ink-secondary whitespace-pre-line wrap-anywhere", kantklass && "ml-3.75")}>
           {handelse.beskrivning}
         </div>
       ) : null}
@@ -617,6 +617,7 @@ function OpsHandelsePanelRitad({
             dela={knapprad.dela ?? { skal: delaStandardSkal }}
             ord={{ etikett: knappradEtikett, delaEtikett, delaSkalForord, delaIstalletForord, atgardFelEtikett }}
             onKlar={onTillbaka}
+            indragen={Boolean(kantklass)}
           />
         </>
       ) : null}

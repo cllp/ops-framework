@@ -38,8 +38,9 @@ import { OpsButton } from "./OpsButton.jsx";
  * @param {import("../lib/radkallor.js").Delning} props.dela Svaret på om raden går att dela, redan avgjort (`losKnapprad`, och ramverkets förvalda skäl när källan inte svarat).
  * @param {{ etikett: string, delaEtikett: string, delaSkalForord: string, delaIstalletForord: string, atgardFelEtikett: string }} props.ord
  * @param {() => void} [props.onKlar] Anropas när en åtgärds löfte lyckats. Panelen skickar sin Tillbaka.
+ * @param {boolean} [props.indragen] (0.323.0, lifehub.app#1346) Knapparna står i faktans kolumn, efter typens kant (skissen), och inte vid panelens kant.
  */
-export function Knapprad({ atgarder, dela, ord, onKlar }) {
+export function Knapprad({ atgarder, dela, ord, onKlar, indragen = false }) {
   const kanDela = dela.skal === undefined;
   const [fel, setFel] = useState(/** @type {string | null} */ (null));
   // Panelen kan vara stängd av appen (raden avbockad) innan löftet är klart: då finns inget att skriva felet i, och inget att stänga.
@@ -83,6 +84,7 @@ export function Knapprad({ atgarder, dela, ord, onKlar }) {
         "sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-2 bg-canvas pt-3 pb-[max(0.75rem,var(--safe-bottom,0px))]",
         // Panelens kolumn har `px-4`: raden går ut till kanterna så att bakgrunden täcker hela bredden, och innehållet står kvar i kolumnen.
         "-mx-4 px-4",
+        indragen && "pl-7.75",
       )}
     >
       {fel === null ? null : (
