@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OpsListrad, OpsListradLista } from "../components/OpsListrad.jsx";
+import { RadGester as OpsRadGester } from "../components/RadGester.jsx";
 import { OpsEventList } from "../components/OpsEventList.jsx";
 import { OpsHandelsePanel } from "../components/OpsHandelsePanel.jsx";
 import { idagradTillHandelse } from "../components/OpsRadPanel.jsx";
@@ -141,6 +142,17 @@ describe("OpsListrad", () => {
   it("en preliminär post har en streckad kant", () => {
     const { container } = rita({ preliminar: true });
     expect(container.querySelector("[data-listrad-kant]")).toHaveClass("border-dashed", "border-l-3", "border-l-slag-1");
+  });
+});
+
+describe("OpsRadGester, långtrycket på en egen listrad", () => {
+  it("lägger gesterna runt raden utan ⋮, och ett svep utan ord kastar", () => {
+    const { container } = render(
+      <OpsListrad namn="Ärende 7" titel="Ärende 7" utfallning="Text" omslag={(inre) => <OpsRadGester namn="Ärende 7" poster={[{ id: "nal", etikett: "Nåla överst", onValj: () => {} }]}>{inre}</OpsRadGester>} />,
+    );
+    expect(container.querySelector("[data-ops-radgester] [data-titel]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /Åtgärder/ })).toBeNull();
+    expect(() => render(<OpsRadGester namn="x" poster={[]} bockaAv={() => {}}>rad</OpsRadGester>)).toThrow(/bockaAvEtikett/);
   });
 });
 

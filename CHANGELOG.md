@@ -22,6 +22,8 @@ En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346
   och en pil. Pilen fäller ut raden på plats med en kort text, bilagorna och knapparna för nästa steg (den första ifylld, de andra tysta).
   Listan står direkt på sidan, utan egen ruta (CP 2026-12-15: "Listningen skulle ju inte vara i en egen ruta"), med luft mellan raderna och inga
   streck. Den mjuka tonen finns bara på raden under pekaren och på den utfällda raden.
+- **`OpsRadGester`**, långtrycket och svepet på en listrad utan ⋮ (samma gester som Idags rader), för en app som ritar sina egna rader: Ärenden
+  ger den som `omslag` till `OpsListrad`. `OpsAtgardsblad` med sitt ⋮ och sin egen kant låg annars ovanpå radens pil.
 - **En post utan rubrik fäller inte listan.** `OpsListrad` kräver ett namn, och Idag och kalenderns dagpanel ger en post med tom rubrik ordet
   "Utan rubrik" i stället för att kasta mitt i vyn (appens prov för gruppens startsida hade en sådan post).
 - **Ett tryck på raden fäller ut den**, inte bara ett tryck på pilen, som när Inkorgens kort var ett `<details>`. En länk eller knapp i raden gör sin
