@@ -9,6 +9,42 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.323.0
+
+Meny-ikonen i toppen, plusset på samma plats på dator och färgernas namn (cllp/lifehub.app#1343, CP:s beslut 2026-12-15: "Yes bygg det").
+Ändrar beslutet i #1313 om Meny bakom profilbilden.
+
+### Ändrat
+
+- **Meny-ikonen i stället för profilbilden.** I flytande läge (`flytandeNavigering`) är knappen sist i toppkapseln Lucides `menu` (tre streck),
+  med namnet Meny eller Menu, på telefon och dator. Profilbilden lästes som "min profil", så den som letade efter Inställningar eller Logga ut
+  hittade inte dit.
+- **Profilen står överst i menyn:** profilbilden (`profilInnehall`) och namnet på en rad, och ett tryck stänger menyn och öppnar profilen. Raden
+  ersätter rubriken "Meny" i menyns rot. I en undervy står rubriken med tillbakapilen som förut. Panelen heter Meny för skärmläsaren.
+- **Nya props, krävs med `flytandeNavigering`:** `profilNamn` (personens namn) och `onProfil` (öppnar profilen, samma sak som raden "Min profil"
+  gjorde). Skalet kastar ett fel utan dem. Appen tar bort sin egen rad "Min profil" ur `meny.sektioner`.
+- **Plusset står i toppkapseln från 768 px, på varje sida.** CP: "Ibland är +:et i huvudmenyn, och ibland längst ner". På vyerna med den
+  flytande Skapa-knappen gömdes toppens plus på alla bredder, och den flytande knappen ritades nere till höger också på dator. Nu är den flytande
+  knappen bara telefonens (`md:hidden` alltid), och toppens plus göms bara under 768 px när den flytande står i dess ställe. Mikrofonen nere till
+  höger på dator är kvar.
+- **Färgen på en händelsetyp:** väljaren i `OpsKatalogInstallning` visar en prick och färgens namn, Grön, Ockra och Blå (Green, Ochre, Blue),
+  aldrig "Plats n". Hjälptexten är en mening: "Färgen syns som prick i kalendern." Platserna är fortfarande tre. Rubriken i väljaren heter Färger.
+
+- **Menyns undervy får sin innehållshöjd**, med samma tak som roten. CP om undervyn Utseende: "Och vad är detta för meny?". Den visade en ensam
+  måne i en hög tom panel. Roten behåller sin fasta höjd, och en lång undervy som Aktivitet når taket och rullar inuti som förut.
+
+### Nytt
+
+- **`OpsThemeToggle variant="rader"`**: valen Ljust, Mörkt och Följ systemet direkt som rader med ikon och en bock på det valda, i stället för en
+  ikonknapp som öppnar ännu en popover. Till menyns undervy Utseende. Förvalet är ikonknappen som förut.
+- **`IKON_FOR.meny`** (`Menu`) och **`IKON_FOR.utseende`** (`Palette`). Appen ger raden Utseende en ikon med `IKON_FOR.utseende`, som de andra
+  raderna i menyn.
+- **`SLAGNAMN`** och **`slagNamn(plats, sprak)`** i `lib/slag.js`: platsernas namn, lästa ur kulören i `tokens.css` i båda temana.
+
+### Borttaget
+
+- **`OpsFlytandeSkapa`s `dator`** (internt): knappen ritas aldrig från 768 px.
+
 ## 0.322.0
 
 Idag 2.4 del 2 (lifehub.app#1240, CP:s beslut 2026-12-14): svepet, långtrycket, svaret i raden och rubrikens vikt. Allt gäller radlistan
