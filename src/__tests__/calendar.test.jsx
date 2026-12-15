@@ -478,10 +478,12 @@ describe("OpsKalender", () => {
      */
     rendera();
     fireEvent.click(screen.getByRole("button", { name: "12, 2 poster" }));
-    // ⛔ 0.37.0: krysset finns också med en dag vald, som i SS-appen (`DayDetailPanel.js`), se `Datumpiller`.
-    expect(screen.getByRole("button", { name: "Ta bort 12 oktober" })).toBeInTheDocument();
+    // ⛔ 0.322.1 (lifehub.app#1338): med en dag vald finns inget kryss i pillret, bara panelens stängkryss.
+    expect(screen.queryByRole("button", { name: "Ta bort 12 oktober" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "25, 1 post" }));
+    // Med två dagar valda har varje piller sitt kryss.
+    expect(screen.getByRole("button", { name: "Ta bort 12 oktober" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ta bort 25 oktober" }));
 
     expect(screen.getByRole("region", { name: "Poster den 12 oktober" })).toBeInTheDocument();

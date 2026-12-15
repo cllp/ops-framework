@@ -74,9 +74,9 @@
  * - (0.291.0, cllp/ops-framework#682) `streamhub`: StreamHub, gruppens sensorer och enheter live (`Activity`, pulslinjen). CP 2026-12-02: "Activity". Förut lånade
  *   appen `temaSystem` (`Monitor`), och då betydde skärmen både "följ systemet" och StreamHub. Inte `matvarde` (`Gauge`) i `SENSORIKON_FOR`: det är ett enskilt
  *   mätvärde, StreamHub är platsen där alla syns.
- * - (0.323.0, cllp/lifehub.app#1343) `meny`: Menyn (`Menu`, tre streck), knappen sist i toppkapseln som öppnar skalets meny. Inte profilbilden: den lästes som
+ * - (0.331.0, cllp/lifehub.app#1343) `meny`: Menyn (`Menu`, tre streck), knappen sist i toppkapseln som öppnar skalets meny. Inte profilbilden: den lästes som
  *   "min profil", så den som letade efter Inställningar eller Logga ut hittade inte dit. Inte `mer` (tre punkter): det är en meny med sällanåtgärder för en sak.
- * - (0.323.0, cllp/lifehub.app#1343) `utseende`: raden Utseende i menyn (`Palette`), där ljust, mörkt eller systemets läge väljs. Inte `temaSystem` eller ett
+ * - (0.331.0, cllp/lifehub.app#1343) `utseende`: raden Utseende i menyn (`Palette`), där ljust, mörkt eller systemets läge väljs. Inte `temaSystem` eller ett
  *   annat läges bild: raden är valet, och en sol eller en skärm hade sagt att ett läge redan är valt.
  * - (0.249.0, cllp/lifehub.app#921) `oppna`: öppna detaljen (`ArrowUpRight`), ikonen på Tavlans kort. Inte `helskarm`: en annan vy, inte samma yta större.
  */
@@ -186,7 +186,7 @@ export const IKON_FOR = Object.freeze({
   minPosition: LocateFixed,
   // ⛔ STREAMHUB (0.291.0, #682). CP 2026-12-02 20.14: "Activity". Appen ritade StreamHub med `temaSystem`, så samma skärm betydde två saker.
   streamhub: Activity,
-  // ⛔ MENYN OCH UTSEENDE (0.323.0, cllp/lifehub.app#1343). CP 2026-12-15: Meny-ikonen i stället för profilbilden i toppen, och "Utseende får en ikon som de
+  // ⛔ MENYN OCH UTSEENDE (0.331.0, cllp/lifehub.app#1343). CP 2026-12-15: Meny-ikonen i stället för profilbilden i toppen, och "Utseende får en ikon som de
   // andra raderna". Menyn hade redan sin bild i `MenuIcon` med en direkt import; den går nu genom kartan som de andra.
   meny: Menu,
   utseende: Palette,
