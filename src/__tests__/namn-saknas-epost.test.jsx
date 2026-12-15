@@ -269,3 +269,23 @@ describe("bakfyllMedlemsnamn med reserv", () => {
     expect(text).toContain("ur reserven:      0");
   });
 });
+
+describe("⛔ visaAdress: ägare och admin ser adressen i grått under 'Ny medlem' (#1334)", () => {
+  const { medlemmar } = medlemsinfo([
+    { userId: COLLAN, groupId: "g", roll: "medlem", typ: "person", status: "aktiv", epost: ADRESS },
+    { userId: CP, groupId: "g", roll: "agare", typ: "person", status: "aktiv", namn: "Claes Philip", epost: "cp@staiger.se" },
+  ]);
+  const G = /** @type {any} */ ({ id: "g", namn: { sv: "Alfa", en: "Alfa" }, roll: "agare" });
+  it("med visaAdress: 'Ny medlem' och adressen under, och bara för den utan namn", () => {
+    const { container } = render(<OpsGruppSida grupp={G} medlemmar={medlemmar} visaAdress />);
+    const rad = container.querySelector(`[data-medlemsrad="${COLLAN}"]`);
+    expect(rad?.textContent).toContain(NAMN_SAKNAS);
+    expect(rad?.querySelector("[data-medlem-adress]")?.textContent).toBe(ADRESS);
+    expect(container.querySelector(`[data-medlemsrad="${CP}"] [data-medlem-adress]`)).toBeNull();
+    expect(container.textContent).not.toContain("cp@staiger.se");
+  });
+  it("utan visaAdress ritas ingen adress", () => {
+    const { container } = render(<OpsGruppSida grupp={G} medlemmar={medlemmar} />);
+    expect(container.textContent).not.toContain(ADRESS);
+  });
+});

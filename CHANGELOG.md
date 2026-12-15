@@ -22,6 +22,7 @@ angett något namn stod för hela gruppen med allt före @ i sin adress. Inför 
 - **Ett `namn` som är en adress är inget namn.** Hubbens växling skrev förut adressen som namn när tokenen saknade ett, och de raderna finns kvar i produktion. De ritas som "Ny medlem".
 - **Det här ändrar CP:s beslut 2026-11-16 på en punkt** ("Det måste alltid finnas en fallback på eposten"): reserven är inte längre adressen. Det som beslutet skyddade, att det aldrig står
   något som ser ut som ett fel, gäller oförändrat. Skälet och händelsen står i `lib/personnamn.js`.
+- **`OpsGruppSida visaAdress`** (valfri, förval av): appen ger `true` till den som får se adresser (ägare och admin). En rad utan namn säger då "Ny medlem" med radens `epost` i grått under. Ingen annan ser adressen, och en rad med namn har ingen.
 - Prov: `namn-saknas-epost`, `namn-laddas`, `medlemmar` och `kommentarer` väntade sig adressen eller "Okänd person" och väntar sig nu det omvända. Rött utan ändringen: adressen ritas, och "Okänd person" står kvar.
 
 ### Appen behöver pinna om
