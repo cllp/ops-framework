@@ -2330,13 +2330,13 @@
 /* ── GENERERAT UR src/lib/textstorlek.js, RÖR INTE (textstorlek) ── */
 @layer ops-ramverk {
   :root {
-    --textskala: 1;
+    --textskala: 1.15;
   }
   :root[data-textstorlek="liten"] {
-    --textskala: 0.9;
+    --textskala: 1;
   }
   :root[data-textstorlek="stor"] {
-    --textskala: 1.15;
+    --textskala: 1.3;
   }
   @media (pointer: coarse) {
     :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"]), textarea, select, [contenteditable]:not([contenteditable="false"])) {

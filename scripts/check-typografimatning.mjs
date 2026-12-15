@@ -29,6 +29,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { startaWebblasare } from "./lib/matVyport.mjs";
+import { TEXTSKALA_EN } from "../src/lib/textstorlek.js";
 
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -52,7 +53,10 @@ if (!fs.existsSync(dist)) {
 }
 
 const { byggYta } = await import("./lib/byggYta.mjs");
-const { sida, stada } = await byggYta({ rot, yta: "scripts/lib/typografi-yta.jsx", namn: "typografimatning" });
+// ⛔ cllp/lifehub.app#1350 (CP 2026-12-15): förvalet Mellan är 1,15, alltså större än SessionStudio med avsikt. Jämförelsen med
+// SessionStudios mått görs därför i läget med faktorn 1 (Liten), där rollerna ritar fixturens storlekar. Att förvalet är fixturen
+// gånger sin faktor, och att varje läge följer valet, vaktar `check-textstorlek`.
+const { sida, stada } = await byggYta({ rot, yta: "scripts/lib/typografi-yta.jsx", namn: "typografimatning", textstorlek: TEXTSKALA_EN });
 const { browser } = await startaWebblasare();
 
 /**

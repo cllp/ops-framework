@@ -9,6 +9,28 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.332.0
+
+Textstorlekens lägen flyttas upp ett steg (lifehub.app#1350, CP 2026-12-15: "Ja, flytta upp lägena.", om menyn vid Mellan: "Texten är asliten.").
+
+### Ändrat
+
+- **`TEXTSKALOR`** är `{ liten: 1, mellan: 1.15, stor: 1.3 }`, var `{ liten: 0.9, mellan: 1, stor: 1.15 }`. Mellan är fortfarande förvalet och
+  ritar nu det Stor ritade (menyraden 16 px i stället för 14). Liten är dagens Mellan, alltså SessionStudios storlek. Bara texten skalas, inte
+  luften eller knapparna. Den som valt ett läge behåller namnet och får den nya storleken, eftersom valet sparas som namn.
+- **tokens.css:** `:root` bär förvalets faktor (1,15), också när `data-textstorlek` saknas, och Liten har en egen väljare. Generatorn härleder
+  båda ur `TEXTSKALOR` i stället för att anta att förvalet är 1. Fältens golv på 16 px på pekskärm står kvar.
+- **`TEXTSKALA_EN`** i `src/lib/textstorlek.js`: läget vars faktor är 1, för vakterna.
+
+### Vakter
+
+- `check-skalyta` och `check-typografimatning` ritar i läget med faktorn 1 (Liten), eftersom de jämför med SessionStudios mått i hela
+  pixlar och förvalet med avsikt är större än SessionStudio. `byggYta` tar `textstorlek` för det.
+- `check-textstorlek` mäter läget med faktorn 1 mot fixturen och varje läge, också förvalet utan attribut, mot fixturen gånger faktorn.
+  Rött-beviset för fältets golv planterar nu ett fält med etikettens roll (ett fält som följer brödtexten kan inte längre bli under 16 px).
+- `textstorlek-montage --vakt` ingår i `check:textstorlek`: rött om Mellan eller Stor har ett klipp, en sidledsrullning eller en
+  bottenradsetikett på fler rader som Liten inte har, eller ett fält under 16 px på en pekskärm.
+
 ## 0.322.0
 
 Idag 2.4 del 2 (lifehub.app#1240, CP:s beslut 2026-12-14): svepet, långtrycket, svaret i raden och rubrikens vikt. Allt gäller radlistan
