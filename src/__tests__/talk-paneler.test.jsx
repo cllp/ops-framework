@@ -84,7 +84,7 @@ function Falt() {
 /** Skalet med TALK och en vy. @param {{ talk: any, barn: import("react").ReactNode, skapa?: any, flytande?: boolean }} p */
 function Skal({ talk, barn, skapa, flytande = false }) {
   return (
-    <OpsAppShell brand="Ops" fasta={fasta} moduler={[]} activeHref="/" talk={talk} skapa={skapa} flytandeNavigering={flytande} profilInnehall={flytande ? <span>P</span> : undefined} meny={flytande ? { sektioner: [], onLoggaUt: () => {} } : undefined}>
+    <OpsAppShell brand="Ops" fasta={fasta} moduler={[]} activeHref="/" talk={talk} skapa={skapa} flytandeNavigering={flytande} profilInnehall={flytande ? <span>P</span> : undefined} profilNamn={flytande ? "Pia Prov" : undefined} onProfil={flytande ? () => {} : undefined} meny={flytande ? { sektioner: [], onLoggaUt: () => {} } : undefined}>
       {barn}
     </OpsAppShell>
   );
