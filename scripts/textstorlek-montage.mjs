@@ -3,15 +3,24 @@
  * Skärmbilder och mätning av textstorleken (cllp/lifehub.app#873): Liten, Mellan och Stor sida vid sida, 390 och 1280 px, mot en byggd
  * dist. Ytorna är de ärendet nämner: bottenraden (`fasta`), rubrikerna (`profil`), gruppsidan (`gruppsida`) och chatten (`chattnatt`).
  *
- * Kör: npm run build && node scripts/textstorlek-montage.mjs [--ut <katalog>] [--tokens=<fil>]
+ * Kör: npm run build && node scripts/textstorlek-montage.mjs [--ut <katalog>] [--tokens=<fil>] [--vakt] [--css=<regler>]
+ *
+ * ⛔ `--vakt` (cllp/lifehub.app#1350) gör mätningen till en vakt i `check:textstorlek`: inga bilder, och rött om ett läge har ett
+ * klipp, en sidledsrullning eller en bottenradsetikett på fler rader som läget med faktorn 1 inte har, eller ett fält under 16 px
+ * på en pekskärm. Skälet: `check-skalyta` ritar i läget med faktorn 1 för att kunna jämföra med SessionStudio, så förvalet
+ * Mellan (1,15) och Stor (1,3) behöver en egen vakt för att inte rinna över vid 390 px. `--vakt --css=<regler>` är rött-beviset.
  * Förval för katalogen: docs/bilder/textstorlek.
  *
  * ⛔ MÄTNINGEN SKRIVS UT, INTE BARA BILDERNA. För varje yta och bredd: hur många rader varje etikett i bottenraden och varje rubrik
  * bryts på, och varje textelement som KLIPPS (texten går utanför en förälder med `overflow` som inte är `visible`, eller elementet
- * har en fast höjd som är lägre än texten). Ett klipp vid Stor som inte finns vid Mellan är ett fynd.
+ * har en fast höjd som är lägre än texten). Ett klipp i ett läge som inte finns i läget med faktorn 1 är ett fynd.
+ *
+ * ⛔ BASEN ÄR LÄGET MED FAKTORN 1 (`TEXTSKALA_EN`, Liten sedan cllp/lifehub.app#1350), inte förvalet. CP 2026-12-15 flyttade upp
+ * lägena: förvalet Mellan är 1,15. Läget med faktorn 1 är det `check-skalyta` mäter mot SessionStudio, så ett klipp där är
+ * redan känt; ett klipp som bara finns vid Mellan eller Stor kommer av textstorleken.
  *
  * ⛔ Ärendet citerar ingen SessionStudio-bild (SessionStudio har inget textstorleksval), så regel 12 kräver inget montage mot en
- * förebild. Montaget här är de tre lägena bredvid varandra, Mellan i mitten som är dagens storlek.
+ * förebild. Montaget här är de tre lägena bredvid varandra, Mellan (förvalet) i mitten.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -19,7 +28,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { startaWebblasare } from "./lib/matVyport.mjs";
 import { byggYta } from "./lib/byggYta.mjs";
-import { FORVALD_TEXTSTORLEK, TEXTSTORLEKAR, TEXTSTORLEK_ATTRIBUT } from "../src/lib/textstorlek.js";
+import { FORVALD_TEXTSTORLEK, TEXTSKALA_EN, TEXTSTORLEKAR, TEXTSTORLEK_ATTRIBUT } from "../src/lib/textstorlek.js";
 
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const i = process.argv.indexOf("--ut");
@@ -27,7 +36,8 @@ const ut = path.resolve(i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : pa
 const tokens = process.argv.find((a) => a.startsWith("--tokens="))?.slice(9);
 /** `--css=<regler>`: extra CSS i sidan, bara för att bevisa att mätningen ser ett klipp (till exempel en överdriven `--textskala`). */
 const extraCss = process.argv.find((a) => a.startsWith("--css="))?.slice(6) ?? "";
-fs.mkdirSync(ut, { recursive: true });
+const vakt = process.argv.includes("--vakt");
+if (!vakt) fs.mkdirSync(ut, { recursive: true });
 
 const { sida: grund, stada } = await byggYta({ rot, yta: "scripts/lib/skalyta-entry.jsx", namn: "textstorlek-montage", tokens: tokens ? path.resolve(tokens) : undefined });
 // Brödtextens typsnitt inbäddat, som i check-skalyta (#448): radbrytningen beror på typsnittet, och systemets sans mäter maskinen.
@@ -157,7 +167,7 @@ try {
           await page.clock.setFixedTime(new Date(2026, 9, 6, 22, 0));
           await page.emulateMedia({ reducedMotion: "reduce" });
         }
-        if (process.env.TEXTSTORLEK_SPARA_SIDA) fs.writeFileSync(path.join(ut, `${yta.namn}-${bredd}-${lage}.html`), sida(yta.scen, yta.aktiv, lage));
+        if (process.env.TEXTSTORLEK_SPARA_SIDA && !vakt) fs.writeFileSync(path.join(ut, `${yta.namn}-${bredd}-${lage}.html`), sida(yta.scen, yta.aktiv, lage));
         await page.setContent(sida(yta.scen, yta.aktiv, lage));
         await page.waitForFunction("window.__redo === true", null, { timeout: 5000 }).catch(() => {});
         await page.evaluate(async () => {
@@ -169,14 +179,14 @@ try {
         // ⛔ GOLV: en yta utan text är en tom sida, aldrig "noll klipp" (arbetsreglernas punkt 4, tomt underlag).
         if (r.texter < 5) throw new Error(`textstorlek-montage: "${yta.scen}" ${bredd} px ${lage} ritade ${r.texter} textelement. Sidan renderade inte.`);
         resultat[`${yta.namn} ${bredd} ${lage}`] = r;
-        if (!yta.utanBild) {
+        if (!yta.utanBild && !vakt) {
           const fil = path.join(ut, `${yta.namn}-${bredd}-${lage}.png`);
           await page.screenshot({ path: fil });
           bilder.push({ lage, data: fs.readFileSync(fil).toString("base64") });
         }
         await context.close();
       }
-      if (yta.utanBild) continue;
+      if (yta.utanBild || vakt) continue;
       // Montaget: de tre lägena bredvid varandra, med läget som rubrik.
       const context = await browser.newContext({ viewport: { width: Math.min(bredd, 1280) * 3 + 64, height: hojd + 60 }, deviceScaleFactor: 1 });
       const page = await context.newPage();
@@ -201,23 +211,53 @@ for (const [nyckel, r] of Object.entries(resultat)) {
   console.log(`${nyckel}: ${r.klipp.length} klipp, sidled ${r.sidled} px.${nav}${rub ? ` Rubriker på flera rader: ${rub}.` : ""}${falt}`);
   for (const k of r.klipp) console.log(`    klipp: ${k}`);
 }
-// ⛔ FYNDET ÄR SKILLNADEN MOT MELLAN. En text som redan rinner ur sin ruta vid Mellan (märkets undertext på 9,5 px med en radhöjd
-// lägre än glyferna) är dagens läge och inte textstorlekens; ett klipp som bara finns vid Liten eller Stor är det.
+// ⛔ FYNDET ÄR SKILLNADEN MOT LÄGET MED FAKTORN 1 (cllp/lifehub.app#1350: Liten, inte längre Mellan). En text som redan rinner ur
+// sin ruta där (märkets undertext på 9,5 px med en radhöjd lägre än glyferna) är inte textstorlekens; ett klipp som bara finns
+// vid Mellan eller Stor är det.
+const BAS = TEXTSKALA_EN ?? FORVALD_TEXTSTORLEK;
 let nya = 0;
 for (const yta of YTOR) {
   for (const [bredd] of BREDDER) {
-    const bas = new Set(resultat[`${yta.namn} ${bredd} ${FORVALD_TEXTSTORLEK}`].klipp.map((/** @type {string} */ k) => k.split(":")[0]));
+    const bas = new Set(resultat[`${yta.namn} ${bredd} ${BAS}`].klipp.map((/** @type {string} */ k) => k.split(":")[0]));
     for (const lage of TEXTSTORLEKAR) {
-      if (lage === FORVALD_TEXTSTORLEK) continue;
+      if (lage === BAS) continue;
       const r = resultat[`${yta.namn} ${bredd} ${lage}`];
       const extra = r.klipp.filter((/** @type {string} */ k) => !bas.has(k.split(":")[0]));
-      const navMer = r.nav.filter((/** @type {any} */ n, /** @type {number} */ j) => n.r > (resultat[`${yta.namn} ${bredd} ${FORVALD_TEXTSTORLEK}`].nav[j]?.r ?? 0));
+      const navMer = r.nav.filter((/** @type {any} */ n, /** @type {number} */ j) => n.r > (resultat[`${yta.namn} ${bredd} ${BAS}`].nav[j]?.r ?? 0));
       nya += extra.length + navMer.length;
       for (const k of extra) console.log(`NYTT vid ${lage}, ${yta.namn} ${bredd} px: ${k}`);
       for (const n of navMer) console.log(`NYTT vid ${lage}, ${yta.namn} ${bredd} px: bottenradens "${n.t}" bryts på ${n.r} rader`);
+      // Sidledsrullning som läget med faktorn 1 inte har: något är bredare än skärmen.
+      const basSidled = resultat[`${yta.namn} ${bredd} ${BAS}`].sidled;
+      if (r.sidled > basSidled) {
+        nya += 1;
+        console.log(`NYTT vid ${lage}, ${yta.namn} ${bredd} px: sidan rullar ${r.sidled} px i sidled (${basSidled} px vid ${BAS}).`);
+      }
+    }
+    // Fältens golv: på en pekskärm är inget fält under 16 px, i något läge (iOS zoomar annars in sidan).
+    for (const lage of TEXTSTORLEKAR) {
+      const r = resultat[`${yta.namn} ${bredd} ${lage}`];
+      if (bredd < 768 && r.falt.some((/** @type {number} */ f) => f < 16)) {
+        nya += 1;
+        console.log(`NYTT vid ${lage}, ${yta.namn} ${bredd} px: ett fält är ${Math.min(...r.falt)} px på en pekskärm, golvet är 16.`);
+      }
     }
   }
 }
-console.log(`${nya} nya klipp eller radbrytningar i bottenraden jämfört med Mellan.`);
+console.log(`${nya} nya klipp, sidledsrullningar, fält under 16 px eller radbrytningar i bottenraden jämfört med ${BAS} (faktorn 1).`);
+if (vakt) {
+  const ytor = Object.keys(resultat).length;
+  // ⛔ GOLV: varje yta i varje bredd och läge ska ha mätts. En vakt som mätte färre är grön av att inte ha tittat.
+  if (ytor !== YTOR.length * BREDDER.length * TEXTSTORLEKAR.length) {
+    console.error(`textstorlek-montage --vakt: ${ytor} mätningar, väntat ${YTOR.length * BREDDER.length * TEXTSTORLEKAR.length}.`);
+    process.exit(1);
+  }
+  if (nya > 0) {
+    console.error(`textstorlek-montage --vakt: ${nya} fynd. Rätta med radbrytning eller ellips enligt mönstren som finns, aldrig genom att krympa texten tillbaka.`);
+    process.exit(1);
+  }
+  console.log(`textstorlek-montage --vakt: ${ytor} mätningar, inget läge klipper, rullar i sidled eller bryter bottenraden mer än ${BAS}.`);
+  process.exit(0);
+}
 fs.writeFileSync(path.join(ut, "matning.json"), `${JSON.stringify(resultat, null, 2)}\n`);
 console.log(`bilder och matning.json i ${path.relative(rot, ut)}`);

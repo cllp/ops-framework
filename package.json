@@ -78,7 +78,7 @@
     "check:huvudmeny": "node scripts/huvudmeny-matt.mjs && node scripts/huvudmeny-matt.mjs --bevisa",
     "check:linjering": "node scripts/check-linjering.mjs",
     "check:typografimatning": "node scripts/check-typografimatning.mjs && node scripts/check-typografimatning.mjs --bevisa",
-    "check:textstorlek": "node scripts/check-textstorlek.mjs && node scripts/check-textstorlek.mjs --bevisa",
+    "check:textstorlek": "node scripts/check-textstorlek.mjs && node scripts/check-textstorlek.mjs --bevisa && node scripts/textstorlek-montage.mjs --vakt",
     "check:brand": "node scripts/check-brand.mjs && node scripts/check-brand.mjs --bevisa",
     "check:konto": "node scripts/konto-matt.mjs && node scripts/konto-matt.mjs --bevisa",
     "check:kalenderramar": "node scripts/kalenderramar-matt.mjs && node scripts/kalenderramar-matt.mjs --bevisa",

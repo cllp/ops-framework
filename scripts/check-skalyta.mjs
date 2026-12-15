@@ -89,6 +89,7 @@ import { talkPaneler } from "./lib/skalytaTalkPaneler.mjs";
 import { hubbarnasPlats } from "./lib/skalytaHubbar.mjs";
 import { fokusKort } from "./lib/fokusKort.mjs";
 import { distUtanKommentarer } from "./lib/dist-text.mjs";
+import { TEXTSKALA_EN, TEXTSTORLEK_ATTRIBUT } from "../src/lib/textstorlek.js";
 
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -191,8 +192,15 @@ if (cssMedMarke === cssRatt && tokI < 0) throw new Error("check-skalyta: @font-f
 // visade apparaden 390 px en knapp och "Fler (5)", med Inter fyra knappar och "Fler (4)". Därför monteras appen i en funktion som körs
 // efter `document.fonts.load`, och resultatet av mätningen beror inte längre på maskinens typsnitt.
 /** @param {string} scen @param {string | null} [aktiv] Vilken grupp som är vald i `full`. @param {number} [manga] Så många extra grupper (och samtalsmeddelanden), så att en yta måste rulla (0.39.1). @returns {string} */
+//
+// ⛔ YTAN RITAS I TEXTSTORLEKEN MED FAKTORN 1 (cllp/lifehub.app#1350). Vakten jämför med SessionStudios mått i hela pixlar (rollernas
+// storlekar, radhöjder, radernas höjd), och de gäller vid faktorn 1. CP 2026-12-15 valde större text än SessionStudio: förvalet Mellan
+// är 1,15. Därför ritas sidan som `data-textstorlek` med det läge vars faktor är 1 (Liten), och ingen jämförelse här görs mot ett
+// förval som med avsikt inte är SessionStudios. Att förvalet och Stor ryms vid 390 px, utan klipp, sidledsrullning eller en bottenrad
+// som bryts, vaktar `textstorlek-montage --vakt` (i `check:textstorlek`), och att rollerna följer valet `check-textstorlek`.
+const TEXTSTORLEK_HTML = TEXTSKALA_EN ? ` ${TEXTSTORLEK_ATTRIBUT}="${TEXTSKALA_EN}"` : "";
 const sida = (scen, aktiv = null, manga = 0) =>
-  `<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body class="bg-canvas text-ink font-sans"><div id="root"></div><script>window.__skal=${JSON.stringify(scen)};window.__aktiv=${JSON.stringify(aktiv)};window.__manga=${manga};</script><script>window.__start=function(){${skript.replace(/<\/script>/g, "<\\/script>")}};Promise.all([document.fonts.load('400 16px "Plus Jakarta Sans"'),document.fonts.load('400 16px "Glacial Indifference"')]).then(function(){window.__start()},function(){window.__start()});</script></body></html>`;
+  `<!doctype html><html lang="sv"${TEXTSTORLEK_HTML}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body class="bg-canvas text-ink font-sans"><div id="root"></div><script>window.__skal=${JSON.stringify(scen)};window.__aktiv=${JSON.stringify(aktiv)};window.__manga=${manga};</script><script>window.__start=function(){${skript.replace(/<\/script>/g, "<\\/script>")}};Promise.all([document.fonts.load('400 16px "Plus Jakarta Sans"'),document.fonts.load('400 16px "Glacial Indifference"')]).then(function(){window.__start()},function(){window.__start()});</script></body></html>`;
 
 const { browser, varifran } = await startaWebblasare();
 

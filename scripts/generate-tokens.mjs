@@ -86,15 +86,18 @@ function skalad(varde) {
  * Textstorlekens block: `--textskala` per läge, fältens golv på en pekskärm, och `body`.
  *
  * ⛔ FÄLTENS GOLV: iOS Safari zoomar in sidan när ett fält under 16 px får fokus. Fälten skriver `text-brod
- * md:pointer-fine:text-etikett` (`faltKlass`), alltså 16 px på en pekskärm, och vid Liten hade det blivit 14,4. Golvet gäller
+ * md:pointer-fine:text-etikett` (`faltKlass`), alltså 16 px på en pekskärm, och vid ett läge under 1 (Liten var 0,9 till cllp/lifehub.app#1350) hade det blivit 14,4. Golvet gäller
  * en grov pekare (`pointer: coarse`), i alla tre lägen, och är `max(1rem, brödtexten)`: vid Stor växer fältet med texten.
  * Ligger i `ops-ramverk`, som vinner över verktygsklasserna, eftersom det ska gälla också ett fält med en egen roll.
  *
  * ⛔ `body` FÅR STORLEKEN, i basskiktet: text utan klass ärver bodyns 16 px, och den ska följa valet som rollerna gör. Vid
- * Mellan är det 1rem, alltså samma som webbläsarens förval.
+ * Liten (faktorn 1) är det 1rem, alltså samma som webbläsarens förval; vid Mellan, förvalet, 1,15rem.
  * @returns {string}
  */
 export function byggTextstorlek() {
+  // ⛔ cllp/lifehub.app#1350: förvalet är inte 1 längre (Mellan är 1,15). `:root` får förvalets faktor, så att den gäller
+  // också utan attribut, och VARJE annat läge får en egen väljare, också det som råkar vara 1. Inget antas om vilket läge
+  // som är 1: faktorerna läses ur `TEXTSKALOR` och ingenting annat.
   const lagen = Object.entries(TEXTSKALOR).filter(([namn]) => namn !== FORVALD_TEXTSTORLEK);
   return [
     "@layer ops-ramverk {",

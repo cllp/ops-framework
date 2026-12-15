@@ -766,7 +766,7 @@ typkontrollerades.
 | `formatDagOchKlockslag` | (0.117.0 exporterad) "18 okt 00:47": dag, kort månad och klockslag i lokal tidszon. Kvar för rubriker som "Anteckning 18 okt 00:47"; en tidsstämpel på en rad är `formatDateTime` |
 | `formatRelativeDate` | ålder i ord, räknad i kalenderdagar: 23:50 i går är "i går" klockan 00:10, inte "i dag" |
 | `getTheme`, `setTheme`, `initTheme` | ljust, mörkt, följ systemet |
-| `getTextstorlek`, `setTextstorlek`, `initTextstorlek`, `TEXTSTORLEKAR`, `TEXTSKALOR`, `FORVALD_TEXTSTORLEK` | textstorleken (`liten` 0,9, `mellan` 1, `stor` 1,15) som `<html data-textstorlek>`. Rollerna i tokens.css räknas med `--textskala`, så ingen komponent rörs. `initTextstorlek()` vid uppstart, bredvid `initTheme()` |
+| `getTextstorlek`, `setTextstorlek`, `initTextstorlek`, `TEXTSTORLEKAR`, `TEXTSKALOR`, `FORVALD_TEXTSTORLEK` | textstorleken (`liten` 1, `mellan` 1,15 och förvalet, `stor` 1,3, sedan cllp/lifehub.app#1350) som `<html data-textstorlek>`. Rollerna i tokens.css räknas med `--textskala`, så ingen komponent rörs. `initTextstorlek()` vid uppstart, bredvid `initTheme()` |
 | `identityTone`, `initials`, `IDENTITY_TONE_COUNT` | deterministisk ton och initialer som inte klipper tecken |
 | `urgency`, `splitTodayUpcoming` | härleder hur bråttom en händelse är ur dagar kvar, och delar en lista i Idag och Kommande. Försenat ligger i Idag, odaterat i Kommande. |
 | `tidsgrupper`, `TIDSGRUPPER` | (0.321.0, lifehub.app#1240) delar en lista under Försenat, Idag, I morgon, Denna vecka (resten av veckan måndag till söndag), Senare och Utan datum, ur samma fakta som `urgency`. Används av `OpsEventList tidsrubriker`. |
