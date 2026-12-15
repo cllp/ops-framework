@@ -62,6 +62,28 @@ describe("OpsListrad", () => {
     expect(vaxla.mock.calls).toEqual([[true], [false]]);
   });
 
+  it("⛔ ett tryck på raden fäller ut den, men ett tryck på en länk i raden gör bara sin egen sak (cllp/lifehub.app#1346)", () => {
+    const vaxla = vi.fn();
+    const { container } = rita({ utfallning: "Text", onVaxla: vaxla, meta: [{ id: "nr", innehall: <a href="#99">#99</a> }] });
+    const rad = /** @type {HTMLElement} */ (container.querySelector("[data-listrad]"));
+    fireEvent.click(screen.getByRole("link", { name: "#99" }));
+    expect(rad.hasAttribute("data-oppen")).toBe(false);
+    fireEvent.click(screen.getByText("Godkänn faktura 1001"));
+    expect(rad.hasAttribute("data-oppen")).toBe(true);
+    expect(screen.getByRole("button", { name: "Visa detaljer för Godkänn faktura 1001" }).getAttribute("aria-expanded")).toBe("true");
+    // Pilen fäller ihop, och trycket räknas en gång (det bubblar till raden men tas inte två gånger).
+    fireEvent.click(screen.getByRole("button", { name: "Visa detaljer för Godkänn faktura 1001" }));
+    expect(rad.hasAttribute("data-oppen")).toBe(false);
+    expect(vaxla.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it("en rad utan något att fälla ut tar inget tryck", () => {
+    const { container } = rita({});
+    fireEvent.click(screen.getByText("Godkänn faktura 1001"));
+    expect(container.querySelector("[data-listrad]")?.hasAttribute("data-oppen")).toBe(false);
+    expect(container.querySelector("[data-listrad] .cursor-pointer")).toBeNull();
+  });
+
   it("har högst en etikett och tiden till höger", () => {
     const { container } = rita({ etikett: "Ny", tid: "09.00" });
     expect(container.querySelectorAll("[data-listrad-etikett]")).toHaveLength(1);

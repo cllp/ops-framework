@@ -123,10 +123,27 @@ function OpsListradRitad({
   const panelId = `${idBas}-utfallning`;
   const harUtfallning = Boolean(utfallning || bilagor || knappar.length > 0 || efterUtfallning);
   const synligMeta = meta.filter((m) => m && m.innehall !== null && m.innehall !== undefined && m.innehall !== "");
+  const vaxla = () => {
+    const nasta = !oppen;
+    setOppen(nasta);
+    onVaxla?.(nasta);
+  };
+  /**
+   * ⛔ ETT TRYCK PÅ RADEN FÄLLER UT DEN, inte bara ett tryck på pilen (cllp/lifehub.app#1346). Inkorgens och Ärendens kort fälldes ut av ett tryck
+   * var som helst på huvudet (`<summary>`), och en rad där bara en pil på 44 px tar trycket är en sämre rad på en telefon. Ett tryck på en kontroll i
+   * raden (en länk i meta-raden, titelns länk, pilen själv) gör sin egen sak och fäller inte ut något. Pilen är fortfarande kontrollen för tangentbord
+   * och skärmläsare: den bär `aria-expanded`, och huvudet är ingen knapp.
+   * @param {import("react").MouseEvent<HTMLDivElement>} e
+   */
+  const tryckPaRaden = (e) => {
+    const mal = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
+    if (mal && mal.closest("a, button, input, select, textarea, label, summary, [role='button'], [role='link']")) return;
+    vaxla();
+  };
 
   const inre = (
     <div className="relative flex flex-col">
-      <div className="flex min-h-14 items-center gap-3 px-3 py-2.5">
+      <div className={cx("flex min-h-14 items-center gap-3 px-3 py-2.5", harUtfallning && "cursor-pointer")} onClick={harUtfallning ? tryckPaRaden : undefined}>
         {/* ⛔ ORDET FÖRST, före titeln: den som lyssnar ska höra vad färgen betyder innan raden, inte efter. */}
         {kant ? (
           <>
@@ -182,11 +199,7 @@ function OpsListradRitad({
               <button
                 type="button"
                 data-listrad-pil=""
-                onClick={() => {
-                  const nasta = !oppen;
-                  setOppen(nasta);
-                  onVaxla?.(nasta);
-                }}
+                onClick={vaxla}
                 aria-expanded={oppen}
                 aria-controls={panelId}
                 className={cx(
