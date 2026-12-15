@@ -55,6 +55,9 @@ describe("OpsInstallningar, 0.326.0", () => {
     const knapp = screen.getByRole("button", { name: "Bjud in" });
     expect(knapp.closest("header")).toBeTruthy();
     expect(knapp.closest("[data-panelatgard]")).toBeTruthy();
+    // ⛔ Rubriken är ett direkt barn till header även med en åtgärd bredvid: skalets mätning läser nivån med `header > h*`.
+    const header = /** @type {HTMLElement} */ (knapp.closest("header"));
+    expect(header.querySelector(":scope > :is(h1, h2, h3, h4, h5, h6)")?.textContent).toBe("Medlemmar");
   });
 
   it("tillbakaTill står före sidans rubrik i dokumentet, och ett tryck anropar den", () => {

@@ -610,23 +610,23 @@ function OpsInstallningarRitad({
           <div className="-mt-1 lg:hidden">
             <TillbakaKnapp onClick={() => onValj(null)} etikett={tillbakaEtikett} />
           </div>
-          <header className="flex flex-col gap-1.5">
-            <div className="flex min-w-0 items-center justify-between gap-3">
-              <Sidtagg
-                id={panelrubrikId}
-                ref={panelrubrik}
-                tabIndex={-1}
-                className="m-0 font-display text-titel leading-tight tracking-tight text-ink outline-none"
-              >
-                {aktiv.rubrik}
-              </Sidtagg>
-              {aktiv.atgard ? (
-                <div className="shrink-0" data-panelatgard="">
-                  {aktiv.atgard}
-                </div>
-              ) : null}
-            </div>
-            {aktiv.beskrivning ? <p className="m-0 text-etikett text-ink-muted">{aktiv.beskrivning}</p> : null}
+          {/* ⛔ RUBRIKEN ÄR ETT DIREKT BARN TILL HEADER, också med en åtgärd bredvid: ett rutnät i stället för en extra rad runt rubriken.
+              Skalets mätning (`check-skalyta`, `header > h*`) läser panelens rubriknivå så, och en omslutande div gjorde nivån osynlig. */}
+          <header className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
+            <Sidtagg
+              id={panelrubrikId}
+              ref={panelrubrik}
+              tabIndex={-1}
+              className="m-0 min-w-0 font-display text-titel leading-tight tracking-tight text-ink outline-none"
+            >
+              {aktiv.rubrik}
+            </Sidtagg>
+            {aktiv.atgard ? (
+              <div className="shrink-0" data-panelatgard="">
+                {aktiv.atgard}
+              </div>
+            ) : null}
+            {aktiv.beskrivning ? <p className="col-span-2 m-0 text-etikett text-ink-muted">{aktiv.beskrivning}</p> : null}
           </header>
           <Panelkontext.Provider value={{ rubrik: aktiv.rubrik, rubrikId: panelrubrikId, niva: rubrikniva }}>
             <div className="flex min-w-0 flex-col gap-6">{aktiv.innehall}</div>
