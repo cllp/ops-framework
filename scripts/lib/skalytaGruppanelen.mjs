@@ -12,7 +12,8 @@ import path from "node:path";
  *   (1) STÄNGD vid 390 px: ingen panel, Meny bär ett långtryck, och huset står till höger om gruppikonen och före alla andra ikoner till
  *       höger.
  *   (2) ETT TRYCK PÅ GRUPPIKONEN öppnar panelen (och inget ark), och ikonen säger `aria-expanded="true"`.
- *   (3) FORMEN: panelen står vid x = 0, är 272 px bred (högst 1 px ifrån), börjar vid huvudets underkant och slutar vid fönstrets. Ytan
+ *   (3) FORMEN (cllp/lifehub.app#1351: ett eget glasark): arket står 12 px från vänsterkanten, är 272 px brett (högst 1 px ifrån), börjar strax
+ *       under huvudet och slutar ovanför fönstrets underkant. Ytan
  *       är halvgenomskinlig med oskärpa, och täckande med `prefers-reduced-transparency`. Golv: fem grupprader och Ny grupp sist, den
  *       aktiva (Bandet) markerad, ingen rad Översikt och inga roller.
  *   (4) HUVUDET DÄMPAS INTE: slöjan börjar under huvudet, och gruppikonen syns kvar uppe till vänster.
@@ -143,10 +144,12 @@ async function telefon({ oppna, krav, matt, bildmapp }, tema) {
       krav(false, `${namn} (3): ingen panel att mäta.`);
     } else {
       matt.push(`${namn}: panelen x ${form.left}, y ${form.top} till ${form.bottom} av ${form.hojd} (huvudet slutar ${form.huvudBotten}), bredd ${form.bredd}, ${form.farg}, ${form.oskarpa || "ingen oskärpa"}, rader ${form.rader.map((r) => r.namn).join(" / ")}`);
-      krav(Math.abs(form.left) <= 0.5, `${namn} (3): panelen står inte mot vänsterkanten (x ${form.left}).`);
+      // ⛔ cllp/lifehub.app#1351 (CP 2026-12-15): panelen är ett eget glasark med luft runt om (`--gruppark-luft`, 12 px), inte en kolumn mot
+      // vänsterkanten och huvudet. Den börjar strax under huvudet och slutar ovanför fönstrets underkant (bottenraden), så hög som sitt innehåll.
+      krav(Math.abs(form.left - 12) <= 0.5, `${namn} (3): arket står inte 12 px från vänsterkanten (x ${form.left}).`);
       krav(Math.abs(form.bredd - 272) <= 1, `${namn} (3): panelen är ${form.bredd} px bred, inte 272.`);
-      krav(Math.abs(form.top - form.huvudBotten) <= 1.5, `${namn} (3): panelen börjar vid y ${form.top}, inte under huvudet (${form.huvudBotten}).`);
-      krav(Math.abs(form.bottom - form.hojd) <= 1, `${namn} (3): panelen slutar vid y ${form.bottom}, inte vid fönstrets underkant (${form.hojd}).`);
+      krav(form.top > form.huvudBotten + 2 && form.top <= form.huvudBotten + 14, `${namn} (3): arket börjar vid y ${form.top}, inte med luft strax under huvudet (${form.huvudBotten}).`);
+      krav(form.bottom < form.hojd - 12, `${namn} (3): arket slutar vid y ${form.bottom}, inte ovanför fönstrets underkant (${form.hojd}).`);
       krav(form.alfa > 0.5 && form.alfa < 1, `${namn} (3): panelen är inte halvgenomskinlig (${form.farg}).`);
       krav(/blur/.test(form.oskarpa), `${namn} (3): panelen har ingen oskärpa bakom sig (${form.oskarpa || "ingen"}).`);
       krav(form.rader.length === 6 && form.rader[5].namn === "Ny grupp", `${namn} (3): raderna är ${form.rader.map((r) => r.namn).join(", ")}, väntade fem grupper och Ny grupp sist.`);

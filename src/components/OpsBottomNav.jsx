@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -227,7 +227,8 @@ function OpsBottomNavRitad({
             bubblorna ... Man skall alltså scrolla hela vägen ner bakom." Panelen går nu till skärmens kant (`--panel-botten` 0 i `tokens.css`)
             och får luft i botten (`--panel-lyft`), och raden ligger ovanpå den: lagret lyfts över panelens medan en panel är öppen. */}
         <div className="mx-auto flex h-(--bottom-nav-h) max-w-md items-center gap-3">
-          <div data-flytande-kapsel="" className="ops-glas pointer-events-auto flex min-w-0 flex-1 items-stretch rounded-full px-2">
+          <div data-flytande-kapsel="" className="ops-glas pointer-events-auto relative flex min-w-0 flex-1 items-stretch rounded-full px-2">
+            <FlikMarkering nyckel={`${activeHref}|${ark?.oppen ? "ark" : ""}`} />
             <Dampad pa={panelOppen}>
               {inRow.map((entry) => <BottomPost key={entry.href} entry={entry} activeHref={activeHref} ark={ark} onClick={(e) => klick(entry.href, e)} badgeText={badgeText} flytande />)}
             </Dampad>
@@ -623,6 +624,61 @@ function ikonPlatta(active, flytande = false) {
 /** @param {boolean} active @param {boolean} [flytande] */
 function etikettKlass(active, flytande = false) {
   return cx("max-w-full truncate text-liten", flytande ? (active ? "font-semibold text-accent" : "font-medium") : (active ? "font-medium text-ink" : ""));
+}
+
+/**
+ * Den valda flikens yta i den flytande raden (cllp/lifehub.app#1351, CP:s beslut 2026-12-15 och skiss 9 till 11, "som i Teams"): en rundad
+ * yta bakom ikon och text, i sidans färg i mörkt tema och cirka 8 procent mörkare i ljust (`.ops-flik-markering`). EN yta som glider mellan
+ * flikarna (`--flik-glid`) och inte en per flik, så att markeringen rör sig i stället för att blinka. Med reducerad rörelse tonar den in på
+ * sin nya plats. Läget mäts ur fliken som bär `aria-current="page"` (också Verktyg medan kortet är öppet); utan vald flik syns ingen yta.
+ *
+ * ⛔ LAGRET MÄTER SIN FÖRÄLDER, INTE EN REF FRÅN RADEN: kapselns ref sätts efter barnens layouteffekter, och vid första ritningen var den tom.
+ *
+ * @param {{ nyckel: string }} props `nyckel` ändras när den valda fliken kan ha bytts.
+ */
+function FlikMarkering({ nyckel }) {
+  const [rut, setRut] = useState(/** @type {null | { x: number, y: number, b: number, h: number }} */ (null));
+  const forsta = useRef(true);
+  const lager = useRef(/** @type {HTMLSpanElement | null} */ (null));
+  useLayoutEffect(() => {
+    const el = lager.current?.parentElement;
+    if (!el) return undefined;
+    const mat = () => {
+      const vald = el.querySelector('[aria-current="page"] [data-bottenplatta]')?.parentElement;
+      if (!vald) return setRut(null);
+      const k = el.getBoundingClientRect();
+      const r = vald.getBoundingClientRect();
+      if (r.width === 0) return setRut(null);
+      // Ytan ligger runt ikonen och texten, med lite luft inom fliken och kapselns höjd.
+      const luft = 4;
+      setRut({ x: r.left - k.left + luft, y: luft, b: r.width - 2 * luft, h: k.height - 2 * luft });
+    };
+    mat();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const obs = new ResizeObserver(mat);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [nyckel]);
+  useEffect(() => {
+    if (rut) forsta.current = false;
+  }, [rut]);
+  // Med reducerad rörelse ritas ytan om på sin nya plats (ny nyckel), och då körs toningen in igen i stället för en glidning.
+  const reducerad = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    <span ref={lager} aria-hidden="true" className="pointer-events-none absolute inset-0">
+    {rut ? <span
+      key={reducerad ? Math.round(rut.x) : "glid"}
+      data-flik-markering=""
+      aria-hidden="true"
+      style={{ transform: `translateX(${rut.x}px)`, width: rut.b, height: rut.h, top: rut.y }}
+      className={cx(
+        "ops-flik-markering pointer-events-none absolute left-0 rounded-full",
+        !forsta.current && "motion-safe:transition-[transform,width] motion-safe:duration-(--flik-glid) motion-safe:ease-standard",
+        "motion-reduce:animate-[ops-tona-in_var(--flik-glid)_linear]",
+      )}
+    /> : null}
+    </span>
+  );
 }
 
 /**

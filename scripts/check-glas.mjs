@@ -18,6 +18,14 @@
  *   (5) KONTRASTEN PÅ GLASET: tät text och accentytor (`data-glas-tatt`) rullas in bakom kapslarna. Kapselns innehåll göms, bakgrunden
  *       fotograferas och läses pixel för pixel i en duk, och varje ikon och etikett mäts mot det som faktiskt ritas bakom den: den tionde
  *       percentilen av kontrasten ska nå 3:1 (WCAG 1.4.11, ikoner och kontroller). Golv: minst fyra mätta element per kapsel.
+ *   (7) TOPPRADEN ÄR INGET BAND (390 och 1280 px, en sida som rullar dokumentet): huvudet har ingen bakgrund, klungan till höger och
+ *       gruppknappen är glas, och toningen bakom huvudet syns inte i startläget men gör det när sidan har rullats, 18 px under huvudet.
+ *   (8) GRUPPANELEN är ett eget glasark: luft mot skärmens kant och under gruppknappen, rundat runt om, och ovanför bottenraden.
+ *   (9) DEN VALDA FLIKEN har en yta bakom ikon och text, i sidans färg i mörkt tema och en ton mörkare i ljust. Ytan följer fliken.
+ *   (10) VERKTYG-KORTET flyter ovanför raden med samma luft mot raden som mellan raden och skärmens kant, har luft mot sidorna och rundade
+ *       hörn, inget kryss, och raden går att trycka på medan det är öppet. Ett nytt tryck på Verktyg, Escape och ett tryck på Kalender stänger.
+ *   (11) cllp/lifehub.app#1352: ett finger rullar Kalenderns lista och Idag 1 px i taget, nedåt och uppåt förbi toppen, i listan och över det
+ *       fasta elementet ovanför (verktygsraden, rubriken). Dokumentet rullar aldrig, det fasta står still och första synliga raden följer rullningen.
  *   (6) VID 1280 PX: ingen bottenrad, mikrofonen nere till höger är glas och håller kontrasten, rullytan slutar vid fönstrets kant som förut
  *       och dokumentet rullar inte ovanpå den.
  *
@@ -68,7 +76,7 @@ async function oppna(vp, tema, innehall, kontext = {}) {
   page.on("pageerror", (e) => fel.push(e.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setContent(app.sida.replace("<head>", `<head><script>window.__glas=${JSON.stringify({ innehall })}</script>`));
-  await page.locator(innehall === "skapa" ? "[data-skapa-panel]" : 'ul[aria-label="Idag"] li').first().waitFor();
+  await page.locator({ skapa: "[data-skapa-panel]", kalender: "[data-kalender-rulle]", sida: "[data-glas-sida]" }[innehall] ?? 'ul[aria-label="Idag"] li').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   if (fel.length) throw new Error(`sidan kastade: ${fel[0]}`);
   return { page, context };
@@ -253,6 +261,8 @@ try {
           krav(res.length >= golv, `glas (5) ${vad} 390 ${tema}: ${res.length} mätta element, väntade minst ${golv} (golv).`);
           for (const r of res) krav(r.p10 >= GOLV_KONTRAST, `glas (5) ${vad} 390 ${tema}: "${r.namn}" har kontrasten ${r.p10.toFixed(2)}:1 mot glaset över tät text (tionde percentilen), under ${GOLV_KONTRAST}:1.`);
         }
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
       } finally {
         await context.close();
       }
@@ -294,6 +304,8 @@ try {
         krav(slut.sista <= tak + 0.5, `${namn}: panelens sista rad slutar vid ${slut.sista}, under kapslarnas överkant (${tak}).`);
         krav(slut.knapprad !== null && slut.knapprad <= tak + 0.5, `${namn}: knappraden slutar vid ${slut.knapprad}, under kapslarnas överkant (${tak}).`);
         if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `panel-390-${tema}-botten.png`) });
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
       } finally {
         await context.close();
       }
@@ -315,6 +327,234 @@ try {
         krav(Math.abs(s.panel - k.hojd) <= 1, `${namn}: skapa-panelen slutar vid ${s.panel}, inte vid fönstrets underkant (${k.hojd}).`);
         krav(s.knappar <= tak + 0.5, `${namn}: knappraden slutar vid ${s.knappar}, under kapslarnas överkant (${tak}).`);
         if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `skapa-390-${tema}.png`) });
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // ── (7) toppraden utan band, och toningen bara när sidan har rullats ───────────────────────────────────────────────────────────────
+    for (const vp of [TELEFON, DATOR]) {
+      const namn = `glas (7) toppraden ${vp.width} ${tema}`;
+      const { page, context } = await oppna(vp, tema, "sida");
+      try {
+        const las = () =>
+          page.evaluate(() => {
+            const h = /** @type {HTMLElement} */ (document.querySelector("header[data-ops-topprad]"));
+            const ton = document.querySelector("[data-ops-toppton]");
+            const kapsel = document.querySelector("[data-ops-toppkapsel]");
+            const grupp = document.querySelector("header [data-gruppvaxlare]")?.parentElement;
+            const synlig = (/** @type {Element | null | undefined} */ e) => Boolean(e && e.getBoundingClientRect().width > 0);
+            return {
+              bg: getComputedStyle(h).backgroundColor,
+              linje: getComputedStyle(h).borderBottomWidth,
+              ton: ton ? Number(getComputedStyle(ton).opacity) : null,
+              tonBotten: ton ? ton.getBoundingClientRect().bottom - h.getBoundingClientRect().bottom : null,
+              kapselGlas: kapsel ? /ops-glas/.test(kapsel.className) : false,
+              gruppGlas: synlig(grupp) ? /ops-glas/.test(/** @type {Element} */ (grupp).className) : null,
+              rullat: scrollY,
+            };
+          });
+        const start = await las();
+        await page.evaluate(() => scrollTo(0, 400));
+        await page.waitForTimeout(250);
+        const rullad = await las();
+        matt.push(`${namn}: huvudet ${start.bg}, toningen ${start.ton} i startläget och ${rullad.ton} rullad ${rullad.rullat} px, ${rullad.tonBotten} px under huvudet, kapseln glas ${start.kapselGlas}, gruppknappen glas ${start.gruppGlas}`);
+        krav(/rgba\(0, 0, 0, 0\)|transparent/.test(start.bg), `${namn}: toppraden har en bakgrund (${start.bg}), väntade inget band.`);
+        krav(start.ton === 0, `${namn}: toningen syns i startläget (opacitet ${start.ton}).`);
+        krav(rullad.rullat > 0 && rullad.ton === 1, `${namn}: toningen syns inte när sidan har rullats (opacitet ${rullad.ton}, rullat ${rullad.rullat}).`);
+        krav(rullad.tonBotten !== null && Math.abs(rullad.tonBotten - 18) <= 1, `${namn}: toningen går ${rullad.tonBotten} px under huvudet, väntade 18.`);
+        krav(start.kapselGlas, `${namn}: klungan till höger är inte glas.`);
+        if (vp.width < 768) krav(start.gruppGlas === true, `${namn}: gruppknappen är inte en egen glasruta (${start.gruppGlas}).`);
+        if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `sida-${vp.width}-${tema}-rullad.png`) });
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // ── (8) gruppanelen är ett eget glasark under gruppknappen ──────────────────────────────────────────────────────────────────────────
+    {
+      const namn = `glas (8) gruppanelen 390 ${tema}`;
+      const { page, context } = await oppna(TELEFON, tema, "rader");
+      try {
+        await page.evaluate(() => {
+          const y = /** @type {HTMLElement} */ (document.querySelector("[data-ops-rullyta]"));
+          y.scrollTop = 300;
+        });
+        await page.locator("header [data-gruppvaxlare]").click();
+        await page.locator("[data-gruppanel-glas]").waitFor();
+        await page.waitForTimeout(250);
+        const ark = await page.evaluate(() => {
+          const p = /** @type {HTMLElement} */ (document.querySelector("[data-gruppanel-glas]"));
+          const r = p.getBoundingClientRect();
+          const knapp = /** @type {Element} */ (document.querySelector("header [data-gruppvaxlare]")).getBoundingClientRect();
+          const st = getComputedStyle(p);
+          const kapsel = document.querySelector("[data-flytande-kapsel]")?.getBoundingClientRect();
+          return { left: r.left, top: r.top, bottom: r.bottom, knappBotten: knapp.bottom, radie: [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomLeftRadius, st.borderBottomRightRadius].map(parseFloat), glas: /ops-glas/.test(p.className), oskarpa: st.backdropFilter, kapselTopp: kapsel?.top ?? null };
+        });
+        matt.push(`${namn}: arket x ${ark.left}, y ${ark.top} till ${ark.bottom}, gruppknappen slutar ${ark.knappBotten}, hörn ${ark.radie.join("/")}, ${ark.oskarpa}`);
+        krav(ark.glas && /blur/.test(ark.oskarpa), `${namn}: arket är inte glas (${ark.oskarpa}).`);
+        krav(ark.left >= 8, `${namn}: arket står mot skärmens kant (x ${ark.left}), väntade luft.`);
+        krav(ark.top > ark.knappBotten + 2, `${namn}: arket börjar vid ${ark.top}, inte med luft under gruppknappen (${ark.knappBotten}).`);
+        krav(ark.radie.every((x) => x >= 12), `${namn}: arket är inte rundat runt om (${ark.radie.join("/")}).`);
+        krav(ark.kapselTopp === null || ark.bottom <= ark.kapselTopp, `${namn}: arket går ned över bottenraden (${ark.bottom} mot ${ark.kapselTopp}).`);
+        if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `gruppanelen-390-${tema}.png`) });
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // ── (9) den valda flikens yta, och (10) Verktyg-kortet ──────────────────────────────────────────────────────────────────────────────
+    {
+      const namn = `glas (9) vald flik 390 ${tema}`;
+      const { page, context } = await oppna(TELEFON, tema, "rader");
+      try {
+        const markering = () =>
+          page.evaluate(() => {
+            const m = document.querySelector("[data-flik-markering]");
+            const vald = document.querySelector('[data-flytande-kapsel] [aria-current="page"]');
+            if (!m || !vald) return null;
+            const r = m.getBoundingClientRect();
+            const v = vald.getBoundingClientRect();
+            const canvas = getComputedStyle(document.body).backgroundColor;
+            // Färgerna som sRGB, oavsett hur webbläsaren skriver dem (`oklab(...)` för en `color-mix`): en pixel i en duk.
+            const duk = document.createElement("canvas");
+            duk.width = duk.height = 1;
+            const ctx = /** @type {CanvasRenderingContext2D} */ (duk.getContext("2d"));
+            const srgb = (/** @type {string} */ c) => {
+              ctx.clearRect(0, 0, 1, 1);
+              ctx.fillStyle = c;
+              ctx.fillRect(0, 0, 1, 1);
+              return `rgb(${[...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(", ")})`;
+            };
+            return { mitt: r.left + r.width / 2, valdMitt: v.left + v.width / 2, farg: srgb(getComputedStyle(m).backgroundColor), canvas: srgb(canvas), namn: (vald.textContent || "").trim(), ikon: getComputedStyle(/** @type {Element} */ (vald.querySelector("svg"))).color, accent: getComputedStyle(document.documentElement).getPropertyValue("--color-accent") };
+          });
+        const forst = await markering();
+        matt.push(`${namn}: ytan bakom ${forst?.namn} vid ${forst?.mitt} (fliken ${forst?.valdMitt}), ${forst?.farg} mot sidan ${forst?.canvas}`);
+        krav(forst !== null && Math.abs(forst.mitt - forst.valdMitt) <= 1, `${namn}: ytan står inte bakom den valda fliken (${JSON.stringify(forst)}).`);
+        if (forst) {
+          const rgb = (/** @type {string} */ c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+          const [a, b] = [lum(rgb(forst.farg)), lum(rgb(forst.canvas))];
+          if (tema === "dark") krav(Math.abs(a - b) < 0.002, `${namn}: ytan har inte sidans färg i mörkt tema (${forst.farg} mot ${forst.canvas}).`);
+          else krav(a < b && a / b > 0.7 && a / b < 0.92, `${namn}: ytan är inte en ton mörkare än sidan i ljust tema (${forst.farg} mot ${forst.canvas}).`);
+        }
+        // (10) Verktyg-kortet.
+        const knamn = `glas (10) verktygskortet 390 ${tema}`;
+        await page.locator("nav[data-flytande-navigering] [data-ops-appar-knapp]").click();
+        await page.locator("[data-appar-kort]").waitFor();
+        await page.waitForTimeout(450);
+        const glid = await markering();
+        krav(glid !== null && glid.namn.includes("Verktyg") && Math.abs(glid.mitt - glid.valdMitt) <= 1, `${namn}: ytan gled inte till Verktyg när kortet öppnades (${JSON.stringify(glid)}).`);
+        const kort = await page.evaluate(() => {
+          const k = /** @type {HTMLElement} */ (document.querySelector("[data-appar-kort]"));
+          const r = k.getBoundingClientRect();
+          const kapsel = /** @type {Element} */ (document.querySelector("[data-flytande-kapsel]")).getBoundingClientRect();
+          const st = getComputedStyle(k);
+          const idag = /** @type {Element} */ ([...document.querySelectorAll("[data-flytande-kapsel] a")].find((a) => (a.textContent || "").includes("Idag")));
+          const ir = idag.getBoundingClientRect();
+          const traff = document.elementFromPoint(ir.left + ir.width / 2, ir.top + ir.height / 2);
+          return { left: r.left - kapsel.left, right: kapsel.right - r.right, bottom: r.bottom, kapselTopp: kapsel.top, kapselBotten: kapsel.bottom, hojd: innerHeight, radie: [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomLeftRadius, st.borderBottomRightRadius].map(parseFloat), radenNas: Boolean(traff?.closest("nav[data-flytande-navigering]")), kryss: k.querySelectorAll('[aria-label="Stäng"]').length };
+        });
+        const luftRad = kort.kapselTopp - kort.bottom;
+        const luftKant = kort.hojd - kort.kapselBotten;
+        matt.push(`${knamn}: kortet ${kort.left} px från kapselns vänsterkant, ${luftRad} px över kapseln (kapseln ${luftKant} px över kanten), hörn ${kort.radie.join("/")}, raden går att trycka på: ${kort.radenNas}`);
+        krav(Math.abs(luftRad - luftKant) <= 1, `${knamn}: luften mot raden (${luftRad}) är inte densamma som mellan raden och skärmens kant (${luftKant}).`);
+        // Samma luft mot sidorna som raden: kortets kanter står i linje med kapselns vänsterkant och radens högerkant (mikrofonen).
+        krav(Math.abs(kort.left) <= 1, `${knamn}: kortets vänsterkant står ${kort.left} px från kapselns, väntade samma luft mot sidan som raden.`);
+        krav(kort.radie.every((x) => x >= 12), `${knamn}: kortet är inte rundat runt om (${kort.radie.join("/")}).`);
+        krav(kort.radenNas, `${knamn}: bottenraden går inte att trycka på medan kortet är öppet.`);
+        krav(kort.kryss === 0, `${knamn}: kortet har ett kryss.`);
+        if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `verktyg-390-${tema}.png`) });
+        // Ett nytt tryck på Verktyg stänger.
+        await page.locator("nav[data-flytande-navigering] [data-ops-appar-knapp]").click();
+        await page.waitForTimeout(500);
+        krav((await page.locator("[data-appar-kort]").count()) === 0, `${knamn}: ett nytt tryck på Verktyg stängde inte kortet.`);
+        // Escape stänger.
+        await page.locator("nav[data-flytande-navigering] [data-ops-appar-knapp]").click();
+        await page.locator("[data-appar-kort]").waitFor();
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(500);
+        krav((await page.locator("[data-appar-kort]").count()) === 0, `${knamn}: Escape stängde inte kortet.`);
+        // Ett tryck på Kalender går dit och stänger.
+        await page.locator("nav[data-flytande-navigering] [data-ops-appar-knapp]").click();
+        await page.locator("[data-appar-kort]").waitFor();
+        await page.waitForTimeout(400);
+        await page.locator("nav[data-flytande-navigering] a", { hasText: "Kalender" }).click();
+        await page.waitForTimeout(500);
+        const efter = await page.evaluate(() => ({ kort: document.querySelectorAll("[data-appar-kort]").length, kalender: document.querySelector("[data-kalender-rulle]") !== null }));
+        krav(efter.kort === 0 && efter.kalender, `${knamn}: ett tryck på Kalender stängde inte kortet eller gick inte dit (${JSON.stringify(efter)}).`);
+        const slut = await markering();
+        krav(slut !== null && slut.namn.includes("Kalender") && Math.abs(slut.mitt - slut.valdMitt) <= 1, `${namn}: ytan står inte bakom Kalender efter navigeringen (${JSON.stringify(slut)}).`);
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // ── (11) cllp/lifehub.app#1352: en pixel i taget, och inget hoppar ──────────────────────────────────────────────────────────────────
+    for (const [vy, rullyta, fast] of /** @type {const} */ ([["kalender", "[data-kalender-rulle]", "[data-kalender-verktyg]"], ["rader", "[data-ops-rullyta]", "[data-glas-fast]"]])) {
+      const namn = `glas (11) ${vy} en pixel i taget 390 ${tema}`;
+      const { page, context } = await oppna(TELEFON, tema, vy, { hasTouch: true, isMobile: true });
+      try {
+        const lage = () =>
+          page.evaluate(({ rullyta: rv, fast: fv }) => {
+            const y = /** @type {HTMLElement} */ (document.querySelector(rv));
+            const yr = y.getBoundingClientRect();
+            // Första synliga raden: det första barnbarnet vars underkant ligger under ytans överkant.
+            // Det som står fast inne i ytan (kalenderns veckodagsrad, `sticky`) räknas inte: det ska stå still.
+            const fastIYtan = (/** @type {Element} */ e) => { for (let p = e; p && p !== y; p = /** @type {Element} */ (p.parentElement)) if (getComputedStyle(p).position === "sticky") return true; return false; };
+            // Samma rad följs så länge den syns: dess läge i ytan (överkant plus rullning) ska vara detsamma i varje steg. När den har
+            // rullat ut väljs nästa första synliga rad, och dess läge blir det nya utgångsläget.
+            const w = /** @type {any} */ (window);
+            const synlig = (/** @type {Element} */ e) => e.isConnected && e.getBoundingClientRect().bottom > yr.top + 1 && e.getBoundingClientRect().top < yr.bottom - 1;
+            if (!w.__foljd || !synlig(w.__foljd)) {
+              w.__foljd = [...y.querySelectorAll("li, [data-dag], h2, h3, p, button")].find((e) => synlig(e) && e.getBoundingClientRect().height > 0 && !fastIYtan(e)) ?? null;
+              w.__foljdBas = w.__foljd ? w.__foljd.getBoundingClientRect().top + y.scrollTop : null;
+            }
+            const avvikelse = w.__foljd ? w.__foljd.getBoundingClientRect().top + y.scrollTop - w.__foljdBas : null;
+            return { fast: /** @type {Element} */ (document.querySelector(fv)).getBoundingClientRect().top, dok: scrollY, topp: y.scrollTop, avvikelse };
+          }, { rullyta, fast });
+        const cdp = await context.newCDPSession(page);
+        const mitt = await page.evaluate((rv) => {
+          const r = /** @type {Element} */ (document.querySelector(rv)).getBoundingClientRect();
+          return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + 120) };
+        }, rullyta);
+        const start = await lage();
+        let hopp = 0;
+        let dokMax = 0;
+        let fastFlytt = 0;
+        let steg = 0;
+        // Rulla 1 px i taget nedåt och sedan uppåt förbi toppen, med riktiga fingrar (touch) i listan och över det fasta elementet ovanför den.
+        for (const [riktning, antal, over] of /** @type {const} */ ([[1, 90, "lista"], [-1, 110, "lista"], [1, 30, "fast"], [-1, 40, "fast"]])) {
+          const punkt = over === "lista" ? mitt : await page.evaluate((fv) => {
+            const r = /** @type {Element} */ (document.querySelector(fv)).getBoundingClientRect();
+            return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+          }, fast);
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [punkt] });
+          for (let i = 1; i <= antal; i += 1) {
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: punkt.x, y: punkt.y - riktning * i }] });
+            const nu = await lage();
+            steg += 1;
+            dokMax = Math.max(dokMax, Math.abs(nu.dok));
+            fastFlytt = Math.max(fastFlytt, Math.abs(nu.fast - start.fast));
+            if (nu.avvikelse !== null && Math.abs(nu.avvikelse) > 1) hopp += 1;
+          }
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          await page.waitForTimeout(80);
+        }
+        matt.push(`${namn}: ${steg} steg, dokumentet rullade högst ${dokMax} px, det fasta elementet flyttade sig högst ${fastFlytt} px, ${hopp} steg där första raden inte följde rullningen`);
+        krav(steg >= 250, `${namn}: bara ${steg} steg mätta (golv 250).`);
+        krav(dokMax <= 1, `${namn}: dokumentet rullade ${dokMax} px ovanpå listan, och sidan hoppar.`);
+        krav(fastFlytt <= 1, `${namn}: det fasta elementet ovanför listan flyttade sig ${fastFlytt} px.`);
+        krav(hopp === 0, `${namn}: i ${hopp} steg stod första synliga raden inte still mot listans rullning.`);
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
       } finally {
         await context.close();
       }
@@ -356,6 +596,8 @@ try {
         });
         await page.waitForTimeout(100);
         if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `panel-1280-${tema}-botten.png`) });
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
       } finally {
         await context.close();
       }

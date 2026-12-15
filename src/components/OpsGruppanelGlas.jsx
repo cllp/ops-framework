@@ -19,7 +19,7 @@ import { PlusIkon } from "./icons.jsx";
  * höger som öppnade kolumnen är borta (CP: "fable har rätt om att den krockar. VI kan skita i svepet").
  *
  * Vad det blev, punkt för punkt mot ärendet:
- *   - ⛔ EN HALVGENOMSKINLIG GLASPANEL FRÅN VÄNSTER, 272 PX, UNDER TOPPRADEN. Ytan är `bg-surface/80` med `backdrop-blur-md`, ramverkets
+ *   - ⛔ (cllp/lifehub.app#1351: numera ett eget rundat glasark strax under gruppknappen, se klasserna nedan.) EN HALVGENOMSKINLIG GLASPANEL FRÅN VÄNSTER, 272 PX, UNDER TOPPRADEN. Ytan är `bg-surface/80` med `backdrop-blur-md`, ramverkets
  *     egna tokens, och täckande för den som valt mindre genomskinlighet i telefonen (`prefers-reduced-transparency`). Den börjar under
  *     huvudet (`--sloja-topp`), så att den valda gruppens ikon syns kvar uppe till vänster. Sidan bredvid dämpas svagt (`bg-scrim/30`).
  *   - ⛔ EN RAD ÄR IKON OCH NAMN. Ingen roll, ingen penna och inget medlemsantal: redigera finns på gruppens hem.
@@ -147,7 +147,10 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
             const ikon = document.querySelector("[data-gruppvaxlare]");
             if (ikon instanceof HTMLElement) ikon.focus();
           }}
-          className="fixed top-(--sloja-topp) bottom-0 left-0 z-(--z-modal) flex w-68 max-w-[calc(100vw-3rem)] flex-col border-r border-transparent bg-surface/80 pb-(--safe-bottom) shadow-lg backdrop-blur-md outline-none [@media(prefers-reduced-transparency:reduce)]:bg-surface"
+          // ⛔ ETT EGET GLASARK, INTE EN KOLUMN MOT HUVUDET (cllp/lifehub.app#1351, CP 2026-12-15: toppraden och gruppanelen "skaver" när de möts).
+          // Arket öppnas strax under gruppknappen med luft runt om (`--gruppark-luft`), rundat runt om och lika högt som sitt innehåll, högst ned till
+          // bottenraden. Samma glas som kapslarna (`.ops-glas`), täckande med mindre genomskinlighet vald.
+          className="ops-glas fixed top-[calc(var(--sloja-topp)+var(--gruppark-luft))] left-[calc(var(--safe-left)+var(--gruppark-luft))] z-(--z-modal) flex max-h-[calc(100dvh-var(--sloja-topp)-var(--bottom-nav-h)-var(--safe-bottom)-3*var(--gruppark-luft))] w-68 max-w-[calc(100vw-2*var(--gruppark-luft))] flex-col rounded-card outline-none"
         >
           <Dialog.Title className="sr-only">{namnPa}</Dialog.Title>
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2 py-3">

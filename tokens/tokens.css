@@ -1274,6 +1274,17 @@
   --glas-alfa: 72%;
   --glas-accent-alfa: 86%;
   --glas-oskarpa: 1.25rem;
+  /* Toningens längd under det som står fast överst (`.ops-toppton`, `.ops-tona`), CP:s "cirka 18 px". */
+  --toning-langd: 1.125rem;
+  /* Hur länge den valda flikens yta glider (`.ops-flik-markering`) och hur länge Verktyg-kortet stiger (`[data-appar-kort]`). */
+  --flik-glid: 250ms;
+  --kort-rorelse: 300ms;
+  /* Luften runt gruppanelens glasark (`OpsGruppanelGlas`): mot gruppknappen ovanför, mot skärmens kant och mot bottenraden. */
+  --gruppark-luft: 0.75rem;
+  /* Var toningen i en rullyta börjar (`.ops-tona`): 0 vid ytans överkant. Kalendern sätter höjden på sin fasta veckodagsrad. */
+  --ops-tona-fran: 0px;
+  /* Hur långt nedanför sin plats Verktyg-kortet börjar sin rörelse: ungefär där fliken står. `OpsApparArk` sätter talet ur fliken. */
+  --kort-fran-y: 4rem;
 
   /* ─── Grupp-panelens bredd (#161). Delad mellan `OpsGruppanel` (kolumnen
    * själv) och `OpsAppShell` (toppradens vänsterkolumn, där brandet sitter).
@@ -1889,6 +1900,117 @@
   .ops-glas-accent:hover {
     background-color: var(--color-accent-hover);
   }
+  /*
+   * Toningen under det som står fast överst (cllp/lifehub.app#1351, CP:s beslut 2026-12-15 och skiss 8). "Toningen börjar vid underkanten av
+   * det nedersta fasta elementet. Ytan är helt täckt ned till den kanten och tonar sedan ut på cirka 18 px", och den finns bara när man har
+   * rullat. `.ops-toppton` ligger bakom toppradens kapslar (`OpsAppShell`, `data-ops-rullad` på huvudet när dokumentet har rullats): sidans
+   * färg ned till huvudets underkant och sedan ut på `--toning-langd`. `.ops-tona` är samma sak för en egen rullyta som börjar under de fasta
+   * elementen (`OpsScrollArea`, kalenderns lista): innehållet tonar in på `--toning-langd` under ytans överkant, eller under det som står fast
+   * överst i ytan (`--ops-tona-fran`, kalenderns veckodagsrad), medan ytan bär `data-rullad`.
+   */
+  .ops-toppton {
+    height: calc(100% + var(--toning-langd));
+    background-color: var(--color-canvas);
+    -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--toning-langd)), transparent);
+    mask-image: linear-gradient(to bottom, black calc(100% - var(--toning-langd)), transparent);
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+  [data-ops-rullad] > .ops-toppton {
+    opacity: 1;
+  }
+  .ops-tona[data-rullad] {
+    -webkit-mask-image: linear-gradient(to bottom, black var(--ops-tona-fran), transparent var(--ops-tona-fran), black calc(var(--ops-tona-fran) + var(--toning-langd)));
+    mask-image: linear-gradient(to bottom, black var(--ops-tona-fran), transparent var(--ops-tona-fran), black calc(var(--ops-tona-fran) + var(--toning-langd)));
+  }
+
+  /*
+   * Den valda fliken i den flytande raden (cllp/lifehub.app#1351, skiss 9 till 11, "som i Teams"): en rundad yta bakom ikon och text. I mörkt
+   * tema sidans egen färg längst bak, i ljust tema en ton cirka 8 procent mörkare än sidan. Ytan glider mellan flikarna (`OpsBottomNav`,
+   * `data-flik-markering`) på `--flik-glid`; med reducerad rörelse tonar den bara in på sin nya plats.
+   */
+  .ops-flik-markering {
+    background-color: color-mix(in oklab, var(--color-canvas) 92%, black);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .ops-flik-markering {
+      background-color: var(--color-canvas);
+    }
+  }
+  :root[data-theme="dark"] .ops-flik-markering {
+    background-color: var(--color-canvas);
+  }
+
+  /*
+   * Verktyg-kortet med den flytande raden (cllp/lifehub.app#1351, CP:s beslut ca 10.05): kortet stiger upp ur Verktyg-fliken på
+   * `--kort-rorelse`, verktygen tonar in sist och sidan bakom tonas ned lite. Stängningen är samma rörelse baklänges (Radix väntar in
+   * animationen innan kortet tas bort). Med reducerad rörelse är det bara toningar.
+   */
+  @media (width < 48rem) {
+    [data-appar-kort][data-state="open"] {
+      animation: ops-kort-upp var(--kort-rorelse) var(--ease-standard) backwards;
+    }
+    [data-appar-kort][data-state="closed"] {
+      animation: ops-kort-ned var(--kort-rorelse) var(--ease-standard) forwards;
+    }
+    [data-appar-kort][data-state="open"] [data-appar-kort-innehall] {
+      animation: ops-tona-in calc(var(--kort-rorelse) * 0.5) var(--ease-standard) calc(var(--kort-rorelse) * 0.5) backwards;
+    }
+    [data-appar-kort-sloja][data-state="open"] {
+      animation: ops-tona-in var(--kort-rorelse) var(--ease-standard) backwards;
+    }
+    [data-appar-kort-sloja][data-state="closed"] {
+      animation: ops-tona-ut var(--kort-rorelse) var(--ease-standard) forwards;
+    }
+  }
+  @media (width < 48rem) and (prefers-reduced-motion: reduce) {
+    [data-appar-kort][data-state="open"] {
+      animation: ops-tona-in var(--kort-rorelse) linear backwards;
+    }
+    [data-appar-kort][data-state="closed"] {
+      animation: ops-tona-ut var(--kort-rorelse) linear forwards;
+    }
+    [data-appar-kort][data-state="open"] [data-appar-kort-innehall] {
+      animation: none;
+    }
+  }
+  @keyframes ops-kort-upp {
+    from {
+      opacity: 0;
+      transform: translateY(var(--kort-fran-y)) scale(0.6);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ops-kort-ned {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(var(--kort-fran-y)) scale(0.6);
+    }
+  }
+  @keyframes ops-tona-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes ops-tona-ut {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
   @media (prefers-reduced-transparency: reduce) {
     .ops-glas,
     .ops-glas-accent {

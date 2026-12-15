@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import * as Ops from "OPS_DIST";
-import { Inbox, Search } from "lucide-react";
+import { BookOpen, CheckSquare, FileText, Inbox, Search, Wallet } from "lucide-react";
 
 /**
  * Ytan för `check-glas.mjs` (cllp/lifehub.app#1351): skalet med den flytande bottenraden, TALK och det flytande plusset, och Idag som en
@@ -64,9 +64,39 @@ function OppnaSkapa() {
   return null;
 }
 
+const modul = (id, namn, Ikon) =>
+  Ops.defineModule({ id, namn: { sv: namn, en: namn }, nav: [], routes: [], samlingar: [], kallor: {}, skapar: [], hubb: { ikon: <Ikon />, rutt: `/${id}`, startsida: "lista", delar: [{ id: "lista", namn: { sv: namn, en: namn }, ikon: <Ikon />, rutt: `/${id}/lista` }] } });
+const MODULER = [modul("bibliotek", "Bibliotek", BookOpen), modul("arenden", "Ärenden", CheckSquare), modul("ekonomi", "Ekonomi", Wallet), modul("dokument", "Dokument", FileText), modul("meddelanden", "Meddelanden", Inbox)];
+const GRUPPER = [
+  { id: "g", namn: "Alfa", roll: "agare" },
+  { id: "b", namn: "Bandet", roll: "medlem" },
+  { id: "f", namn: "Föreningen", roll: "medlem" },
+  { id: "k", namn: "Kulturrum", roll: "medlem" },
+  { id: "m", namn: "Marknaden", roll: "medlem" },
+];
+/** En sida som rullar dokumentet (inga fasta element): toningen börjar direkt under toppraden. */
+function Sida() {
+  return (
+    <div data-glas-sida="" className="flex flex-col gap-3 px-4 py-2">
+      {Array.from({ length: 30 }, (_, i) => (
+        <p key={i} className="m-0 rounded-base bg-raised px-4 py-3 text-brod text-ink">Rad {i + 1} på en sida som rullar hela dokumentet.</p>
+      ))}
+    </div>
+  );
+}
+
+function Kalender() {
+  const [lagring] = useState(() => {
+    const v = new Map();
+    return { getItem: (n) => (v.has(n) ? v.get(n) : null), setItem: (n, x) => v.set(n, x) };
+  });
+  const poster = Array.from({ length: 40 }, (_, i) => ({ id: `k${i}`, date: `2026-${String(10 + Math.floor(i / 14)).padStart(2, "0")}-${String((i % 14) * 2 + 1).padStart(2, "0")}`, title: `Post ${i + 1}` }));
+  return <Ops.OpsCalendar ariaLabel="Kalender" today={new Date(2026, 10, 15, 12)} monthsBack={1} monthsForward={1} entries={poster} lagring={lagring} onSkapa={() => {}} />;
+}
+
 function App() {
   const prov = window.__glas;
-  const [href, setHref] = useState("/idag");
+  const [href, setHref] = useState(prov.innehall === "kalender" ? "/kalender" : prov.innehall === "sida" ? "/meddelanden" : "/idag");
   const navigera = (h, e) => {
     e?.preventDefault?.();
     setHref(h);
@@ -81,20 +111,29 @@ function App() {
       moduler={[{ href: "/meddelanden", label: "Meddelanden", icon: <Inbox /> }]}
       activeHref={href}
       onNavigate={navigera}
-      grupper={{ lista: [{ id: "g", namn: "Alfa", roll: "agare" }, { id: "b", namn: "Bandet", roll: "medlem" }], aktiv: "g", onValj: () => {} }}
+      grupper={{ lista: GRUPPER, aktiv: "g", onValj: () => {} }}
+      apparArk={{ moduler: MODULER, grupp: { moduler: MODULER.map((m) => m.id) }, farAndra: false }}
       actions={<Ops.OpsIconLink kvarIHuvudet href="/sok" label="Sök" icon={<Search />} onNavigate={navigera} />}
       talk={{ onTalk: async () => ({ text: "Prov" }) }}
       skapa={{ handelse: { form: SkapaForm, katalog: null }, lage: "g", sparaEtikett: "Skicka in" }}
-      flytandeSkapa={["/idag"]}
+      flytandeSkapa={["/idag", "/kalender"]}
       radkallor={KALLOR}
     >
       {prov.innehall === "skapa" ? <OppnaSkapa /> : null}
       <Ops.OpsView>
-        <h1 className="m-0 px-4 pt-2 text-rubrik">Idag</h1>
-        <Ops.OpsScrollArea>
-          <Ops.OpsEventList events={RADER} radkallor={KALLOR} ariaLabel="Idag" />
-          <Tatt />
-        </Ops.OpsScrollArea>
+        {href === "/kalender" ? (
+          <Kalender />
+        ) : href === "/idag" ? (
+          <>
+            <h1 data-glas-fast="" className="m-0 px-4 pt-2 text-rubrik">Idag</h1>
+            <Ops.OpsScrollArea>
+              <Ops.OpsEventList events={RADER} radkallor={KALLOR} ariaLabel="Idag" />
+              <Tatt />
+            </Ops.OpsScrollArea>
+          </>
+        ) : (
+          <Sida />
+        )}
       </Ops.OpsView>
     </Ops.OpsAppShell>
   );

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { cx } from "../lib/cx.js";
-import { FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT, useFullHeight } from "../lib/fullHeight.js";
+import { FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT, markeraRullad, useFullHeight } from "../lib/fullHeight.js";
 
 /**
  * En yta som rullar i sig själv, hela vägen ner till skärmens underkant.
@@ -33,7 +33,16 @@ export function OpsScrollArea({ children }) {
   const stil = useFullHeight(ref);
 
   return (
-    <div ref={ref} style={stil} className={cx("relative", FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT)}>
+    // ⛔ TONINGEN UNDER DET SOM STÅR FAST (cllp/lifehub.app#1351): ytan börjar under de fasta elementen (rubriken, Idag/Kommande, filtret), och
+    // när den har rullats tonar innehållet in på `--toning-langd` under dess överkant (`.ops-tona`, `tokens.css`). I startläget står första raden
+    // fritt. Attributet sätts direkt på elementet, så att en rullning inte ritar om innehållet.
+    <div
+      ref={ref}
+      style={stil}
+      data-ops-rullyta=""
+      onScroll={(e) => markeraRullad(e.currentTarget)}
+      className={cx("ops-tona relative", FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT)}
+    >
       {children}
     </div>
   );

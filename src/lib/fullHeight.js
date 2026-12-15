@@ -100,6 +100,15 @@ export const FULL_HEIGHT_CLASSES = [
  */
 export const FULL_HEIGHT_LUFT = "pb-[calc(1.5rem_+_var(--fullhojd-under,0px)_+_var(--fullhojd-plus,0px))]";
 
+/**
+ * `data-rullad` på en rullyta medan den inte står överst. Delad av `OpsScrollArea` och kalenderns lista (`.ops-tona` i `tokens.css`, cllp/lifehub.app#1351).
+ * @param {HTMLElement} el
+ */
+export function markeraRullad(el) {
+  if (el.scrollTop > 0) el.setAttribute("data-rullad", "");
+  else el.removeAttribute("data-rullad");
+}
+
 /** Reservvärde när inget går att mäta (SSR, jsdom före mount): en telefonhöjd, så att uttrycket aldrig blir tomt. */
 const RESERV_BOTTEN = 800;
 

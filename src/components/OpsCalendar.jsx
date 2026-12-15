@@ -4,7 +4,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { cx } from "../lib/cx.js";
 import { kantKlass } from "../lib/kant.js";
 import { slagKant, slagText } from "../lib/slag.js";
-import { FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT, useFullHeight } from "../lib/fullHeight.js";
+import { FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT, markeraRullad, useFullHeight } from "../lib/fullHeight.js";
 import { radBehallare, radKlass, radRubrikKlass } from "../lib/radKlass.js";
 import { rapporteraFel } from "../lib/felrapport.js";
 import { STANDARD_TIDSZON, idagI, kontrolleraTidszon } from "../lib/kalendrar.js";
@@ -1885,6 +1885,18 @@ export function OpsCalendar({
   );
 
   const fullhojd = useFullHeight(rulleRef);
+  // Veckodagsraden står fast överst i listan (`sticky`), och toningen börjar under den (cllp/lifehub.app#1351).
+  const [huvudHojd, setHuvudHojd] = useState(0);
+  useEffect(() => {
+    const el = huvudRef.current;
+    if (!el) return undefined;
+    const mat = () => setHuvudHojd(el.offsetHeight);
+    mat();
+    if (typeof ResizeObserver !== "function") return undefined;
+    const obs = new ResizeObserver(mat);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [arVecka]);
 
   /*
    * ⛔ DAGPANELENS HÖJD MÄTS UNDER 1024 PX, för luften under sista månaden (0.37.0; i 0.36.0 drogs den av rullytan). Taket
@@ -2280,13 +2292,15 @@ export function OpsCalendar({
              * observatören aldrig svarade. Till 0.35.0 syntes det inte: fyra månader rullar man sällan förbi i ett hopp.
              */
             planeraSynliga();
+            // ⛔ cllp/lifehub.app#1351: toningen under veckodagsraden medan listan inte står överst (`.ops-tona`, `markeraRullad`).
+            markeraRullad(e.currentTarget);
             // Rullningen sparas bara när ytan syns: en dold yta (`hidden`) rapporterar 0 och hade skrivit över läget (#543).
             if (e.currentTarget.clientHeight > 0) senasteTopp.current = e.currentTarget.scrollTop;
             const m = todayRef.current;
             if (!m) return;
             setDirection(scrollDirection(m.getBoundingClientRect(), e.currentTarget.getBoundingClientRect()));
           }}
-          style={/** @type {any} */ ({ ...fullhojd, "--ops-kantluft": kantluft(veckonummer) })}
+          style={/** @type {any} */ ({ ...fullhojd, "--ops-kantluft": kantluft(veckonummer), "--ops-tona-fran": `${huvudHojd}px` })}
           // ⛔ MARGINALEN UNDER 640 PX RYMMER ALLTID BRICKANS ÖVERHÄNG (0.61.0, #259). Hörnbrickorna sticker ut över rutnätets kant, och
           // rullytan klipper det som går utanför; förebild 7 visar brickan hel. Överhänget växer när rutan blir smalare, och rutan blir
           // smalare när marginalen växer, så marginalen räknas ur samma tal som brickan (`kantluft`). Från 640 px finns inga brickor.
@@ -2294,7 +2308,7 @@ export function OpsCalendar({
           // klistrade veckodagsraden innanför den, och rullytan klipper först vid sin egen kant: den valda rutan (`scale-[1.05]`) och
           // hörnbrickorna syntes i remsan bredvid raden, där radens bakgrund inte når. Nu täcker raden hela bredden med sin `bg-canvas`,
           // och procenten i `kantluft` räknas mot samma bredd som förut (rullytan utan marginal är lika bred som sin förälder).
-          className={cx("relative bg-canvas", FULL_HEIGHT_CLASSES)}
+          className={cx("ops-tona relative bg-canvas", FULL_HEIGHT_CLASSES)}
         >
           {/* ⛔ Klistrad veckodagsrad, med veckonumrets kolumn när den är på (SS `CalView.jsx:124-138`). */}
           <div ref={huvudRef} className={cx("sticky top-0 z-(--z-sticky) grid gap-1 bg-canvas px-(--ops-kantluft) pt-1 pb-2 sm:gap-1.5 sm:px-1", gridKlass)}>

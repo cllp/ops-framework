@@ -4362,3 +4362,20 @@ Den raka listposten i #1313 har etiketter överst, 15 px-rubriken `text-radrubri
 När `OpsMeddelanden` får `modul` och `tillbaka` använder både samtalslistan och inställningarna samma `OpsModulRam`. Rubriken och kugghjulets högra ankare ligger därför kvar när läget växlar. Samtalslistan och samtalet behåller sina egna rullytor. På telefon använder ett öppet samtal sitt befintliga tillbaka-huvud, utan ett extra modulhuvud ovanför. Fristående chatt utan modul behåller sitt tidigare utförande.
 
 `scripts/check-meddelanden-ram.mjs`, som ingår i `check:skalyta`, mäter bytet mot byggd kod vid 360, 390 och 1280 px i båda teman. Provet kontrollerar rubrikens och åtgärdens ankare, återgång, egen helhöjd och skrivfältets placering. Skärmbilder tas med skärmtäthet 3.
+
+### Glaslagren (0.323.0, cllp/lifehub.app#1351)
+
+Med skalets flytande rad (`flytandeNavigering`) ligger allt som flyter som glas ovanpå sidan: bottenradens kapsel, mikrofonen, det flytande
+plusset, toppradens kapslar och gruppanelens ark. Glaset är en klass i `tokens.css`, `.ops-glas` (och `.ops-glas-accent` för de accentfyllda
+knapparna): halvgenomskinlig yta (`--glas-alfa`), oskärpa bakom (`--glas-oskarpa`), en tunn ljus kant innanför (`--glas-kant`) och skuggan,
+täckande med "minska genomskinlighet". Lägg ingen `bg-*` eller `shadow-*` bredvid klassen: verktygsklasserna vinner och tar bort halva glaset.
+
+Toppraden är inget band: bara kapslarna ritas, och när sidan har rullats täcks ytan bakom huvudet och tonar ut på `--toning-langd` (18 px)
+under det (`.ops-toppton`). En egen rullyta (`OpsScrollArea`, kalenderns lista) tonar på samma sätt under det som står fast ovanför den
+(`.ops-tona`, `data-rullad`). Paneler och ytor med full höjd går ända ned till skärmens kant och får radens höjd som luft (`--panel-lyft`,
+`--panel-luft`, `--fullhojd-under`). Verktyg är ett kort ovanför raden (`OpsApparArk` med `flytande`).
+
+`scripts/check-glas.mjs`, som ingår i `check:skalyta`, mäter allt detta i Chromium vid 390 och 1280 px i båda temana: att innehållet går ända
+ned och kapslarna ligger ovanpå, glaset och kontrasten på det pixel för pixel med tät text bakom, toppraden och toningen, gruppanelens ark, den
+valda flikens yta, Verktyg-kortet och en rullning 1 px i taget i Kalendern och Idag där dokumentet inte får rulla och det fasta ska stå still
+(cllp/lifehub.app#1352). `--bilder <mapp>` sparar skärmbilderna.
