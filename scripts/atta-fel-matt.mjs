@@ -28,6 +28,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { byggYta } from "./lib/byggYta.mjs";
 import { startaWebblasare } from "./lib/matVyport.mjs";
+import { TEXTSKALA_EN } from "../src/lib/textstorlek.js";
 
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -46,7 +47,9 @@ const rund = (/** @type {number} */ n) => Math.round(n * 10) / 10;
 const temaNamn = (/** @type {string} */ t) => (t === "light" ? "ljust" : "mörkt");
 const temaFil = (/** @type {string} */ t) => (t === "light" ? "ljus" : "mork");
 
-const app = await byggYta({ rot, yta: "scripts/lib/atta-fel-yta.jsx", namn: "atta-fel", dist: distArg ? path.resolve(distArg) : undefined });
+// ⛔ I läget med faktorn 1 (cllp/lifehub.app#1350, 0.329.0), som check-skalyta: måtten ovan (kapseln 60,5 och 44,5 px, 44 px kontroller) är
+// mätta vid faktorn 1, och förvalet Mellan är med avsikt större. Att Mellan och Stor inte bryter bottenraden mer än Liten mäter `textstorlek-montage --vakt`.
+const app = await byggYta({ rot, yta: "scripts/lib/atta-fel-yta.jsx", namn: "atta-fel", dist: distArg ? path.resolve(distArg) : undefined, textstorlek: TEXTSKALA_EN });
 const { browser, varifran } = await startaWebblasare();
 console.log(`webbläsare: ${varifran}${distArg ? `, dist: ${distArg}` : ""}`);
 
@@ -121,7 +124,8 @@ for (const h of [600, 844]) {
 for (const tema of /** @type {const} */ (["light", "dark"])) {
   const { context, page, fel } = await oppna(browser, { w: 390, h: 844, start: "/idag", tema, touch: true });
   const cdp = await context.newCDPSession(page);
-  const rader = page.locator("li[data-rak-post]");
+  // Raden är `[data-rak-post]`: ett `<li>` före listraden i 0.323.0 (#746), omslaget runt `RadGester` i `OpsListradLista` efter.
+  const rader = page.locator("[data-rak-post]");
   krav((await rader.count()) >= 5, `punkt 3: färre än fem rader i Idag (golv).`);
   for (const nr of [0, 3, 4]) {
     const rad = rader.nth(nr);
@@ -176,8 +180,8 @@ const matKnappar = (page) =>
     const mic = synliga("[data-talk-knapp]").map(ruta);
     const skapa = synliga("[data-ops-flytande-skapa]").map(ruta);
     const kapsel = synliga("[data-flytande-kapsel]").map(ruta);
-    // Plusset i toppkapseln (från 768 px, #1343): samma `data-ops-skapa-knapp` som den flytande knappen, men inte den.
-    const huvudPlus = synliga("[data-ops-skapa-knapp]:not([data-ops-flytande-skapa])").map(ruta);
+    // Plusset i toppkapseln (från 768 px, #1343), med samma väljare som check-skalyta: huvudets knapp med skalets ord "Skapa".
+    const huvudPlus = synliga('header button[aria-label="Skapa"]').map(ruta);
     const toppar = [...flikar, ...mic, ...skapa].map((k) => k.y);
     return { flikar, mic, skapa, kapsel, huvudPlus, vw: innerWidth, vh: innerHeight, fotavtryck: toppar.length ? innerHeight - Math.min(...toppar) : 0 };
   });
