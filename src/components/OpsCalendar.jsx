@@ -572,12 +572,15 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
       ) : null}
       {/* ⛔ SS-appens rad: bubblan med posterna till vänster (flex 3) och antalet och Skapa till höger (flex 1). */}
       <div className="flex gap-2">
-        {/* ⛔ 0.327.0 (lifehub.app#1346): posterna är listrader med egen luft (`OpsListrad`, `px-3`), så bubblan har en smal kant runt dem. */}
-        <div data-postbubbla="" className="ops-contrast-panel flex min-h-30 min-w-0 flex-3 flex-col justify-center rounded-xl bg-contrast-panel p-1.5 text-ink shadow-md">
+        <div data-postbubbla="" className="ops-contrast-panel flex min-h-30 min-w-0 flex-3 flex-col justify-center rounded-xl bg-contrast-panel p-3 text-ink shadow-md">
           {antal === 0 ? (
-            <p className="m-0 px-1.5 py-2 text-meta text-ink-muted">Inga poster {flera ? "de valda dagarna" : "den här dagen"}.</p>
+            <p className="m-0 py-2 text-meta text-ink-muted">Inga poster {flera ? "de valda dagarna" : "den här dagen"}.</p>
           ) : (
             // ⛔ TAKET ÄR SS-APPENS 140 PX (`abEventsScroll`), och bubblan rullar invändigt, inte kalendern bakom.
+            // ⛔ BUBBLANS KANT ÄR KVAR (`p-3`) OCH LISTAN GÅR UT 6 PX I DEN (`-m-1.5`). En smalare kant på bubblan ändrade dess bredd: med
+            // `flex-3` och basen 0 räknas kanten utanför fördelningen, och bubblan blev 3 px smalare vid 360 px (appens prov på kalenderns
+            // geometri, flytande-skal-1313). Raderna har sin egen luft (`OpsListrad`, `px-3`).
+            <div className="-m-1.5 min-w-0">
             <Postrulle>
               {avsnitt.map((a) => (
                 <div key={a.rubrik || "alla"}>
@@ -599,6 +602,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
                 </div>
               ))}
             </Postrulle>
+            </div>
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">

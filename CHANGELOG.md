@@ -42,7 +42,7 @@ En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346
   radlistan (`rader`) fäller pilen ut texten och knapparna för nästa steg: källans första knapp ifylld, Öppna (panelen) och källans
   övriga. Titeln öppnar panelen som förut, och svepet och långtrycket är oförändrade. Rubriken Försenat står i rött.
 - **Kalenderns dagpanel ritar samma rad.** Avdelarna mellan posterna är borta, statusen är en etikett, och utfällningen bär länken och
-  detaljerna.
+  detaljerna Bubblan runt posterna behåller sin kant och sin bredd, och listan går ut 6 px i kanten.
 - **Detaljpanelen (`OpsHandelsePanel`, `OpsRadPanel`) utan rutor och streck.** Datumet är en rad, typ och källa en meta-rad ("Faktum ·
   Från Ekonomi") med samma smala kant som i listan, och "Från Ekonomi" står en gång. Längst ned står bara knapparna, indragna till faktans
   kolumn och den första ifylld:
