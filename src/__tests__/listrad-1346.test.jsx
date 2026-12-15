@@ -144,6 +144,14 @@ describe("OpsListrad", () => {
   });
 });
 
+describe("en post utan rubrik fäller inte listan", () => {
+  it("⛔ Idag och kalenderns dagpanel ritar \"Utan rubrik\" i stället för att kasta, och pilen bär samma namn", () => {
+    render(<OpsEventList rader events={[{ id: "tom", title: "", daysLeft: 1, when: "Om 1 dag", details: <p>Text.</p> }]} />);
+    expect(screen.getByText("Utan rubrik")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Visa detaljer för Utan rubrik" })).toBeInTheDocument();
+  });
+});
+
 describe("OpsEventList ritar OpsListrad (Idag och Kommande)", () => {
   const RAD = {
     id: "uppgift:635",

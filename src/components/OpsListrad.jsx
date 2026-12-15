@@ -292,7 +292,19 @@ export function OpsListradLista({ ariaLabel, children }) {
 export const ORD_OPSLISTRAD = {
   expandLabel: { sv: "Visa detaljer för", en: "Show details for" },
   knapparEtikett: { sv: "Nästa steg", en: "Next steps" },
+  utanRubrik: { sv: "Utan rubrik", en: "Untitled" },
 };
+
+/**
+ * Radens namn ur en post vars rubrik kan saknas. ⛔ En post utan rubrik i datan får inte fälla hela listan: `OpsListrad` kräver ett namn (pilen och
+ * knapparna säger vilken rad de hör till), så en tom rubrik blir ordet "Utan rubrik" i stället för ett undantag mitt i Idag.
+ * @param {unknown} rubrik @param {string} [sprak]
+ * @returns {string}
+ */
+export function listradnamn(rubrik, sprak = "sv") {
+  if (typeof rubrik === "string" && rubrik.trim()) return rubrik;
+  return String(sprak).toLowerCase().startsWith("en") ? ORD_OPSLISTRAD.utanRubrik.en : ORD_OPSLISTRAD.utanRubrik.sv;
+}
 
 /**
  * OpsListrad på det språk appen ritas på (`OpsSprakProvider`), med ordbokens texter där appen inte skickat egna.

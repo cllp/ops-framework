@@ -5,7 +5,7 @@ import { cx } from "../lib/cx.js";
 import { tidsgrupper, urgency } from "../lib/events.js";
 import { useHandelseOppnare } from "../lib/handelsekontext.js";
 import { HandelseLank } from "./HandelseLank.jsx";
-import { OpsListrad, OpsListradLista } from "./OpsListrad.jsx";
+import { OpsListrad, OpsListradLista, listradnamn } from "./OpsListrad.jsx";
 import { Ursprungsrad } from "./Ursprungsrad.jsx";
 import { OpsHandelsePanel } from "./OpsHandelsePanel.jsx";
 import { PanelDialog } from "./PanelDialog.jsx";
@@ -283,18 +283,19 @@ function OpsEventListRitad({
         // ⛔ Raden fylls av titelns tryckyta (`::after`), och raden själv är dess positionerade förälder. Under md är knappens egen ruta 44 px (#460),
         // men den negativa marginalen gör att raden inte växer av den: hela raden är ändå tryckytan.
         const tacker = "after:inset-0 after:rounded-md block max-w-full truncate -my-3 md:my-0";
+        const rubrik = listradnamn(h.title, ordSprak);
         const titel = h.handelseId && oppnaHandelse ? (
           <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker="after:inset-0 after:rounded-md">
-            {h.title}
+            {rubrik}
           </HandelseLank>
         ) : arRadlank ? (
           <RadLank onOppna={() => setRadId(h.id)} tacker={tacker}>
-            {h.title}
+            {rubrik}
           </RadLank>
         ) : harDetaljpanel ? (
-          <RadLank onOppna={() => setDetaljId(h.id)} tacker={tacker}>{h.title}</RadLank>
+          <RadLank onOppna={() => setDetaljId(h.id)} tacker={tacker}>{rubrik}</RadLank>
         ) : (
-          h.title
+          rubrik
         );
 
         /*
@@ -342,7 +343,7 @@ function OpsEventListRitad({
               >
                 {/* ⛔ Synlig text är `urlLabel` (#183) eller "Öppna". Skärmläsarnamnet tar alltid med titeln så tio länkar inte uppläses som samma ord. */}
                 <span aria-hidden="true">{h.urlLabel || "Öppna"}</span>
-                <span className="sr-only">{h.urlLabel ? `${h.urlLabel} ${h.title}` : `Öppna ${h.title}`}</span>
+                <span className="sr-only">{h.urlLabel ? `${h.urlLabel} ${rubrik}` : `Öppna ${rubrik}`}</span>
               </a>
             ),
           });
@@ -398,7 +399,7 @@ function OpsEventListRitad({
         return (
           <OpsListrad
             key={h.id}
-            namn={h.title}
+            namn={rubrik}
             titel={titel}
             slag={h.slag}
             slagLabel={h.slagLabel}
@@ -432,7 +433,7 @@ function OpsEventListRitad({
             expandLabel={expandLabel}
             omslag={rader ? (inre) => (
               <div data-rak-post="">
-                <RadGester namn={h.title} poster={langtryckPoster(h, arRadlank)} bockaAv={h.bockaAv} bockaAvEtikett={ordRad.bockaAv[ordSprak]}>
+                <RadGester namn={rubrik} poster={langtryckPoster(h, arRadlank)} bockaAv={h.bockaAv} bockaAvEtikett={ordRad.bockaAv[ordSprak]}>
                   {inre}
                 </RadGester>
               </div>

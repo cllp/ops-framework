@@ -69,7 +69,7 @@ const ORD_ARSVY_LAT = {
   lasfel: { sv: "Året gick inte att läsa in. Ladda om sidan.", en: "The year could not be loaded. Reload the page." },
 };
 import { useHelskarm } from "./useHelskarm.js";
-import { OpsListrad, OpsListradLista } from "./OpsListrad.jsx";
+import { OpsListrad, OpsListradLista, listradnamn } from "./OpsListrad.jsx";
 import { OpsKalenderLista } from "./OpsKalenderLista.jsx";
 import { OpsExternPanel } from "./OpsExternPanel.jsx";
 import { OpsRadPanel } from "./OpsRadPanel.jsx";
@@ -318,6 +318,7 @@ function iDoltLager(el) {
  */
 function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasbara }) {
   const oppnaId = entry.handelseId && oppna ? entry.handelseId : null;
+  const rubrik = listradnamn(entry.title, locale);
   // ⛔ EN EXTERN POST ÖPPNAS I LÄSPANELEN (0.134.0). Har posten ett `handelseId` vinner det: då finns en riktig händelse att öppna.
   // ⛔ 0.145.0 (#446): OCH EN RAD MED EN KÄLLA I MANIFESTET (`radkallor`) ÖPPNAS I SAMMA SLAGS PANEL. `lasbara` är de id:n som har en läspanel att öppna, av någon av de två sorterna; en rad med `handelseId` är aldrig med.
   const oppnaLas = !oppnaId && !entry.handelseId && lasbara.has(entry.id) ? () => oppnaExtern(entry) : null;
@@ -346,12 +347,12 @@ function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasb
   const statusord = entry.status ? statusWords[entry.status] || "" : "";
   const titel = oppnaId && oppna ? (
     <HandelseLank id={oppnaId} oppna={oppna} tacker="after:inset-0 after:rounded-md">
-      {entry.title}
+      {rubrik}
     </HandelseLank>
   ) : oppnaLas ? (
-    <ExternLank onOppna={oppnaLas}>{entry.title}</ExternLank>
+    <ExternLank onOppna={oppnaLas}>{rubrik}</ExternLank>
   ) : (
-    entry.title
+    rubrik
   );
   const utfallning = entry.url || entry.details ? (
     <div className="flex flex-col gap-1">
@@ -363,7 +364,7 @@ function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasb
           href={entry.url}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`${entry.urlLabel || "Öppna"} ${entry.title}`}
+          aria-label={`${entry.urlLabel || "Öppna"} ${rubrik}`}
         >
           {entry.urlLabel || "Öppna"}
         </a>
@@ -374,7 +375,7 @@ function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasb
 
   return (
     <OpsListrad
-      namn={entry.title}
+      namn={rubrik}
       titel={titel}
       slag={entry.slag}
       slagLabel={entry.slagLabel}
