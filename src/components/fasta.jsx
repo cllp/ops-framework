@@ -59,7 +59,7 @@ export const FASTA_SKAPA = /** @type {const} */ ({ idag: null, kalender: "handel
  *
  * `langtryck` ersätter `skapa` på posten: med `langtryck` på Kalender gäller inte förvalet Ny händelse. Båda utskrivna kastar (`validateLangtryck`).
  *
- * ⛔ RÄKNAREN (`badge`, 0.323.0, lifehub.app#1349). CP 2026-12-15: "Kan vi ha räknare på alla verktyg överallt som har den funktionen?", också i
+ * ⛔ RÄKNAREN (`badge`, 0.330.0, lifehub.app#1349). CP 2026-12-15: "Kan vi ha räknare på alla verktyg överallt som har den funktionen?", också i
  * bottenraden. Verktygen ligger bakom posten Verktyg där, så posten kan bära deras tal (appen summerar, som appens ikon). Ett heltal från 0;
  * 0 eller utelämnad ritar inget märke.
  *

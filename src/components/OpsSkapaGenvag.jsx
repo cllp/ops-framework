@@ -166,7 +166,7 @@ export function useSkapaGenvag(nyckel, ikon) {
 }
 
 /**
- * Ett verktygs långtryck, var verktyget än ritas (0.323.0, lifehub.app#1349).
+ * Ett verktygs långtryck, var verktyget än ritas (0.330.0, lifehub.app#1349).
  *
  * ⛔ HÄNDELSEN: CP 2026-12-15, om verktygen i bubblan: "Långtryck på ett verktyg kanske skall ha en funktion om 'nytt' ... istället för en
  * inställning". Ett långtryck på ett verktyg öppnar verktygets "Ny …" (Nytt ärende, Nytt meddelande, Ny anteckning), i bubblan, på sidan

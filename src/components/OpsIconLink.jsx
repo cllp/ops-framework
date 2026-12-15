@@ -57,7 +57,7 @@ import { validateLangtryck, validateSkapaNyckel } from "../lib/nav.js";
  *   ger `skapa="arende"`: håll in ikonen så öppnas "Nytt ärende". CP 2026-10-14: "under Ärenden blir det Skapa ärende". Skalet
  *   öppnar nyckeln med sin `oppnaSkapa`. Utanför skalet, eller när nyckeln saknar mottagare, går ikonen inte att hålla in, och
  *   ett vanligt tryck navigerar som förut. Se `OpsSkapaGenvag.jsx`.
- * @param {import("../lib/nav.js").Langtrycket | null} [props.langtryck] (0.323.0, lifehub.app#1349) Appens eget långtryck, `{ etikett, onLangtryck }`, för ett
+ * @param {import("../lib/nav.js").Langtrycket | null} [props.langtryck] (0.330.0, lifehub.app#1349) Appens eget långtryck, `{ etikett, onLangtryck }`, för ett
  *   "Ny …" som bara appen vet hur man öppnar (Ny anteckning i Biblioteket). Samma form som bottenradens post, och inte tillsammans med `skapa`.
  *   Ikonen dämpas medan den hålls, som i bottenraden (`LANGTRYCK_SYNS`).
  */

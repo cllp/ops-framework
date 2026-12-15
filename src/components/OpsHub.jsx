@@ -275,7 +275,7 @@ const INFO_HORN = "absolute top-0.5 right-0.5 flex size-11 items-center justify-
  * @param {(typeof GRUPPHUBB_TEXT)["sv"]} props.t
  * @param {string | null} props.oppen Nyckeln för den öppna panelen, delad med de streckade rutorna: en panel åt gången på sidan.
  * @param {(nyckel: string | null) => void} props.setOppen
- * @param {Readonly<Record<string, Verktygsgenvag>>} [props.genvagar] Långtrycket per modul-id (0.323.0).
+ * @param {Readonly<Record<string, Verktygsgenvag>>} [props.genvagar] Långtrycket per modul-id (0.330.0).
  */
 function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sprak, t, oppen, setOppen, genvagar }) {
   const basId = useId();
@@ -347,7 +347,7 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
 }
 
 /**
- * Rutans länk, med verktygets långtryck (0.323.0, lifehub.app#1349). CP 2026-12-15: ett långtryck på ett verktyg öppnar dess "Ny …", också här
+ * Rutans länk, med verktygets långtryck (0.330.0, lifehub.app#1349). CP 2026-12-15: ett långtryck på ett verktyg öppnar dess "Ny …", också här
  * på sidan Verktyg. `genvag` är appens `skapa` eller `langtryck` för verktyget (`genvagar` på `OpsGruppHubb`), och utan den går rutan inte att
  * hålla in och beter sig som förut. Rutan dämpas medan den hålls, som bottenraden.
  *
@@ -616,10 +616,10 @@ function ValbarPost({ modul: m, sprak, t, installera, onNavigate, visaAgarRad, a
  * @param {{ href?: string, onClick?: (id?: string) => void | Promise<unknown>, onInstallera?: (id: string) => void | Promise<unknown>, etikett?: string }} [props.installera] Vägen till modulvalet. Appen skickar den bara för den som får välja appar: ägaren, och sedan 0.128.0 en admin (0.87.0, lifehub.app#129). Ett tryck på en streckad ruta anropar `onInstallera` med appens id, annars `onClick` med appens id, eller så öppnas `href`. Ett löfte ur appen gör rutan upptagen tills det är klart. `etikett` är första ordet i rutans namn, förval "Lägg till" (sv), "Add" (en).
  * @param {Readonly<Record<string, import("react").ReactNode>>} [props.ikoner] (0.241.0) Ikonen per modul-id för ett tillägg utan kort (`hubb: null`), på dess streckade kort. Ett kort med egen ikon (`hubb.ikon`) använder den. Utan ikon ritas ett plus.
  * @param {import("react").ReactNode} [props.atgard] (0.103.0) Åtgärden i sidans huvud, till exempel `<OpsVyAtgard>Skapa app</OpsVyAtgard>`.
- * @param {Readonly<Record<string, Verktygsgenvag>>} [props.genvagar] (0.323.0, lifehub.app#1349) Vad ett långtryck på rutan skapar, per modul-id: `skapa`
+ * @param {Readonly<Record<string, Verktygsgenvag>>} [props.genvagar] (0.330.0, lifehub.app#1349) Vad ett långtryck på rutan skapar, per modul-id: `skapa`
  *   (en nyckel som skalet öppnar) eller `langtryck` (appens egen). CP 2026-12-15: ett långtryck på ett verktyg öppnar dess "Ny …". En ruta utan genväg går
  *   inte att hålla in. Med minst en genväg står en rad under rutorna som säger att verktygen går att hålla in.
- * @param {{ val: import("./PersonligaVerktyg.jsx").PersonligaVerktyg, oppen: boolean, onOppen: (oppen: boolean) => void }} [props.anpassa] (0.323.0, lifehub.app#1349)
+ * @param {{ val: import("./PersonligaVerktyg.jsx").PersonligaVerktyg, oppen: boolean, onOppen: (oppen: boolean) => void }} [props.anpassa] (0.330.0, lifehub.app#1349)
  *   Personens verktyg i toppen. CP 2026-12-15: valet görs under Anpassa i Verktyg, "som ska synas tydligt". Huvudet får knappen Anpassa, och öppen visar
  *   sidan samma formulär som verktygsbladet ovanför rutorna. `oppen` styrs av appen, så att en rad i Menyn kan leda hit öppen.
  */

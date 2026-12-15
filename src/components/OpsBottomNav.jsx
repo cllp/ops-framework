@@ -222,6 +222,12 @@ function OpsBottomNavRitad({
         data-tangentbord={tangentbordUppe ? "uppe" : undefined}
         className={cx("pointer-events-none fixed inset-x-0 bottom-0 z-(--z-chrome) px-4 pb-(--safe-bottom) md:hidden", tangentbordUppe && "hidden")}
       >
+        {/* ⛔ KANTEN ÄVEN I DEN FLYTANDE RADEN (lifehub.app#1337, CP:s skärmbild 2026-12-15 "Kolla detalj i kalender hur den skär i botten"). En
+            panel slutar `--panel-botten` upp, som räknar med `--bottom-nav-overhang`. Den klassiska raden fyller remsan med sin kant, den flytande
+            hade ingen och är genomskinlig, så sidan bakom syntes i 16 px mellan panelen och kapseln (mätt i Chromium vid 390 px: panelen slutade
+            på 755,5, raden började på 771,5). Kanten täcker remsan och raden bakom kapseln medan en panel är öppen, i panelens färg och i radens
+            lager bakom knapparna. `pointer-events-auto`: ett tryck på den hör till raden (`OVANFOR_PANEL`) och stänger ingen panel. */}
+        {panelOppen ? <div data-panelkant="" aria-hidden="true" className="pointer-events-auto absolute inset-x-0 -top-(--bottom-nav-overhang) bottom-0 -z-10 bg-canvas" /> : null}
         <div className="mx-auto flex h-(--bottom-nav-h) max-w-md items-center gap-3">
           <div data-flytande-kapsel="" className="pointer-events-auto flex min-w-0 flex-1 items-stretch rounded-full bg-raised/90 px-2 shadow-lg backdrop-blur-md">
             <Dampad pa={panelOppen}>
@@ -378,7 +384,7 @@ function OpsBottomNavRitad({
   );
 }
 
-/* ⛔ #685: `LANGTRYCK_SYNS` (ikonen dämpas medan den hålls) bor i `useLangtryck.js` sedan 0.323.0, så att alla verktygsytor visar samma sak. */
+/* ⛔ #685: `LANGTRYCK_SYNS` (ikonen dämpas medan den hålls) bor i `useLangtryck.js` sedan 0.330.0, så att alla verktygsytor visar samma sak. */
 
 /**
  * Långtrycken i bottenraden som egna knappar, för den som inte kan hålla in (cllp/ops-framework#685).

@@ -15,7 +15,7 @@ export const PERSONLIGA_VERKTYG_TAK = Object.freeze({ mobil: 3, dator: 6 });
  * @property {ReadonlyArray<string>} valda Fästa adresser i personens ordning.
  * @property {ReadonlyArray<string>} ordning Verktygsbladets personliga ordning.
  * @property {(val: { valda: string[], ordning: string[] }) => void | Promise<void>} onSpara Appen äger lagringen, aldrig gruppens installerade moduler.
- * @property {"enhet" | "konto"} [sparasPa] (0.323.0, lifehub.app#1349) Var appen sparar valet, så att formuläret säger det som är sant. Förval
+ * @property {"enhet" | "konto"} [sparasPa] (0.330.0, lifehub.app#1349) Var appen sparar valet, så att formuläret säger det som är sant. Förval
  *   "enhet" (webbläsaren). "konto" när appen sparar det på personens konto för gruppen (CP 2026-12-15: "skall sparas på kontot för den gruppen
  *   man ställer in"). Ramverket sparar ingenting själv: ordet är det enda som skiljer.
  */
