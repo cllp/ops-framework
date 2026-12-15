@@ -7869,8 +7869,19 @@ async function kalenderRader() {
       const m = await page.evaluate(() => {
         const lista = document.querySelector("[data-radix-popper-content-wrapper] [data-kalenderlista]");
         if (!lista) return { ytor: 0, under: 0, laga: 0, brott: ["ingen kalenderlista i menyn"] };
-        const ytor = [...lista.querySelectorAll("[data-kalenderrad-yta], [data-kalendervisning-knapp], [data-visa-bara]")].filter((e) => e.getBoundingClientRect().height > 0);
-        const laga = ytor.filter((e) => e.hasAttribute("data-kalenderrad-yta") && e.getBoundingClientRect().height < 44 - 0.5).length;
+        const ytor = [...lista.querySelectorAll("[data-kalenderrad-yta]")].filter((e) => e.getBoundingClientRect().height > 0);
+        const laga = ytor.filter((e) => e.getBoundingClientRect().height < 44 - 0.5).length;
+        // ⛔ "UNDER EN RAD" MÄTS PÅ DAGENS ELEMENT (granskningen av PR 743): allt i en kalenderrad som syns och börjar nedanför radens yta. Här räknades `[data-kalendervisning-knapp]` och
+        // `[data-visa-bara]`, som inte finns sedan 0.323.0, och kravet på noll kunde då aldrig falla. Kommer en knapp eller en utfällning tillbaka under raden räknas den här.
+        const underRad = [...lista.querySelectorAll("[data-kalenderrad]")].flatMap((rad) => {
+          const y = rad.querySelector("[data-kalenderrad-yta]");
+          if (!y) return [];
+          const botten = y.getBoundingClientRect().bottom;
+          return [...rad.querySelectorAll("*")].filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.height > 0 && r.width > 1 && r.top >= botten - 0.5;
+          });
+        });
         const brott = [];
         for (let i = 1; i < ytor.length; i += 1) {
           const a = ytor[i - 1].getBoundingClientRect();
@@ -7878,7 +7889,7 @@ async function kalenderRader() {
           const etikett = (/** @type {Element} */ e) => (e.textContent || "").trim().slice(0, 30);
           if (b.top < a.bottom - 0.5) brott.push(`"${etikett(ytor[i])}" börjar ${(a.bottom - b.top).toFixed(1)} px inne i "${etikett(ytor[i - 1])}"`);
         }
-        return { ytor: ytor.length, under: ytor.filter((e) => !e.hasAttribute("data-kalenderrad-yta")).length, laga, brott };
+        return { ytor: ytor.length, under: underRad.length, laga, brott };
       });
       matt.push(`${namn}: ${m.ytor} ytor, ${m.under} knappar under en rad, ${m.laga} rader under 44 px, ${m.brott.length} överlapp`);
       krav(m.ytor >= 4 && m.under === 0 && m.laga === 0, `${namn}: ${m.ytor} rader, ${m.under} knappar under en rad och ${m.laga} rader under 44 px, väntat minst 4 rader (golv), ingen knapp under en rad och inga låga rader (0.323.0).`);

@@ -38,7 +38,7 @@ const matListan = (page) =>
     });
     const versaler = [...lista.querySelectorAll("[data-kalendersektion] > p, [data-kalenderlista-rubrik] h3")].filter((p) => getComputedStyle(p).textTransform === "uppercase").length;
     const ruta = lista.querySelector("[data-kalenderrad-ruta]")?.getBoundingClientRect();
-    return { bredd: Math.round(r.width), hoger: Math.round(r.right), vw: innerWidth, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, rader, versaler, ruta: ruta ? Math.round(ruta.width) : 0, tips: (lista.querySelector("[data-kalenderlista-tips]")?.textContent || "").trim() };
+    return { bredd: Math.round(r.width), hoger: Math.round(r.right), vw: innerWidth, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, rader, versaler, ruta: ruta ? Math.round(ruta.width) : 0, tips: (/** @type {HTMLElement | null} */ (lista.querySelector("[data-kalenderlista-tips]"))?.innerText || "").trim() };
   });
 
 const { sida, stada } = await byggYta({ rot, yta: path.join("scripts", "lib", "kalendervalet-yta.jsx"), namn: "kalendervalet" });
@@ -65,7 +65,8 @@ try {
         krav(m.rader.every((r) => r.h >= 44), `${namn}: en kalenderrad är lägre än 44 px (${m.rader.map((r) => r.h).join("/")}).`);
         krav(m.versaler === 0, `${namn}: ${m.versaler} rubriker i versaler.`);
         krav(m.rader.every((r) => r.menySyns === !telefon), `${namn}: ⋮ ${telefon ? "syns under 768 px" : "syns inte från 768 px"} (${m.rader.map((r) => r.menySyns).join("/")}).`);
-        krav(/^Tryck för att visa eller dölja\./.test(m.tips), `${namn}: raden längst ned säger "${m.tips}".`);
+        // Det som SYNS (`innerText`): med finger under 768 px, med mus från 768 px.
+        krav(telefon ? /^Tryck för att visa eller dölja\. Håll in/.test(m.tips) : /^Klicka för att visa eller dölja\. Högerklicka eller välj ⋮/.test(m.tips), `${namn}: raden längst ned säger "${m.tips}".`);
       }
       const blad = page.locator("[data-filterblad]");
       await blad.screenshot({ path: fil("blad") });

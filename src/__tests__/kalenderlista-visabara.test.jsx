@@ -77,6 +77,10 @@ function valjVisaBara() {
 /** Långtrycket och valet i menyn: det 0.151.0 till 0.322.0 gjorde med långtrycket ensamt. @param {string} id */
 function langtryck(id) {
   hallIn(id);
+  // Släppskyddet (granskningen av PR 743): ett tryck i menyn inom släppfönstret räknas inte.
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
   valjVisaBara();
 }
 

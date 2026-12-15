@@ -31,6 +31,8 @@ export const ORD_OPSKALENDERLISTA = {
   visaSomForut: { sv: "Visa som förut", en: "Show as before" },
   tips: { sv: "Tryck för att visa eller dölja. Håll in en kalender för Visa bara den här och hur den visas.", en: "Tap to show or hide. Press and hold a calendar for Show only this and how it is shown." },
   tipsEn: { sv: "Tryck för att visa eller dölja. Håll in kalendern för hur den visas.", en: "Tap to show or hide. Press and hold the calendar for how it is shown." },
+  tipsMus: { sv: "Klicka för att visa eller dölja. Högerklicka eller välj ⋮ för Visa bara den här och hur kalendern visas.", en: "Click to show or hide. Right-click or choose ⋮ for Show only this and how the calendar is shown." },
+  tipsMusEn: { sv: "Klicka för att visa eller dölja. Högerklicka eller välj ⋮ för hur kalendern visas.", en: "Click to show or hide. Right-click or choose ⋮ for how the calendar is shown." },
   kontoFelLas: { sv: "Valen gick inte att hämta från kontot. Det som visas är från den här enheten.", en: "Your choices could not be fetched from your account. What you see is from this device." },
   kontoFelSkriv: { sv: "Valet sparades inte på kontot. Det gäller på den här enheten tills det lyckas.", en: "Your choice was not saved to your account. It applies on this device until it succeeds." },
   kontoFelForManga: { sv: "För många val sparade. De får inte plats på kontot och gäller bara på den här enheten. Välj Visa alla för att börja om.", en: "Too many choices saved. They do not fit on your account and apply only on this device. Choose Show all to start over." },
@@ -38,7 +40,8 @@ export const ORD_OPSKALENDERLISTA = {
 };
 
 /**
- * Sektionernas namn före 0.323.0. Appen deklarerar dem fortfarande (lifehub.app `kalendersektioner`), och de ska hamna i samma sektion som de korta namnen.
+ * De uttryckliga namnen på standardsektionerna, som appen deklarerar (lifehub.app `kalendersektioner`). De binds till standardsektionerna (`SEKTIONSNYCKEL`), och rubriken
+ * som ritas är det korta namnet på listans språk (Gruppens, Mina).
  */
 const GAMLA_SEKTIONSNAMN = { gruppens: ["Gruppens kalendrar", "Group calendars"], mina: ["Mina kalendrar", "My calendars"] };
 
@@ -103,11 +106,12 @@ export function OpsKalenderLista({ kalendrar, syn, sektioner, efter, sprak: spra
         <h3 id={`${id}-rubrik`} className="m-0 text-meta font-medium text-ink-muted">
           {rubrik || o.rubrik}
         </h3>
-        {/* ⛔ VISA ALLA GÖR DET RADEN "ALLA KALENDRAR" GJORDE: tar fram det som är på från start (`aterstall`). Den är alltid tryckbar: ett tryck när allt redan är som från start ändrar ingenting. */}
+        {/* ⛔ VISA ALLA GÖR DET DEN SÄGER (granskningen av PR 743): varje kalender syns, också de som är av från start (Ärenden). Raden "Alla kalendrar" gick tillbaka till
+            förvalen (`aterstall`), och då syntes inte en kalender som var av från start. Den är alltid tryckbar: ett tryck när allt redan syns ändrar ingenting. */}
         <button
           type="button"
           data-visa-alla=""
-          onClick={syn.aterstall}
+          onClick={syn.visaAlla}
           className="-mr-2 inline-flex min-h-11 cursor-pointer items-center rounded-base px-2 text-etikett font-medium text-accent transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:min-h-8"
         >
           {o.visaAlla}
@@ -146,8 +150,11 @@ export function OpsKalenderLista({ kalendrar, syn, sektioner, efter, sprak: spra
         </div>
       ))}
       {kalendrar.length > 0 ? (
+        // ⛔ TVÅ FORMER AV RADEN (granskningen av PR 743): under 768 px är fingret vägen och långtrycket finns, från 768 px håller musen inte in (`utanMus`) och vägen är högerklick eller ⋮.
+        // Samma brytpunkt som ⋮ syns vid. Den form som inte gäller är `display: none` och läses inte upp.
         <p data-kalenderlista-tips="" className="m-0 mt-3 px-2 text-meta text-ink-muted">
-          {syn.kanVisaBara ? o.tips : o.tipsEn}
+          <span className="md:hidden">{syn.kanVisaBara ? o.tips : o.tipsEn}</span>
+          <span className="max-md:hidden">{syn.kanVisaBara ? o.tipsMus : o.tipsMusEn}</span>
         </p>
       ) : null}
       {efter}
@@ -170,6 +177,8 @@ function Kalenderrad({ k, syn, o }) {
   const visning = syn.visning(k.id);
   const ensam = syn.arEnsam(k.id);
   const radRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  // Rutan, dit fokus går när menyn stängs efter Shift+F10 eller ett långtryck (`aterFokus`), i stället för till ⋮.
+  const rutaRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
   // Punkten där fingret eller musen gick ner, så att menyn öppnas där och inte i ett hörn (samma som `RadGester`).
   const senaste = useRef(/** @type {{ x: number, y: number } | null} */ (null));
   const [punkt, setPunkt] = useState(/** @type {{ x: number, y: number } | null} */ (null));
@@ -205,6 +214,7 @@ function Kalenderrad({ k, syn, o }) {
     <div ref={radRef} data-kalenderrad={k.id} data-syns={syns ? "ja" : "nej"} data-visning={visning} className="flex items-center">
       <div {...lang.handelser} onPointerDownCapture={minnsPunkt} onContextMenuCapture={minnsPunkt} onKeyDownCapture={() => { senaste.current = null; }} data-kalenderrad-yta="" className={cx("flex min-w-0 flex-1", LANGTRYCK_KLASS)}>
         <button
+          ref={rutaRef}
           type="button"
           role="checkbox"
           aria-checked={syns}
@@ -242,7 +252,9 @@ function Kalenderrad({ k, syn, o }) {
       {/* ⛔ ⋮ FÖR MUS, TANGENTBORD OCH SKÄRMLÄSARE. Från 768 px syns den. Under 768 px är långtrycket vägen, och knappen är dold för ögat men inte för skärmläsaren,
           och den syns när tangentbordet ger den fokus. `focus-visible` och inte `focus-within`: när menyn stängs efter ett långtryck lämnar Radix fokus på knappen, och den ska
           då inte dyka upp under fingret. */}
-      <span data-kalenderrad-meny="" className="flex shrink-0 max-md:sr-only max-md:has-[:focus-visible]:not-sr-only">
+      {/* ⛔ ANKARET KRYMPER INTE MEDAN MENYN ÄR ÖPPEN (granskningen av PR 743): öppnas menyn med ⋮ från tangentbordet flyttar fokus in i menyn, och utan `data-state=open` hade ⋮ blivit 1 px
+          och menyn hoppat dit. */}
+      <span data-kalenderrad-meny="" className="flex shrink-0 max-md:sr-only max-md:has-[:focus-visible]:not-sr-only max-md:has-[[data-state=open]]:not-sr-only">
         <OpsAtgardsblad
           namn={k.namn}
           poster={poster}
@@ -251,6 +263,9 @@ function Kalenderrad({ k, syn, o }) {
           onOppnadVid={(oppen) => {
             if (!oppen) setPunkt(null);
           }}
+          // ⛔ SLÄPPSKYDDET ÄR RADENS (granskningen av PR 743): klicket när fingret lyfts efter långtrycket ska inte välja något i menyn som öppnades under det.
+          slapp={lang}
+          aterFokus={rutaRef}
           overst={() => (
             <div data-kalendervisning="" className="flex flex-col gap-1.5 px-3 pt-1 pb-2">
               <p className="m-0 text-meta text-ink-muted">{o.visasSom}</p>
@@ -297,12 +312,17 @@ function sektionerFor(kalendrar, deklarerade, o) {
   const nyckelPa = (k) => (typeof k.sektion === "string" && k.sektion.trim() ? nyckelFor(k.sektion.trim()) : k.grupp ? STANDARD_GRUPP : STANDARD_MINA);
   /** @type {Map<string, { namn: string, tomText?: string, rader: import("./OpsCalendar.jsx").KalenderVal[] }>} */
   const karta = new Map();
-  // Utan deklarerade sektioner är det de två gamla som gäller: gruppens (bara med rader) och mina (alltid, med sin tomrad).
-  const start = deklarerade ?? [{ namn: o.gruppens }, { namn: o.mina, tomText: o.minaTom }];
+  // Utan deklarerade sektioner är det de två gamla som gäller: gruppens (bara med rader) och mina (alltid, med sin tomrad). De sätts med sina nycklar, inte sina namn: de korta namnen
+  // ("Gruppens", "Mina") binds inte (`SEKTIONSNYCKEL`).
+  /** @type {{ nyckel: string, namn: string, tomText?: string }[]} */
+  const start = deklarerade
+    ? deklarerade.filter((s) => s && typeof s.namn === "string" && s.namn).map((s) => ({ nyckel: nyckelFor(s.namn), namn: s.namn, tomText: s.tomText }))
+    : [
+        { nyckel: STANDARD_GRUPP, namn: "" },
+        { nyckel: STANDARD_MINA, namn: "", tomText: o.minaTom },
+      ];
   for (const s of start) {
-    if (!s || typeof s.namn !== "string" || !s.namn) continue;
-    const nyckel = nyckelFor(s.namn);
-    if (!karta.has(nyckel)) karta.set(nyckel, { namn: rubrikFor(nyckel, s.namn), tomText: s.tomText, rader: [] });
+    if (!karta.has(s.nyckel)) karta.set(s.nyckel, { namn: rubrikFor(s.nyckel, s.namn), tomText: s.tomText, rader: [] });
   }
   for (const k of kalendrar) {
     const nyckel = nyckelPa(k);
@@ -321,16 +341,13 @@ const STANDARD_MINA = "standard:mina";
 const EGEN_SEKTION = "eget:";
 
 /**
- * Standardnamnen på varje språk till sin nyckel. Hämtade ur ordboken, så att ett nytt språk där följer med.
- * ⛔ OCKSÅ DE GAMLA LÅNGA NAMNEN (0.323.0): appen deklarerar "Gruppens kalendrar" och "Mina kalendrar", och de ska binda till samma sektion som raderna utan `sektion`. Utan dem
- * hade appens deklarerade sektioner stått som egna, tomma eller med en andra rubrik, bredvid standardsektionerna.
+ * Namnen som binds till standardsektionerna, på båda språken: de uttryckliga ("Gruppens kalendrar", "My calendars"), som appen deklarerar.
+ * ⛔ INTE DE KORTA RUBRIKERNA (0.323.0, granskningen av PR 743). "Gruppens", "Mina", "Group" och "Mine" är vanliga ord, och en sektion appen döpt så hade slagits ihop med
+ * standardsektionen. De korta namnen är bara det som ritas; en sektion appen kallar "Mine" är appens egen (`EGEN_SEKTION`).
  */
 const SEKTIONSNYCKEL = new Map(
-  /** @type {Array<[string, string]>} */ (
-    [
-      ...Object.entries({ [STANDARD_GRUPP]: ORD_OPSKALENDERLISTA.gruppens, [STANDARD_MINA]: ORD_OPSKALENDERLISTA.mina }).flatMap(([nyckel, ord]) => Object.values(ord).map((text) => /** @type {[string, string]} */ ([text, nyckel]))),
-      ...GAMLA_SEKTIONSNAMN.gruppens.map((text) => /** @type {[string, string]} */ ([text, STANDARD_GRUPP])),
-      ...GAMLA_SEKTIONSNAMN.mina.map((text) => /** @type {[string, string]} */ ([text, STANDARD_MINA])),
-    ]
-  ),
+  /** @type {Array<[string, string]>} */ ([
+    ...GAMLA_SEKTIONSNAMN.gruppens.map((text) => /** @type {[string, string]} */ ([text, STANDARD_GRUPP])),
+    ...GAMLA_SEKTIONSNAMN.mina.map((text) => /** @type {[string, string]} */ ([text, STANDARD_MINA])),
+  ]),
 );

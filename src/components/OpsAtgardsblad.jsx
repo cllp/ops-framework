@@ -60,8 +60,12 @@ export const ORD_OPSATGARDSBLAD = {
  * @param {(oppen: boolean) => void} [props.onOppnadVid] (0.190.0) Anropas när menyn stängs eller öppnas av ⋮, så att den som öppnade utifrån kan släppa sin punkt.
  * @param {boolean} [props.utanKnapp] (0.190.0) Med `baraKnapp`: ingen ⋮ alls, menyn öppnas bara utifrån (`oppnadVid`). Chattens bubbla på pekskärm, där ett långt tryck är vägen och en dold
  *   knapp hade varit tre element per meddelande som ingen ser.
+ * @param {{ iSlappet: () => boolean, stoppaSlappet: (e: any) => void }} [props.slapp] (0.323.0, cllp/lifehub.app#1342) Släppskyddet från kroken som öppnade menyn utifrån (`useLangtryck`).
+ *   ⛔ Menyn kontrollerade bara sin egen krok, och den har inget tryck att mäta när ett långtryck på en annan yta öppnade den: klicket när fingret lyfts kunde välja den rad som låg under
+ *   fingret. Med `slapp` gäller öppnarens tidsfönster också här, för posterna och för det som står överst.
+ * @param {{ current: HTMLElement | null }} [props.aterFokus] (0.323.0) Med `oppnadVid`: dit fokus går när menyn stängs, i stället för till ⋮. Shift+F10 på en rad lämnar fokus på raden.
  */
-export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = false, kort = false, overst, oppnadVid = null, onOppnadVid, utanKnapp = false }) {
+export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = false, kort = false, overst, oppnadVid = null, onOppnadVid, utanKnapp = false, slapp, aterFokus }) {
   const sprak = useOpsSprak();
   const [inreOppen, setOppen] = useState(false);
   // ⛔ ÖPPNAD UTIFRÅN (0.190.0): en punkt betyder öppen. Rutan stängs av samma vägar som annars (utanför, Escape, en post), och `onOppnadVid(false)` släpper punkten.
@@ -218,7 +222,7 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
             aria-describedby={p.beskrivning ? `${forklaringsId}-${p.id}` : undefined}
             className={radKlass({ stor: true })}
             onClick={() => {
-              if (iSlappet()) return;
+              if (iSlappet() || slapp?.iSlappet()) return;
               oppna(false, "knapp");
               p.onValj();
             }}
@@ -301,7 +305,10 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
           className={cx("z-(--z-dropdown) max-w-[calc(100vw-1rem)] max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain", overst ? "w-72" : "w-56", radBehallare())}
           onOpenAutoFocus={fokusForsta}
           onKeyDown={tangenter}
-          onClickCapture={stoppaSlappet}
+          onClickCapture={(e) => {
+            stoppaSlappet(e);
+            slapp?.stoppaSlappet(e);
+          }}
           /*
            * Långtryck sätter `open` utan ett klick på ⋮. Fokus ligger då kvar
            * på body, och DismissableLayer läser det som fokus utanför och
@@ -316,7 +323,15 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
            */
           onCloseAutoFocus={(e) => {
             const aktiv = typeof document === "undefined" ? null : document.activeElement;
-            if (aktiv && aktiv !== document.body && !menyRef.current?.contains(aktiv) && !aktiv.closest("[data-ops-atgard-overst]")) e.preventDefault();
+            if (aktiv && aktiv !== document.body && !menyRef.current?.contains(aktiv) && !aktiv.closest("[data-ops-atgard-overst]")) {
+              e.preventDefault();
+              return;
+            }
+            // ⛔ ÖPPNAD UTIFRÅN MED `aterFokus` (0.323.0): fokus tillbaka dit menyn öppnades, inte till ⋮.
+            if (lage.current === "tryck" && aterFokus?.current) {
+              e.preventDefault();
+              aterFokus.current.focus();
+            }
           }}
         >
           <p data-ops-atgard-namn="" className="m-0 truncate px-3 pt-2 pb-1 text-meta font-medium text-ink-muted">{namn}</p>

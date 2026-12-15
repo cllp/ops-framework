@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { OpsKalenderLista } from "../components/OpsKalenderLista.jsx";
 import { kalenderSynlighetNyckel } from "../lib/kalendersynlighet.js";
 import { useKalenderSynlighet } from "../lib/useKalenderSynlighet.js";
@@ -55,7 +55,10 @@ function peka(el, typ) {
   });
 }
 
-/** Håller in en rad och släpper, med klicket webbläsaren skickar när fingret lyfts. @param {string} id */
+/**
+ * Håller in en rad och släpper, med klicket webbläsaren skickar när fingret lyfts. Väntar sedan ut släppskyddet, som en person gör innan nästa tryck i menyn.
+ * @param {string} id
+ */
 function langtryck(id) {
   peka(yta(id), "pointerdown");
   act(() => {
@@ -63,6 +66,9 @@ function langtryck(id) {
   });
   peka(document, "pointerup");
   fireEvent.click(/** @type {HTMLElement} */ (rad(id).querySelector('[role="checkbox"]')));
+  act(() => {
+    vi.advanceTimersByTime(500);
+  });
 }
 
 describe("rubriken och Visa alla", () => {
@@ -75,7 +81,7 @@ describe("rubriken och Visa alla", () => {
     expect(screen.queryByText("Alla kalendrar")).toBeNull();
   });
 
-  it("Visa alla gör det raden Alla kalendrar gjorde: tar fram det som är på från start", () => {
+  it("Visa alla tar fram kalendrar som personen dolt", () => {
     render(<Lista />);
     fireEvent.click(ruta("Apple Calendar"));
     fireEvent.click(ruta("Barnveckor · Byten"));
@@ -85,7 +91,38 @@ describe("rubriken och Visa alla", () => {
   });
 });
 
+describe("⛔ Visa alla gör det den säger: varje kalender syns (granskningen av PR 743)", () => {
+  const MED_AV = [...KAL, { id: "arenden", namn: "Ärenden", farg: 6, sektion: "Ärenden", avFranStart: true }, { id: "lov", namn: "Lov & Helgdagar", farg: 3, avFranStart: true }];
+
+  it("en kalender som är av från start (Ärenden) syns efter Visa alla, och valet sparas", () => {
+    const lagring = minne();
+    render(<Lista kalendrar={MED_AV} lagring={lagring} />);
+    expect(ruta("Ärenden")).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(ruta("Apple Calendar"));
+    fireEvent.click(screen.getByRole("button", { name: "Visa alla" }));
+    expect(ikryssade()).toEqual(["Ekonomikalendern", "Barnveckor · Byten", "Barnveckor · Pappa", "Lov & Helgdagar", "Apple Calendar", "Ärenden"]);
+    expect(JSON.parse(lagring.varden.get("ops-kalender-synlighet:p:g"))).toEqual({ v: 1, syns: { arenden: true, lov: true }, visning: {} });
+  });
+
+  it("en kalender som personen själv slagit på står kvar på", () => {
+    render(<Lista kalendrar={MED_AV} />);
+    fireEvent.click(ruta("Lov & Helgdagar"));
+    expect(ruta("Lov & Helgdagar")).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(ruta("Barnveckor · Byten"));
+    fireEvent.click(screen.getByRole("button", { name: "Visa alla" }));
+    expect(ruta("Lov & Helgdagar")).toHaveAttribute("aria-checked", "true");
+    expect(ruta("Barnveckor · Byten")).toHaveAttribute("aria-checked", "true");
+    expect(ruta("Ärenden")).toHaveAttribute("aria-checked", "true");
+  });
+});
+
 describe("sektioner och rader", () => {
+  it("⛔ en sektion appen själv döper till Mina eller Mine är appens egen och slås inte ihop med standardsektionen", () => {
+    render(<Lista kalendrar={[KAL[0], KAL[1], { id: "x", namn: "Extra", farg: 2, sektion: "Mine" }]} sektioner={[{ namn: "Mina kalendrar" }, { namn: "Mine" }]} />);
+    expect(screen.getByRole("group", { name: "Mina" }).querySelectorAll('[role="checkbox"]')).toHaveLength(1);
+    expect(screen.getByRole("group", { name: "Mine" }).querySelectorAll('[role="checkbox"]')).toHaveLength(1);
+  });
+
   it("sektionerna heter Gruppens, Mina och appens eget namn, utan versaler, och appens gamla långa namn hamnar i samma sektion", () => {
     render(<Lista sektioner={[{ namn: "Gruppens kalendrar" }, { namn: "Mina kalendrar", tomText: "Inga egna" }, { namn: "Från Apple" }]} />);
     const sektioner = [...document.querySelectorAll("[data-kalendersektion]")];
@@ -116,12 +153,15 @@ describe("sektioner och rader", () => {
     expect(ruta("Barnveckor · Pappa")).toHaveAttribute("aria-checked", "true");
   });
 
-  it("raden längst ned säger hur det går till, och utan Visa bara säger den bara det som finns", () => {
+  it("raden längst ned säger hur det går till med finger och med mus, och utan Visa bara säger den bara det som finns", () => {
+    // jsdom kör ingen CSS: båda formerna finns i DOM:en, och vilken som syns vid vilken bredd mäts i montaget (`scripts/kalendervalet-montage.mjs`).
     const { unmount } = render(<Lista />);
     expect(screen.getByText("Tryck för att visa eller dölja. Håll in en kalender för Visa bara den här och hur den visas.")).toBeTruthy();
+    expect(screen.getByText("Klicka för att visa eller dölja. Högerklicka eller välj ⋮ för Visa bara den här och hur kalendern visas.")).toBeTruthy();
     unmount();
     render(<Lista kalendrar={[KAL[0]]} />);
     expect(screen.getByText("Tryck för att visa eller dölja. Håll in kalendern för hur den visas.")).toBeTruthy();
+    expect(screen.getByText("Klicka för att visa eller dölja. Högerklicka eller välj ⋮ för hur kalendern visas.")).toBeTruthy();
   });
 });
 
@@ -133,6 +173,27 @@ describe("långtrycket öppnar radens meny", () => {
     expect(within(meny).getByRole("menuitem", { name: "Visa bara den här" })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Visning för Apple Calendar" })).toBeTruthy();
     expect(ruta("Apple Calendar")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("⛔ klicket när fingret lyfts väljer inget i menyn som långtrycket öppnade (granskningen av PR 743)", () => {
+    render(<Lista />);
+    peka(yta("apple"), "pointerdown");
+    act(() => {
+      vi.advanceTimersByTime(LANGTRYCK_MS + 50);
+    });
+    peka(document, "pointerup");
+    // Menyn öppnades under fingret: klicket från släppet landar på "Visa bara den här".
+    fireEvent.click(screen.getByRole("menuitem", { name: "Visa bara den här" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Ram" }));
+    expect(ikryssade()).toEqual(["Ekonomikalendern", "Barnveckor · Byten", "Barnveckor · Pappa", "Apple Calendar"]);
+    expect(rad("apple")).toHaveAttribute("data-visning", "handelser");
+    expect(screen.getByRole("menu", { name: "Apple Calendar" })).toBeTruthy();
+    // Ett tryck efter släppfönstret gäller.
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Visa bara den här" }));
+    expect(ikryssade()).toEqual(["Apple Calendar"]);
   });
 
   it("Visa bara den här gör raden ensam, och samma val igen heter Visa som förut och tar tillbaka", () => {
@@ -172,6 +233,18 @@ describe("⛔ mus, tangentbord och skärmläsare: samma meny utan långtryck", (
     fireEvent.keyDown(ruta("Barnveckor · Byten"), { key: "F10", shiftKey: true });
     fireEvent.click(screen.getByRole("menuitem", { name: "Visa bara den här" }));
     expect(ikryssade()).toEqual(["Barnveckor · Byten"]);
+  });
+
+  it("⛔ efter Shift+F10 går fokus tillbaka till rutan när menyn stängs, inte till ⋮ (granskningen av PR 743)", async () => {
+    vi.useRealTimers();
+    render(<Lista />);
+    const r = ruta("Barnveckor · Byten");
+    r.focus();
+    fireEvent.keyDown(r, { key: "F10", shiftKey: true });
+    const meny = await screen.findByRole("menu", { name: "Barnveckor · Byten" });
+    fireEvent.keyDown(meny, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(ruta("Barnveckor · Byten")));
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("högerklick på raden öppnar menyn", () => {

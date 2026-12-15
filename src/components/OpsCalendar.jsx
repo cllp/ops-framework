@@ -1011,8 +1011,8 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
  * @property {1|2|3|4|5|6|string} farg En kulör (`kulor:<grader>`, 0.238.0) eller en äldre ton.
  * @property {boolean} [grupp] Gruppens kalender (annars en av mina).
  * @property {boolean} [forvald] Den som en post utan `kalender` hör till.
- * @property {string} [sektion] (0.134.0) Rubriken kalendern står under i listan Kalendrar, till exempel "Från Mitt konto" eller "Ärenden". Saknas den står en gruppkalender under "Gruppens kalendrar" och
- *   en annan under "Mina kalendrar". Ramverket känner inga sektioner: appen skickar namnet.
+ * @property {string} [sektion] (0.134.0) Rubriken kalendern står under i listan Kalendrar, till exempel "Från Mitt konto" eller "Ärenden". Saknas den står en gruppkalender under "Gruppens" och
+ *   en annan under "Mina" (0.323.0; förut "Gruppens kalendrar" och "Mina kalendrar", som appen fortfarande kan skicka och som hamnar i samma sektion). Ramverket känner inga sektioner: appen skickar namnet.
  * @property {string} [marke] (0.134.0) En rad text under namnet i listan, appens ord, till exempel "Apple, skrivskyddad". Dekor för den som ser, men läses upp med raden.
  * @property {boolean} [avFranStart] (0.134.0) Kalendern är AV tills personen slår på den (Ärenden). Personens eget val vinner alltid, och ett val som en gång gjorts ligger kvar.
  */
@@ -1384,7 +1384,8 @@ export const VECKONUMMER_NYCKEL = "ops-kalender-veckonummer";
  *   `createKalendervalskalla({ kalla, kalenderval }).konto(uid, gruppId)` är Firestore-vägen (reglerna: `kalendervalsregelfragment`). `lagring` är kvar som förhandscache: kalendern ritas direkt med det senast kända och byter
  *   till kontots värde när det kommer. ⛔ Ett val skrivs direkt och ett fel syns i listan, aldrig tyst. Utan `kalenderKonto` (en app utan Firebase) är allt som förut. Se `useKalenderSynlighet`.
  * @param {ReadonlyArray<{ namn: string, tomText?: string }>} [props.kalendersektioner] (0.134.0) Sektionernas ordning och vad som står i en sektion utan kalendrar ("Du har inga kalendrar från Mitt konto
- *   ännu."). Utan den: "Gruppens kalendrar" (bara med rader) och "Mina kalendrar", sedan övriga i den ordning raderna kommer. En sektion utan rader och utan `tomText` ritas inte.
+ *   ännu."). Utan den: Gruppens (bara med rader) och Mina, sedan övriga i den ordning raderna kommer. En sektion utan rader och utan `tomText` ritas inte. ⛔ 0.323.0: "Gruppens kalendrar" och
+ *   "Mina kalendrar" (och "Group calendars", "My calendars") binds till de två standardsektionerna och ritas som Gruppens och Mina; andra namn står som de är.
  * @param {(ids: string[]) => void} [props.onSynligaKalendrar] (0.134.0) Id:n på kalendrarna som syns, i listans ordning, en gång vid start och varje gång mängden ändras. För en vy
  *   som ska följa samma val (Idag) utan en egen lagring. En vy som inte är monterad samtidigt läser i stället samma minne med `useKalenderSynlighet({ minne, kalendrar })`.
  * @param {ReadonlyArray<{ id: string, namn: string, farg?: 1|2|3|4|5|6|string }>} [props.kopieraTill] (0.134.0) Kalendrarna personen får skapa i, för "Kopiera till…" i läspanelen för en

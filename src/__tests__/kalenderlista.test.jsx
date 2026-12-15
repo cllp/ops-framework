@@ -234,16 +234,21 @@ describe("valet: ändras direkt och sparas efteråt, per person och grupp", () =
     expect(anrop).toHaveLength(3);
   });
 
-  it("Visa alla (förut raden Alla kalendrar) tar fram allt som är på från start igen, och rör inte visningen", async () => {
+  /*
+   * ⛔ 0.323.0 (granskningen av PR 743): Visa alla gör VARJE kalender synlig, också Ärenden som är av från start. Raden "Alla kalendrar" gick tillbaka till förvalen, och då stod
+   * Ärenden kvar dold. Knappen i verktygsraden säger antalet, eftersom läget inte är förvalet ("Alla kalendrar" där betyder att allt är som från start).
+   */
+  it("Visa alla (förut raden Alla kalendrar) gör varje kalender synlig, också den som är av från start, och rör inte visningen", async () => {
     rita();
     const lista = await oppnaListan();
+    fireEvent.click(within(lista).getByRole("button", { name: "Åtgärder för Privat" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Ram" }));
     fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Apple Calendar") }));
-    fireEvent.click(within(lista).getByRole("checkbox", { name: kalenderrad("Ärenden") }));
-    expect(screen.getByRole("button", { name: "Kalendrar: 3 kalendrar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Kalendrar: 2 kalendrar" })).toBeTruthy();
     fireEvent.click(within(lista).getByRole("button", { name: "Visa alla" }));
-    expect(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" })).toBeTruthy();
-    expect(within(lista).getByRole("checkbox", { name: kalenderrad("Ärenden") })).toHaveAttribute("aria-checked", "false");
-    expect(within(lista).getByRole("checkbox", { name: kalenderrad("Apple Calendar") })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "Kalendrar: 4 kalendrar" })).toBeTruthy();
+    for (const namn of ["Styrelsen", "Privat", "Apple Calendar", "Ärenden"]) expect(within(lista).getByRole("checkbox", { name: kalenderrad(namn) })).toHaveAttribute("aria-checked", "true");
+    expect(/** @type {HTMLElement} */ (lista.querySelector('[data-kalenderrad="mina"]'))).toHaveAttribute("data-visning", "ram");
   });
 
   it("utan kalenderMinne fungerar listan för den här visningen, och inget skrivs", async () => {
