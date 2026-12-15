@@ -177,7 +177,7 @@ describe("⛔ #446: Idag, en rad med en källa öppnas i samma panel", () => {
     await user.click(screen.getByRole("button", { name: "Faktura Hosting" }));
     const panel = /** @type {HTMLElement} */ (radpanel());
     expect(panel.querySelector("[data-handelsekalla]")?.textContent).toBe("Från Ekonomi");
-    expect(panel.querySelector("[data-handelsedatum]")?.textContent).toBe("Om 3 dagar · Senast 28 okt");
+    expect(panel.querySelector("[data-handelsedatum]")?.textContent).toBe("Senast 28 okt· Om 3 dagar");
     expect(panel.querySelector("[data-handelsemeta]")?.textContent).toContain("Faktura");
     expect(panel.querySelector("[data-handelsebeskrivning]")?.textContent).toBe("1 200 kr");
     expect(within(panel).getByRole("link", { name: "Öppna i Ekonomi" }).getAttribute("href")).toBe("/ekonomi/f1");

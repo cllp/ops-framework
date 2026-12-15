@@ -500,7 +500,9 @@ describe("OpsCalendar som SS (F1)", () => {
     expect(document.querySelectorAll('[data-bandbit="semester"]').length).toBe(1);
     for (const d of ["14", "15", "16"]) expect(screen.getByRole("button", { name: `${d}, 1 post` })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "15, 1 post" }));
-    expect(within(screen.getByRole("region", { name: "Poster den 15 oktober" })).getByText(/14 oktober till 16 oktober · Heldag/)).toBeInTheDocument();
+    // ⛔ 0.327.0 (lifehub.app#1346): posten är en `OpsListrad`, och spannet och Heldag är två delar i radens meta-rad.
+    const meta = /** @type {HTMLElement} */ (screen.getByRole("region", { name: "Poster den 15 oktober" }).querySelector("[data-postrad] [data-listrad-meta]"));
+    expect(meta.textContent).toMatch(/^14 oktober till 16 oktober·Heldag/);
   });
 
   it("tonar ned dagar utan träff när man söker, och säger antalet, också noll", () => {

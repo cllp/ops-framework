@@ -10,7 +10,7 @@ import { OpsPill } from "../components/OpsPill.jsx";
  * avsnitt 25). Här provas det jsdom kan svara på: vad som kastar, och att två märken delar EN klassrad.
  */
 describe("OpsRollmarke", () => {
-  it("skriver appens ord och har samma mått som brådskans Försenat", () => {
+  it("skriver appens ord i raden, och brådskan är inget märke bredvid den", () => {
     render(
       <OpsEventList
         events={[{ id: "a", title: "Moms", daysLeft: -2, role: <OpsRollmarke kind="human" label="Du" /> }]}
@@ -18,11 +18,11 @@ describe("OpsRollmarke", () => {
     );
     const du = screen.getByText("Du");
     const forsenat = screen.getByText("Försenat");
-    // ⛔ Samma konstant på båda. En kopia av klassraden hade glidit isär första gången någon rättade den ena.
-    for (const klass of ROLLMARKE_MATT.split(" ")) {
-      expect(du.className).toContain(klass);
-      expect(forsenat.className).toContain(klass);
-    }
+    for (const klass of ROLLMARKE_MATT.split(" ")) expect(du.className).toContain(klass);
+    // ⛔ 0.327.0 (lifehub.app#1346): brådskan står i rött i meta-raden, inte som ett märke med rollmärkets mått.
+    expect(forsenat).toHaveClass("text-danger");
+    expect(forsenat.className).not.toContain("rounded");
+    expect(du.closest("[data-listrad-meta]")).toBe(forsenat.closest("[data-listrad-meta]"));
   });
 
   it("kastar utan ord och på en okänd roll", () => {

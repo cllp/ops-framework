@@ -6,11 +6,12 @@ import { attachmentSize, isImage } from "../lib/file.js";
 import { handelsetid } from "../lib/handelsepanel.js";
 import { DATUM_EJ_SATT } from "../lib/handelsemodell.js";
 import { fargprick } from "../lib/kalenderfarg.js";
-import { slagText } from "../lib/slag.js";
+import { slagPrick } from "../lib/slag.js";
 import { text } from "../lib/sprak.js";
 import { tillaggFor } from "../lib/tillagg.js";
 import { AndraIkon, DatumIkon, FilIkon, KlockaIkon, PilHogerIkon, PlatsIkon } from "./icons.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
+import { OpsHelp } from "./OpsHelp.jsx";
 import { OpsStatusDot } from "./OpsStatusDot.jsx";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 import { HandelseDelning } from "./HandelseDelning.jsx";
@@ -66,6 +67,12 @@ import { Knapprad } from "./Knapprad.jsx";
  *   i stället för ett datum, och ritar ingen tid.
  * @property {string} [nar] (0.145.0, cllp/ops-framework#446) När, i appens egna ord ("Om 3 dagar, senast 28 okt"), för en rad som inte har ett riktigt datum
  *   (en rad i Idag har bara en text). Står i informationsrutan i stället för "Datum ej satt" när `datum` saknas. Har raden ett `datum` gäller datumet.
+ * @property {string} [narTillagg] (0.327.0, lifehub.app#1346) Det som följer `nar` i grått på samma rad ("76 dagar sen" efter "Förföll 30 sep").
+ * @property {boolean} [forsenad] (0.327.0) Posten är försenad: datumraden står i rött. Ordet står i `nar` ("Förföll"), så färgen bär inte betydelsen ensam.
+ * @property {ReadonlyArray<{ etikett: string, varde: import("react").ReactNode, under?: import("react").ReactNode }>} [fakta] (0.327.0) Faktan som etikett och
+ *   värde, med luft och utan streck. `under` står i grått under värdet (ett organisationsnummer under namnet). Ersätter en tabell i `beskrivning`.
+ * @property {string} [anteckning] (0.327.0) En anteckning skriven för en människa, i en mjuk ruta under faktan.
+ * @property {string} [hjalp] (0.327.0) Systemtext om posten ("Försvinner när underlaget ändras"): står bakom frågetecknet överst, inte i faktan.
  * @property {string} [slutDatum] Sista dagen, inklusive.
  * @property {string} [tid] `HH:MM`.
  * @property {string} [slutTid] `HH:MM`.
@@ -159,6 +166,8 @@ import { Knapprad } from "./Knapprad.jsx";
  * @param {string} [props.skapadAvEtikett] (0.43.0, #224) Förval "Skapad av".
  * @param {string} [props.iModulEtikett] (0.43.0, #224) Ordet före modulen efter en skapare. Förval "i".
  * @param {string} [props.franModulEtikett] (0.43.0, #224) Ordet före modulen utan skapare. Förval "Från".
+ * @param {string} [props.hjalpEtikett] (0.327.0) Frågeteckets namn för skärmläsaren. Förval "Om posten".
+ * @param {string} [props.anteckningEtikett] (0.327.0) Rubriken i anteckningens ruta. Förval "Anteckning".
  * @param {(href: string, event: any) => void} [props.onNavigate] (0.43.0, #224) Anropas när länken tillbaka till modulens post trycks, i stället för webbläsarens navigering.
  * @param {ReadonlyArray<import("../lib/modul.js").Modul>} [props.moduler] (0.60.0, #251) Appens moduler, ur `validateModuler`. Deras tillägg på platsen
  *   `handelse.sektion` ritas som sektioner efter informationsrutan, med etiketten som rubrik och komponenten med `{ handelse, grupp }`.
@@ -222,6 +231,8 @@ function OpsHandelsePanelRitad({
   skapadAvEtikett = ORD_OPSHANDELSEPANEL.skapadAvEtikett.sv,
   iModulEtikett = ORD_OPSHANDELSEPANEL.iModulEtikett.sv,
   franModulEtikett = ORD_OPSHANDELSEPANEL.franModulEtikett.sv,
+  hjalpEtikett = ORD_OPSHANDELSEPANEL.hjalpEtikett.sv,
+  anteckningEtikett = ORD_OPSHANDELSEPANEL.anteckningEtikett.sv,
   onNavigate,
   moduler,
   grupp,
@@ -318,133 +329,183 @@ function OpsHandelsePanelRitad({
   }
 
   const tid = handelsetid(handelse, sprak);
-  const slagfarg = handelse.typ ? slagText(handelse.typ.slag, handelse.typ.namn, "OpsHandelsePanel") : null;
+  // ⛔ SAMMA SMALA KANT SOM RADEN I LISTAN (0.327.0, lifehub.app#1346), ur samma palett och med typens namn som ord.
+  const kantklass = handelse.typ ? slagPrick(handelse.typ.slag, handelse.typ.namn, "OpsHandelsePanel") : null;
   const statusord = handelse.status ? (statusWords[handelse.status] ?? "") : "";
-  const harMetarad = Boolean(handelse.typ || handelse.grupp || handelse.kalender);
+  const harMetarad = Boolean(handelse.typ || handelse.grupp || handelse.kalender || handelse.kalla);
   const kopieraVal = kopieraTill ?? [];
   const kopieradPa = kopierad ?? [];
+  // ⛔ "FRÅN EKONOMI" STÅR EN GÅNG (0.327.0). Källraden (`kalla`) och ursprunget sade samma sak på två rader. Ursprungsraden står kvar när den säger mer:
+  // vem som skapade posten, eller en länk tillbaka till modulen.
+  const visaUrsprung = Boolean((handelse.skapadAv && handelse.skapad) || (handelse.ursprung && (!handelse.kalla || handelse.ursprung.url)));
+  /*
+   * ⛔ SYSTEMTEXTEN BAKOM FRÅGETECKNET (CP 2026-12-15: "systemtext bakom frågetecknet"). Det panelen vet om posten men som inte är posten: när den
+   * försvinner (`hjalp`), och varför den inte går att dela. Det skälet stod till 0.322 längst ned ovanför knappen, med ett streck över; nu står bara
+   * huvudknappen där, och skälet går att läsa den som undrar.
+   */
+  const delaSkal = knapprad ? (knapprad.dela ?? { skal: delaStandardSkal }) : null;
+  const hjalptext = [
+    handelse.hjalp ? <p key="hjalp" className="m-0">{handelse.hjalp}</p> : null,
+    delaSkal && delaSkal.skal !== undefined ? (
+      <p key="dela" data-knapprad-skal="" className="m-0 wrap-anywhere">
+        <span className="font-medium text-ink">{delaSkalForord}</span> {delaSkal.skal}
+        {delaSkal.istallet ? (
+          <>
+            {" "}
+            <span className="font-medium text-ink">{delaIstalletForord}</span> {delaSkal.istallet}
+          </>
+        ) : null}
+      </p>
+    ) : null,
+  ].filter(Boolean);
+  const fakta = (handelse.fakta ?? []).filter((f) => f && f.etikett && f.varde !== undefined && f.varde !== null && f.varde !== "");
   return (
     <section ref={ref} tabIndex={-1} aria-labelledby={rubrikId} data-handelsepanel="" className={cx(kolumn, "outline-none", knapprad && "min-h-full")}>
-      {/* ⛔ SS `mb-2 sm:mb-4` under raden: luften bor i raden och inte i rubriken, så den följer med om raden byts. */}
-      <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start md:mb-2" />
-
-      {/* ⛔ TITELN OCH STATUSEN PÅ SAMMA RAD, STATUSEN TILL HÖGER (SS `EventDetailInlinePanel.jsx:56-60`). Titeln får hela resten av
-          raden och bryter hellre än trunkeras: en händelse som heter något långt ska gå att läsa. */}
-      <div className="mt-1 flex items-start justify-between gap-3">
-        <h1 id={rubrikId} className="m-0 min-w-0 flex-1 text-titel leading-tight text-ink wrap-anywhere md:text-sida">
-          {handelse.titel}
-        </h1>
-        {handelse.status ? (
-          <span data-handelsestatus="" className="flex shrink-0 items-center gap-1.5 pt-0.5 text-meta font-medium text-ink-secondary">
-            <OpsStatusDot status={handelse.status} label={statusord} />
-            {/* ⛔ ORDET SYNS HÄR, och inte bara för skärmläsaren som i en listrad: på en egen sida finns plats, och en färgad prick ensam säger ingenting
-                för den som inte lärt sig färgerna. `akut` skriver `OpsStatusDot` ut själv, så ordet ritas inte två gånger. */}
-            {handelse.status !== "akut" ? <span aria-hidden="true">{statusord}</span> : null}
-          </span>
-        ) : null}
-        {/* ⛔ PENNAN STÅR I TITELRADEN, TILL HÖGER OM STATUSEN (SS `EventDetailInlinePanel.jsx:84-86`: `p-2`, `Edit w-5`, `title` och
-            `aria-label` "Redigera", bara när `onEdit` finns). Under md är träffytan 44 px (SS `p-2` ger 36); en ikon ensam har ett namn. */}
-        {onRedigera || atgarder ? (
-          <div className="flex shrink-0 items-center gap-1">
-            {onRedigera ? (
-              <button
-                type="button"
-                data-handelse-redigera=""
-                onClick={onRedigera}
-                aria-label={redigeraEtikett}
-                title={redigeraEtikett}
-                className="-my-1 inline-flex size-11 cursor-pointer items-center justify-center rounded-base text-ink-muted transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent md:size-9"
-              >
-                <AndraIkon size={20} />
-              </button>
-            ) : null}
-            {atgarder}
+      {/* ⛔ SS `mb-2 sm:mb-4` under raden: luften bor i raden och inte i rubriken, så den följer med om raden byts. Frågetecknet till höger. */}
+      <div className="flex items-start justify-between gap-3 md:mb-2">
+        <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />
+        {hjalptext.length > 0 ? (
+          <div data-handelsehjalp="" className="flex min-w-0 flex-col items-end text-right">
+            <OpsHelp title={null} label={hjalpEtikett}>
+              <div className="flex max-w-prose flex-col gap-1 text-left">{hjalptext}</div>
+            </OpsHelp>
           </div>
         ) : null}
       </div>
 
-      {harMetarad ? (
-        <div data-handelsemeta="" className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-ink-muted">
-          {handelse.typ ? (
-            <span className="flex min-w-0 items-center gap-1">
-              {handelse.typ.ikon ? (
-                <span aria-hidden="true" className={cx("flex shrink-0 items-center", slagfarg ?? "text-ink-muted")}>
-                  {handelse.typ.ikon}
-                </span>
-              ) : null}
-              <span className="min-w-0">{handelse.typ.namn}</span>
-            </span>
+      {/* ⛔ TITELN, META-RADEN OCH KANTEN I ETT BLOCK (0.327.0): kanten står bredvid båda, som raden i listan. Statusen till höger om titeln (SS
+          `EventDetailInlinePanel.jsx:56-60`). Titeln bryter hellre än trunkeras: på en egen sida ska ett långt namn gå att läsa. */}
+      <div className="mt-1 flex items-start gap-3">
+        {kantklass ? <span aria-hidden="true" data-handelsekant="" className={cx("my-1 w-0.75 shrink-0 self-stretch rounded-full", kantklass)} /> : null}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-start justify-between gap-3">
+            <h1 id={rubrikId} className="m-0 min-w-0 flex-1 text-titel leading-tight text-ink wrap-anywhere md:text-sida">
+              {handelse.titel}
+            </h1>
+            {handelse.status ? (
+              <span data-handelsestatus="" className="flex shrink-0 items-center gap-1.5 pt-0.5 text-meta font-medium text-ink-secondary">
+                <OpsStatusDot status={handelse.status} label={statusord} />
+                {/* ⛔ ORDET SYNS HÄR, och inte bara för skärmläsaren: på en egen sida finns plats. `akut` skriver `OpsStatusDot` ut själv. */}
+                {handelse.status !== "akut" ? <span aria-hidden="true">{statusord}</span> : null}
+              </span>
+            ) : null}
+            {/* ⛔ PENNAN STÅR I TITELRADEN, TILL HÖGER OM STATUSEN (SS `EventDetailInlinePanel.jsx:84-86`). Under md är träffytan 44 px. */}
+            {onRedigera || atgarder ? (
+              <div className="flex shrink-0 items-center gap-1">
+                {onRedigera ? (
+                  <button
+                    type="button"
+                    data-handelse-redigera=""
+                    onClick={onRedigera}
+                    aria-label={redigeraEtikett}
+                    title={redigeraEtikett}
+                    className="-my-1 inline-flex size-11 cursor-pointer items-center justify-center rounded-base text-ink-muted transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent md:size-9"
+                  >
+                    <AndraIkon size={20} />
+                  </button>
+                ) : null}
+                {atgarder}
+              </div>
+            ) : null}
+          </div>
+
+          {/* ⛔ EN META-RAD (0.327.0): "Faktum · Från Ekonomi". Typen, gruppen, kalendern och källan stod till 0.322 på två och tre rader. */}
+          {harMetarad ? (
+            <div data-handelsemeta="" className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-ink-muted">
+              {[
+                handelse.typ ? (
+                  <span key="typ" className="flex min-w-0 items-center gap-1">
+                    {handelse.typ.ikon ? (
+                      <span aria-hidden="true" className="flex shrink-0 items-center">
+                        {handelse.typ.ikon}
+                      </span>
+                    ) : null}
+                    <span className="min-w-0">{handelse.typ.namn}</span>
+                  </span>
+                ) : null,
+                handelse.grupp ? (
+                  <span key="grupp" className="min-w-0">
+                    {gruppEtikett}: <span className="font-medium text-ink-secondary">{handelse.grupp}</span>
+                  </span>
+                ) : null,
+                handelse.kalender ? (
+                  <span key="kalender" data-handelsekalender="" className="flex min-w-0 items-center gap-1.5">
+                    <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-full", fargprick(handelse.kalender.farg).klass)} style={fargprick(handelse.kalender.farg).stil} />
+                    {handelse.kalender.namn}
+                  </span>
+                ) : null,
+                /* ⛔ KÄLLAN (0.134.0): en händelse som hör hemma i en annan tjänst säger det. Bara det appen skickar, aldrig en gissning. */
+                handelse.kalla ? (
+                  <span key="kalla" data-handelsekalla="" className="min-w-0 wrap-anywhere">
+                    {handelse.kalla}
+                  </span>
+                ) : null,
+              ]
+                .filter(Boolean)
+                .flatMap((del, i) => (i === 0 ? [del] : [<span key={`skiljetecken-${i}`} aria-hidden="true">·</span>, del]))}
+            </div>
           ) : null}
-          {handelse.grupp ? (
-            <span className="min-w-0">
-              {gruppEtikett}: <span className="font-medium text-ink-secondary">{handelse.grupp}</span>
-            </span>
-          ) : null}
-          {handelse.kalender ? (
-            <span data-handelsekalender="" className="flex min-w-0 items-center gap-1.5">
-              <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-full", fargprick(handelse.kalender.farg).klass)} style={fargprick(handelse.kalender.farg).stil} />
-              {handelse.kalender.namn}
-            </span>
+
+          {/* ⛔ VEM OCH VAR (0.43.0, #224). Samma rad som i listan, ur samma komponent, under typen och gruppen. */}
+          {visaUrsprung ? (
+            <Ursprungsrad
+              skapadAv={handelse.skapadAv}
+              skapad={handelse.skapad}
+              ursprung={handelse.ursprung}
+              skapadAvEtikett={skapadAvEtikett}
+              iModulEtikett={iModulEtikett}
+              franModulEtikett={franModulEtikett}
+              sprak={sprak}
+              onNavigate={onNavigate}
+              komponent="OpsHandelsePanel"
+            />
           ) : null}
         </div>
-      ) : null}
+      </div>
 
-      {/* ⛔ KÄLLRADEN (0.134.0): en händelse som hör hemma i en annan tjänst säger det och säger att den inte ändras här. Bara det appen skickar, aldrig en gissning. */}
-      {handelse.kalla ? (
-        <p data-handelsekalla="" className="m-0 mt-1 text-meta text-ink-muted wrap-anywhere">
-          {handelse.kalla}
-        </p>
-      ) : null}
-
-      {/* ⛔ VEM OCH VAR (0.43.0, #224, CP 2026-10-01: "Vem skapade händelsen och var hör den hemma"). Samma rad som i listan, ur samma
-          komponent, under typen och gruppen: det är ett faktum om händelsen och inte en del av när den är. */}
-      <Ursprungsrad
-        skapadAv={handelse.skapadAv}
-        skapad={handelse.skapad}
-        ursprung={handelse.ursprung}
-        skapadAvEtikett={skapadAvEtikett}
-        iModulEtikett={iModulEtikett}
-        franModulEtikett={franModulEtikett}
-        sprak={sprak}
-        onNavigate={onNavigate}
-        komponent="OpsHandelsePanel"
-      />
-
-      {/* ⛔ INFORMATIONSRUTAN (SS `EventDetailInfoTabInline.jsx:129`: `rounded border bg-card p-4 space-y-3`). Datumet är det stora, med en
-          ikon i `w-5`; tiden under det i en tyngre vikt än brödtexten. En rad som händelsen inte har ritas inte (`handelsetid`). */}
-      <div data-handelseinfo="" className="mt-4 flex flex-col gap-3 rounded-base border border-line bg-raised p-4">
-        <div className="flex items-start gap-3 text-ink">
+      {/*
+        ⛔ NÄR, UTAN RUTA (0.327.0, lifehub.app#1346: "inga rutor och inga streck"). Datumet är en rad med kalenderikonen, i rött när posten är försenad
+        (`forsenad`), och det som följer i grått ("Förföll 30 sep · 76 dagar sen"). Tiden och platsen står på egna rader under det, bara när händelsen har dem.
+        Till 0.322 stod det här i en ram med upphöjd bakgrund, och datumet var sidans största text.
+      */}
+      <div data-handelseinfo="" className={cx("mt-5 flex flex-col gap-2", kantklass && "pl-3.75")}>
+        <div className={cx("flex items-start gap-2", handelse.forsenad ? "text-danger" : "text-ink")}>
           <span className="mt-0.5 flex shrink-0 items-center">
-            <DatumIkon size={20} />
+            <DatumIkon size={16} />
           </span>
-          <span data-handelsedatum={tid.start ? "" : "ej-satt"} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sida leading-tight">
+          <span data-handelsedatum={tid.start ? "" : "ej-satt"} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-etikett font-medium">
             {/* ⛔ "DATUM EJ SATT" ÄR ETT SVAR OCH INGEN TOM RAD (0.127.0, punkt 5): en händelse som väntar på att gruppen väljer dag. */}
             <span>{tid.start || handelse.nar || datumEjSattEtikett}</span>
             {tid.slut ? (
               <>
                 <span className="flex shrink-0 items-center text-ink-muted">
-                  <PilHogerIkon size={16} />
+                  <PilHogerIkon size={14} />
                   <span className="sr-only">{tillEtikett}</span>
                 </span>
                 <span>{tid.slut}</span>
               </>
             ) : null}
+            {!tid.start && handelse.nar && handelse.narTillagg ? (
+              <span data-handelsedatum-tillagg="" className="font-normal text-ink-muted">
+                · {handelse.narTillagg}
+              </span>
+            ) : null}
           </span>
         </div>
         {tid.tid ? (
-          <div className="flex items-center gap-3 text-ink-secondary">
+          <div className="flex items-center gap-2 text-ink-secondary">
             <span className="flex shrink-0 items-center">
-              <KlockaIkon size={20} />
+              <KlockaIkon size={16} />
             </span>
-            <span data-handelsetid="" className="text-titel">
+            <span data-handelsetid="" className="text-etikett">
               {tid.tid}
             </span>
           </div>
         ) : null}
         {handelse.plats ? (
-          <div className="flex min-w-0 items-center gap-3 text-ink-secondary">
+          <div className="flex min-w-0 items-center gap-2 text-ink-secondary">
             <span className="flex shrink-0 items-center">
-              <PlatsIkon size={20} />
+              <PlatsIkon size={16} />
             </span>
             <span data-handelseplats="" className="min-w-0 text-etikett wrap-anywhere">
               {handelse.plats}
@@ -453,6 +514,28 @@ function OpsHandelsePanelRitad({
         ) : null}
       </div>
 
+      {/* ⛔ FAKTAN SOM ETIKETT OCH VÄRDE, MED LUFT OCH UTAN STRECK (0.327.0). Organisationsnumret och liknande står i grått under värdet (`under`). */}
+      {fakta.length > 0 ? (
+        <dl data-handelsefakta="" className={cx("m-0 mt-5 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 md:grid-cols-[9.5rem_minmax(0,1fr)]", kantklass && "pl-3.75")}>
+          {fakta.map((f) => (
+            <div key={f.etikett} className="contents">
+              <dt className="pt-0.5 text-meta text-ink-muted">{f.etikett}</dt>
+              <dd className="m-0 min-w-0 text-etikett text-ink wrap-anywhere">
+                {f.varde}
+                {f.under ? <span className="block text-meta text-ink-muted">{f.under}</span> : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      {/* ⛔ ANTECKNINGEN I EN MJUK RUTA, skriven för en människa (CP 2026-12-15). Ingen ram: tonen skiljer den från faktan. */}
+      {handelse.anteckning ? (
+        <div data-handelseanteckning="" className={cx("mt-5 rounded-lg bg-hover px-3.5 py-3 text-etikett leading-relaxed text-ink-secondary wrap-anywhere", kantklass && "ml-3.75")}>
+          <p className="m-0 mb-1 text-meta font-medium text-ink-muted">{anteckningEtikett}</p>
+          <p className="m-0 whitespace-pre-line">{handelse.anteckning}</p>
+        </div>
+      ) : null}
       {/* ⛔ FLYTTA TILL KALENDER (0.123.0, cllp/lifehub.app#371): under informationsrutan, bara när det finns något att flytta till. Se `HandelseFlytta`. */}
       {flyttmal && flyttmal.length > 0 && onFlytta ? (
         <HandelseFlytta
@@ -488,7 +571,7 @@ function OpsHandelsePanelRitad({
       {/* ⛔ SS `CollapsibleDescription.jsx`: `text-base` (16) med tre rader och "Visa hela beskrivningen". Texten här är HELA beskrivningen utan tak: panelen
           är sidan där man läser den, och ett "visa mer" för tre rader på en egen sida är ett tryck för ingenting. Storleken är SS. */}
       {handelse.beskrivning ? (
-        <div data-handelsebeskrivning="" className="mt-4 rounded-base border border-line bg-sunken p-4 text-etikett leading-relaxed text-ink-secondary whitespace-pre-line wrap-anywhere">
+        <div data-handelsebeskrivning="" className={cx("mt-5 rounded-lg bg-hover px-3.5 py-3 text-etikett leading-relaxed text-ink-secondary whitespace-pre-line wrap-anywhere", kantklass && "ml-3.75")}>
           {handelse.beskrivning}
         </div>
       ) : null}
@@ -534,6 +617,7 @@ function OpsHandelsePanelRitad({
             dela={knapprad.dela ?? { skal: delaStandardSkal }}
             ord={{ etikett: knappradEtikett, delaEtikett, delaSkalForord, delaIstalletForord, atgardFelEtikett }}
             onKlar={onTillbaka}
+            indragen={Boolean(kantklass)}
           />
         </>
       ) : null}
@@ -640,6 +724,8 @@ export const ORD_OPSHANDELSEPANEL = {
   skapadAvEtikett: { sv: "Skapad av", en: "Created by" },
   iModulEtikett: { sv: "i", en: "in" },
   franModulEtikett: { sv: "Från", en: "From" },
+  hjalpEtikett: { sv: "Om posten", en: "About this item" },
+  anteckningEtikett: { sv: "Anteckning", en: "Note" },
 };
 
 /**

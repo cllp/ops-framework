@@ -94,8 +94,10 @@ describe("växeln Lista, Månad och Vecka", () => {
     await klicka(/** @type {Element} */ (kalender.querySelector('[data-cal-day="2026-11-24"]')));
     const panel = /** @type {HTMLElement} */ (document.querySelector("[data-dagpanel]"));
     expect(within(panel).getByText("Flyg till Lissabon")).toBeInTheDocument();
-    const ikon = /** @type {HTMLElement} */ (panel.querySelector('[data-postikon] [data-ikonnamn="trending-up"]')?.parentElement);
-    expect(ikon.className).toContain("text-slag-3");
+    // ⛔ 0.327.0 (lifehub.app#1346): typens färg är radens smala kant, och ikonen står dämpad bredvid (en färg för samma sak, inte två).
+    const ikon = /** @type {HTMLElement} */ (panel.querySelector('[data-postikon] [data-ikonnamn="trending-up"]')?.closest("[data-listrad-ikon]"));
+    expect(ikon.className).toContain("text-ink-muted");
+    expect(ikon.closest("[data-listrad]")?.querySelector("[data-listrad-kant]")?.className).toContain("bg-slag-3");
     // Läsa, inte ändra.
     for (const namn of [/^Skapa/, /^Kalendrar/, /Visa året/, /Tillgänglighet/, /Hantera kalendrar/]) expect(screen.queryByRole("button", { name: namn })).toBeNull();
     // Händelsen utan datum står kvar ovanför rutnätet: den har ingen ruta, och det är den gästen ska rösta på.

@@ -9,6 +9,58 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.327.0
+
+En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346, CP:s beslut 2026-12-15: "Gillar din idé på listningar" och
+"Bygg allt enligt nya ritningar").
+
+### Nytt
+
+- **`OpsListrad` och `OpsListradLista`, den enda listraden.** Allt som listas och kan fällas ut ritas med samma rad: typens färg som en
+  smal kant (3 px, rundade hörn, luft upptill och nedtill), en ikon för vad posten är, titeln på en rad med en röd prick före när posten
+  är akut, och en grå meta-rad ("27 dagar sen · Uppgift · Agent · #635") där hur sent något är står i rött. Till höger högst en etikett
+  och en pil. Pilen fäller ut raden på plats med en kort text, bilagorna och knapparna för nästa steg (den första ifylld, de andra tysta).
+  Listan står direkt på sidan, utan egen ruta (CP 2026-12-15: "Listningen skulle ju inte vara i en egen ruta"), med luft mellan raderna och inga
+  streck. Den mjuka tonen finns bara på raden under pekaren och på den utfällda raden.
+- **`OpsRadGester`**, långtrycket och svepet på en listrad utan ⋮ (samma gester som Idags rader), för en app som ritar sina egna rader: Ärenden
+  ger den som `omslag` till `OpsListrad`. `OpsAtgardsblad` med sitt ⋮ och sin egen kant låg annars ovanpå radens pil.
+- **En post utan rubrik fäller inte listan.** `OpsListrad` kräver ett namn, och Idag och kalenderns dagpanel ger en post med tom rubrik ordet
+  "Utan rubrik" i stället för att kasta mitt i vyn (appens prov för gruppens startsida hade en sådan post).
+- **Ett tryck på raden fäller ut den**, inte bara ett tryck på pilen, som när Inkorgens kort var ett `<details>`. En länk eller knapp i raden gör sin
+  egen sak och fäller inte ut något, och pilen är kontrollen för tangentbord och skärmläsare. En rad utan något att fälla ut tar inget tryck.
+- **`OpsListrad` `onVaxla` och `som`:** `onVaxla` anropas när raden fälls ut eller ihop, för en app som monterar det tunga i utfällningen först då. `som="div"` ritar raden utan eget `<li>` när anroparen redan ritar listposten (ett svep- eller markeringsomslag).
+- **`OpsEvent.tid`, `bilagor`, `fakta`, `anteckning` och `hjalp`.** Klockslaget till höger i raden, bilagorna i den utfällda raden, och
+  panelens fakta, anteckning och systemtext.
+- **`HandelseVy.fakta`, `anteckning`, `hjalp`, `forsenad` och `narTillagg`.** Faktan som etikett och värde med luft (organisationsnumret
+  i grått under namnet, `under`), anteckningen i en mjuk ruta, systemtexten bakom frågetecknet och datumraden i rött när posten är
+  försenad ("Förföll 30 sep · 76 dagar sen").
+
+### Ändrat
+
+- **Idag och Kommande (`OpsEventList`) ritar `OpsListrad`.** Raden med färgade märken ovanför titeln (status, roll, Försenat, typen) och
+  datumraden är borta: brådskan står i meta-raden med ordet för skärmläsaren, deadlinen efter tiden ("Om 3 dagar · Senast 12 okt"), rollen och typen som text, och statusen som etikett. I
+  radlistan (`rader`) fäller pilen ut texten och knapparna för nästa steg: källans första knapp ifylld, Öppna (panelen) och källans
+  övriga. Titeln öppnar panelen som förut, och svepet och långtrycket är oförändrade. Rubriken Försenat står i rött.
+- **Kalenderns dagpanel ritar samma rad.** Avdelarna mellan posterna är borta, statusen är en etikett, och utfällningen bär länken och
+  detaljerna Bubblan runt posterna behåller sin kant och sin bredd, och listan går ut 6 px i kanten.
+- **Detaljpanelen (`OpsHandelsePanel`, `OpsRadPanel`) utan rutor och streck.** Datumet är en rad, typ och källa en meta-rad ("Faktum ·
+  Från Ekonomi") med samma smala kant som i listan, och "Från Ekonomi" står en gång. Längst ned står bara knapparna, indragna till faktans
+  kolumn och den första ifylld:
+  strecket över knappraden och texten "Går inte att dela … Gör så här i stället" är borta, och skälet står bakom frågetecknet överst.
+- **`OpsAttributes` utan streck och ruta.** Etikett och värde står med luft.
+- **`check-avdelare`:** taket sänkt från 72 till 67.
+- **`check-skalyta` mäter den nya ritningen.** Idag-kortets faktaetikett är 12 px (grå, som panelens faktarutnät) och Försenat-märket på 10 px
+  finns inte längre (avsnitt 25 vaktar att inget synligt märke finns). I detaljpanelen mäts Tillbaka mot typens kant och rubriken 15 px in
+  efter den, med samma tolerans (12 px) som förut mot rubriken. En rad i dagpanelen fäller ut bara när den har en kort text: statusen är
+  etiketten och fäller inte ut något. Scenens möte och lön har därför en text, och golvet på två rader med både länk och utfällning står kvar.
+
+### För appen
+
+- Inkorgen och Ärenden (`InboxView`, `ArendenFlik`) ritar sina rader själva och byter till `OpsListrad`. Raden "Ärendet #N står inte i
+  listan under Ärenden" och kortet runt varje post tas bort där.
+- Detaljpanelens fakta skickas som `fakta` (inte som `OpsAttributes` i `details`), anteckningen som `anteckning`, "Försvinner när
+  underlaget ändras" som `hjalp`, och raden "Källa" tas bort (meta-raden säger det). Rollen skickas som text, inte som ett märke.
+
 ## 0.326.0
 
 Gruppens inställningar som en kort lista med en sida per del (lifehub.app#1341, CP:s beslut 2026-12-15 efter skissen: "Bygg båda"). Allt är nytt och

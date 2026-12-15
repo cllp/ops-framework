@@ -16,11 +16,12 @@ import { cx } from "../lib/cx.js";
  * @param {object} props
  * @param {string} props.namn Radens titel, för menyns namn.
  * @param {import("./OpsAtgardsblad.jsx").Atgard[]} props.poster
- * @param {(() => void | Promise<unknown>) | undefined} props.bockaAv Svepet åt höger. Utan den går raden inte att svepa.
- * @param {string} props.bockaAvEtikett
+ * @param {(() => void | Promise<unknown>) | undefined} [props.bockaAv] Svepet åt höger. Utan den går raden inte att svepa.
+ * @param {string} [props.bockaAvEtikett] Ordet för svepet åt höger. Krävs med `bockaAv`.
  * @param {import("react").ReactNode} props.children
  */
 export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
+  if (bockaAv && !bockaAvEtikett) throw new Error(`RadGester: svepet på raden "${namn}" saknar sitt ord (bockaAvEtikett). Ett svep utan ord är en gest ingen kan läsa upp.`);
   const [punkt, setPunkt] = useState(/** @type {{ x: number, y: number } | null} */ (null));
   // Punkten där fingret gick ner, så att menyn öppnas där och inte i ett hörn.
   const senaste = useRef(/** @type {{ x: number, y: number } | null} */ (null));
@@ -37,6 +38,7 @@ export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   };
   const inre = (
     <div
+      data-ops-radgester=""
       className={cx(harMeny && LANGTRYCK_KLASS)}
       {...handelser}
       onPointerDownCapture={minnsPunkt}
@@ -50,7 +52,7 @@ export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   return (
     <>
       {bockaAv ? (
-        <SvepRad onBockaAv={bockaAv} etikett={bockaAvEtikett} avbruten={punkt !== null}>
+        <SvepRad onBockaAv={bockaAv} etikett={bockaAvEtikett ?? ""} avbruten={punkt !== null}>
           {inre}
         </SvepRad>
       ) : (

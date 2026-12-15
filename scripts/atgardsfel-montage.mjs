@@ -72,14 +72,12 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
     const rad = r(document.querySelector("[data-knapprad]"));
     const felRuta = r(document.querySelector("[data-knapprad-fel]"));
     const knappar = r(document.querySelector("[data-knapprad-knappar]"));
-    const skal = r(document.querySelector("[data-knapprad-skal]"));
     return {
       radUnder: Math.round(rad.bottom),
       radUnderFore: null,
       radBredd: Math.round(rad.width),
       felOver: Math.round(felRuta.bottom) <= Math.round(knappar.top),
       felInomRaden: felRuta.top >= rad.top - 0.5 && felRuta.bottom <= rad.bottom + 0.5 && felRuta.left >= rad.left - 0.5 && felRuta.right <= rad.right + 0.5,
-      felFore: Math.round(felRuta.bottom) <= Math.round(skal.top) + 1,
       felHojd: Math.round(felRuta.height),
       sidled: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
@@ -89,7 +87,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 
   const problem = [];
   if (!m.felOver) problem.push("felraden ligger inte ovanför knapparna");
   if (!m.felInomRaden) problem.push("felraden går utanför knappraden");
-  if (!m.felFore) problem.push("felraden ligger efter skälet till att Dela saknas");
+  // ⛔ 0.327.0 (lifehub.app#1346): skälet till att Dela saknas står bakom panelens frågetecken, inte i knappraden, så felraden har inget skäl att stå före.
   if (viewport.width === 390 && m.radUnder !== m.radUnderFore) problem.push(`knappraden flyttade sig när felet kom (underkant ${m.radUnderFore} före, ${m.radUnder} efter)`);
   if (m.sidled) problem.push("sidan rullar i sidled");
   if (problem.length) {
