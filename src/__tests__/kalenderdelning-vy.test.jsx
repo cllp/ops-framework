@@ -8,8 +8,8 @@ import { byggKalenderdelning, deladKalenderTillVal, deladPostTillHandelse, delad
 import { byggKalenderpost, byggMinKalender } from "../lib/kalendrar.js";
 
 /**
- * ⛔ RADEN ÄR EN VALRAD MED BOCK (0.225.0), INTE EN STRÖMBRYTARE. Namnet är kalenderns namn, följt av märket när det finns ("Delad av Anna. Bara läsning"),
- * så det matchas från början. Raden "Alla kalendrar" har ett annat namn och träffas inte.
+ * ⛔ RADEN ÄR EN RUTA (0.325.0, cllp/lifehub.app#1342; 0.225.0 till 0.322.0 en valrad med bock). Namnet är kalenderns namn, och märket ("Delad av Anna. Bara läsning")
+ * är radens beskrivning.
  * @param {string} namn
  */
 const kalenderrad = (namn) => new RegExp("^" + namn.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&") + "(\\s|$)");
@@ -152,12 +152,12 @@ describe("den delade kalendern hos mottagaren: en rad bland de andra, som går a
     fireEvent.click(screen.getByRole("button", { name: /^Kalendrar: / }));
     const lista = await screen.findByRole("dialog", { name: "Kalendrar" });
     const sektion = /** @type {HTMLElement} */ (lista.querySelector('[data-kalendersektion="Delade med mig"]'));
-    expect(within(sektion).getByText("Delad av Anna. Bara läsning")).toBeTruthy();
-    const vaxel = within(sektion).getByRole("button", { name: kalenderrad("Barnveckor") });
-    expect(vaxel).toHaveAttribute("aria-pressed", "true");
+    expect(within(sektion).getByText("Delad av Anna. Bara läsning · Visas som Händelser")).toBeTruthy();
+    const vaxel = within(sektion).getByRole("checkbox", { name: kalenderrad("Barnveckor") });
+    expect(vaxel).toHaveAttribute("aria-checked", "true");
     const fore = dagen();
     fireEvent.click(vaxel);
-    await waitFor(() => expect(within(sektion).getByRole("button", { name: kalenderrad("Barnveckor") })).toHaveAttribute("aria-pressed", "false"));
+    await waitFor(() => expect(within(sektion).getByRole("checkbox", { name: kalenderrad("Barnveckor") })).toHaveAttribute("aria-checked", "false"));
     expect(dagen()).not.toBe(fore);
     expect([...varden.values()].join("")).toContain(rad.id);
   });

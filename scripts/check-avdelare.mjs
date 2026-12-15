@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {granskaAvdelare} from './lib/avdelare.mjs';
 
 // Första uppmätta skulden i #1312. Taket får bara sjunka, aldrig höjas för ny kod.
-export const TAK=73;
+export const TAK=72;
 const rot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../src/components');
 const filer={};
 function las(dir){for(const d of fs.readdirSync(dir,{withFileTypes:true})){

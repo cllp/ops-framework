@@ -9,6 +9,37 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.325.0
+
+Kalendervalet enligt skissen CP godkände 2026-12-15 (cllp/lifehub.app#1342, "Bygg båda"). Gäller `OpsKalenderLista`, alltså filterbladet i Idag och kalenderns
+väljare i verktygsraden. Skissen och skärmbilderna står i `docs/skiss/kalendervalet/`.
+
+### Ändrat
+
+- **Rubriken och Visa alla:** listan börjar med rubriken Kalendrar (`rubrik` byter ordet) och länken **Visa alla** på samma rad. Raden "Alla kalendrar"
+  finns inte längre. Visa alla gör varje kalender synlig, också de som är av från start (`avFranStart`, till exempel Ärenden). Raden gick tillbaka till
+  förvalen. Nytt i `useKalenderSynlighet`: `visaAlla()`, och den rena `visaAllaKalendrar(rader, val)`. `aterstall()` finns kvar och går till förvalen.
+- **Sektionerna** heter Gruppens och Mina i liten metatext, utan versaler. Appens egna namn ("Från Mitt konto") står som de är. De uttryckliga namnen
+  "Gruppens kalendrar" och "Mina kalendrar" (och "Group calendars", "My calendars") hamnar i samma sektion som förut. De korta namnen binds inte: en sektion
+  appen själv döper till "Mina" eller "Mine" är appens egen.
+- **En rad per kalender:** prick, namn, undertext och en ruta till höger. Raden är en knapp med `role="checkbox"` och `aria-checked`, minst 44 px hög.
+  Undertexten är appens märke och, när kalendern syns, "Visas som Händelser". Ett tryck visar eller döljer kalendern, som förut.
+- **Visa bara den här och hur kalendern visas** ligger i radens meny (`OpsAtgardsblad`). Långtrycket öppnar den (förut gjorde det raden ensam direkt),
+  liksom högerklick, Shift+F10 och ⋮. ⋮ syns från 768 px. Under 768 px är den dold för ögat men nås av skärmläsare och tangentbord. Raden "Visa bara den här"
+  under varje kalender och utfällningen "Visas som ⌄" är borta.
+- **En rad längst ned:** "Tryck för att visa eller dölja. Håll in en kalender för Visa bara den här och hur den visas." Från 768 px, där musen inte
+  håller in: "Klicka för att visa eller dölja. Högerklicka eller välj ⋮ för Visa bara den här och hur kalendern visas."
+- **Menyn efter ett långtryck väljer inget när fingret lyfts:** `OpsAtgardsblad slapp` tar öppnarens släppskydd. Efter Shift+F10 eller ett långtryck går
+  fokus tillbaka till rutan (`OpsAtgardsblad aterFokus`), inte till ⋮. ⋮ krymper inte medan menyn är öppen.
+- Kalenderns väljare: 320 px bred i stället för 288, och inget streck ovanför Hantera kalendrar.
+
+### För appen
+
+- Ta bort en egen rubrik "Kalendrar" och en egen ruta runt listan: listan har rubriken själv och ska inte ligga i en ruta.
+- `data-kalendersektion` på standardsektionerna är nu `"Gruppens"` och `"Mina"` (förut `"Gruppens kalendrar"` och `"Mina kalendrar"`), på engelska
+  `"Group"` och `"Mine"`.
+- Kalenderraden är en knapp med `role="checkbox"` och `aria-checked`, inte `aria-pressed`. Märket står först i undertexten, följt av " · Visas som ..."
+  när kalendern syns. Visningen och Visa bara den här nås i radens meny (`button` "Åtgärder för {namn}", långtryck, högerklick, Shift+F10).
 ## 0.324.0
 
 En medlem utan namn visas aldrig med sin e-postadress för de andra i gruppen (lifehub.app#1334). Groks prov i Demo (#1331) 2026-12-15: en ny medlem som inte
