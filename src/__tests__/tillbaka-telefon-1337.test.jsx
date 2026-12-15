@@ -12,4 +12,11 @@ describe("Tillbaka-raden på telefonen (lifehub.app#1337)", () => {
     expect(nav.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "md:block"]));
     expect(document.querySelector("h1")?.textContent).toBe("Meddelanden");
   });
+
+  it("står kvar på telefonen när den leder till en mellansida (granskningen av PR 742)", () => {
+    render(<OpsHubTillbaka hubHref="/verktyg" etikett="Kategori" steg={[{ href: "/verktyg/ekonomi", label: "Ekonomi" }]} />);
+    const nav = /** @type {HTMLElement} */ (document.querySelector("[data-tillbaka-lank]"));
+    expect(nav.className.split(/\s+/)).not.toContain("hidden");
+    expect(nav.querySelector("a")?.getAttribute("href")).toBe("/verktyg/ekonomi");
+  });
 });

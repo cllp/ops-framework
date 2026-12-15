@@ -48,6 +48,14 @@ export function toppReservPx(doc = typeof document === "undefined" ? undefined :
   if (!rad) return 0;
   const stil = win.getComputedStyle(rad);
   if (stil.display === "none" || stil.visibility === "hidden") return 0;
-  const botten = rad.getBoundingClientRect().bottom;
-  return botten > 0 ? Math.round(botten) : 0;
+  const ruta = rad.getBoundingClientRect();
+  if (!(ruta.bottom > 0)) return 0;
+  // ⛔ ÄR TOPPRADEN TÄCKT GES INGET UTRYMME FÖR DEN (granskningen av PR 742): ett ark, kalenderns lager eller helskärm ligger då över den,
+  // och en meny som håller sig under en rad ingen ser tappar plats i onödan. Det som syns mitt i raden avgör. En webbläsare utan
+  // `elementFromPoint` (jsdom) räknas som otäckt.
+  if (typeof doc.elementFromPoint === "function") {
+    const overst = doc.elementFromPoint(ruta.left + ruta.width / 2, ruta.top + ruta.height / 2);
+    if (overst && !rad.contains(overst)) return 0;
+  }
+  return Math.round(ruta.bottom);
 }

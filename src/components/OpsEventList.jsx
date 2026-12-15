@@ -261,15 +261,19 @@ function OpsEventListRitad({
       const href = a.href;
       return { id: `kalla-${a.id}`, etikett: a.etikett, onValj: () => (klick ? void klick(undefined) : href ? ga(href, a.nyFlik) : undefined) };
     };
-    // ⛔ ETT ÖPPNA, INTE TVÅ (lifehub.app#1337, CP:s inspelning 2026-12-15): har källan ett eget Öppna (Inkorgens går till posten i Inkorgen)
-    // står det i stället för radens, först. Förut stod båda, med samma namn, och ingen kunde veta vilket som gjorde vad.
-    const ordetOppna = ordRad.oppna[ordSprak].toLocaleLowerCase(ordSprak);
-    const kallansOppna = losta?.atgarder.find((a) => a.id === "oppna" || a.etikett.trim().toLocaleLowerCase(ordSprak) === ordetOppna);
-    if (kallansOppna) p.push(kallansPost(kallansOppna));
-    else if (oppna) p.push({ id: "oppna", etikett: ordRad.oppna[ordSprak], onValj: oppna });
+    // ⛔ ETT ÖPPNA, INTE TVÅ (lifehub.app#1337, CP:s inspelning 2026-12-15). Radens eget Öppna (panelen med detaljerna och alla åtgärder)
+    // står kvar först, för samma tryck på raden gör samma sak. En källåtgärd som HETER Öppna, på något av språken, tas bort: två poster med
+    // samma namn och olika mål går inte att skilja åt. Källan som vill ha en egen väg ger den ett namn som säger vart den går ("Öppna i
+    // Inkorgen"), och då står den kvar. Bara id `oppna` räcker inte: "Öppna i GitHub" med det id:t är en annan sak och ska synas.
+    const somOppna = (/** @type {string} */ etikett) => {
+      const e = etikett.trim().toLocaleLowerCase(ordSprak);
+      return e === ordRad.oppna.sv.toLocaleLowerCase("sv") || e === ordRad.oppna.en.toLocaleLowerCase("en");
+    };
+    const kallansOppna = oppna ? losta?.atgarder.filter((a) => somOppna(a.etikett)) ?? [] : [];
+    if (oppna) p.push({ id: "oppna", etikett: ordRad.oppna[ordSprak], onValj: oppna });
     if (losta) {
       const { atgarder, dela } = losta;
-      for (const a of atgarder) if (a !== kallansOppna) p.push(kallansPost(a));
+      for (const a of atgarder) if (!kallansOppna.includes(a)) p.push(kallansPost(a));
       const delaKlick = dela?.onClick;
       const delaHref = dela?.href;
       if (delaKlick || delaHref) p.push({ id: "dela", etikett: ordRad.dela[ordSprak], onValj: () => (delaKlick ? void delaKlick(undefined) : delaHref ? ga(delaHref, dela?.nyFlik) : undefined) });

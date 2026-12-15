@@ -11,7 +11,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ## 0.322.1
 
-Två fel från CP:s inspelning på iPhone 2026-12-15, första morgonen med Idag 2.4 i My (v1.0.1945, lifehub.app#1337).
+Fel från CP:s inspelningar och skärmbilder på iPhone 2026-12-15, första morgonen med Idag 2.4 i My (v1.0.1945, lifehub.app#1337).
 
 ### Rättat
 
@@ -20,19 +20,26 @@ Två fel från CP:s inspelning på iPhone 2026-12-15, första morgonen med Idag 
   åt sidan med en vågrät rullningslist under, och ett svep på en rad utan Bocka av flyttade listan i stället för ingenting. Ytan har nu
   `overflow-x-hidden`.
 - **Långtrycket visade Öppna två gånger.** En källa med ett eget Öppna (Inkorgens går till posten i Inkorgen) fick det bredvid radens.
-  Nu står källans Öppna först, i stället för radens, och bara en gång.
+  Nu står radens eget Öppna kvar (panelen, samma som ett tryck på raden) och en källåtgärd som heter Öppna, på svenska eller engelska,
+  tas bort. En källåtgärd som säger vart den går ("Öppna i Inkorgen") står kvar, också med id `oppna`.
 - **Ett verktyg ur Verktyg tar hela ytan på telefonen.** `OpsHubTillbaka` (och därmed `OpsModulRam`) ritade "‹ Tillbaka" upp till Verktyg
   överst, också på telefonen där Verktyg redan står markerad i bottenraden. Raden döljs nu under `md` och står kvar från `md`, där
-  bottenraden saknas. Rubrikraden med verktygets namn och knappar står kvar.
+  bottenraden saknas. Rubrikraden med verktygets namn och knappar står kvar. Med `steg` står raden kvar även på telefonen, eftersom den då
+  leder till en mellansida som ingen flik i bottenraden når.
 - **Långtryck på ett kort i Biblioteket öppnade ingen meny på iPhone.** Kortets rad i `OpsAtgardsblad` saknade långtryckets klass
   (`select-none`, `-webkit-touch-callout:none`), så iPhone tog själv över ett långt tryck på texten och avbröt pekhändelsen. Idags rader
   hade klassen. Nu har varje rad i `OpsAtgardsblad` den.
 - **Menyn hamnade under statusfältet.** En lång meny som inte fick plats under ⋮ vändes uppåt och fick hela höjden upp till 8 px från
   kanten, bakom skalets topprad och klockan. Toppraden räknas nu som en kant, som bottenraden redan gjorde (`toppReservPx`,
-  `data-ops-topprad` på skalets `header`).
+  `data-ops-topprad` på skalets `header`). Är toppraden täckt (ett ark, kalenderns lager) räknas den inte.
 - **Årsvyn stängdes när man rullade på iPhone.** Den bad om webbläsarens helskärm, och på iPhone och iPad stänger ett svep nedåt den.
   Den öppnas nu i lagret (`useHelskarm(..., { undvikSvep: true })`), som kartan redan gör, med den säkra zonen som marginal, så rubriken
   inte heller hamnar under klockan.
+- **Kalenderdetaljen skar i botten.** En panel slutar `--bottom-nav-overhang` ovanför bottenraden. Den klassiska raden fyller den remsan
+  med sin kant (`data-panelkant`), den flytande raden (#1313) hade ingen, så sidan bakom syntes i 16 px mellan panelen och kapseln (mätt i
+  Chromium vid 390 px). Den flytande raden ritar nu samma kant medan en panel är öppen. Gäller alla paneler, inte bara kalenderns.
+- **Knappraden i detaljpanelen stod inte fast i botten.** Den låg i en egen ruta lika hög som den själv, så `sticky bottom-0` grep aldrig
+  och man fick rulla för att nå knappen. Den ligger nu direkt i panelens kolumn.
 
 ## 0.322.0
 
