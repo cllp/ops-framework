@@ -15,6 +15,13 @@ Fel från CP:s inspelningar och skärmbilder på iPhone 2026-12-15, första morg
 
 ### Rättat
 
+- **Idag var fortfarande bredare än skärmen.** `overflow-x-hidden` stoppade dragningen, men radens klickyta (`after:-inset-x-3`) nådde
+  fortfarande 12 px förbi högerkanten, så sidan mätte 370 px innehåll i 358 px (mac2023 och GPT, lifehub.app#1338). Radens klickyta
+  (`RADENS_TACKER`) slutar nu vid radens högerkant. Mätt i Chromium på 390 px i båda temana: ingen yta bredare än sin behållare.
+- **Kalenderns dagdetalj hade två stängknappar** med en vald dag: panelens kryss och datumpillrets. Pillret har nu krysset bara när
+  flera dagar är valda (lifehub.app#1338).
+- **Dagdetaljens lista klipptes utan att visa att den gick att rulla.** Postlistan tonar nu ut nederkanten när det finns rader under
+  (`data-mer-under`), och tonen försvinner vid slutet. Panelen linjerar också med rutnätets månadsytor (lifehub.app#1338).
 - **Idag gick att dra åt sidan.** Ytan med full höjd (`FULL_HEIGHT_CLASSES`, som `OpsScrollArea` och kalendern använder) hade bara
   `overflow-y-auto`, och då räknar webbläsaren sidled som `auto`. Radlistans klickyta når 12 px utanför raden, så hela listan gick att dra
   åt sidan med en vågrät rullningslist under, och ett svep på en rad utan Bocka av flyttade listan i stället för ingenting. Ytan har nu
