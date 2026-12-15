@@ -2355,6 +2355,14 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
     krav(barn.length === 6, `Modulsidan ${namn}: ${barn.length} barnkort, väntat 6.`);
     krav(barn[0]?.includes("1") && barn[0]?.includes("Ny faktura i går") && barn[1]?.includes("Inget nytt"), `Modulsidan ${namn}: barnkorten bär inte räknare och info ("${barn[0]}", "${barn[1]}").`);
     const tillbaka = rad.getByRole("link", { name: "Tillbaka till Verktyg" });
+    // ⛔ PÅ TELEFONEN ÄR LÄNKEN DOLD (0.322.1, lifehub.app#1337, CP 2026-12-15: "istället för att få hela utrymmet"). Vägen ut är bottenraden.
+    // Rubriken står kvar överst. Från `md` står länken kvar och mäts som förut.
+    if (vp.width < 768) {
+      krav((await tillbaka.count()) === 0, `Modulsidan ${namn}: tillbaka-länken syns på telefonen, väntat dold (0.322.1, #1337).`);
+      krav((await page.locator("h1").count()) === 1 && (await page.locator("h1").textContent()) === "Ekonomi", `Modulsidan ${namn}: modulens namn saknas som rubrik.`);
+      await context.close();
+      continue;
+    }
     const harTillbaka = (await tillbaka.count()) === 1;
     krav(harTillbaka, `Modulsidan ${namn}: länken "Tillbaka till Verktyg" hittades inte (0.31.2: en textlänk, inte "‹ Hub / Ekonomi").`);
     if (!harTillbaka) { await context.close(); continue; }
@@ -2545,7 +2553,9 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
         krav(m.hoger <= m.body + 1 && m.vanster >= -1, `Modulens insida ${namn} ${href}: radens ruta är ${m.vanster.toFixed(1)}-${m.hoger.toFixed(1)}, bodyn är ${m.body} px.`);
         if (vp.width < 800) krav(m.rullar, `Modulens insida ${namn} ${href}: fjorton delar ska rulla på 390 px (scrollWidth mot clientWidth, rullar ${m.rullar}).`);
         const tillbaka = page.getByRole("link", { name: "Tillbaka till Verktyg" });
-        krav((await tillbaka.count()) === 1 && (await tillbaka.getAttribute("href")) === "/hub", `Modulens insida ${namn} ${href}: tillbaka-länken till /hub saknas.`);
+        // ⛔ Dold på telefonen sedan 0.322.1 (lifehub.app#1337), se 9b.
+        if (vp.width < 768) krav((await tillbaka.count()) === 0, `Modulens insida ${namn} ${href}: tillbaka-länken syns på telefonen, väntat dold (0.322.1, #1337).`);
+        else krav((await tillbaka.count()) === 1 && (await tillbaka.getAttribute("href")) === "/hub", `Modulens insida ${namn} ${href}: tillbaka-länken till /hub saknas.`);
         krav((await page.locator("h1").count()) === 1 && (await page.locator("h1").textContent()) === "Ekonomi", `Modulens insida ${namn} ${href}: rubriken "Ekonomi" saknas.`);
         krav((await page.locator("[data-moduldel-innehall]").count()) === 1, `Modulens insida ${namn} ${href}: delens innehåll ritades inte.`);
         krav((await over(page)) <= 0, `Modulens insida ${namn} ${href}: sidan flödar ${await over(page)} px i sidled.`);
@@ -3739,7 +3749,9 @@ for (const bredd of [390, 1280]) {
   await context.close();
 }
 // 19c
-for (const [scen, bredd] of /** @type {const} */ ([["hubmodul", 390], ["hubmodul", 1280], ["hubbarn", 390]])) {
+// ⛔ hubmodul 390 mäts inte här sedan 0.322.1 (lifehub.app#1337): länken upp till Verktyg är dold på telefonen, se 9b. hubbarn 390 leder till
+// en mellansida (`steg`) och står kvar, så den mäter raden på telefonen.
+for (const [scen, bredd] of /** @type {const} */ ([["hubmodul", 1280], ["hubbarn", 390]])) {
   const { page, context } = await oppna(scen, { width: bredd, height: 900 });
   const m = await page.evaluate(() => {
     const nav = document.querySelector('nav[aria-label="Var du är"]');

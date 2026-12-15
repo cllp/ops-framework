@@ -80,9 +80,14 @@ import { useEffect, useState } from "react";
  * ⛔ ETT GOLV PÅ `min-h-60`, för den dag ytan hamnar långt ner på en kort sida.
  * Utan det kan uttrycket bli noll eller negativt, och då försvinner innehållet
  * helt i stället för att bli obekvämt litet.
+ *
+ * ⛔ YTAN RULLAR BARA I HÖJDLED (`overflow-x-hidden`, lifehub.app#1337). Med bara `overflow-y-auto` räknar webbläsaren också sidled som
+ * `auto`, och då räckte radlistans klickyta (ett `::after` som når 12 px utanför raden) för att hela Idag gick att dra åt sidan på en
+ * telefon, med en vågrät rullningslist under och rubriken avklippt till "ag" (CP:s inspelning 2026-12-15, v1.0.1945). Ett svep på en rad
+ * som inte går att bocka av flyttade då hela listan i stället för ingenting.
  */
 export const FULL_HEIGHT_CLASSES = [
-  "overflow-y-auto overscroll-contain",
+  "overflow-y-auto overflow-x-hidden overscroll-contain",
   "h-[calc(var(--fullhojd-botten)_-_var(--fullhojd-topp))]",
   "-mb-6",
   "min-h-60",

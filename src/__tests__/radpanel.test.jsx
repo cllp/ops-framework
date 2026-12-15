@@ -256,7 +256,8 @@ describe("⛔ #446: Dela står på alla rader, också de som inte går att dela"
     const { rerender } = render(<OpsEventList events={[{ id: "ekonomi:f1", title: "Faktura Hosting", daysLeft: 1, details: <p>mycket text</p> }]} radkallor={KALLOR} />);
     await user.click(screen.getByRole("button", { name: "Faktura Hosting" }));
     const ekonomi = /** @type {HTMLElement} */ (document.querySelector("[data-handelsepanel]"));
-    expect(ekonomi.lastElementChild?.querySelector("[data-knapprad]")).not.toBeNull();
+    // Raden ligger direkt i kolumnen sedan lifehub.app#1337 (annars grep inte `sticky`), så den ÄR sista elementet.
+    expect(ekonomi.lastElementChild?.matches("[data-knapprad]")).toBe(true);
     const knappar = within(ekonomi).getByRole("group", { name: "Åtgärder" });
     expect(Array.from(knappar.children).at(-1)?.textContent).toBe("Dela");
 
@@ -265,7 +266,7 @@ describe("⛔ #446: Dela står på alla rader, också de som inte går att dela"
     rerender(<OpsEventList events={[{ id: "paminnelse:attest", title: "Attest", daysLeft: 1 }]} radkallor={{ paminnelse: { etikett: "Påminnelse", atgarder: () => [{ id: "a", etikett: "A", href: "/a" }, { id: "b", etikett: "B", href: "/b" }], dela: () => ({ href: "/dela" }) } }} />);
     await user.click(screen.getByRole("button", { name: "Attest" }));
     const pam = /** @type {HTMLElement} */ (document.querySelector("[data-handelsepanel]"));
-    expect(pam.lastElementChild?.querySelector("[data-knapprad]")).not.toBeNull();
+    expect(pam.lastElementChild?.matches("[data-knapprad]")).toBe(true);
     expect(Array.from(within(pam).getByRole("group", { name: "Åtgärder" }).children).map((x) => x.textContent)).toEqual(["A", "B", "Dela"]);
   });
 });
