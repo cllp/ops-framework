@@ -98,7 +98,7 @@ export const FULL_HEIGHT_CLASSES = [
  * (`--fullhojd-under`, 0 med den klassiska raden) och den flytande plusknappen när den syns (`--fullhojd-plus`, 0 på datorn), så att sista
  * raden går att rulla fram ovanför dem. Delad av `OpsScrollArea` och kalenderns lista, så att de inte räknar olika.
  */
-export const FULL_HEIGHT_LUFT = "pb-[calc(1.5rem_+_var(--fullhojd-under,0px)_+_var(--fullhojd-plus,0px))]";
+export const FULL_HEIGHT_LUFT = "pb-[calc(1.5rem_+_var(--fullhojd-under,0px)_+_var(--fullhojd-plus,0px)_+_var(--talk-reserv-botten))]";
 
 /**
  * `data-rullad` på en rullyta medan den inte står överst. Delad av `OpsScrollArea` och kalenderns lista (`.ops-tona` i `tokens.css`, cllp/lifehub.app#1351).

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
+import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
 import { OpsButton } from "./OpsButton.jsx";
 
 /**
@@ -38,6 +39,8 @@ import { OpsButton } from "./OpsButton.jsx";
  * @param {() => void} [props.onKlar] Anropas när en åtgärds löfte lyckats. Panelen skickar sin Tillbaka.
  */
 export function Knapprad({ atgarder, dela, ord, onKlar }) {
+  const knapparRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const undan = useUndanMikrofonen(knapparRef);
   const kanDela = dela.skal === undefined;
   const [fel, setFel] = useState(/** @type {string | null} */ (null));
   // Panelen kan vara stängd av appen (raden avbockad) innan löftet är klart: då finns inget att skriva felet i, och inget att stänga.
@@ -104,7 +107,8 @@ export function Knapprad({ atgarder, dela, ord, onKlar }) {
           ) : null}
         </p>
       )}
-      <div role="group" aria-label={ord.etikett} data-knapprad-knappar="" className="flex flex-wrap items-center gap-2">
+      {/* ⛔ Knapparna håller sig undan den flytande mikrofonen på datorn (cllp/lifehub.app#1360, `useUndanMikrofonen`): en reservation till höger, inget z-index. */}
+      <div ref={knapparRef} role="group" aria-label={ord.etikett} data-knapprad-knappar="" className="flex flex-wrap items-center gap-2" style={undan > 0 ? { paddingRight: undan } : undefined}>
         {atgarder.map((a) => (
           <OpsButton key={a.id} variant="secondary" size="sm" href={a.href} newTab={a.nyFlik === true} busyLabel={a.pagarEtikett} onClick={klick(a, true)}>
             {a.ikon ? (

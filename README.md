@@ -4375,6 +4375,10 @@ under det (`.ops-toppton`). En egen rullyta (`OpsScrollArea`, kalenderns lista) 
 (`.ops-tona`, `data-rullad`). Paneler och ytor med full höjd går ända ned till skärmens kant och får radens höjd som luft (`--panel-lyft`,
 `--panel-luft`, `--fullhojd-under`). Verktyg är ett kort ovanför raden (`OpsApparArk` med `flytande`).
 
+På datorn står mikrofonen ensam nere till höger. En rad i botten håller sig undan den med `useUndanMikrofonen` (skrivfältet, knapprader,
+bladets fot): den mäter sig mot mikrofonens ruta och lämnar plats till höger bara när den annars hade legat under den (cllp/lifehub.app#1360).
+Rullytorna får luft i botten (`--talk-reserv-botten`). En ny rad som kan hamna nere till höger på datorn ska använda kroken, inte ett z-index.
+
 `scripts/check-glas.mjs`, som ingår i `check:skalyta`, mäter allt detta i Chromium vid 390 och 1280 px i båda temana: att innehållet går ända
 ned och kapslarna ligger ovanpå, glaset och kontrasten på det pixel för pixel med tät text bakom, toppraden och toningen, gruppanelens ark, den
 valda flikens yta, Verktyg-kortet och en rullning 1 px i taget i Kalendern och Idag där dokumentet inte får rulla och det fasta ska stå still

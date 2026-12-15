@@ -102,9 +102,27 @@ function Kalender() {
   return <Ops.OpsCalendar ariaLabel="Kalender" today={new Date(2026, 10, 15, 12)} monthsBack={1} monthsForward={1} entries={poster} lagring={lagring} onSkapa={() => {}} />;
 }
 
+const samtalskalla = Ops.createSamtalskalla({ kalla: Ops.createMemorySource({}) });
+const CHATTMODUL = MODULER.find((m) => m.id === "meddelanden");
+const MEDLEMMAR = [{ userId: "anna", namn: "Anna", typ: "person", status: "aktiv" }, { userId: "bo", namn: "Bo", typ: "person", status: "aktiv" }];
+
+/** Gruppens samtal med skrivfältet längst ned, för mätningen av Skicka mot mikrofonen (cllp/lifehub.app#1360). */
+function Chatt({ navigera, href }) {
+  const [valt, setValt] = useState(null);
+  useEffect(() => {
+    void (async () => {
+      const s = await samtalskalla.oppnaGrupp({ groupId: "g", uid: "anna" });
+      await samtalskalla.skicka(s.id, { text: "Ett syntetiskt provmeddelande", av: "bo" });
+      setValt(s.id);
+    })();
+  }, []);
+  if (!valt) return <p>Förbereder provdata</p>;
+  return <Ops.OpsMeddelanden kalla={samtalskalla} uid="anna" groupId="g" gruppNamn="Alfa" medlemmar={MEDLEMMAR} valt={valt} onValj={setValt} ram={{ farAndra: true }} activeHref={href} modul={CHATTMODUL} tillbaka={{ hubHref: "/verktyg", etikett: "Meddelanden", onNavigate: navigera }} />;
+}
+
 function App() {
   const prov = window.__glas;
-  const [href, setHref] = useState(prov.innehall === "kalender" ? "/kalender" : prov.innehall === "sida" ? "/meddelanden" : "/idag");
+  const [href, setHref] = useState(prov.innehall === "kalender" ? "/kalender" : prov.innehall === "sida" ? "/sida" : prov.innehall === "chatt" ? "/meddelanden" : "/idag");
   const navigera = (h, e) => {
     e?.preventDefault?.();
     setHref(h);
@@ -132,6 +150,8 @@ function App() {
       <Ops.OpsView>
         {href === "/kalender" ? (
           <Kalender />
+        ) : href === "/meddelanden" ? (
+          <Chatt navigera={navigera} href={href} />
         ) : href === "/idag" ? (
           <>
             {/* Det fasta elementet under toppraden, som appens Idag/Kommande och filterknappen. Listan rullar under det och tonar in under dess underkant. */}

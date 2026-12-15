@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
+import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
 import { ChevronNedIkon } from "./icons.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsSkapaRubrik } from "./OpsSkapaRubrik.jsx";
@@ -80,6 +81,8 @@ export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, tillbakaEtik
   const [hojd, setHojd] = useState(/** @type {number | null} */ (null));
   // ⛔ 0.231.0: MEDAN PANELEN ÄR MONTERAD ÄR DEN ÖPPEN, och bottenraden dämpar sina flikar (se filhuvudet).
   usePanelRegistrering(true);
+  const knapparRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const undan = useUndanMikrofonen(knapparRef);
 
   // ⛔ Höjden ur `visualViewport`: `dvh` följer inte iOS-tangentbordet, `visualViewport.height` gör det.
   useEffect(() => {
@@ -152,7 +155,8 @@ export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, tillbakaEtik
           // ⛔ `--panel-lyft` (cllp/lifehub.app#1351): med den flytande raden går panelen till skärmens kant och knappraden står ovanför kapslarna.
           className="sticky bottom-0 shrink-0 border-t border-line bg-canvas mb-(--panel-lyft) pb-(--panel-sakerhet)"
         >
-          <div className={cx("mx-auto flex w-full items-center justify-end gap-2 px-4 py-3", kolumn === "smal" ? "max-w-2xl" : "max-w-4xl")}>
+          {/* ⛔ Knapparna håller sig undan den flytande mikrofonen på datorn (cllp/lifehub.app#1360): en reservation till höger, inget z-index. */}
+          <div ref={knapparRef} className={cx("mx-auto flex w-full items-center justify-end gap-2 px-4 py-3", kolumn === "smal" ? "max-w-2xl" : "max-w-4xl")} style={undan > 0 ? { paddingRight: `max(1rem, ${undan}px)` } : undefined}>
             {/* ⛔ YTAN FINNS HELA TIDEN, TOM NÄR INGET VÄNTAR: en `role="status"` som skapas samtidigt som texten läses inte alltid upp. */}
             <span role="status" data-skapa-status="" className="me-auto min-w-0 text-etikett text-ink-secondary">
               {status?.text ?? ""}

@@ -1385,6 +1385,21 @@
   }
 }
 
+/* ─── Mikrofonen nere till höger på datorn (cllp/lifehub.app#1351, #1360). ───────────────────────────────────────────────────────────
+ * Med den flytande raden står mikrofonen ensam nere till höger från 768 px (`data-ops-flytande-talk`, 3,5 rem, 1 rem från kanterna), och det
+ * flytande plusset ovanför den när det syns. En egen rullyta (`OpsScrollArea`, kalenderns lista och dagpanel) får så mycket luft i botten, så
+ * att sista raden går att rulla fram ovanför dem. Inte i `main`: en yta med full höjd och chatten hade då gjort dokumentet högre än fönstret.
+ * Rader i botten (skrivfältet, knapprader) håller sig undan till höger i stället (`useUndanMikrofonen`). 0 utan mikrofonen och under 768 px. */
+:root {
+  --talk-reserv-botten: 0px;
+  --flytande-skapa-h: 0px;
+}
+@media (width >= 48rem) {
+  :root[data-ops-dator-talk] {
+    --talk-reserv-botten: calc(3.5rem + 1rem + 0.5rem + var(--safe-bottom) + var(--flytande-skapa-h));
+  }
+}
+
 /* ─── Fältet som TALK skriver i (0.232.0, cllp/ops-framework#602). ──────────────────────────────────────────────────────────
  * CP 2026-11-16: med ikonen i fältet "visste man iallafall vilket fält som talk hanterade". Medan en omgång har ett fält som mål
  * bär fältet `data-ops-talk-mal` (`useTalk`, `TALK_MAL` i `src/lib/talkfalt.js`), och här ritas ramen: accent, utanför fältets kant,

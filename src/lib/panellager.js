@@ -135,7 +135,8 @@ const marken = new Map();
 
 /**
  * Sätter ett tomt attribut på <html> medan komponenten är monterad (och `aktiv`), räknat per namn.
- * @param {"data-ops-med-huvud" | "data-ops-med-bottenrad" | "data-ops-blad-oppet"} namn `data-ops-blad-oppet` (0.235.0): ett blad (`OpsModal`) är öppet, och bottenradens kant tar bladets färg (`tokens.css`).
+ * @param {"data-ops-med-huvud" | "data-ops-med-bottenrad" | "data-ops-blad-oppet" | "data-ops-dator-talk"} namn `data-ops-blad-oppet` (0.235.0): ett blad (`OpsModal`) är öppet, och bottenradens kant tar bladets färg (`tokens.css`).
+ *   `data-ops-dator-talk` (cllp/lifehub.app#1360): skalets mikrofon står nere till höger på datorn, och rullytorna lämnar plats för den.
  * @param {boolean} [aktiv]
  */
 export function useRotmarke(namn, aktiv = true) {

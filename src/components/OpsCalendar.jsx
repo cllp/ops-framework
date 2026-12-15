@@ -2444,7 +2444,8 @@ export function OpsCalendar({
         data-dagpanel-plats=""
         style={/** @type {import("react").CSSProperties} */ ({ "--ops-dagpanel-max": `${Math.round(ytan * DAGPANEL_TAK)}px`, "--fullhojd-under": `${under}px` })}
         className={cx(
-          "shrink-0 lg:w-75 lg:overflow-visible xl:w-90",
+          // ⛔ Från 1024 px står dagpanelen i kolumnen till höger, där mikrofonen står på datorn: den får samma luft i botten (cllp/lifehub.app#1360).
+          "shrink-0 lg:w-75 lg:overflow-visible lg:pb-(--talk-reserv-botten) xl:w-90",
           // ⛔ Med den flytande raden går panelen ända ned till skärmens kant och rullar bakom kapslarna, med deras höjd som luft (cllp/lifehub.app#1351).
           platsOppen && !arVecka && "max-lg:absolute max-lg:inset-x-0 max-lg:bottom-[calc(-1.5rem_-_var(--fullhojd-under,0px))] max-lg:z-(--z-sticky) max-lg:max-h-[calc(var(--ops-dagpanel-max)_+_var(--fullhojd-under,0px))] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:pb-[var(--fullhojd-under,0px)]",
         )}

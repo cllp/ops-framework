@@ -29,6 +29,9 @@
  *   (12) TONINGEN NEDTILL: med tät text bakom raden är remsan vid radens överkant och under kapseln sidans färg, och texten syns ovanför.
  *   (13) TONINGEN UNDER DET FASTA: Idag med en fast rad (Idag/Kommande och filtret) rullad: listan börjar under raden, och direkt under den
  *       är allt sidans färg. En sida utan fasta element rullad: inget syns mellan toppradens kapslar, och toningen börjar under toppraden.
+ *   (14) cllp/lifehub.app#1360: vid 1024, 1280 och 1440 px träffar ett tryck mitt på Skicka i samtalet och på Skicka in i Nytt ärende knappen
+ *       och inte mikrofonen nere till höger (`elementFromPoint`), och i Idag går sista raden att rulla fram ovanför mikrofonen utan att
+ *       dokumentet rullar.
  *   (6) VID 1280 PX: ingen bottenrad, mikrofonen nere till höger är glas och håller kontrasten, rullytan slutar vid fönstrets kant som förut
  *       och dokumentet rullar inte ovanpå den.
  *
@@ -81,7 +84,7 @@ async function oppna(vp, tema, innehall, kontext = {}) {
   page.on("pageerror", (e) => fel.push(e.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setContent(app.sida.replace("<head>", `<head><script>window.__glas=${JSON.stringify({ innehall })}</script>`));
-  await page.locator({ skapa: "[data-skapa-panel]", kalender: "[data-kalender-rulle]", sida: "[data-glas-sida]" }[innehall] ?? 'ul[aria-label="Idag"] li').first().waitFor();
+  await page.locator({ skapa: "[data-skapa-panel]", kalender: "[data-kalender-rulle]", sida: "[data-glas-sida]", chatt: "form[data-skrivfalt]" }[innehall] ?? 'ul[aria-label="Idag"] li').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
   if (fel.length) throw new Error(`sidan kastade: ${fel[0]}`);
   return { page, context };
@@ -662,6 +665,67 @@ try {
         krav(direktUnder <= TONAT, `${namn}: innehållet syns direkt under toppraden (skillnad ${direktUnder}), toningen börjar inte där.`);
         krav(efterToningen >= 40, `${namn}: inget innehåll syns efter toningen (skillnad ${efterToningen}, golv).`);
         if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `utan-fast-390-${tema}-rullad.png`) });
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // ── (14) cllp/lifehub.app#1360: Skicka och panelens knapp hamnar aldrig under mikrofonen på datorn ────────────────────────────────────
+    for (const bredd of [1024, 1280, 1440]) {
+      const vp = { width: bredd, height: bredd === 1024 ? 768 : 900 };
+      for (const [fall, innehall, valjare] of /** @type {const} */ ([
+        ["Skicka i samtalet", "chatt", "form[data-skrivfalt] button[type=submit]"],
+        ["Skicka in i Nytt ärende", "skapa", "[data-skapa-knappar] button[type=submit]"],
+      ])) {
+        const namn = `glas (14) ${fall} ${bredd} ${tema}`;
+        const { page, context } = await oppna(vp, tema, innehall);
+        try {
+          await page.waitForTimeout(250);
+          // Skicka är avstängd med tomt fält: en bokstav gör den tryckbar, så att det är den riktiga knappen som prövas.
+          if (innehall === "chatt") await page.locator("form[data-skrivfalt] textarea").fill("Hej");
+          const r = await page.evaluate((v) => {
+            const knapp = /** @type {HTMLElement | null} */ (document.querySelector(v));
+            const mik = document.querySelector("[data-ops-flytande-talk] [data-talk-knapp]");
+            if (!knapp || !mik) return { saknas: !knapp ? "knappen" : "mikrofonen" };
+            const k = knapp.getBoundingClientRect();
+            const m = mik.getBoundingClientRect();
+            const traff = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+            return { saknas: null, traffar: Boolean(traff && knapp.contains(traff)), iMikrofonen: Boolean(traff?.closest("[data-ops-flytande-talk]")), k: { left: k.left, right: k.right, top: k.top, bottom: k.bottom }, m: { left: m.left, top: m.top } };
+          }, valjare);
+          if (r.saknas) {
+            krav(false, `${namn}: ${r.saknas} saknas (golv).`);
+          } else {
+            matt.push(`${namn}: knappen ${Math.round(r.k.left)} till ${Math.round(r.k.right)}, ${Math.round(r.k.top)} till ${Math.round(r.k.bottom)}; mikrofonen från x ${Math.round(r.m.left)}, y ${Math.round(r.m.top)}; mitten träffar knappen: ${r.traffar}`);
+            krav(r.traffar && !r.iMikrofonen, `${namn}: ett tryck mitt på knappen träffar ${r.iMikrofonen ? "mikrofonen" : "något annat"}, inte knappen.`);
+          }
+          if (bildmapp && bredd !== 1440) await page.screenshot({ path: path.join(bildmapp, `mikrofon-${innehall}-${bredd}-${tema}.png`) });
+        } catch (fel) {
+          krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
+        } finally {
+          await context.close();
+        }
+      }
+    }
+    // Idag på datorn: sista raden går att rulla fram ovanför mikrofonen (rullytans luft, `--talk-reserv-botten`).
+    for (const bredd of [1024, 1280]) {
+      const namn = `glas (14) Idag sista raden ${bredd} ${tema}`;
+      const { page, context } = await oppna({ width: bredd, height: 800 }, tema, "rader");
+      try {
+        await page.evaluate(() => {
+          const y = /** @type {HTMLElement} */ (document.querySelector("[data-ops-rullyta]"));
+          y.scrollTop = y.scrollHeight;
+        });
+        await page.waitForTimeout(150);
+        const r = await page.evaluate(() => ({
+          sista: /** @type {Element} */ (document.querySelector("[data-sista-idag]")).getBoundingClientRect().bottom,
+          mik: /** @type {Element} */ (document.querySelector("[data-ops-flytande-talk] [data-talk-knapp]")).getBoundingClientRect().top,
+          dok: document.documentElement.scrollHeight - innerHeight,
+        }));
+        matt.push(`${namn}: sista raden slutar ${r.sista}, mikrofonen börjar ${r.mik}, dokumentet rullar ${r.dok} px`);
+        krav(r.sista <= r.mik, `${namn}: sista raden slutar vid ${r.sista}, under mikrofonens överkant (${r.mik}).`);
+        krav(r.dok <= 1, `${namn}: dokumentet rullar ${r.dok} px ovanpå rullytan.`);
       } catch (fel) {
         krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
       } finally {

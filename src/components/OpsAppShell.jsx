@@ -58,6 +58,7 @@ import { apparSnabbPoster, skapaSnabbPoster } from "../lib/snabbmeny.js";
 import { arkRader } from "../lib/apparark.js";
 import { valideraExtraRader, valideraSkapaRader } from "../lib/appensRader.js";
 import { OVANFOR_PANEL, useRotmarke } from "../lib/panellager.js";
+import { MIKROFON_HANDELSE } from "../lib/undanMikrofonen.js";
 
 /**
  * ⛔ EN VÄG IN I INSPELNINGEN UTAN ATT HÅLLA (#276): raden i Skapa och huvudets mikrofonknapp lämnar SAMMA form till
@@ -2870,6 +2871,14 @@ function OpsAppShellRitad({
     };
   });
 
+  // ⛔ MIKROFONEN NERE TILL HÖGER PÅ DATORN (cllp/lifehub.app#1351, #1360): medan den finns bär <html> `data-ops-dator-talk`, och rullytorna lämnar
+  // plats för den i botten (`--talk-reserv-botten` i `tokens.css`). Rader som skrivfältet och knapprader håller sig undan den med
+  // `useUndanMikrofonen`, och får veta när den kommer eller går (`MIKROFON_HANDELSE`). Inte i `main`: där hade dokumentet rullat ovanpå ytorna.
+  const datorTalk = Boolean(flytandeNavigering && bottenAtgard && "talk" in bottenAtgard && bottenAtgard.talk && !utanBottenrad);
+  useRotmarke("data-ops-dator-talk", datorTalk);
+  useEffect(() => {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(MIKROFON_HANDELSE));
+  }, [datorTalk]);
   // ⛔ SKALET ÄGER SPELAREN (0.102.0): ett ljud som startas i en vy spelar vidare när man byter sida, med spelraden ovanför
   // bottenraden. Se OpsSpelare.jsx.
   return (

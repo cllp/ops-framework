@@ -1,5 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { useRef } from "react";
 import { cx } from "../lib/cx.js";
+import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
 import { PANEL, skyddaOvanforPanel, usePanelRegistrering, useRotmarke } from "../lib/panellager.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { KryssIkon } from "./icons.jsx";
@@ -66,6 +68,9 @@ export function OpsModal({ open, onOpenChange, title, description, size = "md", 
   }
 
   usePanelRegistrering(open);
+  // ⛔ Foten håller sig undan den flytande mikrofonen på datorn (cllp/lifehub.app#1360): en reservation till höger, inget z-index.
+  const fotRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const undan = useUndanMikrofonen(fotRef);
   // Bottenradens kant under bladet tar bladets färg (`raised`) i stället för panelernas (`canvas`). Se `tokens.css`, granskningen av 0.235.0.
   useRotmarke("data-ops-blad-oppet", open);
   return (
@@ -119,7 +124,7 @@ export function OpsModal({ open, onOpenChange, title, description, size = "md", 
           <div className={cx("min-h-0 flex-1 overflow-auto px-6", footer ? "" : "pb-[calc(1.5rem+var(--panel-lyft))]")}>{children}</div>
 
           {/* `shrink-0`: knappraden krymper aldrig, det är innehållet ovanför som rullar. */}
-          {footer ? <div data-ops-modal-fot="" className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-6 pt-4 pb-[calc(1.5rem+var(--panel-lyft))]">{footer}</div> : null}
+          {footer ? <div ref={fotRef} data-ops-modal-fot="" className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-6 pt-4 pb-[calc(1.5rem+var(--panel-lyft))]" style={undan > 0 ? { paddingRight: `max(1.5rem, ${undan}px)` } : undefined}>{footer}</div> : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

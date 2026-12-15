@@ -163,7 +163,7 @@ describe("OpsRullyta", () => {
     expect(ytan().style.getPropertyValue("--fullhojd-under")).toBe(`${window.innerHeight - 700}px`);
     expect(ytan().style.getPropertyValue("--fullhojd-plus")).toBe("var(--flytande-skapa-h, 0px)");
     expect(ytan().className).toContain(FULL_HEIGHT_LUFT);
-    expect(FULL_HEIGHT_LUFT).toBe("pb-[calc(1.5rem_+_var(--fullhojd-under,0px)_+_var(--fullhojd-plus,0px))]");
+    expect(FULL_HEIGHT_LUFT).toBe("pb-[calc(1.5rem_+_var(--fullhojd-under,0px)_+_var(--fullhojd-plus,0px)_+_var(--talk-reserv-botten))]");
   });
 
   it("den flytande raden med en spelrad: ytan slutar ovanför den täckande spelraden som förut", () => {

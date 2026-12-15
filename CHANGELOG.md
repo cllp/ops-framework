@@ -42,6 +42,13 @@ Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bott
 
 ### Rättat
 
+- **TALK låg över Skicka på datorn** (lifehub.app#1360). Vid 1024 och 1280 px stod skalets flytande mikrofon nere till höger över Skicka i
+  samtalet, och ett tryck mitt på Skicka träffade TALK. Rader i botten håller sig nu undan mikrofonen med en reservation, inte ett z-index:
+  skrivfältet (`Skrivfalt`), knappraden i panelerna (`Knapprad`), Nytt ärendes knappar (`OpsSkapaPanel`) och bladets fot (`OpsModal`) mäter
+  sig mot mikrofonens ruta och lämnar så mycket plats till höger som annars hade legat under den, plus 8 px (`useUndanMikrofonen`,
+  `src/lib/undanMikrofonen.js`). En rad som inte når mikrofonen förlorar ingen bredd. Rullytorna (`OpsScrollArea`, kalenderns lista och
+  dagpanel) får luft i botten för mikrofonen och plusset (`--talk-reserv-botten`, bara medan `data-ops-dator-talk` står på <html>), så att
+  sista raden går att rulla fram ovanför dem. Reservationen ligger i ytorna och inte i `main`, så dokumentet rullar inte ovanpå dem.
 - **Kalenderns månadslista hoppade på telefonen** (lifehub.app#1352). Medan det flytande plusset syns lägger skalets `main` dess höjd på
   sin utfyllnad, och ytan med full höjd drog inte bort den: dokumentet blev 72 px högre än fönstret och rullade ovanpå listans egen
   rullning, så verktygsraden försvann under huvudet och kom tillbaka och listan hoppade. Ytan drar nu bort höjden (`--fullhojd-plus`) och
@@ -58,7 +65,9 @@ Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bott
 - **`scripts/check-glas.mjs`** (i `check:skalyta`): mäter i Chromium vid 390 och 1280 px i båda temana att Idag, panelerna och Nytt ärende
   går ända ned, att kapslarna ligger ovanpå, glaset och kontrasten på det (pixel för pixel med tät text bakom, tionde percentilen minst 3:1),
   toppraden utan band och toningen överst och nederst (under det fasta elementet och utan fasta element, pixel för pixel), gruppanelens ark,
-  den valda flikens yta, Verktyg-kortet med handtag och Anpassa, och rullningen 1 px i taget. Röd mot 0.322.1.
+  den valda flikens yta, Verktyg-kortet med handtag och Anpassa, och rullningen 1 px i taget. Röd mot 0.322.1. Avsnitt 14 trycker mitt på Skicka
+  och på Skicka in i Nytt ärende vid 1024, 1280 och 1440 px (`elementFromPoint`) och kräver knappen, inte mikrofonen; rött utan
+  reservationen vid 1024 px, och Idags sista rad låg då under mikrofonen vid 1024 och 1280 px.
 - Avsnitt 68 i `check-skalyta` mäter gruppanelens nya form.
 
 ## 0.322.1
