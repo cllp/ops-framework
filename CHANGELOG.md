@@ -9,6 +9,22 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.322.1
+
+Två fel från CP:s inspelning på iPhone 2026-12-15, första morgonen med Idag 2.4 i My (v1.0.1945, lifehub.app#1337).
+
+### Rättat
+
+- **Idag gick att dra åt sidan.** Ytan med full höjd (`FULL_HEIGHT_CLASSES`, som `OpsScrollArea` och kalendern använder) hade bara
+  `overflow-y-auto`, och då räknar webbläsaren sidled som `auto`. Radlistans klickyta når 12 px utanför raden, så hela listan gick att dra
+  åt sidan med en vågrät rullningslist under, och ett svep på en rad utan Bocka av flyttade listan i stället för ingenting. Ytan har nu
+  `overflow-x-hidden`.
+- **Långtrycket visade Öppna två gånger.** En källa med ett eget Öppna (Inkorgens går till posten i Inkorgen) fick det bredvid radens.
+  Nu står källans Öppna först, i stället för radens, och bara en gång.
+- **Ett verktyg ur Verktyg tar hela ytan på telefonen.** `OpsHubTillbaka` (och därmed `OpsModulRam`) ritade "‹ Tillbaka" upp till Verktyg
+  överst, också på telefonen där Verktyg redan står markerad i bottenraden. Raden döljs nu under `md` och står kvar från `md`, där
+  bottenraden saknas. Rubrikraden med verktygets namn och knappar står kvar.
+
 ## 0.322.0
 
 Idag 2.4 del 2 (lifehub.app#1240, CP:s beslut 2026-12-14): svepet, långtrycket, svaret i raden och rubrikens vikt. Allt gäller radlistan

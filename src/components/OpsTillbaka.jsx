@@ -116,8 +116,13 @@ export function OpsHubTillbaka({ hubHref, etikett, steg = [], hubEtikett: hubEti
   }
   const mal = steg.length > 0 ? steg[steg.length - 1] : { href: hubHref, label: hubEtikett };
   if (fast && !rubrik && !atgard) return null;
+  /*
+   * ⛔ PÅ TELEFONEN STÅR INGEN TILLBAKA-RAD (lifehub.app#1337, CP 2026-12-15: "Om jag öppnar meddelande i verktyg får jag en tillbaka länk
+   * längst upp istället för att få hela utrymmet"). Där är Verktyg markerad i bottenraden, och ett tryck på den går tillbaka. Raden tog en
+   * hel rad av skärmen för samma sak. Från `md` finns ingen bottenrad, och där står den kvar.
+   */
   const lank = fast ? null : (
-    <nav aria-label={brodsmulaEtikett}>
+    <nav aria-label={brodsmulaEtikett} className="hidden md:block" data-tillbaka-lank="">
       <a
         href={mal.href}
         onClick={(e) => onNavigate?.(mal.href, e)}

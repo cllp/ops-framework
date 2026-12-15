@@ -100,6 +100,29 @@ describe("långtrycket", () => {
     expect(klar).toHaveBeenCalled();
   });
 
+  it("⛔ ett Öppna, inte två: källans eget Öppna står först i stället för radens (lifehub.app#1337)", async () => {
+    vi.useFakeTimers();
+    const gaTill = vi.fn();
+    const radkallor = {
+      inkorg: {
+        etikett: "Inkorg",
+        atgarder: () => [{ id: "klar", etikett: "Klar", onClick: () => {} }, { id: "oppna", etikett: "Öppna", onClick: gaTill }],
+      },
+    };
+    render(<OpsEventList rader ariaLabel="Idag" radkallor={radkallor} events={[{ id: byggRadId("inkorg", "i1"), title: "Meddelande till inkorgen", daysLeft: 0 }]} />);
+    const rad = /** @type {HTMLElement} */ (document.querySelector("[data-rak-post] > div"));
+    peka(rad, "pointerdown", 40, 100);
+    act(() => {
+      vi.advanceTimersByTime(LANGTRYCK_MS + 10);
+    });
+    peka(rad, "pointerup", 40, 100);
+    vi.useRealTimers();
+    const poster = (await screen.findAllByRole("menuitem")).map((m) => m.textContent);
+    expect(poster).toEqual(["Öppna", "Klar"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Öppna" }));
+    expect(gaTill).toHaveBeenCalledTimes(1);
+  });
+
   it("öppnar långtrycket menyn bockar ett drag efteråt inte av (mac2023:s granskning av 741)", () => {
     vi.useFakeTimers();
     const bockaAv = vi.fn();

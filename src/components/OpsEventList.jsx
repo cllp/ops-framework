@@ -253,15 +253,23 @@ function OpsEventListRitad({
     const p = [];
     const handelseId = h.handelseId;
     const oppna = handelseId && oppnaHandelse ? () => oppnaHandelse(handelseId) : arRadlank ? () => setRadId(h.id) : h.details || h.skapadAv || h.ursprung ? () => setDetaljId(h.id) : null;
-    if (oppna) p.push({ id: "oppna", etikett: ordRad.oppna[ordSprak], onValj: oppna });
     const k = arRadlank ? kallaForRad(radkallorK, h.id) : null;
-    if (k) {
-      const { atgarder, dela } = losKnapprad(k.manifest, h, "OpsEventList");
-      for (const a of atgarder) {
-        const klick = a.onClick;
-        const href = a.href;
-        p.push({ id: `kalla-${a.id}`, etikett: a.etikett, onValj: () => (klick ? void klick(undefined) : href ? ga(href, a.nyFlik) : undefined) });
-      }
+    const losta = k ? losKnapprad(k.manifest, h, "OpsEventList") : null;
+    /** @param {{ id: string, etikett: string, onClick?: (e: any) => unknown, href?: string, nyFlik?: boolean }} a */
+    const kallansPost = (a) => {
+      const klick = a.onClick;
+      const href = a.href;
+      return { id: `kalla-${a.id}`, etikett: a.etikett, onValj: () => (klick ? void klick(undefined) : href ? ga(href, a.nyFlik) : undefined) };
+    };
+    // ⛔ ETT ÖPPNA, INTE TVÅ (lifehub.app#1337, CP:s inspelning 2026-12-15): har källan ett eget Öppna (Inkorgens går till posten i Inkorgen)
+    // står det i stället för radens, först. Förut stod båda, med samma namn, och ingen kunde veta vilket som gjorde vad.
+    const ordetOppna = ordRad.oppna[ordSprak].toLocaleLowerCase(ordSprak);
+    const kallansOppna = losta?.atgarder.find((a) => a.id === "oppna" || a.etikett.trim().toLocaleLowerCase(ordSprak) === ordetOppna);
+    if (kallansOppna) p.push(kallansPost(kallansOppna));
+    else if (oppna) p.push({ id: "oppna", etikett: ordRad.oppna[ordSprak], onValj: oppna });
+    if (losta) {
+      const { atgarder, dela } = losta;
+      for (const a of atgarder) if (a !== kallansOppna) p.push(kallansPost(a));
       const delaKlick = dela?.onClick;
       const delaHref = dela?.href;
       if (delaKlick || delaHref) p.push({ id: "dela", etikett: ordRad.dela[ordSprak], onValj: () => (delaKlick ? void delaKlick(undefined) : delaHref ? ga(delaHref, dela?.nyFlik) : undefined) });
