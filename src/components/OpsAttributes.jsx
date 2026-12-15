@@ -69,7 +69,8 @@ export function OpsAttributes({ rows, ariaLabel }) {
   }
 
   return (
-    <dl aria-label={ariaLabel} className="m-0 divide-y divide-divider rounded-md bg-sunken px-3 py-1">
+    // ⛔ INGA STRECK OCH INGEN RUTA (0.323.0, lifehub.app#1346 och #1312): etikett och värde står med luft emellan, som faktan i panelen.
+    <dl aria-label={ariaLabel} className="m-0 flex flex-col gap-2">
       {synliga.map((r) => (
         // ⛔ `flex-wrap` och inte ett rutnät: ett långt värde ska gå ner under
         // sin etikett i stället för att pressa etiketten till tre tecken. Med
@@ -85,8 +86,8 @@ export function OpsAttributes({ rows, ariaLabel }) {
         // mindre än 12 rem går det ner under etiketten, som förut på en telefon.
         // `items-baseline`: en rad med en knapp i värdet (Ändra) är högre än
         // texten, och etiketten stod då ovanför värdets baslinje.
-        <div key={r.label} className="flex flex-wrap items-baseline gap-x-3 py-1">
-          <dt className="w-48 shrink-0 text-etikett text-ink-secondary">{r.label}</dt>
+        <div key={r.label} className="flex flex-wrap items-baseline gap-x-3">
+          <dt className="w-48 shrink-0 text-meta text-ink-muted">{r.label}</dt>
           <dd className="m-0 min-w-0 flex-1 basis-48 text-etikett text-ink">{r.value}</dd>
         </div>
       ))}

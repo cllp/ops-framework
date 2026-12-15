@@ -1,15 +1,11 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
-import { slagText } from "../lib/slag.js";
 import { tidsgrupper, urgency } from "../lib/events.js";
 import { useHandelseOppnare } from "../lib/handelsekontext.js";
 import { HandelseLank } from "./HandelseLank.jsx";
-import { ChevronNedIkon } from "./icons.jsx";
-import { OpsCard } from "./OpsCard.jsx";
-import { ROLLMARKE_MATT } from "./OpsRollmarke.jsx";
-import { OpsStatusDot } from "./OpsStatusDot.jsx";
+import { OpsListrad, OpsListradLista } from "./OpsListrad.jsx";
 import { Ursprungsrad } from "./Ursprungsrad.jsx";
 import { OpsHandelsePanel } from "./OpsHandelsePanel.jsx";
 import { PanelDialog } from "./PanelDialog.jsx";
@@ -74,23 +70,16 @@ import { OpsButton } from "./OpsButton.jsx";
  * SessionStudio"). Nu ligger knappen absolut i kortets övre högra hörn, med
  * samma 44 px träffyta, och bara kortets första rad ger plats åt den.
  *
+ * ⛔ 0.323.0 (lifehub.app#1346): RADEN ÄR `OpsListrad`, och pilen står till höger i raden igen, i en rad som är en rad och inte ett kort. Titeln
+ * står på en egen rad och kortas med en ellips; hela titeln står i panelen. Stycket ovan är historik.
+ *
  * ── ⛔ FÄRGEN BÄR INTE BETYDELSEN ────────────────────────────────────────
  *
- * En försenad rad är röd OCH säger "Försenat". Samma regel som `OpsCard`s
+ * En försenad rad är röd OCH säger "Försenat" (sedan 0.323.0 för skärmläsaren i meta-raden, och synligt i rubriken Försenat). Samma regel som `OpsCard`s
  * kantfärger och `OpsProvenance`: en färg går inte att läsa upp och är osynlig
  * för var tjugonde man. Ordet kommer ur `labels`, så appen kan skriva sitt eget
  * språk, men det går inte att få bort det.
  */
-
-const TONER = {
-  // ⛔ `danger`, och det är den ENDA brådskan som får låna larmfärgen. Är två
-  // av tre lägen röda lär sig ögat att rött betyder "en rad", inte "något är
-  // fel", och då tappar det verkliga larmet sin kraft.
-  forsenat: "bg-danger-bg text-danger",
-  pagar: "bg-accent-subtle text-ink",
-  framat: "bg-sunken text-ink-secondary",
-  odaterat: "bg-sunken text-ink-muted",
-};
 
 /**
  * @param {object} props
@@ -112,7 +101,8 @@ const TONER = {
  * @param {import("../lib/radkallor.js").Radkallor} [props.radkallor] (0.145.0, cllp/ops-framework#446) Appens källor, en karta `{ [källa]: { etikett, atgarder?, dela? } }` (se `lib/radkallor.js`). En rad vars `id` har formen
  *   `<källa>:<id>` med en källa i kartan blir tryckbar och öppnar `OpsRadPanel`: rubrik, när och "Från <etikett>" överst, källans knappar och Dela längst ned. Utelämnad: skalets `radkallor`, och finns inte heller de beter sig
  *   varje rad som förut. ⛔ En rad med `handelseId` går aldrig hit (händelsen har sin panel), och en rad med `details` behåller sin utfällning: panelen visar samma innehåll, men ingen rad tappar sitt sätt att läsas.
- * @param {boolean} [props.rader] Listposter utan rundad kortyta, för Idag och Kommande i #1313. Kalenderns bubblor ändras inte.
+ * @param {boolean} [props.rader] Radlistan i Idag och Kommande (#1313): titeln öppnar panelen, raden har svep och långtryck, och den utfällda raden bär
+ *   knapparna för nästa steg (källans första ifylld, Öppna, källans övriga). Utan propen är raden samma `OpsListrad`, utan panel och gester.
  * @param {boolean} [props.tidsrubriker] (0.321.0, lifehub.app#1240, Idag 2.4) Delar listan under rubrikerna Försenat, Idag, I morgon, Denna vecka,
  *   Senare och Utan datum, ur `daysLeft`. Ordningen inom varje rubrik är listans egen. Appen sätter den bara när listan är sorterad närmast först:
  *   med en annan sortering hade rubrikerna brutit sorteringen. Utan propen ritas listan precis som förut.
@@ -141,7 +131,7 @@ function OpsEventListRitad({
   radkallor,
 }) {
   // ⛔ BARA FÖRSENAT FÅR ETT ORD SOM STANDARD, och det följer direkt av
-  // TONER ovan: försenat är det enda läget som lånar larmfärgen, alltså det
+  // försenat är det enda läget som står i larmfärgen, alltså det
   // enda där färgen skulle bära betydelse ensam.
   //
   // De andra tre får sitt sammanhang ur `when` ("Pågår (15-20)", "Om 3 dagar").
@@ -157,8 +147,6 @@ function OpsEventListRitad({
     odaterat: labels.odaterat ?? "",
   };
 
-  const [open, setOpen] = useState(/** @type {string[]} */ ([]));
-  const idBas = useId();
   const oppnaHandelse = useHandelseOppnare(onOppnaHandelse);
   // ⛔ 0.145.0 (#446): EN RAD MED EN KÄLLA I MANIFESTET ÖPPNAS I `OpsRadPanel`. Id:t, inte raden, hålls i tillståndet och raden slås upp i `events` varje gång,
   // så att en rad som kvitterats bort medan panelen är öppen stänger den i stället för att visa en rad som inte finns längre.
@@ -228,13 +216,7 @@ function OpsEventListRitad({
     );
   }
 
-  /** @param {string} id */
-  const vaxlaOppen = (id) => setOpen((f) => (f.indexOf(id) >= 0 ? f.filter((x) => x !== id) : [...f, id]));
 
-  // ⛔ VARJE HÄNDELSE ÄR ETT EGET OpsCard, inte en divider-rad i ett delat
-  // kort. CP (bolag-ops Idag): två kundfakturor i "kräver dig nu" låg i ETT
-  // mörkt kort med streck emellan; Inkorg har redan ett kort per post med
-  // gap-3. Samma mönster här så Idag/Kommande och Inkorg läses likadant.
   const ordRad = ORD_IDAGRAD;
   const ordSprak = sprak === "en" ? "en" : "sv";
   /** @param {string} href @param {boolean | undefined} nyFlik */
@@ -283,284 +265,180 @@ function OpsEventListRitad({
 
   /**
    * En lista med rader. ⛔ SAMMA RADER MED OCH UTAN TIDSRUBRIKER: rubrikerna delar bara listan i flera, de ritar inte raderna på något annat sätt.
+   *
+   * ⛔ RADEN ÄR `OpsListrad` (0.323.0, lifehub.app#1346), DEN ENDA LISTRADEN. Här stod till 0.322 ett eget kort per händelse med en rad färgade märken
+   * ovanför titeln (status, roll, brådska, slag) och en datumrad. CP 2026-12-15 valde en rad för allt som listas: kanten, ikonen, titeln på en rad och en
+   * meta-rad i grått. Brådskan står i meta-raden i rött med ordet för skärmläsaren, rollen och slaget som text, och statusen som högst en etikett till
+   * höger (akut som en röd prick före titeln). Märkena finns inte längre som märken.
    * @param {import("../lib/events.js").OpsEvent[]} poster @param {string | undefined} etikett
    */
   const ritaLista = (poster, etikett) => (
-    <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label={etikett}>
+    <OpsListradLista ariaLabel={etikett}>
       {poster.map((h) => {
         const state = urgency(h);
         const marke = word[state];
-        // ⛔ Bunden till en const och inte läst som `h.url` i klickhanteraren:
-        // TypeScript smalnar inte av ett fält inuti en closure, så `h.url` är
-        // `string | undefined` där även om raden bara renderas när den finns.
         const url = h.url;
-        const oppen = open.indexOf(h.id) >= 0;
-        const panelId = `${idBas}-${h.id}`;
-        const harDetaljer = Boolean(h.details);
-        // 0.32.1: chevronen tar ingen kolumn längre, så en rad utan detaljer behöver ingen tom plats.
-        const harChevron = harDetaljer && !rader;
-        const harPillrad = Boolean(h.status || h.role || marke || h.kind);
         const arRadlank = !h.handelseId && Boolean(kallaForRad(radkallorK, h.id));
-        const harDatumrad = Boolean(h.when || h.deadline || h.updatedAt || url);
-        // ⛔ Samma ton som kortets kant och kalenderns prick, ur en källa.
-        const slagfarg = slagText(h.slag, h.slagLabel, "OpsEventList");
+        const harDetaljpanel = rader && !h.handelseId && !arRadlank && Boolean(h.details || h.skapadAv || h.ursprung);
+        // ⛔ Raden fylls av titelns tryckyta (`::after`), och raden själv är dess positionerade förälder. Under md är knappens egen ruta 44 px (#460),
+        // men den negativa marginalen gör att raden inte växer av den: hela raden är ändå tryckytan.
+        const tacker = "after:inset-0 after:rounded-md block max-w-full truncate -my-3 md:my-0";
+        const titel = h.handelseId && oppnaHandelse ? (
+          <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker="after:inset-0 after:rounded-md">
+            {h.title}
+          </HandelseLank>
+        ) : arRadlank ? (
+          <RadLank onOppna={() => setRadId(h.id)} tacker={tacker}>
+            {h.title}
+          </RadLank>
+        ) : harDetaljpanel ? (
+          <RadLank onOppna={() => setDetaljId(h.id)} tacker={tacker}>{h.title}</RadLank>
+        ) : (
+          h.title
+        );
 
-        const datumrad = (h.when || h.deadline || h.updatedAt || url ? (
-                <div className={cx("flex flex-wrap items-baseline gap-x-2 gap-y-1 text-meta tabular-nums text-ink-muted", harChevron && "pr-9")} data-datumrad="">
-                  {h.when ? <span>{h.when}</span> : null}
-                  {h.deadline ? <span>{h.deadline}</span> : null}
-                  {h.updatedAt ? <span>{h.updatedAt}</span> : null}
-                    {/* ⛔ LÄNKEN ÄR EN LÄNK I LÖPTEXT (0.153.0, cllp/ops-framework#460 punkt 2): ärendenumret står i en rad av små märken, och i en `<span>` är `<a>` inline i texten i stället för ett eget
-                        flexobjekt. Mätt i lifehub.app (`check:layout`, #246): som flexobjekt var den en kontroll på 15x16 px, och en yta på 44 px hade gjort varje rad med ett ärendenummer 28 px högre. Att göra den till en
-                        yta på 44 px är ett eget beslut om radernas höjd. Chevronen ligger inte över den: raden reserverar chevronens plats (`pr-9`). */}
-                    {url ? (
-                    <span>
-                      <a
-                        href={url}
-                        onClick={(e) => onNavigate?.(url, e)}
-                        target={onNavigate ? undefined : "_blank"}
-                        rel={onNavigate ? undefined : "noopener noreferrer"}
-                        className={cx(
-                          "relative z-10 shrink-0 rounded-sm text-meta text-accent underline underline-offset-2 hover:no-underline",
-                          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        )}
-                      >
-                        {/* ⛔ Synlig text är `urlLabel` (#183) eller "Öppna".
-                            Skärmläsarnamnet tar alltid med titeln så tio länkar
-                            inte uppläses som samma ord. */}
-                        <span aria-hidden="true">{h.urlLabel || "Öppna"}</span>
-                        <span className="sr-only">
-                          {h.urlLabel ? `${h.urlLabel} ${h.title}` : `Öppna ${h.title}`}
-                        </span>
-                      </a>
-                    </span>
-                    ) : null}
-                </div>
-              ) : null);
-
-        return (
-          <li key={h.id} data-rak-post={rader ? "" : undefined}>
-            <RadOmslag aktiv={rader} namn={h.title} poster={rader ? langtryckPoster(h, arRadlank) : []} bockaAv={h.bockaAv} bockaAvEtikett={ordRad.bockaAv[ordSprak]}>
-            {/*
-              ⛔ EN BUBBLA OCH INTE EN RUTA. CP 2026-09-22: "Samma mjuka
-              SS-rundning på alla händelsebubblor." En händelse är ett objekt i
-              en ström, inte en panel på en sida, och 24 px mot 8 säger det utan
-              ett ord.
-
-              ⛔ CP 2026-09-30 valde 24 px som SS. `bubbla` hade hunnit bli 28 px
-              (`rounded-3xl`) medan SS kort är `--radius-card`, 24 px (`.rounded-app
-              .rounded-2xl`, SS `index.css:228`), och kortets förval `kort` bär just
-              `--radius-card`. Därför inget `rounding` här längre. Radien mäts i
-              check-skalyta avsnitt 25 (24 +- 0,5).
-
-              ⛔ KANTEN SLÄPPS IGENOM, DEN BYGGS INTE HÄR. `OpsCard` har haft en
-              färgad vänsterkant hela tiden, med kravet på ett ord inbyggt.
-              Listan gjorde den bara inte nåbar, så varje yta som ville visa
-              slaget som en kant hade fått rita sin egen. Att lägga till två
-              rader här är hela skillnaden.
-            */}
-            <OpsCard rad={rader} edge={h.edge} edgeLabel={h.edgeLabel} slag={h.slag} slagLabel={h.slagLabel}>
-            {/*
-              ⛔ 0.32.1: INGEN CHEVRONKOLUMN. CP 2026-09-30 08:04: "Kolla storleken och fint på texten i händelserna.
-              Matchar inte det vi har i SessionStudio." Titeln var redan 18/700 som SS, felet låg i kompositionen: en
-              44 px bred chevronkolumn till höger tog bredden från hela kortet, så titeln fick 251 px mot SS 301 vid
-              390 px och en rad extra. Nu ligger knappen absolut i kortets övre högra hörn (samma 44 px träffyta, men
-              ingen layoutbredd), och bara den första raden ger plats åt den (`pr-9`). Titeln har kortets hela innerbredd.
-            */}
-            <div className="relative flex min-w-0 flex-col gap-y-0.5">
-              {/* Pillraden: status, roll, brådska och slag. Korta märken som tål att trängas. SS har ingen sådan rad
-                  (ramverkets tillägg, se docs/jamforelser/0.32.1). */}
-              {harPillrad ? (
-              <div className={cx("flex flex-wrap items-center gap-x-2 gap-y-1", harChevron && "pr-9")}>
-                {/* ⛔ FÖRST I RADEN, OCH DEN SYNS ÄVEN NÄR KORTET ÄR IHOPFÄLLT.
-                    CP (bolag-ops #249): status ska vara en färgprick i kortets
-                    header. Ligger den i utfällningen svarar den bara den som
-                    redan öppnat kortet, och frågan "vad väntar på någon annan"
-                    ställs när man SKUMMAR listan, inte när man läser en rad.
-
-                    Före rollen, eftersom ögat läser vänsterifrån och pricken är
-                    det grövsta beskedet: vad som händer med raden alls, före vem
-                    som ska göra något åt den. */}
-                {/* ⛔ `|| ""` är inte en nedsläppsväg: vakten ovanför har redan
-                    kastat om ordet saknas. Den står här för att `statusWords` är
-                    en valfri karta i typen, och en tom sträng får `OpsStatusDot`
-                    att kasta i stället för att rita en stum prick, om någon
-                    skulle ta bort vakten. */}
-                {h.status ? <OpsStatusDot status={h.status} label={statusWords[h.status] || ""} /> : null}
-
-                {h.role ? <span className="shrink-0 text-meta">{h.role}</span> : null}
-
-                {/* ⛔ BRÅDSKAN HAR SAMMA MÅTT SOM ROLLMÄRKET (`ROLLMARKE_MATT`, 0.32.1): de står bredvid varandra. */}
-                {marke ? <span className={cx(ROLLMARKE_MATT, TONER[state])}>{marke}</span> : null}
-
-                {/* ⛔ SLAGET ÄR TEXT, INTE ETT TREDJE FÄRGAT MÄRKE.
-                    Raden bär redan en rollbadge och ibland ett brådskemärke. Ett
-                    tredje piller hade gjort den till ett klistermärkesalbum där
-                    ögat inte vet vilket märke som betyder mest, och brådskan är det
-                    enda som ska kunna ta uppmärksamhet.
-                    Dämpad färg av samma skäl: slaget är sammanhang, inte larm. */}
-                {/* ⛔ IKONEN FÖRE ORDET, OCH BARA NÄR APPEN SKICKAT EN.
-                    CP 2026-09-24: "Bra om ikonen syns i listan också, både på
-                    ärenden och i inkorg på samma sätt."
-
-                    Ikonen är samma som står i filtrets meny för samma slag, och
-                    det är hela poängen: man ska känna igen det man filtrerade
-                    fram utan att läsa. Ordet står kvar bredvid, eftersom en
-                    ensam ikon är en gåta för den som inte lärt sig den.
-
-                    ⛔ FÄRGEN KOMMER UR SLAGET, inte ur en klass appen hittar på.
-                    Samma ton som kortets kant och kalenderns prick, ur
-                    `lib/slag.js`. Skiljer de sig säger vyn emot sig själv. */}
-                {h.kind ? (
-                  <span className="flex min-w-0 shrink-0 items-center gap-1 text-meta text-ink-muted">
-                    {h.kindIcon ? (
-                      <span aria-hidden="true" className={cx("flex shrink-0 items-center", slagfarg)}>
-                        {h.kindIcon}
-                      </span>
-                    ) : null}
-                    <span className="min-w-0 truncate">{h.kind}</span>
-                  </span>
-                ) : null}
-
-              </div>
-              ) : null}
-
-              {/* ⛔ DATUMRADEN FÖRE TITELN OCH VÄNSTERSTÄLLD, SOM SS (0.32.1, `TodayView.jsx:527`: `text-xs sm:text-sm`,
-                  dämpad, direkt ovanför titeln). Före 0.32.1 var den en `ml-auto`-grupp i pillraden, och när den bröt till
-                  en egen rad vid 390 px hamnade den högerställd och såg indragen ut. Den får aldrig vara högerställd.
-
-                  ⛔ NÄR OCH DEADLINE HÅLLS IHOP I ETT ELEMENT: de svarar på samma fråga ur två håll ("hur långt bort"
-                  och "vilken dag"). `tabular-nums` så att siffrorna inte hoppar i sidled mellan rader.
-
-                  ⛔ Lös aldrig trängsel med `flex-nowrap` och trunkering: text får plats eller får en rad till. */}
-              {!rader ? datumrad : null}
-
-              {/* ⛔ TITELN PÅ EGEN RAD, MED HELA BREDDEN. LÄS DET HÄR INNAN DU
-                  LÄGGER TILLBAKA DEN I RADEN OVAN.
-
-                  Den låg förut i samma flexrad som allt annat, med `flex-1`. Det
-                  låter rimligt tills man mäter: `flex-1` betyder "ta det som blir
-                  över", och det som blev över efter en rollbadge, ett brådskemärke
-                  och en datumkolumn var 178 till 196 px av en 390 px bred telefon.
-                  Alltså under halva skärmen, för radens enda innehåll som faktiskt
-                  är en mening.
-
-                  Följden var att "Attest större leverantörsfakturor" bröts i tre
-                  rader à två ord medan halva raden stod tom, och en lista med tio
-                  sådana går inte att läsa.
-
-                  ⛔ Detaljerna är korta och tål att trängas. Löptext gör det inte.
-                  Därför äger den sin egen rad på ALLA bredder, inte bara under en
-                  brytpunkt: en titel som får halva bredden på en smal skärm och
-                  hela på en bred är samma komponent med två utseenden, och det är
-                  den sortens skillnad som gör att bara den ena blir provad. */}
-              {/* ⛔ 0.33.1: BESLUTET ÄNDRAT, OCH VARFÖR. CP 2026-09-30 i #187: "Textstorlek och typsnitt på händelserna ska matcha det inkorgen
-                  har nu, inte ett eget större/tyngre utseende." Titeln var 18/700 (SS `TodayView.jsx:89`, 0.31.2 och 0.32.1) och är nu 14/500
-                  (`text-etikett font-medium`), datumraden 12 (`text-meta`) i alla bredder, pillren 10/500 (`OpsPill size="liten"`, `ROLLMARKE_MATT`).
-                  Det är inkorgsradens skala (bolag-ops `InboxView.jsx`, SS `ChatInboxPanel.jsx:735-745`). CP:s önskan går före SS-förebilden
-                  i den här punkten; raderna nedanför står kvar som historik (metaregeln), men gäller inte längre. Titelns fulla bredd,
-                  datumraden först och radien 24 är oförändrade. */}
-              {/* ⛔ 0.31.2: SS `text-lg sm:text-xl font-bold` (`TodayView.jsx:89`): 18 px under sm, 20 px från sm (`titel` och `sida`). Metaraden ovanför är SS `text-xs sm:text-sm` (`:83/86`): 12 px under sm, 14 px från sm. */}
-              {/* ⛔ 0.31.2: SS `text-lg sm:text-xl font-bold` (`TodayView.jsx:89`): 18 px under sm, 20 px från sm (`titel` och `sida`). */}
-              {/* ⛔ 0.40.0 (#214): EN RAD SOM ÄR EN HÄNDELSE ÄR HELA KORTET SOM EN LÄNK, och länken är TITELN. Det är SS beteende (`TodayView.jsx`: kortet är
-                  tryckbart och öppnar händelsen) utan att kortet blir en knapp med knappar inuti: en länk i titeln har ett riktigt namn (titeln), en
-                  riktig adress (`?handelse=<id>`, går att öppna i en ny flik) och sin egen fokusring. Dess `::after` täcker hela kortet (`-inset` lika med
-                  kortets padding), så ett tryck var som helst på kortet öppnar. Kontrollerna på kortet (åtgärden, utfällningen, länken) har `z-10` och tar
-                  sina egna tryck. Utan `handelseId` är titeln text som förut. */}
-              <span className={cx(rader ? cx("text-radrubrik text-ink", h.ny === false && "font-normal") : "text-etikett font-medium text-ink", harChevron && !(harPillrad && harDatumrad) && "pr-9")} data-titel="">
-                {h.handelseId && oppnaHandelse ? (
-                  <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker={rader ? RADENS_TACKER : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
-                    {h.title}
-                  </HandelseLank>
-                ) : arRadlank ? (
-                  <RadLank onOppna={() => setRadId(h.id)} tacker={rader ? RADENS_TACKER : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
-                    {h.title}
-                  </RadLank>
-                ) : rader && (h.details || h.skapadAv || h.ursprung) ? (
-                  <RadLank onOppna={() => setDetaljId(h.id)} tacker={rader ? RADENS_TACKER : "after:-inset-x-3 after:-inset-y-4 after:rounded-none"}>{h.title}</RadLank>
+        /*
+         * ⛔ META-RADEN: hur långt bort (i rött när det är försenat, med ordet för skärmläsaren), slaget, rollen, numret och var posten hör hemma.
+         * `deadline` står bara här när raden saknar `when`: i radlistan står båda i panelen, och samma dag två gånger på en rad får läsaren att leta
+         * efter skillnaden. Utan panel (listan utan `rader`) står den kvar.
+         */
+        /** @type {import("./OpsListrad.jsx").Metadel[]} */
+        const meta = [];
+        const nar = h.when || (rader ? h.deadline : undefined);
+        if (nar || (state === "forsenat" && marke)) {
+          meta.push({
+            id: "nar",
+            fara: state === "forsenat",
+            innehall: marke ? (
+              state === "forsenat" ? (
+                nar ? (
+                  <>
+                    <span className="sr-only">{marke}: </span>
+                    {nar}
+                  </>
                 ) : (
-                  h.title
-                )}
-              </span>
-              {rader ? datumrad : null}
+                  marke
+                )
+              ) : nar ? `${marke}, ${nar}` : marke
+            ) : (
+              nar
+            ),
+          });
+        } else if (marke) meta.push({ id: "nar", innehall: marke });
+        if (!rader && h.when && h.deadline) meta.push({ id: "deadline", innehall: h.deadline });
+        if (!rader && !h.when && h.deadline && !nar) meta.push({ id: "deadline", innehall: h.deadline });
+        if (h.kind) meta.push({ id: "slag", innehall: h.kind });
+        if (h.role) meta.push({ id: "roll", innehall: h.role });
+        if (url) {
+          meta.push({
+            id: "lank",
+            innehall: (
+              <a
+                href={url}
+                onClick={(e) => onNavigate?.(url, e)}
+                target={onNavigate ? undefined : "_blank"}
+                rel={onNavigate ? undefined : "noopener noreferrer"}
+                className="relative z-10 rounded-sm text-ink-secondary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {/* ⛔ Synlig text är `urlLabel` (#183) eller "Öppna". Skärmläsarnamnet tar alltid med titeln så tio länkar inte uppläses som samma ord. */}
+                <span aria-hidden="true">{h.urlLabel || "Öppna"}</span>
+                <span className="sr-only">{h.urlLabel ? `${h.urlLabel} ${h.title}` : `Öppna ${h.title}`}</span>
+              </a>
+            ),
+          });
+        }
+        if (h.ursprung && rader) meta.push({ id: "ursprung", innehall: h.ursprung.modul });
+        if (h.updatedAt) meta.push({ id: "andrad", innehall: h.updatedAt });
 
-              {/* ⛔ VEM OCH NÄR, OM BÅDA FINNS (0.30.0, #173, CP 2026-09-29: "vem
-                  som skapade"). Under titeln och inte i detaljraden ovanför: det
-                  är inte ett tillstånd (brådska, status) utan ett faktum om
-                  posten, och det ska stå kvar även när kortet är hoppfällt.
-                  ⛔ EN MÄNNISKA OCH EN AGENT SER OLIKA UT, med orden (`OpsProvenance`
-                  skriver ut dem): "Skapad av" följt av ett namn läses annars som
-                  en människa, och en agent som skapat 40 poster i natt är just det
-                  man vill kunna se på en gång. En okänd sorts skapare (`okand`,
-                  äldre rader) är vanlig text, inte en påhittad roll. */}
-              {!rader ? <Ursprungsrad
-                skapadAv={h.skapadAv}
-                skapad={h.skapad}
-                ursprung={h.ursprung}
-                skapadAvEtikett={skapadAvEtikett}
-                iModulEtikett={iModulEtikett}
-                franModulEtikett={franModulEtikett}
-                sprak={sprak}
-                onNavigate={onNavigate}
-                komponent="OpsEventList"
-              /> : null}
+        /*
+         * ⛔ NÄSTA STEG I DEN UTFÄLLDA RADEN (CP 2026-12-15, skissen: "Godkänn", "Öppna", "Senare"). Källans första knapp är den viktigaste och står
+         * ifylld först, Öppna (panelen med allt) efter den, och källans övriga knappar tysta efter det. Dela står i panelen, inte här: raden är för att
+         * göra nästa sak, panelen för att se och dela allt.
+         */
+        /** @type {import("./OpsListrad.jsx").Listradsknapp[]} */
+        const knappar = [];
+        let kallanHarKnappar = false;
+        if (rader) {
+          const kalla = arRadlank ? kallaForRad(radkallorK, h.id) : null;
+          const losta = kalla ? losKnapprad(kalla.manifest, h, "OpsEventList") : null;
+          const kallans = (losta?.atgarder ?? []).map((a) => ({ id: `kalla-${a.id}`, etikett: a.etikett, onClick: a.onClick, href: a.href, nyFlik: a.nyFlik, pagarEtikett: a.pagarEtikett }));
+          const handelseId = h.handelseId;
+          const oppnaRad = handelseId && oppnaHandelse ? () => oppnaHandelse(handelseId) : arRadlank ? () => setRadId(h.id) : harDetaljpanel ? () => setDetaljId(h.id) : null;
+          const oppnaKnapp = oppnaRad ? [{ id: "oppna", etikett: ordRad.oppna[ordSprak], onClick: oppnaRad }] : [];
+          const somOppna = (/** @type {string} */ e) => {
+            const t = e.trim().toLocaleLowerCase(ordSprak);
+            return t === ordRad.oppna.sv.toLocaleLowerCase("sv") || t === ordRad.oppna.en.toLocaleLowerCase("en");
+          };
+          const egna = oppnaRad ? kallans.filter((a) => !somOppna(a.etikett)) : kallans;
+          kallanHarKnappar = egna.length > 0;
+          knappar.push(...egna.slice(0, 1), ...oppnaKnapp, ...egna.slice(1));
+        }
+        // ⛔ PILEN BARA NÄR DET FINNS NÅGOT ATT FÄLLA UT: text, bilagor, ursprunget (listan utan panel) eller källans egna knappar. Öppna ensamt är
+        // ingen utfällning: titeln öppnar redan panelen.
+        const harInnehall = Boolean(h.details || h.bilagor || (!rader && (h.skapadAv || h.ursprung)));
 
-              {/* ⛔ EGEN RAD UNDER TITELN, INTE BREDVID DEN: en knapp på 90 px bredvid titeln tar bredden titeln en
-                  gång flyttades ut för att få.
-
-                  ⛔ HÖGERSTÄLLD, så att ögat hittar samma kolumn på varje rad som har en knapp.
-
-                  ⛔ VILLKORET ÄR RADENS EGEN `atgard` OCH INTE `nagonHarAtgard`. Frågade platsen listan skulle varje rad
-                  utan knapp rita en tom `div`, alltså betala marginal för något som aldrig syns. */}
-              {h.atgard ? <div className="relative z-10 mt-1 flex justify-end">{h.atgard}</div> : null}
-              {/* ⛔ SVARET I RADEN (0.322.0, Idag 2.4 del 2): en inbjudan som inte är besvarad går att besvara utan att öppnas. Appen skickar `svar`
-                  bara så länge personen inte svarat, och detaljvyn är som förut. */}
-              {h.svar ? (
-                <div role="group" aria-label={h.svar.etikett} className="relative z-10 mt-2 flex flex-wrap gap-2" data-svar-i-raden="">
-                  {h.svar.alternativ.map((a) => (
-                    <OpsButton key={a.varde} variant="secondary" size="sm" onClick={() => h.svar?.onSvara(a.varde)}>
-                      {a.etikett}
-                    </OpsButton>
-                  ))}
-                </div>
-              ) : null}
-
-              {harChevron ? (
-                <button
-                  type="button"
-                  onClick={() => vaxlaOppen(h.id)}
-                  aria-expanded={oppen}
-                  aria-controls={panelId}
-                  className={cx(
-                    // ⛔ 44 px träffyta som förut, men absolut: den tar ingen bredd från titeln. Negativ förskjutning så
-                    // att ikonen (16 px) linjerar med pillradens högerkant och inte hamnar 14 px in i kortet.
-                    "absolute -top-3 -right-3 z-10 flex size-11 cursor-pointer items-center justify-center rounded-md text-ink-muted",
-                    "transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint hover:text-ink",
-                    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-                  )}
-                >
-                  <span className="sr-only">
-                    {expandLabel} {h.title}
-                  </span>
-                  <span aria-hidden="true" className={cx("transition-transform duration-(--duration-fast)", oppen && "rotate-180")}>
-                    <ChevronNedIkon size={16} />
-                  </span>
-                </button>
-              ) : null}
-            </div>
-
-            {/* ⛔ PANELEN under raden, full bredd. */}
-            {harDetaljer && !rader ? (
-              <div id={panelId} hidden={!oppen} className="mt-2 text-etikett text-ink-secondary">
-                {h.details}
+        const under = h.atgard || h.svar ? (
+          <>
+            {h.atgard ? <div className="flex">{h.atgard}</div> : null}
+            {/* ⛔ SVARET I RADEN (0.322.0, Idag 2.4 del 2): en inbjudan som inte är besvarad går att besvara utan att öppnas. */}
+            {h.svar ? (
+              <div role="group" aria-label={h.svar.etikett} className="flex flex-wrap gap-2" data-svar-i-raden="">
+                {h.svar.alternativ.map((a) => (
+                  <OpsButton key={a.varde} variant="secondary" size="sm" onClick={() => h.svar?.onSvara(a.varde)}>
+                    {a.etikett}
+                  </OpsButton>
+                ))}
               </div>
             ) : null}
-            </OpsCard>
-            </RadOmslag>
-          </li>
+          </>
+        ) : null;
+
+        return (
+          <OpsListrad
+            key={h.id}
+            namn={h.title}
+            titel={titel}
+            slag={h.slag}
+            slagLabel={h.slagLabel}
+            edge={h.slag === undefined ? h.edge : undefined}
+            edgeLabel={h.slag === undefined ? h.edgeLabel : undefined}
+            ikon={h.kindIcon}
+            akut={h.status === "akut" ? statusWords.akut || "" : undefined}
+            meta={meta}
+            tid={h.tid}
+            etikett={h.status && h.status !== "akut" ? statusWords[h.status] : undefined}
+            sedd={h.ny === false}
+            utfallning={h.details}
+            bilagor={h.bilagor}
+            knappar={harInnehall || kallanHarKnappar ? knappar : []}
+            under={under}
+            efterUtfallning={
+              !rader && (h.skapadAv || h.ursprung) ? (
+                <Ursprungsrad
+                  skapadAv={h.skapadAv}
+                  skapad={h.skapad}
+                  ursprung={h.ursprung}
+                  skapadAvEtikett={skapadAvEtikett}
+                  iModulEtikett={iModulEtikett}
+                  franModulEtikett={franModulEtikett}
+                  sprak={sprak}
+                  onNavigate={onNavigate}
+                  komponent="OpsEventList"
+                />
+              ) : undefined
+            }
+            expandLabel={expandLabel}
+            omslag={rader ? (inre) => (
+              <div data-rak-post="">
+                <RadGester namn={h.title} poster={langtryckPoster(h, arRadlank)} bockaAv={h.bockaAv} bockaAvEtikett={ordRad.bockaAv[ordSprak]}>
+                  {inre}
+                </RadGester>
+              </div>
+            ) : undefined}
+          />
         );
       })}
-    </ul>
+    </OpsListradLista>
   );
   /*
    * ⛔ TIDSRUBRIKERNA (0.321.0, lifehub.app#1240). CP valde Idag 2.4: en lång lista blir lättare att skumma med rubriker efter tid, som i Outlook.
@@ -574,7 +452,8 @@ function OpsEventListRitad({
         const rubrik = ordTid[g.nyckel][sprak === "en" ? "en" : "sv"];
         return (
           <section key={g.nyckel} className="flex flex-col gap-2" data-tidsgrupp={g.nyckel}>
-            <h2 className="m-0 text-meta font-medium text-ink-muted">{rubrik}</h2>
+            {/* ⛔ FÖRSENAT I RÖTT (lifehub.app#1346, skissen), de andra rubrikerna dämpade. Ordet står där, så färgen bär inte betydelsen ensam. */}
+            <h2 className={cx("m-0 ml-3 text-meta font-medium", g.nyckel === "forsenat" ? "text-danger" : "text-ink-muted")}>{rubrik}</h2>
             {ritaLista(g.poster, rubrik)}
           </section>
         );
@@ -629,19 +508,6 @@ export const ORD_IDAGRAD = {
 };
 
 /**
- * Svepet och långtrycket bara i radlistan (`rader`). Kalenderns och de andra listornas kort ritas utan omslag, som förut.
- * @param {{ aktiv: boolean, namn: string, poster: import("./OpsAtgardsblad.jsx").Atgard[], bockaAv?: () => void | Promise<unknown>, bockaAvEtikett: string, children: import("react").ReactNode }} props
- */
-function RadOmslag({ aktiv, namn, poster, bockaAv, bockaAvEtikett, children }) {
-  if (!aktiv) return children;
-  return (
-    <RadGester namn={namn} poster={poster} bockaAv={bockaAv} bockaAvEtikett={bockaAvEtikett}>
-      {children}
-    </RadGester>
-  );
-}
-
-/**
  * Tidsrubrikernas ord (0.321.0, lifehub.app#1240). En egen ordbok och inte props: rubrikerna är ramverkets indelning, och samma ord i varje app.
  * @type {Record<import("../lib/events.js").Tidsgrupp, { sv: string, en: string }>}
  */
@@ -653,14 +519,6 @@ export const ORD_TIDSRUBRIKER = {
   senare: { sv: "Senare", en: "Later" },
   odaterat: { sv: "Utan datum", en: "No date" },
 };
-
-/**
- * Radens klickyta i radlistan (`rader`). ⛔ HÖGER KANT I RADENS KANT, INTE 12 PX FÖRBI (lifehub.app#1337 och #1338, mac2023:s mätning
- * 2026-12-15). Ytan nådde `-inset-x-3`, 12 px utanför raden åt båda hållen. Raden i listan har ingen egen sidmarginal, så de 12 px åt
- * höger hamnade utanför listan: rullytan mätte 370 px innehåll i 358 px och gick att dra åt sidan. `overflow-x-hidden` (0.322.1) stoppade
- * draget men inte bredden. Åt vänster står 12 px kvar: där ligger slagets kant (`pl-3`), och ett överflöd åt vänster går inte att rulla till.
- */
-const RADENS_TACKER = "after:-left-3 after:right-0 after:-inset-y-4 after:rounded-none";
 
 /**
  * OpsEventList på det språk appen ritas på (`OpsSprakProvider`), med ordbokens texter där appen inte skickat egna.

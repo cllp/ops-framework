@@ -71,7 +71,7 @@ describe("en preliminär post ritas på varje föreslagen dag", () => {
     // Samma höjd som ett vanligt piller: luften över och under är 0 när kanten är 1 px.
     expect(k).toContain("py-0");
     expect(klasser(vanligt ?? null)).toEqual(expect.arrayContaining(["border-l-3", "bg-ink-secondary/15", "border-l-slag-1", "py-px"]));
-    expect(klasser(vanligt ?? null)).not.toContain("border-dashed");
+    expect(klasser(vanligt?.querySelector("[data-listrad-kant]") ?? null)).not.toContain("border-dashed");
   });
 });
 
@@ -85,14 +85,15 @@ describe("dagpanelen och snabbtitten säger Datum ej satt", () => {
     const kort = [...panel.querySelectorAll("[data-postrad]")];
     const prel = kort.filter((k) => k.hasAttribute("data-preliminar"));
     expect(prel).toHaveLength(2);
+    // ⛔ 0.323.0 (lifehub.app#1346): kortet är en `OpsListrad`, och det streckade är radens smala kant.
     for (const k of prel) {
-      expect(klasser(k)).toContain("border-dashed");
+      expect(klasser(k.querySelector("[data-listrad-kant]"))).toContain("border-dashed");
       expect(k.textContent).toContain("Datum ej satt");
     }
     // Det vanliga kortet säger inget om datum och är inte streckat.
     const vanligt = kort.find((k) => k.textContent?.includes("Styrelsemöte"));
     expect(vanligt?.textContent).not.toContain("Datum ej satt");
-    expect(klasser(vanligt ?? null)).not.toContain("border-dashed");
+    expect(klasser(vanligt?.querySelector("[data-listrad-kant]") ?? null)).not.toContain("border-dashed");
     // Båda förslagen leder till samma händelse.
     for (const k of prel) fireEvent.click(within(/** @type {HTMLElement} */ (k)).getByRole("link", { name: "Rösta för rep" }));
     expect(oppna.mock.calls.map((c) => c[0])).toEqual(["h-rep", "h-rep"]);

@@ -72,6 +72,8 @@ describe("ursprunget i listan", () => {
         events={[{ ...rad, skapadAv: { namn: "Claes Philip", typ: "manniska" }, skapad, ursprung: { modul: "Ekonomi", url: "/ekonomi/kvitto/k1", urlEtikett: "Öppna kvittot i Ekonomi" } }]}
       />,
     );
+    // ⛔ 0.323.0 (lifehub.app#1346): raden är en `OpsListrad`, och ursprunget står i den utfällda raden. Pilen fäller ut den.
+    fireEvent.click(screen.getByRole("button", { name: /^Visa detaljer för/ }));
     const rad1 = /** @type {HTMLElement} */ (document.querySelector("[data-ursprungsrad]"));
     expect(rad1.textContent).toBe("Människa: Skapad av Claes Philip, 2026-09-29 09:12i Ekonomi");
     const lank = screen.getByRole("link", { name: "Öppna kvittot i Ekonomi" });

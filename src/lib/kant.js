@@ -55,3 +55,24 @@ export function kantKlass(edge, edgeLabel, avsandare = "Kanten") {
 
 /** Platserna som finns. För prov och för den som bygger en egen yta. */
 export const KANTPLATSER = Object.keys(KANTKLASSER).map(Number);
+
+/** @type {Record<number, string>} */
+const FYLLNING = {
+  1: "bg-identity-1",
+  2: "bg-identity-2",
+  3: "bg-identity-3",
+  4: "bg-identity-4",
+  5: "bg-identity-5",
+  6: "bg-identity-6",
+};
+
+/**
+ * Samma kant som en fylld list (0.323.0, lifehub.app#1346): listraden ritar slagets eller gruppens färg som ett eget smalt element med luft
+ * upptill och nedtill, inte som en `border-l` på raden. Samma krav på ett ord som `kantKlass`, och samma platser.
+ *
+ * @param {1|2|3|4|5|6} [edge] @param {string} [edgeLabel] @param {string} [avsandare]
+ * @returns {string | null}
+ */
+export function kantFyllning(edge, edgeLabel, avsandare = "Kanten") {
+  return kantKlass(edge, edgeLabel, avsandare) && edge !== undefined ? FYLLNING[edge] : null;
+}

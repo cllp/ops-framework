@@ -12,9 +12,11 @@ import { OpsButton } from "./OpsButton.jsx";
  * beskrivning knuffar dem inte ur bild. Dela står SIST i raden, alltid: de andra knapparna är källans, Dela är ramverkets, och den som lärt sig var
  * Dela sitter ska inte behöva leta efter den när källan byts.
  *
- * ⛔ DELA FINNS PÅ ALLA RADER (arbetsreglernas punkt 5, tomhet är ett svar). Går raden att dela är det en knapp. Går den inte det står skälet i klartext ovanför
- * knapparna, med vad man gör i stället, och ingen död knapp ritas: en spärrad knapp på en telefon går inte att trycka på för att få veta varför, så skälet
- * ligger framme som text. Skälet är appens (`skal`), eftersom bara appen vet varför en faktura inte delas.
+ * ⛔ DELA FINNS PÅ ALLA RADER (arbetsreglernas punkt 5, tomhet är ett svar). Går raden att dela är det en knapp. Går den inte det ritas ingen död knapp, och
+ * skälet står i panelens frågetecken överst (0.323.0, lifehub.app#1346, CP 2026-12-15: längst ned "bara huvudknappen"; strecket och "Går inte att dela …
+ * Gör så här i stället" bort). Till 0.322 stod skälet här ovanför knapparna, med ett streck över raden. Skälet är appens (`skal`).
+ *
+ * ⛔ DEN FÖRSTA KNAPPEN ÄR HUVUDKNAPPEN OCH ÄR IFYLLD (0.323.0), de andra och Dela är tysta. Källan lägger sin viktigaste åtgärd först.
  *
  * ══ ⛔ EN ÅTGÄRD SOM GER ETT LÖFTE VÄNTAR, STÄNGER NÄR DEN LYCKAS OCH SÄGER VAD SOM GICK FEL (0.147.0, cllp/ops-framework#451) ══════════════════════
  *
@@ -78,8 +80,8 @@ export function Knapprad({ atgarder, dela, ord, onKlar }) {
     <div
       data-knapprad=""
       className={cx(
-        "sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-2 border-t border-line bg-canvas pt-3 pb-[max(0.75rem,var(--safe-bottom,0px))]",
-        // Panelens kolumn har `px-4`: raden går ut till kanterna så att linjen och bakgrunden täcker hela bredden, och innehållet står kvar i kolumnen.
+        "sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-2 bg-canvas pt-3 pb-[max(0.75rem,var(--safe-bottom,0px))]",
+        // Panelens kolumn har `px-4`: raden går ut till kanterna så att bakgrunden täcker hela bredden, och innehållet står kvar i kolumnen.
         "-mx-4 px-4",
       )}
     >
@@ -88,20 +90,9 @@ export function Knapprad({ atgarder, dela, ord, onKlar }) {
           {fel}
         </p>
       )}
-      {kanDela ? null : (
-        <p data-knapprad-skal="" className="m-0 text-meta text-ink-secondary wrap-anywhere">
-          <span className="font-medium text-ink">{ord.delaSkalForord}</span> {dela.skal}
-          {dela.istallet ? (
-            <>
-              {" "}
-              <span className="font-medium text-ink">{ord.delaIstalletForord}</span> {dela.istallet}
-            </>
-          ) : null}
-        </p>
-      )}
       <div role="group" aria-label={ord.etikett} data-knapprad-knappar="" className="flex flex-wrap items-center gap-2">
-        {atgarder.map((a) => (
-          <OpsButton key={a.id} variant="secondary" size="sm" href={a.href} newTab={a.nyFlik === true} busyLabel={a.pagarEtikett} onClick={klick(a, true)}>
+        {atgarder.map((a, i) => (
+          <OpsButton key={a.id} variant={i === 0 ? "primary" : "secondary"} size="sm" href={a.href} newTab={a.nyFlik === true} busyLabel={a.pagarEtikett} onClick={klick(a, true)}>
             {a.ikon ? (
               <span aria-hidden="true" className="flex shrink-0 items-center">
                 {a.ikon}

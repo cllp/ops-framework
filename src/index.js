@@ -144,6 +144,8 @@ export { useSidsvep } from "./components/useSidsvep.js";
 export { OpsAtgardsblad } from "./components/OpsAtgardsblad.jsx";
 export { OpsDokument } from "./components/OpsDokument.jsx";
 export { OpsEventList } from "./components/OpsEventList.jsx";
+// 0.323.0 (lifehub.app#1346): den enda listraden, för allt som listas och kan fällas ut. Se README "OpsListrad".
+export { OpsListrad, OpsListradLista, ORD_OPSLISTRAD } from "./components/OpsListrad.jsx";
 export { OpsBreakdown } from "./components/OpsBreakdown.jsx";
 export { OpsAttributes } from "./components/OpsAttributes.jsx";
 export { OpsShareChart } from "./components/OpsShareChart.jsx";

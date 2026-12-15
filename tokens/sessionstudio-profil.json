@@ -99,7 +99,7 @@
         "OpsBibliotek.jsx": { "antal": 1, "skal": "Utskriftens text (`data-bibliotek-utskrift`): innehållet användaren läser, inte etikett." }
       },
       "semibold": {
-        "OpsCalendar.jsx": { "antal": 8, "skal": "Kalenderns dagsiffror, veckonummer, svepknapparna och datumet i panelen: dagrutornas siffror följer SS kalender (CalView). Ingår inte i CP:s skärmbilder och rörs inte i det här passet. Ändra med ett eget montage mot SS, och sänk då taket." },
+        "OpsCalendar.jsx": { "antal": 5, "skal": "Kalenderns dagsiffror, veckonummer, svepknapparna och datumet i panelen: dagrutornas siffror följer SS kalender (CalView). Ingår inte i CP:s skärmbilder och rörs inte i det här passet. Ändra med ett eget montage mot SS, och sänk då taket." },
         "OpsCalendarDagruta.jsx": { "antal": 4, "skal": "Dagrutans siffra, närvaromärket och plusräknaren: samma som kalendern." },
         "OpsDatePicker.jsx": { "antal": 1, "skal": "Månadsrubriken i datumväljaren (en rubrik utan h-tagg: react-day-picker ritar den)." },
         "OpsMarkdown.jsx": { "antal": 8, "skal": "Dokumentets fetstil, tabellhuvud och rubriknivåer: innehåll, inte UI-text." },

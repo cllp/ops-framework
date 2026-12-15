@@ -2,13 +2,12 @@ import { useDraForAttHamta } from "./useDraForAttHamta.js";
 import { Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { cx } from "../lib/cx.js";
-import { kantKlass } from "../lib/kant.js";
-import { slagKant, slagText } from "../lib/slag.js";
+import { slagText } from "../lib/slag.js";
 import { FULL_HEIGHT_CLASSES, useFullHeight } from "../lib/fullHeight.js";
 import { radBehallare, radKlass, radRubrikKlass } from "../lib/radKlass.js";
 import { rapporteraFel } from "../lib/felrapport.js";
 import { STANDARD_TIDSZON, idagI, kontrolleraTidszon } from "../lib/kalendrar.js";
-import { KULORKLASS, kalenderfargKulor, postklasser, prickklass, prickstil } from "../lib/kalenderfarg.js";
+import { KULORKLASS, postklasser, prickklass, prickstil } from "../lib/kalenderfarg.js";
 import { kulorStil } from "../lib/gruppfarg.js";
 import { DATUM_EJ_SATT } from "../lib/handelsemodell.js";
 import { MAX_KALENDERRAMAR, ORD_KALENDERRAMAR, kalenderRamarAlla } from "../lib/kalenderramar.js";
@@ -70,7 +69,7 @@ const ORD_ARSVY_LAT = {
   lasfel: { sv: "Året gick inte att läsa in. Ladda om sidan.", en: "The year could not be loaded. Reload the page." },
 };
 import { useHelskarm } from "./useHelskarm.js";
-import { OpsStatusDot } from "./OpsStatusDot.jsx";
+import { OpsListrad, OpsListradLista } from "./OpsListrad.jsx";
 import { OpsKalenderLista } from "./OpsKalenderLista.jsx";
 import { OpsExternPanel } from "./OpsExternPanel.jsx";
 import { OpsRadPanel } from "./OpsRadPanel.jsx";
@@ -293,6 +292,10 @@ function iDoltLager(el) {
 /**
  * En post, som en rad i dagpanelens bubbla.
  *
+ * ⛔ 0.323.0 (lifehub.app#1346): RADEN ÄR `OpsListrad`, samma rad som Idag och Inkorgen. Avdelarna mellan raderna är borta (#1312), kanten är en smal
+ * list i stället för en ram, statusen en etikett till höger (akut en röd prick före titeln) och utfällningen bär länken och detaljerna. Det som
+ * står nedan om avdelare är historik.
+ *
  * ══ ⛔ EN BUBBLA MED RADER OCH AVDELARE, SOM SS-APPEN (0.37.0) ══════════════
  *
  * CP 2026-09-22, med bild ur SessionStudio: "Det finns ingen separator med flera händelser i bubblan." Första versionen
@@ -311,16 +314,13 @@ function iDoltLager(el) {
  * länken (`HandelseLank`) och hela raden är dess yta, som SS-appens rad: ingen pil eller annat märke (en pil bredvid utfällningen tog 24 px av en titel i en bubbla som är 239 px bred vid 390, och "Löneutbetalning" gick in under den; en pil efter titeln hamnade ensam på en egen rad). Utfällningen
  * (status, länk, detaljer) ligger kvar ovanpå med `z-10` och tar sina egna tryck.
  *
- * @param {{ dayKey: string, entry: import("../lib/calendar.js").CalendarEntry, statusWords: Record<string, string>, order: number, locale: string, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string> }} props
+ * @param {{ dayKey: string, entry: import("../lib/calendar.js").CalendarEntry, statusWords: Record<string, string>, locale: string, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string> }} props
  */
-function Postkort({ dayKey, entry, statusWords, order, locale, oppna, oppnaExtern, lasbara }) {
+function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasbara }) {
   const oppnaId = entry.handelseId && oppna ? entry.handelseId : null;
   // ⛔ EN EXTERN POST ÖPPNAS I LÄSPANELEN (0.134.0). Har posten ett `handelseId` vinner det: då finns en riktig händelse att öppna.
   // ⛔ 0.145.0 (#446): OCH EN RAD MED EN KÄLLA I MANIFESTET (`radkallor`) ÖPPNAS I SAMMA SLAGS PANEL. `lasbara` är de id:n som har en läspanel att öppna, av någon av de två sorterna; en rad med `handelseId` är aldrig med.
   const oppnaLas = !oppnaId && !entry.handelseId && lasbara.has(entry.id) ? () => oppnaExtern(entry) : null;
-  const [oppen, setOppen] = useState(false);
-  const idBas = useId();
-  const panelId = `${idBas}-detaljer`;
 
   /*
    * ⛔ EN FLERDAGSPOST SÄGER SITT HELA SPANN, EN HELDAGSPOST SÄGER "HELDAG" (0.36.0). Kortet står under en av dagarna,
@@ -329,170 +329,67 @@ function Postkort({ dayKey, entry, statusWords, order, locale, oppna, oppnaExter
   const spann = entry.endDate && entry.endDate > entry.date ? `${dateText(entry.date, locale)} till ${dateText(entry.endDate, locale)}` : dateText(dayKey, locale);
   // ⛔ EN PRELIMINÄR POST SÄGER DET (0.127.0): dagen i kortet är en FÖRESLAGEN dag, inte händelsens. Ordet är ramverkets (`DATUM_EJ_SATT`), så appen
   // skriver det inte själv i `not` och det inte kan stå två gånger.
-  const meta = [spann, entry.allDay ? "Heldag" : "", arPreliminar(entry) ? datumEjSattOrd(locale) : "", entry.not || ""].filter(Boolean).join(" · ");
+  /** @type {import("./OpsListrad.jsx").Metadel[]} */
+  const meta = [
+    { id: "dag", innehall: spann },
+    { id: "heldag", innehall: entry.allDay ? "Heldag" : "" },
+    { id: "ejsatt", innehall: arPreliminar(entry) ? datumEjSattOrd(locale) : "" },
+    { id: "not", innehall: entry.not || "" },
+    // ⛔ KALENDERNS NAMN BREDVID SIN FÄRG (0.36.0): färgen ensam säger ingenting för den som inte lärt sig den, och i en panel med tre kalendrar är namnet det man letar efter.
+    ...(entry.kalender ? [{ id: "kalender", innehall: <span data-kalendernamn="">{entry.kalender.namn}</span> }] : []),
+  ];
 
   /*
-   * ⛔ CHEVRONEN FINNS BARA NÄR DET FINNS NÅGOT ATT FÄLLA UT. En pil som öppnar
-   * en tom ruta är ett löfte som inte infrias, och den som tryckt en gång utan
-   * att något hände slutar lita på de andra. Samma regel som `OpsEventList` har.
+   * ⛔ CHEVRONEN FINNS BARA NÄR DET FINNS NÅGOT ATT FÄLLA UT. En pil som öppnar en tom ruta är ett löfte som inte infrias. Statusen står som raden
+   * etikett (akut som en röd prick före titeln), så den fäller inte längre ut något (0.323.0).
    */
-  const statusord = entry.status ? statusWords[entry.status] : "";
-  const harDetaljer = Boolean(statusord || entry.url || entry.details);
-
-  /*
-   * ⛔ SAMMA KANT SOM PÅ LISTANS KORT, UR SAMMA FIL.
-   *
-   * CP 2026-09-24, med bild: "Bubblorna i kalender och listan idag färgar inte
-   * vänstersidorna efter typens specifika färg."
-   *
-   * Listan fick kanten genom `OpsCard`, som burit den hela tiden. Kalenderns
-   * postkort är ingen `OpsCard` utan en egen ruta, så här fanns ingen kant att
-   * släppa igenom. Den hämtas ur `lib/kant.js` i stället för att ritas om, så
-   * kravet på ett ord gäller båda ytorna och kan inte glida isär.
-   *
-   * ⛔ KANTEN FÖLJER RADIEN, alltså `border-l-4` på samma ruta som har
-   * `rounded-xl`, precis som i `OpsCard`. Ett eget element hade kunnat hamna
-   * utanför hörnet.
-   */
-  /*
-   * ⛔ SLAGET VINNER ÖVER `edge`, OCH DE ÄR INTE SAMMA FRÅGA.
-   *
-   * `edge` svarar på VEM posten tillhör: en scope, en grupp, en avdelning, ur
-   * identitetspaletten. `slag` svarar på VAD den är, ur slagpaletten, och det
-   * är det svaret prickarna i rutnätet ovanför också bär. Bär kortet och
-   * pricken olika färger för samma post säger vyn emot sig själv i två
-   * element man ser samtidigt.
-   *
-   * Båda finns kvar eftersom en app kan vilja ha båda. Anges båda vinner
-   * slaget, av just det skälet: pricken kan bara visa ett av dem.
-   */
-  const slagEllerEdge = slagKant(entry.slag, entry.slagLabel, "OpsCalendar") || kantKlass(entry.edge, entry.edgeLabel, "OpsCalendar");
-  // ⛔ Kalenderns kant är dess kulör (0.238.0, cllp/lifehub.app#882), samma väg som pricken och bandet (`postklasser`).
-  const kalenderfarg = !slagEllerEdge && entry.kalender ? postklasser({ ...entry, slag: undefined }) : null;
-  const kanten = slagEllerEdge || (kalenderfarg && kalenderfarg.stil ? kalenderfarg.kant : null);
-  const kantstil = !slagEllerEdge && kalenderfarg ? kalenderfarg.stil : undefined;
-  const kantord = entry.slagLabel || entry.edgeLabel || (entry.kalender ? entry.kalender.namn : "");
+  const statusord = entry.status ? statusWords[entry.status] || "" : "";
+  const titel = oppnaId && oppna ? (
+    <HandelseLank id={oppnaId} oppna={oppna} tacker="after:inset-0 after:rounded-md">
+      {entry.title}
+    </HandelseLank>
+  ) : oppnaLas ? (
+    <ExternLank onOppna={oppnaLas}>{entry.title}</ExternLank>
+  ) : (
+    entry.title
+  );
+  const utfallning = entry.url || entry.details ? (
+    <div className="flex flex-col gap-1">
+      {entry.url ? (
+        /* ⛔ TITELN I `aria-label` OCH INTE SOM EN `sr-only`-text bredvid: en osynlig textnod med samma ord som rubriken gör att varje sökning efter
+           titeln träffar TVÅ noder. */
+        <a
+          className="self-start font-medium text-accent underline decoration-from-font underline-offset-2 hover:text-accent-hover"
+          href={entry.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${entry.urlLabel || "Öppna"} ${entry.title}`}
+        >
+          {entry.urlLabel || "Öppna"}
+        </a>
+      ) : null}
+      {entry.details}
+    </div>
+  ) : null;
 
   return (
-    <div
-      style={{ animationDelay: `${order * SVEPSTEG}ms`, ...kantstil }}
-      data-postrad=""
-      {...(arPreliminar(entry) ? { "data-preliminar": "" } : {})}
-      className={cx("animate-svep py-2 pr-1 pl-2.5", (oppnaId || oppnaLas) && "relative", kanten && cx("border-l-4", kanten), arPreliminar(entry) && "border-dashed")}
-    >
-      {/* ⛔ ORDET FÖRST I KORTET, precis som i `OpsCard`. Den som lyssnar ska
-          höra vad kanten betyder innan titeln, inte efter den. */}
-      {kanten ? <span className="sr-only">{kantord}</span> : null}
-      <div className="flex items-start gap-2">
-        {/* ⛔ PRICKEN STÅR KVAR I DEN IHOPFÄLLDA RADEN. Den svarar på frågan man
-            ställer när man SKUMMAR panelen, alltså innan man öppnat något; ordet
-            bredvid den finns i utfällningen, där det får plats. Samma
-            arbetsdelning som `OpsEventList` gör. */}
-        {entry.status ? (
-          <span className="mt-1 shrink-0">
-            <OpsStatusDot status={entry.status} label={statusord || ""} />
-          </span>
-        ) : null}
-        <div className="min-w-0 flex-1">
-          {/* ⛔ TITELN ÄR TEXT OCH INTE LÄNGRE EN LÄNK. CP 2026-09-22: "man vill
-              kunna se status och länk (issue) där också om det finns", alltså i
-              utfällningen. Låg länken kvar på titeln VOCH i utfällningen vore det
-              samma adress två gånger på samma kort, och det är precis dubbletten
-              som togs bort ur navet samma dag.
-              ⛔ Det kostar ett tryck till för ett stängt ärende, och det är en
-              medveten avvägning: kortet blir läsbart som en rad, och adressen
-              står där den kan bära sitt eget ord. */}
-          {/* ⛔ SLAGETS IKON FÖRE TITELN (0.37.1). 0.37.0 lovade ikonen "i dagpanelens kort" men ritade den aldrig här, och CP
-              2026-09-30 sade "Jag gillar ikonerna för typerna hos oss". Samma storlekskonvention och samma färg som raden i
-              `OpsEventList` (slagets ton ur `lib/slag.js`), `aria-hidden` eftersom ordet redan läses ur kantordet ovanför.
-              Ikonen hör hemma HÄR och inte i dagrutan: rutan har prickar och streck, ett beslut från 0.37.0. */}
-          <span className="flex items-start gap-1.5">
-            {entry.kindIcon ? (
-              <span data-postikon="" aria-hidden="true" className={cx("mt-0.5 flex shrink-0 items-center", slagText(entry.slag, entry.slagLabel, "OpsCalendar") || "text-ink-secondary")}>
-                {entry.kindIcon}
-              </span>
-            ) : null}
-            {/* ⛔ ETT LÅNGT ORD STANNAR I KOLUMNEN (0.87.0). Mätt i dagpanelen vid 390 px, samma på 0.83.0 och här:
-                "Löneutbetalning" är 133 px, kolumnen 123 px, och orden målade 2 px in i utfällningen (texten slutar 225, knappen börjar 223).
-                `break-words` bryter ordet inne i kolumnen i stället för att låta det ligga över knappen. */}
-            <span className="min-w-0 break-words font-semibold text-ink">
-              {oppnaId && oppna ? (
-                <HandelseLank id={oppnaId} oppna={oppna} tacker="after:inset-0">
-                  {entry.title}
-                </HandelseLank>
-              ) : oppnaLas ? (
-                <ExternLank onOppna={oppnaLas}>{entry.title}</ExternLank>
-              ) : (
-                entry.title
-              )}
-            </span>
-          </span>
-          <p className="m-0 text-meta text-ink-secondary">{meta}</p>
-          {/* ⛔ KALENDERNS NAMN BREDVID SIN FÄRG (0.36.0). Färgen ensam säger ingenting för den som inte lärt sig den,
-              och i en panel med tre kalendrar är namnet det man letar efter. */}
-          {entry.kalender ? (
-            <p data-kalendernamn="" className="m-0 flex items-center gap-1.5 text-meta text-ink-secondary">
-              <span aria-hidden="true" className={cx("size-2 shrink-0 rounded-full", kalenderfargKulor(entry.kalender.farg) === null ? "bg-accent" : KULORKLASS.prick)} style={kulorStil(kalenderfargKulor(entry.kalender.farg))} />
-              {entry.kalender.namn}
-            </p>
-          ) : null}
-        </div>
-
-        {entry.atgard ? <div className="relative z-10 shrink-0">{entry.atgard}</div> : null}
-
-        {harDetaljer ? (
-          <button
-            type="button"
-            onClick={() => setOppen((f) => !f)}
-            aria-expanded={oppen}
-            aria-controls={panelId}
-            className={cx(
-              "relative z-10 -mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-secondary",
-              "transition-colors duration-(--duration-fast) ease-standard hover:text-ink",
-              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-            )}
-          >
-            <span className="sr-only">Visa detaljer för {entry.title}</span>
-            <span
-              aria-hidden="true"
-              className={cx("transition-transform duration-(--duration-fast)", oppen && "rotate-180")}
-            >
-              <ChevronNedIkon size={16} />
-            </span>
-          </button>
-        ) : null}
-      </div>
-
-      {harDetaljer ? (
-        <div id={panelId} hidden={!oppen} className={cx("mt-2 flex flex-col gap-1 border-t border-line pt-2 text-etikett", (oppnaId || oppnaLas) && "relative z-10")}>
-          {/* ⛔ STATUS SOM ORD, inte som färg. Pricken ovanför är samma faktum
-              för den som ser den; här står det så det går att läsa upp. */}
-          {statusord ? (
-            <p className="m-0 text-ink-secondary">
-              Status: <span className="font-semibold text-ink">{statusord}</span>
-            </p>
-          ) : null}
-          {entry.url ? (
-            /* ⛔ TITELN I `aria-label` OCH INTE SOM EN `sr-only`-text bredvid.
-               Tio kort får annars tio identiska "Öppna" upplästa, vilket var
-               skälet till att titeln ska med. Men en osynlig textnod med samma
-               ord som rubriken gör att varje sökning efter titeln träffar TVÅ
-               noder, och det slog ut två prov direkt. `aria-label` ger samma
-               upplästa namn utan att lägga en andra kopia i dokumentet. */
-            <a
-              className="font-semibold text-accent underline decoration-from-font underline-offset-2 hover:text-accent-hover"
-              href={entry.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${entry.urlLabel || "Öppna"} ${entry.title}`}
-            >
-              {entry.urlLabel || "Öppna"}
-            </a>
-          ) : null}
-          {entry.details}
-        </div>
-      ) : null}
-    </div>
+    <OpsListrad
+      namn={entry.title}
+      titel={titel}
+      slag={entry.slag}
+      slagLabel={entry.slagLabel}
+      kalender={entry.slag === undefined && entry.kalender ? entry.kalender : undefined}
+      edge={entry.slag === undefined && !entry.kalender ? entry.edge : undefined}
+      edgeLabel={entry.slag === undefined && !entry.kalender ? entry.edgeLabel : undefined}
+      preliminar={arPreliminar(entry)}
+      markor={arPreliminar(entry) ? { "data-postrad": "", "data-preliminar": "" } : { "data-postrad": "" }}
+      ikon={entry.kindIcon ? <span data-postikon="" aria-hidden="true" className="flex">{entry.kindIcon}</span> : undefined}
+      akut={entry.status === "akut" ? statusord : undefined}
+      etikett={entry.status && entry.status !== "akut" ? statusord : undefined}
+      meta={meta}
+      utfallning={utfallning}
+      under={entry.atgard ? <div className="flex">{entry.atgard}</div> : undefined}
+    />
   );
 }
 
@@ -674,18 +571,18 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
       ) : null}
       {/* ⛔ SS-appens rad: bubblan med posterna till vänster (flex 3) och antalet och Skapa till höger (flex 1). */}
       <div className="flex gap-2">
-        <div data-postbubbla="" className="ops-contrast-panel flex min-h-30 min-w-0 flex-3 flex-col justify-center rounded-xl bg-contrast-panel p-3 text-ink shadow-md">
+        {/* ⛔ 0.323.0 (lifehub.app#1346): posterna är listrader med egen luft (`OpsListrad`, `px-3`), så bubblan har en smal kant runt dem. */}
+        <div data-postbubbla="" className="ops-contrast-panel flex min-h-30 min-w-0 flex-3 flex-col justify-center rounded-xl bg-contrast-panel p-1.5 text-ink shadow-md">
           {antal === 0 ? (
-            <p className="m-0 py-2 text-meta text-ink-muted">Inga poster {flera ? "de valda dagarna" : "den här dagen"}.</p>
+            <p className="m-0 px-1.5 py-2 text-meta text-ink-muted">Inga poster {flera ? "de valda dagarna" : "den här dagen"}.</p>
           ) : (
             // ⛔ TAKET ÄR SS-APPENS 140 PX (`abEventsScroll`), och bubblan rullar invändigt, inte kalendern bakom.
             <Postrulle>
-              {avsnitt.map((a, ai) => (
+              {avsnitt.map((a) => (
                 <div key={a.rubrik || "alla"}>
-                  {a.rubrik ? <p data-postrubrik={a.rubrik} className="m-0 pt-1 pb-1 text-mikro font-semibold uppercase tracking-wider text-ink-muted">{a.rubrik}</p> : null}
-                  <div className="flex flex-col divide-y divide-line">
-                    {/* ⛔ TRAPPAN RÄKNAS ÖVER HELA PANELEN och inte per dag, så att det som ska läsas som en rörelse inte blir tre. */}
-                    {a.rader.map((r, i) => (
+                  {a.rubrik ? <p data-postrubrik={a.rubrik} className="m-0 px-3 pt-1 pb-1 text-mikro font-semibold uppercase tracking-wider text-ink-muted">{a.rubrik}</p> : null}
+                  <OpsListradLista ariaLabel={a.rubrik || undefined}>
+                    {a.rader.map((r) => (
                       <Postkort
                         key={`${r.dayKey}-${r.p.id}`}
                         dayKey={r.dayKey}
@@ -694,11 +591,10 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
                         oppna={oppna}
                         oppnaExtern={oppnaExtern}
                         lasbara={lasbara}
-                        order={days.length + avsnitt.slice(0, ai).reduce((n, x) => n + x.rader.length, 0) + i}
                         locale={locale}
                       />
                     ))}
-                  </div>
+                  </OpsListradLista>
                 </div>
               ))}
             </Postrulle>
@@ -746,7 +642,7 @@ function ExternLank({ onOppna, children }) {
       type="button"
       data-externlank=""
       onClick={onOppna}
-      className="cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left font-semibold text-ink hover:underline focus-visible:outline-none after:absolute after:inset-0 after:cursor-pointer focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
+      className="block max-w-full cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left [font:inherit] text-inherit hover:underline focus-visible:outline-none after:absolute after:inset-0 after:rounded-md after:cursor-pointer focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
     >
       {children}
     </button>
