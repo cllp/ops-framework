@@ -394,8 +394,8 @@ export function OpsKommentarsrad(props) {
 export const ORD_OPSKOMMENTARSRAD = {
   enNy: { sv: "1 ny kommentar", en: "1 new comment" },
   flerNya: { sv: "nya kommentarer", en: "new comments" },
-  // ⛔ "Okänd person", inte "Namn saknas" (0.240.0, CP 2026-11-18). Samma ord som `NAMN_RESERV`.
-  namnSaknas: { sv: "Okänd person", en: "Unknown person" },
+  // ⛔ "Ny medlem" (0.324.0, förut "Okänd person"), inte "Namn saknas" (0.240.0, CP 2026-11-18). Samma ord som `NAMN_RESERV`.
+  namnSaknas: { sv: "Ny medlem", en: "New member" },
 };
 
 /**
