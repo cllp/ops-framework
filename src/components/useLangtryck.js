@@ -59,6 +59,12 @@ export const LANGTRYCK_KLASS = "select-none [-webkit-touch-callout:none]";
  */
 export const LANGTRYCK_SYNS = "active:opacity-60 transition-transform data-[haller]:scale-[0.97] data-[haller]:opacity-60";
 
+/**
+ * (#1340 skiva 2) Bara hållningen, utan `active:` och utan egen `transition`: för en yta som redan har en egen övergång och ett eget tryckläge (kalenderns dagruta, som tonas av valet och
+ * dras över). Samma två klasser som `LANGTRYCK_SYNS` bär.
+ */
+export const LANGTRYCK_HALLNING = "data-[haller]:scale-[0.97] data-[haller]:opacity-60";
+
 /** Attributet kroken sätter på ytan medan den hålls in, från `LANGTRYCK_HALLNING_MS` tills fingret lyfts. `LANGTRYCK_SYNS` ritar det. */
 export const HALLER_ATTRIBUT = "data-haller";
 
@@ -84,9 +90,10 @@ export function vibrera() {
  * @param {boolean} [val.utanMus] (0.151.0, granskningen av PR 458, fynd 5) Ett tryck med musen startar ingen timer. Ett långsamt musklick (över hålltiden) är annars ett långtryck, och den som
  *   bara tvekade ett ögonblick fick genvägen i stället för raden. Förval falskt: bottenradens ikoner och skapa-genvägen har ingen annan musväg än Shift+F10, så där är musens långtryck kvar.
  *   Sätt den bara där musen har en egen väg (`hogerklick`, en knapp). Pekare av typen touch och pen räknas som fingrar.
+ * @param {number} [val.rorelsePx] (#1340 skiva 2) Hur långt pekaren får röra sig innan trycket avbryts. Förval 8 px, som förut. TALK-knappen skickar `Infinity`: den är `touch-none` och hålls in medan man pratar, och en tumme som rullar över 8 px fick förut fortsätta spela in. Med kroken som timer hade ett släpp efter en sådan rörelse blivit ett vanligt tryck (Skapa).
  * @returns {{ aktiv: boolean, handelser: Record<string, (e: any) => void>, kortkommando: string | undefined, iSlappet: () => boolean, stoppaSlappet: (e: any) => void }}
  */
-export function useLangtryck({ onLangtryck, hogerklick = false, hoppaOver, haptik = false, utanMus = false }) {
+export function useLangtryck({ onLangtryck, hogerklick = false, hoppaOver, haptik = false, utanMus = false, rorelsePx = RORELSE_PX }) {
   const langt = useRef(false);
   /**
    * ⛔ SLÄPPSKYDDET ÄR ETT TIDSFÖNSTER OCH INGET TILLSTÅND (granskningen av PR 364). Klick inom `SLAPP_SKYDD_MS` efter att fingret
@@ -176,7 +183,7 @@ export function useLangtryck({ onLangtryck, hogerklick = false, hoppaOver, hapti
     const move = (/** @type {PointerEvent} */ ev) => {
       // ⛔ EFTER ATT LÅNGTRYCKET NÅTTS AVBRYTER RÖRELSE INGENTING: fingret ligger kvar, och släppet ska mätas när det kommer.
       if (langt.current) return;
-      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > RORELSE_PX) slapp();
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > rorelsePx) slapp();
     };
     const slapp = () => {
       if (timer.current) clearTimeout(timer.current);

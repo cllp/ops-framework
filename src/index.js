@@ -38,7 +38,7 @@ export { OpsModulSida } from "./components/OpsModulSida.jsx";
 export { OpsApparArk, ORD_OPSAPPARARK } from "./components/OpsApparArk.jsx";
 export { OpsModulRam, ORD_OPSMODULRAM } from "./components/OpsModulRam.jsx";
 export { LANGTRYCK_MS, LANGTRYCK_HALLNING_MS, LAGE_PARAM, INSTALLNINGSLAGE, arInstallningslage, medInstallningslage, utanInstallningslage } from "./lib/apparark.js";
-export { useLangtryck, LANGTRYCK_KLASS, LANGTRYCK_SYNS, KORTKOMMANDO as LANGTRYCK_KORTKOMMANDO, vibrera as vibreraKort } from "./components/useLangtryck.js";
+export { useLangtryck, LANGTRYCK_KLASS, LANGTRYCK_SYNS, LANGTRYCK_HALLNING, KORTKOMMANDO as LANGTRYCK_KORTKOMMANDO, vibrera as vibreraKort } from "./components/useLangtryck.js";
 /*
  * ⛔ AGENTER (0.90.0, inställningsvyn 0.90.2). Ytan är ramverkets. Dokumentet, modellen och nyckeln är appens.
  * Ingen samling här: en andra kopia hade glidit isär från den appen redan skriver.
