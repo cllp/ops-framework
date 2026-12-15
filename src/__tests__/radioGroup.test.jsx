@@ -63,4 +63,35 @@ describe("OpsRadioGroup", () => {
     expect(() => render(<OpsRadioGroup options={[choice[0]]} value="a" onChange={() => {}} />)).toThrow(/minst två/);
     expect(() => render(<OpsRadioGroup options={[]} value="a" onChange={() => {}} />)).toThrow(/minst två/);
   });
+
+  it("⛔ (0.323.0, lifehub.app#1348) förvalet är lugnt: ingen ruta och ingen kant runt valen", () => {
+    render(<OpsRadioGroup options={choice} value="ekonomi" onChange={() => {}} ariaLabel="Sort" />);
+    const grupp = screen.getByRole("radiogroup", { name: "Sort" });
+    expect(grupp.getAttribute("data-radio-variant")).toBe("lugn");
+    for (const etikett of grupp.querySelectorAll("label")) {
+      expect(etikett.className).not.toMatch(/\bborder\b|\bbg-(sunken|raised|surface)\b/);
+    }
+  });
+
+  it("⛔ (0.323.0) segment: två eller tre val på en rad, fortfarande nativa radios i en radiogroup (inte en tablist)", () => {
+    const onChange = vi.fn();
+    const val = [{ value: "grupp", label: "Gruppens" }, { value: "befintlig", label: "Befintlig" }, { value: "egen", label: "Egen" }];
+    render(<OpsRadioGroup variant="segment" options={val} value="grupp" onChange={onChange} ariaLabel="Kalender" />);
+    const grupp = screen.getByRole("radiogroup", { name: "Kalender" });
+    expect(grupp.getAttribute("data-radio-variant")).toBe("segment");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(3);
+    for (const r of radios) expect(r.tagName).toBe("INPUT");
+    expect(screen.getByRole("radio", { name: "Gruppens" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Egen" }));
+    expect(onChange).toHaveBeenCalledWith("egen");
+  });
+
+  it("⛔ (0.323.0) segment kastar vid fyra val och vid hint, och disabled låser alla val", () => {
+    expect(() => render(<OpsRadioGroup variant="segment" options={choice.map((c) => ({ value: c.value, label: c.label }))} value="ekonomi" onChange={() => {}} />)).toThrow(/två eller tre/);
+    expect(() => render(<OpsRadioGroup variant="segment" options={choice.slice(0, 2)} value="ekonomi" onChange={() => {}} />)).toThrow(/ingen hint/);
+    render(<OpsRadioGroup variant="segment" disabled options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} value="a" onChange={() => {}} ariaLabel="Låst" />);
+    for (const r of screen.getAllByRole("radio")) expect(r).toBeDisabled();
+  });
 });

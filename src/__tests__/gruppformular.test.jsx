@@ -37,6 +37,9 @@ const rita = (p = {}) => {
 
 const skicka = () => fireEvent.submit(document.querySelector("form#f"));
 
+/** "Mer inställningar" är ramverkets rad (`OpsMerInstallningar`, 0.323.0): en `<summary>`, inte en knapp med aria-expanded. */
+const merRad = (ord = "Mer inställningar") => /** @type {HTMLElement} */ (screen.getByText(ord).closest("summary"));
+
 describe("⛔ fälten i SS ordning", () => {
   it("Visuell identitet, Gruppnamn, Beskrivning, Ort, Medlemmar, Mer inställningar, i den ordningen", () => {
     rita();
@@ -46,7 +49,7 @@ describe("⛔ fälten i SS ordning", () => {
       screen.getByLabelText("Beskrivning"),
       screen.getByLabelText("Ort"),
       screen.getByRole("region", { name: "Medlemmar" }),
-      screen.getByRole("button", { name: "Mer inställningar" }),
+      merRad(),
     ];
     for (let i = 1; i < ordning.length; i += 1) {
       expect(ordning[i - 1].compareDocumentPosition(ordning[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `${i}`).toBeTruthy();
@@ -62,11 +65,11 @@ describe("⛔ fälten i SS ordning", () => {
   it("identiteten och mer inställningar är hopfällda från början", () => {
     rita();
     expect(screen.getByRole("button", { name: /Färg och ikon/ })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: "Mer inställningar" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("group", { name: "Färg" })).toBeNull();
-    // Ett dolt element har inget tillgängligt namn (accname 2A), så regionen hämtas via knappens aria-controls.
-    const mer = document.getElementById(screen.getByRole("button", { name: "Mer inställningar" }).getAttribute("aria-controls") ?? "");
-    expect(mer).toHaveAttribute("hidden");
+    // ⛔ (0.323.0) Raden är ramverkets `OpsMerInstallningar` (`<details>`): hopfälld, och fälten finns i den utan att synas.
+    const mer = /** @type {HTMLDetailsElement} */ (merRad().closest("details"));
+    expect(mer.open).toBe(false);
+    expect(mer.getAttribute("data-ops-disclosure")).toBe("rad");
     expect(within(mer).getByText("E-postspråk")).toBeInTheDocument();
   });
 
@@ -333,9 +336,9 @@ describe("⛔ mer inställningar: e-postspråket", () => {
   it("fälls ut med knappen, och förvalet följer sprak", async () => {
     rita({ sprak: "en" });
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "More settings" }));
-    const region = screen.getByRole("region", { name: "More settings" });
-    expect(region).not.toHaveAttribute("hidden");
+    await user.click(merRad("More settings"));
+    const region = /** @type {HTMLDetailsElement} */ (merRad("More settings").closest("details"));
+    expect(region.open).toBe(true);
     expect(within(region).getByRole("combobox", { name: /Email language/ })).toHaveTextContent("English");
   });
 
@@ -343,7 +346,7 @@ describe("⛔ mer inställningar: e-postspråket", () => {
     const { onSkapa } = rita();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/Gruppnamn/), "G");
-    await user.click(screen.getByRole("button", { name: "Mer inställningar" }));
+    await user.click(merRad());
     await user.click(screen.getByRole("combobox", { name: /E-postspråk/ }));
     await user.click(screen.getByRole("option", { name: "English" }));
     skicka();

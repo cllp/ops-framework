@@ -9,6 +9,33 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.323.0
+
+Panelmönstret, del 1 (cllp/lifehub.app#1348, CP:s beslut 2026-12-15: "Bygg panelmönstret."): ramverkets fyra delar som panelerna ritas av.
+Appens paneler följer i del 2.
+
+### Ändrat
+
+- **`tal={false}` stänger av mikrofonen på riktigt** (`OpsInput`, `OpsTextarea`): fältet får ingen mikrofon och TALK skriver aldrig i det. Före
+  0.323.0 togs propen emot och ignorerades, så mikrofonen stod kvar i fält för en tagg och en sökväg. Den är nu det dokumenterade sättet att säga
+  nej för en kod, en tagg, en sökväg, ett servernamn, ett användarnamn eller en bekräftelse. Ramverkets egna kodfält (delningskoden, färgkoden,
+  adressen i biblioteket) har den; namnfälten (gästens namn, listans namn) har den inte längre, eftersom ett namn är fritext.
+- **`OpsRadioGroup` ritar inga rutor.** Förvalet (`lugn`) är prick och etikett med förklaringen under, utan kant och yta.
+- **`OpsSkapaPanel` har samma huvud och fot som `OpsModal`**: titeln till vänster och ett kryss till höger (i stället för "‹ Tillbaka"), och
+  knappraden utan streck ovanför. Krysset gör det Tillbaka gjorde. `tillbakaEtikett` tas emot och används inte; krysset heter "Stäng" (`stangEtikett`).
+- **`OpsGruppFormular`**: ingen versal rubrik "Visuell identitet" och inga ramar runt identitetsraden, dess utfällda del och de inbjudnas rader.
+  "Mer inställningar" är `OpsMerInstallningar` i stället för en egen knapp med streck ovanför.
+
+### Nytt
+
+- **`OpsPanelFot`**: panelens fot. Avbryt som tyst textknapp (ritad av foten, `onAvbryt`) och huvudknappen längst till höger, samma storlek,
+  inget streck. `vanster` för en knapp som inte är fotens huvudsak, `status` för en rad medan något väntar. `OpsSkapaPanel` använder den, och
+  `OpsModal`s `footer` ska skrivas med den.
+- **`OpsDisclosure variant="rad"`** och **`OpsMerInstallningar`**: "Mer inställningar" som en tyst rad med pilen före ordet, utan egen ruta,
+  med fältens vänsterkant, och det utfällda i samma linje. `OpsMerInstallningar` har ramverkets ord på appens språk och tar ingen egen etikett.
+- **`OpsRadioGroup variant="segment"`**: två eller tre korta val på en rad, ett formulärval (`radiogroup` med nativa radios). `OpsSegmented` är
+  fortfarande flikraden som byter urval i en lista. Kastar vid fyra val och vid `hint`. `disabled` låser alla val.
+
 ## 0.322.0
 
 Idag 2.4 del 2 (lifehub.app#1240, CP:s beslut 2026-12-14): svepet, långtrycket, svaret i raden och rubrikens vikt. Allt gäller radlistan

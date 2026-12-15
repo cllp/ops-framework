@@ -373,7 +373,7 @@ describe("textfälten har ingen egen röstknapp", () => {
     }
   });
 
-  it("⛔ tal={true} och tal som objekt kastar med ett tydligt fel, men tal={false} accepteras tyst", () => {
+  it("⛔ tal={true} och tal som objekt kastar med ett tydligt fel, och tal={false} ritas utan att kasta", () => {
     const fel = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       expect(() => render(<OpsTextarea value="" onChange={() => {}} tal={/** @type {any} */ (true)} />)).toThrow(/tal finns inte längre/);
@@ -385,6 +385,32 @@ describe("textfälten har ingen egen röstknapp", () => {
     }
     const { container } = render(<><OpsTextarea value="" onChange={() => {}} tal={false} /><OpsInput value="" onChange={() => {}} tal={false} /></>);
     expect(container.querySelectorAll("textarea, input")).toHaveLength(2);
+  });
+
+  it("⛔ (0.323.0, lifehub.app#1348) tal={false} stänger av mikrofonen på riktigt: ingen mikrofon i skalet och inget TALK-mål", () => {
+    // Före 0.323.0 togs propen emot och ignorerades, och mikrofonen stod kvar i fältet för en tagg och en sökväg.
+    render(
+      <Tradet
+        talk={skapaTalk()}
+        barn={
+          <>
+            <OpsField label="Tagg"><OpsInput value="" onChange={() => {}} tal={false} /></OpsField>
+            <OpsField label="Bekräftelse"><OpsTextarea value="" onChange={() => {}} tal={false} /></OpsField>
+            <OpsField label="Namn"><OpsInput value="" onChange={() => {}} /></OpsField>
+          </>
+        }
+      />,
+    );
+    const tagg = /** @type {HTMLInputElement} */ (screen.getByLabelText("Tagg"));
+    const bekraftelse = /** @type {HTMLTextAreaElement} */ (screen.getByLabelText("Bekräftelse"));
+    const namn = /** @type {HTMLInputElement} */ (screen.getByLabelText("Namn"));
+    expect(fangaTalkfalt(tagg)).toBeNull();
+    expect(fangaTalkfalt(bekraftelse)).toBeNull();
+    expect(fangaTalkfalt(namn)?.namn).toBe("Namn");
+    const mikrofoner = [...document.querySelectorAll("[data-falt-talk]")];
+    expect(mikrofoner).toHaveLength(1);
+    expect(namn.closest("[data-falt-omslag]")?.querySelector("[data-falt-talk]")).not.toBeNull();
+    expect(tagg.closest("[data-falt-omslag]")?.querySelector("[data-falt-talk]") ?? null).toBeNull();
   });
 });
 

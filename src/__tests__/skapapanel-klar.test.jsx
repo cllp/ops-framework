@@ -55,14 +55,14 @@ describe("klar-signalen till skapa-panelen", () => {
     expect(screen.getByRole("button", { name: "Avbryt" })).toBeTruthy();
   });
 
-  it("⛔ vägen ut är kvar: Tillbaka högst upp och kvittots egen knapp", () => {
+  it("⛔ vägen ut är kvar: krysset högst upp (0.323.0, förut Tillbaka) och kvittots egen knapp", () => {
     render(
       <OpsSkapaPanel titel="Nytt ärende" onTillbaka={() => {}} sparaEtikett="Spara" formId="nytt">
         <Formular />
       </OpsSkapaPanel>,
     );
     fireEvent.submit(document.querySelector("form#nytt") ?? document.body);
-    expect(screen.getByRole("button", { name: /Tillbaka/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Stäng" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Lägg in en till" })).toBeTruthy();
   });
 

@@ -3256,7 +3256,8 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
       const kr = knappar.getBoundingClientRect();
       const h2 = panel.querySelector("h2");
       const hr = h2 ? h2.getBoundingClientRect() : null;
-      const tillbaka = [...panel.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Tillbaka");
+      // ⛔ 0.323.0 (cllp/lifehub.app#1348): huvudet är titeln och ett kryss (`[data-panel-stang]`), som `OpsModal`. Förut "‹ Tillbaka".
+      const tillbaka = panel.querySelector("[data-panel-stang]");
       const tr = tillbaka ? tillbaka.getBoundingClientRect() : null;
       const kort = [...panel.querySelectorAll('[role="radiogroup"] label')].map((l) => l.getBoundingClientRect());
       const spara = [...panel.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Skicka in");
@@ -3302,7 +3303,7 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
     krav(m.sparaR !== null && m.knappraden !== null && Math.abs(m.sparaR - (m.knappraden - 16)) <= 1.5, `skapa-panelen ${namn}: Spara slutar ${m.sparaR} men knappradens innerkant är ${m.knappraden === null ? "?" : m.knappraden - 16}. Väntat längst till höger.`);
     krav(m.sparaBg !== null && m.sparaBg !== "rgba(0, 0, 0, 0)" && m.avbrytBg === "rgba(0, 0, 0, 0)", `skapa-panelen ${namn}: Spara har bakgrund ${m.sparaBg} och Avbryt ${m.avbrytBg}. Väntat en fylld Spara och en Avbryt som textknapp.`);
     krav(!m.overflow, `skapa-panelen ${namn}: horisontell överflödning.`);
-    krav(m.tillbaka !== null && m.rubrik !== null && (mobil ? Math.abs(m.tillbaka.top - m.rubrik.top) < 40 : m.tillbaka.bottom <= m.rubrik.top + 1), `skapa-panelen ${namn}: Tillbaka och rubriken ligger inte som väntat (${JSON.stringify(m.tillbaka)} ${JSON.stringify(m.rubrik)}).`);
+    krav(m.tillbaka !== null && m.rubrik !== null && Math.abs((m.tillbaka.top + m.tillbaka.bottom) / 2 - (m.rubrik.top + m.rubrik.bottom) / 2) < 8 && m.tillbaka.x > m.rubrik.x, `skapa-panelen ${namn}: krysset står inte på rubrikens rad till höger om den (${JSON.stringify(m.tillbaka)} ${JSON.stringify(m.rubrik)}).`);
     krav(m.kortSynliga >= 3, `skapa-panelen ${namn}: ${m.kortSynliga} av ${m.kortAntal} valkort syns samtidigt med rubrikraden och knappraden, väntat minst 3.`);
     if (mobil) {
       krav(Math.abs(m.panel.x) < 0.5 && Math.abs(m.panel.y) < 0.5 && Math.abs(m.panel.w - m.cw) < 0.5 && Math.abs(m.panel.h - underkant) < 1, `skapa-panelen ${namn}: panelen är ${JSON.stringify(m.panel)}, väntat 0,0 ${m.cw}x${underkant.toFixed(0)}: hela bredden, och höjden ned till bottenraden och mikrofonens lyft (0.231.0, #602).`);
@@ -3330,10 +3331,10 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
       krav(m.appvy === 0, `skapa-panelen ${namn}: appens vy är inte dold medan panelen visas (höjd ${m.appvy}).`);
     }
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `skapa-panel-${vp.width}.png`) });
-    // Tillbaka: appens vy tillbaka, panelen borta.
-    await page.getByRole("button", { name: "Tillbaka" }).click();
+    // Krysset: appens vy tillbaka, panelen borta.
+    await page.locator("[data-skapa-panel] [data-panel-stang]").click();
     const efter = await page.evaluate(() => ({ panel: document.querySelectorAll("[data-skapa-panel]").length, vy: (() => { const a = document.querySelector("[data-appvy]"); return a ? a.getBoundingClientRect().height : -1; })() }));
-    krav(efter.panel === 0 && efter.vy > 0, `skapa-panelen ${namn}: efter Tillbaka finns ${efter.panel} paneler och appens vy har höjd ${efter.vy}. Väntat 0 och synlig.`);
+    krav(efter.panel === 0 && efter.vy > 0, `skapa-panelen ${namn}: efter krysset finns ${efter.panel} paneler och appens vy har höjd ${efter.vy}. Väntat 0 och synlig.`);
   } catch (e) {
     krav(false, `skapa-panelen ${namn}: provet avbröts (${String(/** @type {Error} */ (e).message).split("\n")[0]}): panelen öppnades inte.`);
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `skapa-panel-${vp.width}-avbrott.png`) }).catch(() => {});
@@ -4021,11 +4022,11 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
         beskrivning: top(falt("Beskrivning")),
         ort: top(falt("Ort")),
         medlemmar: top(document.querySelector("[data-gruppmedlemmar]")),
-        mer: top(document.querySelector("[data-mer-installningar] button")),
+        mer: top(document.querySelector("[data-mer-installningar] summary")),
       };
       const namnEl = falt("Gruppnamn");
       const namnLabel = [...document.querySelectorAll("[data-gruppformular] label")].find((x) => (x.textContent || "").trim().startsWith("Gruppnamn"));
-      const sektion = document.querySelector("[data-gruppidentitet] > p");
+      const sektion = document.querySelector("[data-gruppidentitet] > p, [data-gruppformular] [class*=uppercase]");
       const scs = sektion ? getComputedStyle(sektion) : null;
       const lcs = namnLabel ? getComputedStyle(namnLabel) : null;
       const kol = /** @type {HTMLElement} */ (panel.firstElementChild).getBoundingClientRect();
@@ -4065,7 +4066,9 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
       m.falt.length >= 3 && m.falt.every((f) => f.fs === (m.vb >= 768 ? "14px" : "16px") && f.fw === "400"),
       `ny grupp ${namn}: textfälten ska vara 16 px under md (SS text-base, 16 px hindrar iOS zoom) och 14 px från md med en mus (0.94.0, lifehub.app#165 beslut 2a+c), vikt 400, mätt vid ${m.vb} px ${JSON.stringify(m.falt)}.`,
     );
-    krav(m.sektion !== null && m.sektion.fs === "12px" && m.sektion.tt === "uppercase", `ny grupp ${namn}: raden "Visuell identitet" är ${JSON.stringify(m.sektion)}, väntat 12 px versaler (SS text-xs uppercase, ManageGroupModalGroupImages.jsx:32).`);
+    // ⛔ 0.323.0 (cllp/lifehub.app#1348): CP 2026-12-15, panelmönstret punkt 7, inga versala rubriker inne i panelen. Här mättes förut att raden
+    // "Visuell identitet" var 12 px versaler (SS). Nu mäts att ingen versal rubrik finns kvar i formuläret.
+    krav(m.sektion === null, `ny grupp ${namn}: en versal rubrik står kvar i formuläret ${JSON.stringify(m.sektion)}, väntat ingen (panelmönstret, lifehub.app#1348).`);
     krav(m.spara, `ny grupp ${namn}: skalets fasta Spara saknas.`);
     // ⛔ 0.231.0 (#602): "längst ned" är panelens underkant, ovanför bottenraden på telefonen (`panelUnderkant`), inte fönstrets.
     const nedre = await panelUnderkant(page);
@@ -4107,10 +4110,10 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
     await page.getByLabel(/Gruppnamn/).fill("Åkeriet Örebro");
     await page.getByLabel("E-postadress").fill("kollega@exempel.se");
     await page.getByRole("button", { name: "Lägg till" }).click();
-    await page.getByRole("button", { name: "Mer inställningar" }).click();
+    await page.locator("[data-mer-installningar] summary").click();
     const mer = await page.evaluate(() => {
       const lista = [...document.querySelectorAll("[data-gruppmedlemmar] li")];
-      const region = document.querySelector('[data-mer-installningar] [role="region"]');
+      const region = document.querySelector("[data-mer-installningar] details[open] > div");
       const sprak = [...document.querySelectorAll("[data-mer-installningar] label")].some((l) => (l.textContent || "").trim() === "E-postspråk");
       const r = region ? /** @type {HTMLElement} */ (region).getBoundingClientRect() : null;
       return { rader: lista.length, synlig: !!r && r.height > 0, sprak, overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth };

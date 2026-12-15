@@ -30,11 +30,24 @@ import { cx } from "../lib/cx.js";
  * något hörn i varje kodbas som har den. Det är dessutom omöjligt att se att den
  * är fel utan att prova med tangentbord.
  *
- * ── ⛔ UTSEENDET ÄR CP:s EGET FÖRSLAG ────────────────────────────────────
+ * ── ⛔ TVÅ UTSEENDEN, INGA RUTOR (0.323.0, cllp/lifehub.app#1348) ─────────
  *
- * "knappar med text och rundade hörn som blir utgråade (unselected) och
- * aktiverade genom tryckning". Samma yta som `OpsToggleRow`: vald är upphöjd med
- * stark kant, ovald är nedsänkt och dämpad.
+ * Fram till 0.322 var varje alternativ en egen ruta med kant ("knappar med text
+ * och rundade hörn", CP:s förslag 2026-09). CP 2026-12-15 om panelerna: "Kolla
+ * igenom alla paneler och se om du kan få det enhetligt, rent och snyggt", och
+ * mönstret som följde: inga egna ytor eller ramar inne i panelen, och två eller
+ * tre val är ett reglage på en rad. I Nytt projekt var Kalender tre rutor över
+ * hela bredden, en för varje val.
+ *
+ *   - `lugn` (förval): en prick och etiketten, utan ruta och kant, med
+ *     förklaringen under. För fyra eller fler val, eller val som behöver en
+ *     förklaring var.
+ *   - `segment`: två eller tre korta val på en rad i en gemensam yta, som
+ *     `OpsSegmented` men som ett formulärval (`radiogroup` med nativa radios).
+ *     ⛔ `OpsSegmented` är en flikrad (`tablist`) som byter urval i en lista,
+ *     och ett formulärvärde i en `tablist` läses upp som flikar. Därför två
+ *     komponenter med samma form och olika semantik. Kastar vid fler än tre val
+ *     och vid `hint`: en förklaring per val får inte plats på en rad.
  *
  * ⛔ Dämpad till `ink-secondary` och aldrig `ink-muted`. Mätt på `OpsToggleRow`:
  * `ink-muted` gav 3,13:1 i ljust läge mot WCAG AA:s 4,5:1 för brödtext.
@@ -56,9 +69,11 @@ import { cx } from "../lib/cx.js";
  * @param {(value: string) => void} props.onChange
  * @param {string} [props.ariaLabel] Vad gruppen frågar om. ⛔ Utelämnas bara när gruppen ligger i en `OpsField`, som redan namnger den.
  * @param {string} [props.name] Formulärnamn. Ett genereras när det saknas.
- * @param {1 | 2} [props.columns] Två kolumner på bred skärm. Alltid en på smal: en etikett med förklaring i halva telefonbredden bryts sönder.
+ * @param {1 | 2} [props.columns] Två kolumner på bred skärm. Alltid en på smal: en etikett med förklaring i halva telefonbredden bryts sönder. Bara `lugn`.
+ * @param {"lugn" | "segment"} [props.variant] (0.323.0) `lugn` (förval) eller `segment` för två eller tre korta val. Se filhuvudet.
+ * @param {boolean} [props.disabled] (0.323.0) Alla val låsta, till exempel medan formuläret sparar.
  */
-export function OpsRadioGroup({ options, value, onChange, ariaLabel, name, columns = 1 }) {
+export function OpsRadioGroup({ options, value, onChange, ariaLabel, name, columns = 1, variant = "lugn", disabled = false }) {
   const genererat = useId();
   const groupName = name ?? genererat;
 
@@ -66,6 +81,56 @@ export function OpsRadioGroup({ options, value, onChange, ariaLabel, name, colum
     throw new Error(
       `OpsRadioGroup: minst två alternativ krävs, fick ${Array.isArray(options) ? options.length : 0}. ` +
         "Ett ensamt alternativ är inget val, och noll är ett tomt formulärfält som ser ut att ladda.",
+    );
+  }
+  if (variant !== "lugn" && variant !== "segment") {
+    throw new Error(`OpsRadioGroup: okänd variant "${variant}". Giltiga: lugn, segment.`);
+  }
+  if (variant === "segment") {
+    if (options.length > 3) {
+      throw new Error(
+        `OpsRadioGroup: variant="segment" tar två eller tre val, fick ${options.length}. Fler val gör orden för korta för att betyda något; använd förvalet (lugn) eller OpsSelect.`,
+      );
+    }
+    if (options.some((o) => o.hint)) {
+      throw new Error("OpsRadioGroup: variant=\"segment\" tar ingen hint. En förklaring per val får inte plats på en rad; skriv en hjälptext på fältet eller använd förvalet (lugn).");
+    }
+    return (
+      <div
+        role="radiogroup"
+        aria-label={ariaLabel}
+        aria-disabled={disabled || undefined}
+        data-radio-variant="segment"
+        // ⛔ SPÅRET HAR FÄLTETS YTA OCH KANT (`faltKlass`: `bg-surface`, `border-line`): det är ett formulärfält bland fält, inte en egen ruta.
+        className={cx("grid w-full gap-0.5 rounded-base border border-line bg-surface p-0.5", options.length === 3 ? "grid-cols-3" : "grid-cols-2")}
+      >
+        {options.map((o) => {
+          const chosen = o.value === value;
+          return (
+            <label
+              key={o.value}
+              className={cx(
+                "flex min-h-10 min-w-0 items-center justify-center rounded-md px-2 text-center text-etikett font-medium",
+                "transition-colors duration-(--duration-fast) ease-standard",
+                "focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent",
+                disabled ? "cursor-not-allowed opacity-55" : "cursor-pointer",
+                chosen ? "bg-raised text-ink shadow-sm" : "text-ink-secondary hover:text-ink",
+              )}
+            >
+              <input
+                type="radio"
+                name={groupName}
+                value={o.value}
+                checked={chosen}
+                disabled={disabled}
+                onChange={() => onChange(o.value)}
+                className="sr-only"
+              />
+              <span className="min-w-0 truncate">{o.label}</span>
+            </label>
+          );
+        })}
+      </div>
     );
   }
 
@@ -77,7 +142,9 @@ export function OpsRadioGroup({ options, value, onChange, ariaLabel, name, colum
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={cx("grid gap-1.5", columns === 2 && "sm:grid-cols-2")}
+      aria-disabled={disabled || undefined}
+      data-radio-variant="lugn"
+      className={cx("grid gap-x-4", columns === 2 && "sm:grid-cols-2")}
     >
       {options.map((o) => {
         const chosen = o.value === value;
@@ -85,19 +152,17 @@ export function OpsRadioGroup({ options, value, onChange, ariaLabel, name, colum
           <label
             key={o.value}
             className={cx(
-              // ⛔ 0.31.0 (CP 2026-09-29 15:01, "valkorten är höga med stor text och mycket luft"): `px-3 py-2` (SS `Radio.jsx:35`, `min-h-[24px]`
-              // och `text-sm`) i stället för `px-4 py-3`, titeln i rollen `etikett` och beskrivningen i `hjalp`. `min-h-11` (44 px) står kvar:
-              // det är ett tumkrav, inte luft.
-              "flex min-h-11 cursor-pointer flex-col justify-center gap-0.5 rounded-lg border px-3 py-2",
+              // ⛔ INGEN RUTA (0.323.0, cllp/lifehub.app#1348): ingen kant och ingen egen yta, bara pricken och texten. `min-h-11` (44 px) står
+              // kvar: det är ett tumkrav, inte luft. Valet syns på pricken och på texten (vald `text-ink`, ovald `text-ink-secondary`).
+              "flex min-h-11 flex-col justify-center gap-0.5 rounded-base py-1.5",
               "transition-colors duration-(--duration-fast) ease-standard",
               // ⛔ Fokusringen sitter på ETIKETTEN och inte på den dolda inputen,
               // eftersom det är etiketten man ser. Utan `focus-within` syns inte
               // var tangentbordsfokus är, och gruppen blir omöjlig att använda
               // utan mus trots att den fungerar.
-              "focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent",
-              chosen
-                ? "border-line-strong bg-raised text-ink hover:border-accent"
-                : "border-line bg-sunken text-ink-secondary hover:border-line-strong",
+              "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+              disabled ? "cursor-not-allowed opacity-55" : "cursor-pointer",
+              chosen ? "text-ink" : "text-ink-secondary hover:text-ink",
             )}
           >
             <span className="flex items-center gap-2.5">
@@ -106,6 +171,7 @@ export function OpsRadioGroup({ options, value, onChange, ariaLabel, name, colum
                 name={groupName}
                 value={o.value}
                 checked={chosen}
+                disabled={disabled}
                 onChange={() => onChange(o.value)}
                 className="sr-only"
               />
