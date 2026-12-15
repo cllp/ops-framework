@@ -4363,7 +4363,7 @@ När `OpsMeddelanden` får `modul` och `tillbaka` använder både samtalslistan 
 
 `scripts/check-meddelanden-ram.mjs`, som ingår i `check:skalyta`, mäter bytet mot byggd kod vid 360, 390 och 1280 px i båda teman. Provet kontrollerar rubrikens och åtgärdens ankare, återgång, egen helhöjd och skrivfältets placering. Skärmbilder tas med skärmtäthet 3.
 
-### Glaslagren (0.323.0, cllp/lifehub.app#1351)
+### Glaslagren (0.328.0, cllp/lifehub.app#1351)
 
 Med skalets flytande rad (`flytandeNavigering`) ligger allt som flyter som glas ovanpå sidan: bottenradens kapsel, mikrofonen, det flytande
 plusset, toppradens kapslar och gruppanelens ark. Glaset är en klass i `tokens.css`, `.ops-glas` (och `.ops-glas-accent` för de accentfyllda

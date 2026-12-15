@@ -9,7 +9,7 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
-## 0.323.0
+## 0.328.0
 
 Glaslagren (cllp/lifehub.app#1351, CP:s beslut 2026-12-15 ca 09.50 och 10.05) och buggen i Kalenderns månadslista (cllp/lifehub.app#1352).
 Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bottenraden är oförändrad.
@@ -27,6 +27,8 @@ Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bott
 - **Toppraden är inget band.** Bara kapslarna (gruppknappen och klungan till höger) ligger som glas ovanpå sidan, och mellan dem ritas
   ingenting. När sidan har rullats täcks ytan bakom huvudet och tonar ut på 18 px under det (`.ops-toppton`, `--toning-langd`). En egen
   rullyta tonar på samma sätt under det som står fast ovanför den (`.ops-tona`, kalendern under sin veckodagsrad). I startläget syns ingen toning.
+- **Toningen nedtill.** Innehållet som rullar bakom den flytande raden är täckt från skärmens kant upp till radens överkant och tonar ut
+  på 18 px ovanför den (`.ops-bottenton`), i bladets färg under ett blad. Medan Verktyg-kortet är öppet ritas den inte (slöjan gäller då).
 - **Gruppanelen är ett eget glasark** strax under gruppknappen, med luft runt om (`--gruppark-luft`), rundat runt om och lika högt som sitt
   innehåll. Den möter inte längre toppraden i en kant.
 - **Den valda fliken** i den flytande raden har en rundad yta bakom ikon och text: sidans färg i mörkt tema, cirka 8 % mörkare än sidan i
@@ -55,7 +57,8 @@ Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bott
 
 - **`scripts/check-glas.mjs`** (i `check:skalyta`): mäter i Chromium vid 390 och 1280 px i båda temana att Idag, panelerna och Nytt ärende
   går ända ned, att kapslarna ligger ovanpå, glaset och kontrasten på det (pixel för pixel med tät text bakom, tionde percentilen minst 3:1),
-  toppraden utan band och toningen, gruppanelens ark, den valda flikens yta, Verktyg-kortet och rullningen 1 px i taget. Röd mot 0.322.1.
+  toppraden utan band och toningen överst och nederst (under det fasta elementet och utan fasta element, pixel för pixel), gruppanelens ark,
+  den valda flikens yta, Verktyg-kortet med handtag och Anpassa, och rullningen 1 px i taget. Röd mot 0.322.1.
 - Avsnitt 68 i `check-skalyta` mäter gruppanelens nya form.
 
 ## 0.322.1

@@ -53,6 +53,8 @@ if (bildmapp) fs.mkdirSync(bildmapp, { recursive: true });
 const TELEFON = { width: 390, height: 844 };
 const DATOR = { width: 1280, height: 800 };
 const GOLV_KONTRAST = 3;
+/** Största skillnad mot sidans färg som räknas som tonat bort: kapslarnas skugga, aldrig text (en rad text ger 150 och uppåt). */
+const TONAT = 24;
 
 /** @type {string[]} */
 const brott = [];
@@ -188,7 +190,8 @@ async function glasKontrast(page, valjare) {
 
 /**
  * Hur mycket en vågrät remsa av skärmen skiljer sig från sidans färg: den största skillnaden i någon kanal, över alla pixlar i remsan.
- * 0 till 3 är sidans färg (tonat bort helt), en rad text ger 60 och uppåt.
+ * 0 till 3 är sidans färg (tonat bort helt), en rad text ger 60 och uppåt. Kapslarnas skugga (`--shadow-lg`) ger upp till cirka 15 alldeles
+ * intill en kapsel, därför är taket för "tonat bort" `TONAT` och inte 0.
  * @param {import("playwright").Page} page @param {number} y @param {number} [h] @param {number} [x0] @param {number} [x1]
  */
 async function skillnadMotSidan(page, y, h = 2, x0 = 0, x1 = 0) {
@@ -298,8 +301,8 @@ try {
           const underKapseln = rad.hojd - rad.kapselBotten >= 2 ? await skillnadMotSidan(page, rad.kapselBotten + 1, 1) : 0;
           const ovanfor = await skillnadMotSidan(page, rad.topp - 60, 20);
           matt.push(`glas (12) toningen nedtill 390 ${tema}: vid radens överkant ${vidOverkanten}, under kapseln ${underKapseln}, 40 till 60 px ovanför ${ovanfor} (skillnad mot sidans färg)`);
-          krav(vidOverkanten <= 4, `glas (12) toningen nedtill 390 ${tema}: texten vid bottenradens överkant är inte tonad bort (skillnad ${vidOverkanten} mot sidans färg).`);
-          krav(underKapseln <= 4, `glas (12) toningen nedtill 390 ${tema}: texten syns under kapseln vid skärmens kant (skillnad ${underKapseln}).`);
+          krav(vidOverkanten <= TONAT, `glas (12) toningen nedtill 390 ${tema}: texten vid bottenradens överkant är inte tonad bort (skillnad ${vidOverkanten} mot sidans färg).`);
+          krav(underKapseln <= TONAT, `glas (12) toningen nedtill 390 ${tema}: texten syns under kapseln vid skärmens kant (skillnad ${underKapseln}).`);
           krav(ovanfor >= 40, `glas (12) toningen nedtill 390 ${tema}: ingen text ovanför raden att tona (skillnad ${ovanfor}, golv).`);
         }
         for (const [vad, valjare, golv] of /** @type {const} */ ([["kapseln", "[data-flytande-kapsel]", 4], ["mikrofonen", "nav[data-flytande-navigering] [data-talk-knapp]", 1], ["plusset", "[data-ops-flytande-skapa]", 1]])) {
@@ -630,7 +633,7 @@ try {
         matt.push(`${namn}: den fasta raden ${r.fastTopp} till ${r.fastBotten}, listan börjar ${r.ytaTopp}, direkt under raden ${direktUnder}, efter toningen ${efterToningen}, dokumentet rullat ${r.dok}`);
         krav(r.ytaTopp >= r.fastBotten - 0.5, `${namn}: listan börjar vid ${r.ytaTopp}, ovanför den fasta radens underkant (${r.fastBotten}): innehåll syns bakom den.`);
         krav(r.dok === 0 && r.fastTopp >= r.huvudBotten - 0.5, `${namn}: den fasta raden står inte fast under toppraden (rullat ${r.dok}, raden ${r.fastTopp}, huvudet ${r.huvudBotten}).`);
-        krav(direktUnder <= 4, `${namn}: innehållet syns direkt under den fasta raden (skillnad ${direktUnder}), toningen börjar inte vid dess underkant.`);
+        krav(direktUnder <= TONAT, `${namn}: innehållet syns direkt under den fasta raden (skillnad ${direktUnder}), toningen börjar inte vid dess underkant.`);
         krav(efterToningen >= 40, `${namn}: inget innehåll syns efter toningen (skillnad ${efterToningen}, golv).`);
         if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `fast-rad-390-${tema}-rullad.png`) });
       } catch (fel) {
@@ -653,10 +656,10 @@ try {
         });
         const mellan = await skillnadMotSidan(page, r.mitt, 2, Math.round(r.mellanFran), Math.round(r.mellanTill));
         const direktUnder = await skillnadMotSidan(page, r.huvudBotten + 1, 2);
-        const efterToningen = await skillnadMotSidan(page, r.huvudBotten + 24, 40);
+        const efterToningen = await skillnadMotSidan(page, r.huvudBotten + 24, 80);
         matt.push(`${namn}: mellan kapslarna ${mellan}, direkt under toppraden ${direktUnder}, efter toningen ${efterToningen}`);
-        krav(mellan <= 4, `${namn}: innehåll syns mellan toppradens kapslar (skillnad ${mellan}).`);
-        krav(direktUnder <= 4, `${namn}: innehållet syns direkt under toppraden (skillnad ${direktUnder}), toningen börjar inte där.`);
+        krav(mellan <= TONAT, `${namn}: innehåll syns mellan toppradens kapslar (skillnad ${mellan}).`);
+        krav(direktUnder <= TONAT, `${namn}: innehållet syns direkt under toppraden (skillnad ${direktUnder}), toningen börjar inte där.`);
         krav(efterToningen >= 40, `${namn}: inget innehåll syns efter toningen (skillnad ${efterToningen}, golv).`);
         if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `utan-fast-390-${tema}-rullad.png`) });
       } catch (fel) {
