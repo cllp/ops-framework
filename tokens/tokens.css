@@ -1919,6 +1919,17 @@
   [data-ops-rullad] > .ops-toppton {
     opacity: 1;
   }
+  /* Samma toning nedtill, bakom den flytande raden (`OpsBottomNav`, `data-ops-bottenton`): täckt från skärmens kant upp till radens överkant och
+     ut på `--toning-langd` ovanför den. Alltid, inte bara rullad: raden ligger alltid ovanpå något. Under ett blad i bladets färg. */
+  .ops-bottenton {
+    height: calc(100% + var(--toning-langd));
+    background-color: var(--color-canvas);
+    -webkit-mask-image: linear-gradient(to top, black calc(100% - var(--toning-langd)), transparent);
+    mask-image: linear-gradient(to top, black calc(100% - var(--toning-langd)), transparent);
+  }
+  :root[data-ops-blad-oppet] .ops-bottenton {
+    background-color: var(--color-raised);
+  }
   .ops-tona[data-rullad] {
     -webkit-mask-image: linear-gradient(to bottom, black var(--ops-tona-fran), transparent var(--ops-tona-fran), black calc(var(--ops-tona-fran) + var(--toning-langd)));
     mask-image: linear-gradient(to bottom, black var(--ops-tona-fran), transparent var(--ops-tona-fran), black calc(var(--ops-tona-fran) + var(--toning-langd)));

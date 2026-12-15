@@ -26,6 +26,9 @@
  *       hörn, inget kryss, och raden går att trycka på medan det är öppet. Ett nytt tryck på Verktyg, Escape och ett tryck på Kalender stänger.
  *   (11) cllp/lifehub.app#1352: ett finger rullar Kalenderns lista och Idag 1 px i taget, nedåt och uppåt förbi toppen, i listan och över det
  *       fasta elementet ovanför (verktygsraden, rubriken). Dokumentet rullar aldrig, det fasta står still och första synliga raden följer rullningen.
+ *   (12) TONINGEN NEDTILL: med tät text bakom raden är remsan vid radens överkant och under kapseln sidans färg, och texten syns ovanför.
+ *   (13) TONINGEN UNDER DET FASTA: Idag med en fast rad (Idag/Kommande och filtret) rullad: listan börjar under raden, och direkt under den
+ *       är allt sidans färg. En sida utan fasta element rullad: inget syns mellan toppradens kapslar, och toningen börjar under toppraden.
  *   (6) VID 1280 PX: ingen bottenrad, mikrofonen nere till höger är glas och håller kontrasten, rullytan slutar vid fönstrets kant som förut
  *       och dokumentet rullar inte ovanpå den.
  *
@@ -183,6 +186,34 @@ async function glasKontrast(page, valjare) {
   });
 }
 
+/**
+ * Hur mycket en vågrät remsa av skärmen skiljer sig från sidans färg: den största skillnaden i någon kanal, över alla pixlar i remsan.
+ * 0 till 3 är sidans färg (tonat bort helt), en rad text ger 60 och uppåt.
+ * @param {import("playwright").Page} page @param {number} y @param {number} [h] @param {number} [x0] @param {number} [x1]
+ */
+async function skillnadMotSidan(page, y, h = 2, x0 = 0, x1 = 0) {
+  const bredd = await page.evaluate(() => innerWidth);
+  const clip = { x: x0, y: Math.round(y), width: (x1 || bredd) - x0, height: h };
+  const bild = await page.screenshot({ clip });
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const duk = document.createElement("canvas");
+    duk.width = img.width;
+    duk.height = img.height;
+    const ctx = /** @type {CanvasRenderingContext2D} */ (duk.getContext("2d"));
+    ctx.fillStyle = getComputedStyle(document.body).backgroundColor;
+    ctx.fillRect(0, 0, 1, 1);
+    const sida = [...ctx.getImageData(0, 0, 1, 1).data];
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, img.width, img.height).data;
+    let max = 0;
+    for (let i = 0; i < px.length; i += 4) max = Math.max(max, Math.abs(px[i] - sida[0]), Math.abs(px[i + 1] - sida[1]), Math.abs(px[i + 2] - sida[2]));
+    return max;
+  }, bild.toString("base64"));
+}
+
 /** Rulla Idags rullyta så att den täta texten ligger bakom kapslarna. @param {import("playwright").Page} page */
 async function tattBakomKapslarna(page) {
   await page.evaluate(() => {
@@ -255,6 +286,22 @@ try {
         // ── (5) kontrasten på glaset ──────────────────────────────────────────────────────────────────────────────────────────────────
         await tattBakomKapslarna(page);
         if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `idag-390-${tema}-tatt-bakom.png`) });
+        // (12) TONINGEN NEDTILL: med tät text bakom raden är remsan vid radens överkant (där kapseln inte når) och remsan under kapseln sidans
+        // färg, och 40 till 60 px ovanför raden syns texten.
+        {
+          const rad = await page.evaluate(() => {
+            const nav = /** @type {Element} */ (document.querySelector("nav[data-flytande-navigering]")).getBoundingClientRect();
+            const kapsel = /** @type {Element} */ (document.querySelector("[data-flytande-kapsel]")).getBoundingClientRect();
+            return { topp: nav.top, kapselTopp: kapsel.top, kapselBotten: kapsel.bottom, hojd: innerHeight };
+          });
+          const vidOverkanten = await skillnadMotSidan(page, rad.topp + 1, Math.max(1, Math.floor(rad.kapselTopp - rad.topp) - 2));
+          const underKapseln = rad.hojd - rad.kapselBotten >= 2 ? await skillnadMotSidan(page, rad.kapselBotten + 1, 1) : 0;
+          const ovanfor = await skillnadMotSidan(page, rad.topp - 60, 20);
+          matt.push(`glas (12) toningen nedtill 390 ${tema}: vid radens överkant ${vidOverkanten}, under kapseln ${underKapseln}, 40 till 60 px ovanför ${ovanfor} (skillnad mot sidans färg)`);
+          krav(vidOverkanten <= 4, `glas (12) toningen nedtill 390 ${tema}: texten vid bottenradens överkant är inte tonad bort (skillnad ${vidOverkanten} mot sidans färg).`);
+          krav(underKapseln <= 4, `glas (12) toningen nedtill 390 ${tema}: texten syns under kapseln vid skärmens kant (skillnad ${underKapseln}).`);
+          krav(ovanfor >= 40, `glas (12) toningen nedtill 390 ${tema}: ingen text ovanför raden att tona (skillnad ${ovanfor}, golv).`);
+        }
         for (const [vad, valjare, golv] of /** @type {const} */ ([["kapseln", "[data-flytande-kapsel]", 4], ["mikrofonen", "nav[data-flytande-navigering] [data-talk-knapp]", 1], ["plusset", "[data-ops-flytande-skapa]", 1]])) {
           const res = await glasKontrast(page, valjare);
           matt.push(`glas (5) ${vad} 390 ${tema}: ${res.map((r) => `${r.namn} ${r.p10.toFixed(2)} (min ${r.min.toFixed(2)})`).join(", ")}`);
@@ -458,7 +505,7 @@ try {
           const idag = /** @type {Element} */ ([...document.querySelectorAll("[data-flytande-kapsel] a")].find((a) => (a.textContent || "").includes("Idag")));
           const ir = idag.getBoundingClientRect();
           const traff = document.elementFromPoint(ir.left + ir.width / 2, ir.top + ir.height / 2);
-          return { left: r.left - kapsel.left, right: kapsel.right - r.right, bottom: r.bottom, kapselTopp: kapsel.top, kapselBotten: kapsel.bottom, hojd: innerHeight, radie: [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomLeftRadius, st.borderBottomRightRadius].map(parseFloat), radenNas: Boolean(traff?.closest("nav[data-flytande-navigering]")), kryss: k.querySelectorAll('[aria-label="Stäng"]').length };
+          return { left: r.left - kapsel.left, right: kapsel.right - r.right, bottom: r.bottom, kapselTopp: kapsel.top, kapselBotten: kapsel.bottom, hojd: innerHeight, radie: [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomLeftRadius, st.borderBottomRightRadius].map(parseFloat), radenNas: Boolean(traff?.closest("nav[data-flytande-navigering]")), kryss: k.querySelectorAll('[aria-label="Stäng"]').length, anpassa: [...k.querySelectorAll("button")].some((b) => (b.textContent || "").trim() === "Anpassa"), handtag: k.querySelector("[data-ark-handtag]") !== null };
         });
         const luftRad = kort.kapselTopp - kort.bottom;
         const luftKant = kort.hojd - kort.kapselBotten;
@@ -469,6 +516,7 @@ try {
         krav(kort.radie.every((x) => x >= 12), `${knamn}: kortet är inte rundat runt om (${kort.radie.join("/")}).`);
         krav(kort.radenNas, `${knamn}: bottenraden går inte att trycka på medan kortet är öppet.`);
         krav(kort.kryss === 0, `${knamn}: kortet har ett kryss.`);
+        krav(kort.anpassa && kort.handtag, `${knamn}: kortet saknar handtaget (${kort.handtag}) eller Anpassa (${kort.anpassa}).`);
         if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `verktyg-390-${tema}.png`) });
         // Ett nytt tryck på Verktyg stänger.
         await page.locator("nav[data-flytande-navigering] [data-ops-appar-knapp]").click();
@@ -553,6 +601,64 @@ try {
         krav(dokMax <= 1, `${namn}: dokumentet rullade ${dokMax} px ovanpå listan, och sidan hoppar.`);
         krav(fastFlytt <= 1, `${namn}: det fasta elementet ovanför listan flyttade sig ${fastFlytt} px.`);
         krav(hopp === 0, `${namn}: i ${hopp} steg stod första synliga raden inte still mot listans rullning.`);
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
+      } finally {
+        await context.close();
+      }
+    }
+
+    // ── (13) toningen börjar under det nedersta fasta elementet, och utan fasta element under toppraden ─────────────────────────────────
+    {
+      const namn = `glas (13) med fast rad 390 ${tema}`;
+      const { page, context } = await oppna(TELEFON, tema, "rader");
+      try {
+        await page.evaluate(() => {
+          const y = /** @type {HTMLElement} */ (document.querySelector("[data-ops-rullyta]"));
+          y.scrollTop = 260;
+          y.dispatchEvent(new Event("scroll"));
+        });
+        await page.waitForTimeout(200);
+        const r = await page.evaluate(() => {
+          const fast = /** @type {Element} */ (document.querySelector("[data-glas-fast]")).getBoundingClientRect();
+          const yta = /** @type {Element} */ (document.querySelector("[data-ops-rullyta]")).getBoundingClientRect();
+          const huvud = /** @type {Element} */ (document.querySelector("header[data-ops-topprad]")).getBoundingClientRect();
+          return { fastTopp: fast.top, fastBotten: fast.bottom, ytaTopp: yta.top, huvudBotten: huvud.bottom, dok: scrollY };
+        });
+        const direktUnder = await skillnadMotSidan(page, r.ytaTopp + 1, 2);
+        const efterToningen = await skillnadMotSidan(page, r.ytaTopp + 24, 40);
+        matt.push(`${namn}: den fasta raden ${r.fastTopp} till ${r.fastBotten}, listan börjar ${r.ytaTopp}, direkt under raden ${direktUnder}, efter toningen ${efterToningen}, dokumentet rullat ${r.dok}`);
+        krav(r.ytaTopp >= r.fastBotten - 0.5, `${namn}: listan börjar vid ${r.ytaTopp}, ovanför den fasta radens underkant (${r.fastBotten}): innehåll syns bakom den.`);
+        krav(r.dok === 0 && r.fastTopp >= r.huvudBotten - 0.5, `${namn}: den fasta raden står inte fast under toppraden (rullat ${r.dok}, raden ${r.fastTopp}, huvudet ${r.huvudBotten}).`);
+        krav(direktUnder <= 4, `${namn}: innehållet syns direkt under den fasta raden (skillnad ${direktUnder}), toningen börjar inte vid dess underkant.`);
+        krav(efterToningen >= 40, `${namn}: inget innehåll syns efter toningen (skillnad ${efterToningen}, golv).`);
+        if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `fast-rad-390-${tema}-rullad.png`) });
+      } catch (fel) {
+        krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
+      } finally {
+        await context.close();
+      }
+    }
+    {
+      const namn = `glas (13) utan fasta element 390 ${tema}`;
+      const { page, context } = await oppna(TELEFON, tema, "sida");
+      try {
+        await page.evaluate(() => scrollTo(0, 400));
+        await page.waitForTimeout(250);
+        const r = await page.evaluate(() => {
+          const huvud = /** @type {Element} */ (document.querySelector("header[data-ops-topprad]")).getBoundingClientRect();
+          const grupp = /** @type {Element} */ (document.querySelector("header [data-gruppvaxlare]")).getBoundingClientRect();
+          const kapsel = /** @type {Element} */ (document.querySelector("[data-ops-toppkapsel]")).getBoundingClientRect();
+          return { huvudBotten: huvud.bottom, mellanFran: grupp.right + 4, mellanTill: kapsel.left - 4, mitt: (huvud.top + huvud.bottom) / 2 };
+        });
+        const mellan = await skillnadMotSidan(page, r.mitt, 2, Math.round(r.mellanFran), Math.round(r.mellanTill));
+        const direktUnder = await skillnadMotSidan(page, r.huvudBotten + 1, 2);
+        const efterToningen = await skillnadMotSidan(page, r.huvudBotten + 24, 40);
+        matt.push(`${namn}: mellan kapslarna ${mellan}, direkt under toppraden ${direktUnder}, efter toningen ${efterToningen}`);
+        krav(mellan <= 4, `${namn}: innehåll syns mellan toppradens kapslar (skillnad ${mellan}).`);
+        krav(direktUnder <= 4, `${namn}: innehållet syns direkt under toppraden (skillnad ${direktUnder}), toningen börjar inte där.`);
+        krav(efterToningen >= 40, `${namn}: inget innehåll syns efter toningen (skillnad ${efterToningen}, golv).`);
+        if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `utan-fast-390-${tema}-rullad.png`) });
       } catch (fel) {
         krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
       } finally {

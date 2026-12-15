@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import * as Ops from "OPS_DIST";
-import { BookOpen, CheckSquare, FileText, Inbox, Search, Wallet } from "lucide-react";
+import { BookOpen, CheckSquare, FileText, Inbox, Search, SlidersHorizontal, Wallet } from "lucide-react";
 
 /**
  * Ytan för `check-glas.mjs` (cllp/lifehub.app#1351): skalet med den flytande bottenraden, TALK och det flytande plusset, och Idag som en
@@ -67,6 +67,14 @@ function OppnaSkapa() {
 const modul = (id, namn, Ikon) =>
   Ops.defineModule({ id, namn: { sv: namn, en: namn }, nav: [], routes: [], samlingar: [], kallor: {}, skapar: [], hubb: { ikon: <Ikon />, rutt: `/${id}`, startsida: "lista", delar: [{ id: "lista", namn: { sv: namn, en: namn }, ikon: <Ikon />, rutt: `/${id}/lista` }] } });
 const MODULER = [modul("bibliotek", "Bibliotek", BookOpen), modul("arenden", "Ärenden", CheckSquare), modul("ekonomi", "Ekonomi", Wallet), modul("dokument", "Dokument", FileText), modul("meddelanden", "Meddelanden", Inbox)];
+/** Personens fästa verktyg, så att kortet har Anpassa som i appen. */
+const PERSONLIGA = {
+  omfattning: "u1|g",
+  poster: MODULER.map((m) => ({ href: `/${m.id}`, label: m.namn.sv, icon: m.hubb.ikon })),
+  valda: ["/bibliotek", "/arenden"],
+  ordning: [],
+  onSpara: async () => {},
+};
 const GRUPPER = [
   { id: "g", namn: "Alfa", roll: "agare" },
   { id: "b", namn: "Bandet", roll: "medlem" },
@@ -113,6 +121,7 @@ function App() {
       onNavigate={navigera}
       grupper={{ lista: GRUPPER, aktiv: "g", onValj: () => {} }}
       apparArk={{ moduler: MODULER, grupp: { moduler: MODULER.map((m) => m.id) }, farAndra: false }}
+      personligaVerktyg={PERSONLIGA}
       actions={<Ops.OpsIconLink kvarIHuvudet href="/sok" label="Sök" icon={<Search />} onNavigate={navigera} />}
       talk={{ onTalk: async () => ({ text: "Prov" }) }}
       skapa={{ handelse: { form: SkapaForm, katalog: null }, lage: "g", sparaEtikett: "Skicka in" }}
@@ -125,7 +134,11 @@ function App() {
           <Kalender />
         ) : href === "/idag" ? (
           <>
-            <h1 data-glas-fast="" className="m-0 px-4 pt-2 text-rubrik">Idag</h1>
+            {/* Det fasta elementet under toppraden, som appens Idag/Kommande och filterknappen. Listan rullar under det och tonar in under dess underkant. */}
+            <div data-glas-fast="" className="flex items-center gap-2 px-4 pt-2 pb-2">
+              <Ops.OpsSegmented ariaLabel="Visa" value="idag" onChange={() => {}} options={[{ value: "idag", label: "Idag" }, { value: "kommande", label: "Kommande" }]} />
+              <span className="ml-auto inline-flex"><Ops.OpsButton variant="ghost" iconOnly ariaLabel="Filter"><SlidersHorizontal /></Ops.OpsButton></span>
+            </div>
             <Ops.OpsScrollArea>
               <Ops.OpsEventList events={RADER} radkallor={KALLOR} ariaLabel="Idag" />
               <Tatt />

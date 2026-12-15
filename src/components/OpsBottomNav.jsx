@@ -226,6 +226,11 @@ function OpsBottomNavRitad({
             bakom kapseln medan en panel var öppen, för att dölja 16 px mellan panelen och kapseln. CP 2026-12-15: "Se hur panelen huggs av vid
             bubblorna ... Man skall alltså scrolla hela vägen ner bakom." Panelen går nu till skärmens kant (`--panel-botten` 0 i `tokens.css`)
             och får luft i botten (`--panel-lyft`), och raden ligger ovanpå den: lagret lyfts över panelens medan en panel är öppen. */}
+        {/* ⛔ TONINGEN NEDTILL (cllp/lifehub.app#1351, CP:s beslut och skissens `.tona.ned`): innehållet som rullar bakom raden är helt täckt från
+            skärmens kant upp till radens överkant och tonar sedan ut på `--toning-langd`. Kapslarna ligger ovanpå. Ingen solid remsa: ytan har sidans
+            färg (bladets under ett blad) och slutar i en toning, inte i en kant. */}
+        {/* Medan Verktyg-kortet är öppet tonas sidan ned under raden (slöjan), och då hade toningen stått som en ljus remsa över slöjan. */}
+        {ark?.oppen ? null : <div data-ops-bottenton="" aria-hidden="true" className="ops-bottenton pointer-events-none absolute inset-x-0 bottom-0 -z-10" />}
         <div className="mx-auto flex h-(--bottom-nav-h) max-w-md items-center gap-3">
           <div data-flytande-kapsel="" className="ops-glas pointer-events-auto relative flex min-w-0 flex-1 items-stretch rounded-full px-2">
             <FlikMarkering nyckel={`${activeHref}|${ark?.oppen ? "ark" : ""}`} />
