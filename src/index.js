@@ -137,13 +137,16 @@ export { TEXTFIL_FRAN, TEXTFIL_TYP, TEXTFIL_MAX_BYTE, textfilnamn, textSomBilaga
 export { OpsList, OpsListRow } from "./components/OpsList.jsx";
 // 0.309.0 (cllp/lifehub.app#1240): chevronen åt höger som säger att en rad leder vidare, samma som Inställningarnas och panelens rader. Appens Kräver dig
 // ritade den med en egen import ur lucide-react, och appens vakt mot direkta importer släpper inte in en ny.
-export { ChevronHogerIkon } from "./components/icons.jsx";
+export { AktivitetIkon, ChevronHogerIkon, KalenderIkon } from "./components/icons.jsx";
 export { OpsSvepRad, ANGRA_MS } from "./components/OpsSvepRad.jsx";
 // 0.138.0: vågrätt svep på en yta (datumväljaren bläddrar månad, Dagen i appen byter dag), se README "useSidsvep".
 export { useSidsvep } from "./components/useSidsvep.js";
 export { OpsAtgardsblad } from "./components/OpsAtgardsblad.jsx";
 export { OpsDokument } from "./components/OpsDokument.jsx";
 export { OpsEventList } from "./components/OpsEventList.jsx";
+// 0.327.0 (lifehub.app#1346): den enda listraden, för allt som listas och kan fällas ut. Se README "OpsListrad".
+export { OpsListrad, OpsListradLista, ORD_OPSLISTRAD } from "./components/OpsListrad.jsx";
+export { RadGester as OpsRadGester } from "./components/RadGester.jsx";
 export { OpsBreakdown } from "./components/OpsBreakdown.jsx";
 export { OpsAttributes } from "./components/OpsAttributes.jsx";
 export { OpsShareChart } from "./components/OpsShareChart.jsx";
@@ -348,7 +351,7 @@ export { lagerNyckel, lasDoldaLager, synligaLager, lagerFarg } from "./lib/kalen
  * ⛔ KALENDRARNA SOM EN LISTA, ETT MINNE (0.134.0, cllp/lifehub.app#402). Vilka kalendrar som syns och hur de visas (Händelser, Ram eller Båda) är personens val per grupp, i ETT minne.
  * `OpsCalendar kalenderMinne` använder det själv; en vy som ska följa samma val (Idag) kallar `useKalenderSynlighet` med samma `minne` och samma `kalendrar`. Lagret ovan är föråldrat.
  */
-export { KALENDERVISNINGAR, FORVALD_KALENDERVISNING, kalenderSynlighetNyckel, lasKalenderSynlighet, skrivKalenderSynlighet, arKalenderSynlig, kalenderVisning, vaxlaKalenderSynlighet, sattKalenderVisning, aterstallKalenderSynlighet, synligaKalenderRader, arForvaldSynlighet, rensaKalenderSynlighet, kalenderValDokument, kalenderValForManga, harKalenderVal, visaBaraKalender, arEnsamSynlig, doldaKalenderIds, KALENDERVALFALT, MAX_KALENDERVAL, MAX_KALENDERVALGRUPP } from "./lib/kalendersynlighet.js";
+export { KALENDERVISNINGAR, FORVALD_KALENDERVISNING, kalenderSynlighetNyckel, lasKalenderSynlighet, skrivKalenderSynlighet, arKalenderSynlig, kalenderVisning, vaxlaKalenderSynlighet, sattKalenderVisning, aterstallKalenderSynlighet, visaAllaKalendrar, synligaKalenderRader, arForvaldSynlighet, rensaKalenderSynlighet, kalenderValDokument, kalenderValForManga, harKalenderVal, visaBaraKalender, arEnsamSynlig, doldaKalenderIds, KALENDERVALFALT, MAX_KALENDERVAL, MAX_KALENDERVALGRUPP } from "./lib/kalendersynlighet.js";
 export { useKalenderSynlighet } from "./lib/useKalenderSynlighet.js";
 /*
  * ⛔ KALENDERVALEN FÖLJER KONTOT, LÅNGTRYCK VISAR BARA EN, TVÅ RAMAR OCH DAGEN (0.151.0, CP 2026-10-28).
@@ -513,7 +516,7 @@ export { createMinneskalla } from "./data/minneskalla.js";
 export { OpsMinne } from "./components/OpsMinne.jsx";
 export { OpsKatalogInstallning } from "./components/OpsKatalogInstallning.jsx";
 export { OpsModulTyper } from "./components/OpsModulTyper.jsx";
-export { OpsInstallningar, ORD_OPSINSTALLNINGAR, useInstallningspanel } from "./components/OpsInstallningar.jsx";
+export { OpsInstallningar, OpsInstallningslankar, ORD_OPSINSTALLNINGAR, useInstallningspanel } from "./components/OpsInstallningar.jsx";
 export { installningsSektioner } from "./components/installningsSektioner.jsx";
 /*
  * ⛔ IKONLEXIKONET (cllp/lifehub.app#634): betydelse till Lucide-ikon, en bild per betydelse. Designgenomgången 2026-11-04

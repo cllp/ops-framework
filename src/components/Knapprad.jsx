@@ -13,9 +13,11 @@ import { OpsButton } from "./OpsButton.jsx";
  * beskrivning knuffar dem inte ur bild. Dela står SIST i raden, alltid: de andra knapparna är källans, Dela är ramverkets, och den som lärt sig var
  * Dela sitter ska inte behöva leta efter den när källan byts.
  *
- * ⛔ DELA FINNS PÅ ALLA RADER (arbetsreglernas punkt 5, tomhet är ett svar). Går raden att dela är det en knapp. Går den inte det står skälet i klartext ovanför
- * knapparna, med vad man gör i stället, och ingen död knapp ritas: en spärrad knapp på en telefon går inte att trycka på för att få veta varför, så skälet
- * ligger framme som text. Skälet är appens (`skal`), eftersom bara appen vet varför en faktura inte delas.
+ * ⛔ DELA FINNS PÅ ALLA RADER (arbetsreglernas punkt 5, tomhet är ett svar). Går raden att dela är det en knapp. Går den inte det ritas ingen död knapp, och
+ * skälet står i panelens frågetecken överst (0.327.0, lifehub.app#1346, CP 2026-12-15: längst ned "bara huvudknappen"; strecket och "Går inte att dela …
+ * Gör så här i stället" bort). Till 0.322 stod skälet här ovanför knapparna, med ett streck över raden. Skälet är appens (`skal`).
+ *
+ * ⛔ DEN FÖRSTA KNAPPEN ÄR HUVUDKNAPPEN OCH ÄR IFYLLD (0.327.0), de andra och Dela är tysta. Källan lägger sin viktigaste åtgärd först.
  *
  * ══ ⛔ EN ÅTGÄRD SOM GER ETT LÖFTE VÄNTAR, STÄNGER NÄR DEN LYCKAS OCH SÄGER VAD SOM GICK FEL (0.147.0, cllp/ops-framework#451) ══════════════════════
  *
@@ -37,8 +39,9 @@ import { OpsButton } from "./OpsButton.jsx";
  * @param {import("../lib/radkallor.js").Delning} props.dela Svaret på om raden går att dela, redan avgjort (`losKnapprad`, och ramverkets förvalda skäl när källan inte svarat).
  * @param {{ etikett: string, delaEtikett: string, delaSkalForord: string, delaIstalletForord: string, atgardFelEtikett: string }} props.ord
  * @param {() => void} [props.onKlar] Anropas när en åtgärds löfte lyckats. Panelen skickar sin Tillbaka.
+ * @param {boolean} [props.indragen] (0.327.0, lifehub.app#1346) Knapparna står i faktans kolumn, efter typens kant (skissen), och inte vid panelens kant.
  */
-export function Knapprad({ atgarder, dela, ord, onKlar }) {
+export function Knapprad({ atgarder, dela, ord, onKlar, indragen = false }) {
   const knapparRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const undan = useUndanMikrofonen(knapparRef);
   const kanDela = dela.skal === undefined;
@@ -84,11 +87,12 @@ export function Knapprad({ atgarder, dela, ord, onKlar }) {
         // ⛔ `--panel-lyft` (cllp/lifehub.app#1351): med den flytande raden går panelen till skärmens kant och får kapslarnas höjd som luft i botten
         // (`--panel-luft`). `sticky bottom-0` räknas innanför den luften, så raden står fast ovanför kapslarna. Radens yta fortsätter genom luften
         // ned till skärmens kant (`after:`), så att inget av panelens innehåll syns mellan knapparna och kapslarna: raden är panelens fot, och
-        // kapslarna ligger ovanpå den. 0 utan den flytande raden, och då är raden som förut.
-        "sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-2 border-t border-line bg-canvas pt-3 pb-[max(0.75rem,calc(var(--safe-bottom,0px)-var(--panel-lyft,0px)))]",
+        // kapslarna ligger ovanpå den. 0 utan den flytande raden, och då är raden som förut. Inget streck över raden (0.327.0, lifehub.app#1346).
+        "sticky bottom-0 z-(--z-sticky) mt-auto flex flex-col gap-2 bg-canvas pt-3 pb-[max(0.75rem,calc(var(--safe-bottom,0px)-var(--panel-lyft,0px)))]",
         "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[var(--panel-lyft,0px)] after:bg-canvas",
-        // Panelens kolumn har `px-4`: raden går ut till kanterna så att linjen och bakgrunden täcker hela bredden, och innehållet står kvar i kolumnen.
+        // Panelens kolumn har `px-4`: raden går ut till kanterna så att bakgrunden täcker hela bredden, och innehållet står kvar i kolumnen.
         "-mx-4 px-4",
+        indragen && "pl-7.75",
       )}
     >
       {fel === null ? null : (
@@ -96,21 +100,10 @@ export function Knapprad({ atgarder, dela, ord, onKlar }) {
           {fel}
         </p>
       )}
-      {kanDela ? null : (
-        <p data-knapprad-skal="" className="m-0 text-meta text-ink-secondary wrap-anywhere">
-          <span className="font-medium text-ink">{ord.delaSkalForord}</span> {dela.skal}
-          {dela.istallet ? (
-            <>
-              {" "}
-              <span className="font-medium text-ink">{ord.delaIstalletForord}</span> {dela.istallet}
-            </>
-          ) : null}
-        </p>
-      )}
       {/* ⛔ Knapparna håller sig undan den flytande mikrofonen på datorn (cllp/lifehub.app#1360, `useUndanMikrofonen`): en reservation till höger, inget z-index. */}
       <div ref={knapparRef} role="group" aria-label={ord.etikett} data-knapprad-knappar="" className="flex flex-wrap items-center gap-2" style={undan > 0 ? { paddingRight: undan } : undefined}>
-        {atgarder.map((a) => (
-          <OpsButton key={a.id} variant="secondary" size="sm" href={a.href} newTab={a.nyFlik === true} busyLabel={a.pagarEtikett} onClick={klick(a, true)}>
+        {atgarder.map((a, i) => (
+          <OpsButton key={a.id} variant={i === 0 ? "primary" : "secondary"} size="sm" href={a.href} newTab={a.nyFlik === true} busyLabel={a.pagarEtikett} onClick={klick(a, true)}>
             {a.ikon ? (
               <span aria-hidden="true" className="flex shrink-0 items-center">
                 {a.ikon}

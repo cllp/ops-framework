@@ -53,8 +53,12 @@ describe("delaIdagKommande", () => {
 describe("OpsEventList", () => {
   it("skriver ut ordet för försenat, inte bara färgen", () => {
     // ⛔ En färg går inte att läsa upp och är osynlig för var tjugonde man.
+    // ⛔ 0.327.0 (lifehub.app#1346): ordet står för skärmläsaren före hur sent, i meta-raden, och delen är röd. Inget märke.
     render(<OpsEventList events={[h("moms", -2, { when: "För 2 dagar sedan" })]} />);
-    expect(screen.getByText("Försenat")).toBeInTheDocument();
+    const ord = screen.getByText("Försenat:");
+    expect(ord).toHaveClass("sr-only");
+    expect(ord.closest("[data-meta]")).toHaveClass("text-danger");
+    expect(ord.closest("[data-meta]")?.textContent).toBe("Försenat: För 2 dagar sedan");
   });
 
   it("låter appen skriva sitt eget språk men inte ta bort ordet", () => {
@@ -105,13 +109,14 @@ describe("OpsEventList", () => {
     // var sant ända till chevronkolumnen lade en kolumn mellan dem: det gick
     // rött av en ren strukturändring medan felet det bevakar var oförändrat.
     // Ett prov som är rött av fel anledning slutar man läsa.
-    const metaRow = /** @type {HTMLElement} */ (when.closest("div"));
+    // ⛔ 0.327.0 (lifehub.app#1346): detaljerna är radens meta-rad (`OpsListrad`), och titeln står på raden ovanför.
+    const metaRow = /** @type {HTMLElement} */ (when.closest("[data-listrad-meta]"));
 
     // Titeln får inte ligga i detaljraden, för då konkurrerar de om bredden igen.
     expect(metaRow.contains(title)).toBe(false);
     // Och de ska vara syskon, alltså två rader i samma kolumn. Låg titeln någon
     // annanstans i trädet vore provet grönt utan att layouten var rätt.
-    expect(title.parentElement).toBe(metaRow.parentElement);
+    expect(title.closest("[data-titel]")?.parentElement).toBe(metaRow.parentElement);
   });
 
   it("visar slaget bredvid rollen, som två olika upplysningar", () => {
@@ -127,11 +132,13 @@ describe("OpsEventList", () => {
     // ⛔ Raden bär redan en rollbadge och ibland ett brådskemärke. Ett tredje
     // piller gör den till ett klistermärkesalbum, och då vet ögat inte längre
     // vilket märke som betyder mest. Brådskan är det enda som får larma.
-    render(<OpsEventList events={[h("moms", -2, { kind: "Pengar" })]} />);
+    // ⛔ 0.327.0 (lifehub.app#1346): inte heller brådskan är ett märke längre. Den står i rött i meta-raden, med ordet.
+    const { container } = render(<OpsEventList events={[h("moms", -2, { kind: "Pengar" })]} />);
     const kind = screen.getByText("Pengar");
     expect(kind.className).not.toMatch(/rounded-full/);
-    // Försenat-märket på samma rad ÄR ett piller, så provet visar skillnaden.
-    expect(screen.getByText("Försenat").className).toMatch(/rounded-full/);
+    expect(screen.getByText("Försenat").className).not.toMatch(/rounded-full/);
+    expect(screen.getByText("Försenat")).toHaveClass("text-danger");
+    expect(container.querySelector("[data-listrad] .rounded-full:not([data-listrad-kant])")).toBeNull();
   });
 
   it("fäller ut detaljer på den rad som har dem", () => {
@@ -165,34 +172,16 @@ describe("OpsEventList", () => {
     expect(screen.queryByRole("button", { name: "Visa detaljer för tva" })).toBeNull();
   });
 
-  it("ritar varje händelse som eget kort, inte divider-rader i ett delat kort", () => {
+  it("ritar varje händelse som en egen rad, utan avdelare och utan kort runt varje", () => {
     // ⛔ Inkorg-mönstret: gap-3 mellan OpsCard. En ul.divide-y i ett ytterkort
     // var felet på bolag-ops Idag ("kräver dig nu").
+    // ⛔ 0.327.0 (lifehub.app#1346): raderna står i EN yta (`OpsListradLista`) med luft och utan streck, en `OpsListrad` per händelse.
+    // Inget streck mellan dem, och inget kort runt varje.
     const { container } = render(<OpsEventList events={[h("a", 1, { when: "Idag" }), h("b", 2, { when: "I morgon" })]} />);
     const list = container.querySelector("ul");
-    expect(list?.className).toMatch(/gap-3/);
+    expect(list?.className).toMatch(/gap-0\.5/);
     expect(list?.className).not.toMatch(/divide-y/);
-    /*
-     * ⛔ RADIEN ÄR INTE KRAVET. Här stod `div.rounded-lg.border`, alltså en
-     * fråga som band fast ett hörnvärde provet aldrig handlade om. Kravet är
-     * att varje händelse är ETT EGET kort, och det säger räkningen av
-     * `.rounded-3xl` (bubblan, se not nedan), inte längre `.border`.
-     *
-     * ⛔ #167: SELEKTORN BYTTE FRÅN `.border` TILL `.rounded-3xl`. `OpsCard`
-     * fick en `kant`-prop (förval `false`, se `OpsCard.jsx`): SessionStudio
-     * skiljer ett kort från sidan med en tonskillnad, inte en synlig kant.
-     * `OpsEventList` skickar ingen `kant`, så bubblan har ingen kant längre,
-     * och ett prov som letar efter `.border` hade blivit grönt av tomhet.
-     * `.rounded-3xl` mäter samma sak (ETT kort per händelse) utan att bero på
-     * kant-valet.
-     *
-     * ⛔ 0.32.1: SELEKTORN BYTTE IGEN, TILL `ul > li > div`. CP 2026-09-30 valde 24 px
-     * som SS, så kortet är inte längre `rounded-3xl` (28 px). Radien är fortfarande
-     * inte kravet här (den mäts i check-skalyta avsnitt 25), så provet frågar nu
-     * efter kortet som `li`:s enda barn i stället för efter ett hörnvärde.
-     */
-    const kort = container.querySelectorAll("ul > li > div");
-    expect(kort).toHaveLength(2);
+    expect(container.querySelectorAll("ul > li[data-listrad]")).toHaveLength(2);
   });
 
   it("släpper igenom slagets vänsterkant till kortet", () => {
@@ -208,9 +197,9 @@ describe("OpsEventList", () => {
     const { container } = render(
       <OpsEventList events={[h("a", 1, { when: "Idag", edge: 2, edgeLabel: "Påminnelse" })]} />,
     );
-    // ⛔ #167 och 0.32.1: kortet som `li`:s barn, se noten i provet ovan.
-    const kortet = container.querySelector("ul > li > div");
-    expect(kortet?.className).toMatch(/border-l-4/);
+    // ⛔ 0.327.0 (lifehub.app#1346): kanten är en smal list i raden (`OpsListrad`), inte en ram på ett kort.
+    const kanten = container.querySelector("ul > li [data-listrad-kant]");
+    expect(kanten).toHaveClass("bg-identity-2", "w-0.75");
     // ⛔ Och ordet följer med. En färg utan ord säger ingenting till den som
     // inte lärt sig koden, och `OpsCard` kastar hellre än att rita den.
     expect(screen.getByText("Påminnelse")).toBeInTheDocument();
@@ -235,14 +224,18 @@ describe("OpsEventList", () => {
     // (CP 2026-09-30 08:04, "Matchar inte det vi har i SessionStudio"). Före 0.32.1 fanns den
     // när någon rad hade detaljer. Nu är knappen absolut och tar ingen bredd. Bredden i sig
     // mäts i en riktig webbläsare (check-skalyta avsnitt 25); här provas bara formen.
+    // ⛔ 0.327.0 (lifehub.app#1346): pilen står i radens högra kluster igen, i en rad och inte i ett kort. Titeln kortas med en ellips, så
+    // pilen tar ingen rad från den.
     const { container } = render(<OpsEventList events={[h("ett", 1), h("tva", 2)]} />);
     expect(container.querySelectorAll(".w-11")).toHaveLength(0);
+    expect(container.querySelector("[data-listrad-pil]")).toBeNull();
 
     const { container: withDetails } = render(<OpsEventList events={[h("tre", 1, { details: <p>d</p> })]} />);
     expect(withDetails.querySelectorAll(".w-11")).toHaveLength(0);
     const knapp = withDetails.querySelector("button[aria-expanded]");
     expect(knapp).not.toBeNull();
-    expect(knapp?.className).toContain("absolute");
+    expect(knapp?.hasAttribute("data-listrad-pil")).toBe(true);
+    expect(withDetails.querySelector("[data-titel] .truncate")).not.toBeNull();
   });
 
   it("skriver deadline som eget faktum, inte som en del av brådskan", () => {
@@ -263,11 +256,14 @@ describe("OpsEventList", () => {
     render(
       <OpsEventList events={[h("moms", 14, { role: <span>Förfaller</span>, when: "Om 2 veckor", deadline: "2026-09-30" })]} />,
     );
+    // ⛔ 0.327.0 (lifehub.app#1346): när och deadline är två delar i radens meta-rad, i den ordningen, och raden bryter aldrig.
     const when = screen.getByText("Om 2 veckor");
     const deadline = screen.getByText("2026-09-30");
-    const klustret = /** @type {HTMLElement} */ (when.parentElement);
-
-    expect(deadline.parentElement).toBe(klustret);
+    const raden = /** @type {HTMLElement} */ (when.closest("[data-listrad-meta]"));
+    expect(raden.contains(deadline)).toBe(true);
+    expect(when.compareDocumentPosition(deadline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(raden).toHaveClass("truncate");
+    const klustret = /** @type {HTMLElement} */ (when.closest("[data-meta]"));
 
     // ⛔ DEN HÄR RADEN ÄR HELA PROVET, och första versionen saknade den.
     //
@@ -279,6 +275,7 @@ describe("OpsEventList", () => {
     // Klustret måste alltså vara ETT ELEMENT SNÄVARE än raden, och det syns på
     // att rollbadgen ligger utanför det.
     expect(klustret.contains(screen.getByText("Förfaller"))).toBe(false);
+    expect(klustret.contains(deadline)).toBe(false);
   });
 
   it("ritar appens åtgärd på raden och förklaringen en gång för listan", () => {

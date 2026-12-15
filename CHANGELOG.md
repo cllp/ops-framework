@@ -70,6 +70,112 @@ Gäller skalet med den flytande raden (`flytandeNavigering`). Den klassiska bott
   reservationen vid 1024 px, och Idags sista rad låg då under mikrofonen vid 1024 och 1280 px.
 - Avsnitt 68 i `check-skalyta` mäter gruppanelens nya form.
 
+## 0.327.0
+
+En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346, CP:s beslut 2026-12-15: "Gillar din idé på listningar" och
+"Bygg allt enligt nya ritningar").
+
+### Nytt
+
+- **`OpsListrad` och `OpsListradLista`, den enda listraden.** Allt som listas och kan fällas ut ritas med samma rad: typens färg som en
+  smal kant (3 px, rundade hörn, luft upptill och nedtill), en ikon för vad posten är, titeln på en rad med en röd prick före när posten
+  är akut, och en grå meta-rad ("27 dagar sen · Uppgift · Agent · #635") där hur sent något är står i rött. Till höger högst en etikett
+  och en pil. Pilen fäller ut raden på plats med en kort text, bilagorna och knapparna för nästa steg (den första ifylld, de andra tysta).
+  Listan står direkt på sidan, utan egen ruta (CP 2026-12-15: "Listningen skulle ju inte vara i en egen ruta"), med luft mellan raderna och inga
+  streck. Den mjuka tonen finns bara på raden under pekaren och på den utfällda raden.
+- **`OpsRadGester`**, långtrycket och svepet på en listrad utan ⋮ (samma gester som Idags rader), för en app som ritar sina egna rader: Ärenden
+  ger den som `omslag` till `OpsListrad`. `OpsAtgardsblad` med sitt ⋮ och sin egen kant låg annars ovanpå radens pil.
+- **En post utan rubrik fäller inte listan.** `OpsListrad` kräver ett namn, och Idag och kalenderns dagpanel ger en post med tom rubrik ordet
+  "Utan rubrik" i stället för att kasta mitt i vyn (appens prov för gruppens startsida hade en sådan post).
+- **Ett tryck på raden fäller ut den**, inte bara ett tryck på pilen, som när Inkorgens kort var ett `<details>`. En länk eller knapp i raden gör sin
+  egen sak och fäller inte ut något, och pilen är kontrollen för tangentbord och skärmläsare. En rad utan något att fälla ut tar inget tryck.
+- **`OpsListrad` `onVaxla` och `som`:** `onVaxla` anropas när raden fälls ut eller ihop, för en app som monterar det tunga i utfällningen först då. `som="div"` ritar raden utan eget `<li>` när anroparen redan ritar listposten (ett svep- eller markeringsomslag).
+- **`OpsEvent.tid`, `bilagor`, `fakta`, `anteckning` och `hjalp`.** Klockslaget till höger i raden, bilagorna i den utfällda raden, och
+  panelens fakta, anteckning och systemtext.
+- **`HandelseVy.fakta`, `anteckning`, `hjalp`, `forsenad` och `narTillagg`.** Faktan som etikett och värde med luft (organisationsnumret
+  i grått under namnet, `under`), anteckningen i en mjuk ruta, systemtexten bakom frågetecknet och datumraden i rött när posten är
+  försenad ("Förföll 30 sep · 76 dagar sen").
+
+### Ändrat
+
+- **Idag och Kommande (`OpsEventList`) ritar `OpsListrad`.** Raden med färgade märken ovanför titeln (status, roll, Försenat, typen) och
+  datumraden är borta: brådskan står i meta-raden med ordet för skärmläsaren, deadlinen efter tiden ("Om 3 dagar · Senast 12 okt"), rollen och typen som text, och statusen som etikett. I
+  radlistan (`rader`) fäller pilen ut texten och knapparna för nästa steg: källans första knapp ifylld, Öppna (panelen) och källans
+  övriga. Titeln öppnar panelen som förut, och svepet och långtrycket är oförändrade. Rubriken Försenat står i rött.
+- **Kalenderns dagpanel ritar samma rad.** Avdelarna mellan posterna är borta, statusen är en etikett, och utfällningen bär länken och
+  detaljerna Bubblan runt posterna behåller sin kant och sin bredd, och listan går ut 6 px i kanten.
+- **Detaljpanelen (`OpsHandelsePanel`, `OpsRadPanel`) utan rutor och streck.** Datumet är en rad, typ och källa en meta-rad ("Faktum ·
+  Från Ekonomi") med samma smala kant som i listan, och "Från Ekonomi" står en gång. Längst ned står bara knapparna, indragna till faktans
+  kolumn och den första ifylld:
+  strecket över knappraden och texten "Går inte att dela … Gör så här i stället" är borta, och skälet står bakom frågetecknet överst.
+- **`OpsAttributes` utan streck och ruta.** Etikett och värde står med luft.
+- **`check-avdelare`:** taket sänkt från 72 till 67.
+- **`check-skalyta` mäter den nya ritningen.** Idag-kortets faktaetikett är 12 px (grå, som panelens faktarutnät) och Försenat-märket på 10 px
+  finns inte längre (avsnitt 25 vaktar att inget synligt märke finns). I detaljpanelen mäts Tillbaka mot typens kant och rubriken 15 px in
+  efter den, med samma tolerans (12 px) som förut mot rubriken. En rad i dagpanelen fäller ut bara när den har en kort text: statusen är
+  etiketten och fäller inte ut något. Scenens möte och lön har därför en text, och golvet på två rader med både länk och utfällning står kvar.
+
+### För appen
+
+- Inkorgen och Ärenden (`InboxView`, `ArendenFlik`) ritar sina rader själva och byter till `OpsListrad`. Raden "Ärendet #N står inte i
+  listan under Ärenden" och kortet runt varje post tas bort där.
+- Detaljpanelens fakta skickas som `fakta` (inte som `OpsAttributes` i `details`), anteckningen som `anteckning`, "Försvinner när
+  underlaget ändras" som `hjalp`, och raden "Källa" tas bort (meta-raden säger det). Rollen skickas som text, inte som ett märke.
+
+## 0.326.0
+
+Gruppens inställningar som en kort lista med en sida per del (lifehub.app#1341, CP:s beslut 2026-12-15 efter skissen: "Bygg båda"). Allt är nytt och
+valfritt i `OpsInstallningar`: en app som inte ger de nya fälten ritas som förut.
+
+### Nytt
+
+- **`sammanfattning`** på en sektion: radens rad i listan säger läget ("1 medlem · Bjud in", "9 påslagna · 2 jobb"), och `beskrivning` står under
+  panelens rubrik. Utelämnad: `beskrivning` i raden, som förut.
+- **`atgard`** på en sektion: en knapp till höger om panelens rubrik, till exempel Bjud in i Medlemmar.
+- **`farliga`**: Lämna gruppen och Radera gruppen längst ned, avskilda från listan med luft och utan streck, på samma lugna yta som listan; bara
+  etiketten är röd. ⛔ En farlig åtgärd körs aldrig på ett tryck: varje rad har antingen `bekrafta` (`{ titel, text, knapp, vantar }`, och ramverket
+  visar dialogen, vars knapp väntar med verbet och spärras mot dubbeltryck av `OpsButton`), eller `oppnarBekraftelse: true` (`onValj` öppnar appens
+  egen dialog, och väntan bor där). `avstangd` kräver `beskrivning` med skälet. Dubbla id vägras.
+- **`tillbakaTill`**: en väg tillbaka ovanför sidans rubrik, till det inställningarna gäller (gruppens sida).
+- **`OpsInstallningslankar`**: samma rad som inställningslistan, men som en länk till en annan sida. Gruppens Verktyg öppnar verktygets egna
+  inställningar, samma sida som kugghjulet i verktyget. En tom lista kräver `tom`, dubbla id vägras, och i en panel ritas inget eget kort.
+- En tom `sammanfattning` ("") faller tillbaka på `beskrivning`, som en utelämnad.
+- **`IKON_FOR`** får två betydelser som gruppens inställningar behöver: `utseende` (`Palette`) och `kopplingar` (`Plug`). Appen ritade dem förut med
+  direkta importer.
+- **`KalenderIkon` och `AktivitetIkon`** exporteras: skalets bilder för verktygen Kalender och Aktivitet, så att appen ritar samma verktyg med samma bild.
+
+## 0.325.0
+
+Kalendervalet enligt skissen CP godkände 2026-12-15 (cllp/lifehub.app#1342, "Bygg båda"). Gäller `OpsKalenderLista`, alltså filterbladet i Idag och kalenderns
+väljare i verktygsraden. Skissen och skärmbilderna står i `docs/skiss/kalendervalet/`.
+
+### Ändrat
+
+- **Rubriken och Visa alla:** listan börjar med rubriken Kalendrar (`rubrik` byter ordet) och länken **Visa alla** på samma rad. Raden "Alla kalendrar"
+  finns inte längre. Visa alla gör varje kalender synlig, också de som är av från start (`avFranStart`, till exempel Ärenden). Raden gick tillbaka till
+  förvalen. Nytt i `useKalenderSynlighet`: `visaAlla()`, och den rena `visaAllaKalendrar(rader, val)`. `aterstall()` finns kvar och går till förvalen.
+- **Sektionerna** heter Gruppens och Mina i liten metatext, utan versaler. Appens egna namn ("Från Mitt konto") står som de är. De uttryckliga namnen
+  "Gruppens kalendrar" och "Mina kalendrar" (och "Group calendars", "My calendars") hamnar i samma sektion som förut. De korta namnen binds inte: en sektion
+  appen själv döper till "Mina" eller "Mine" är appens egen.
+- **En rad per kalender:** prick, namn, undertext och en ruta till höger. Raden är en knapp med `role="checkbox"` och `aria-checked`, minst 44 px hög.
+  Undertexten är appens märke och, när kalendern syns, "Visas som Händelser". Ett tryck visar eller döljer kalendern, som förut.
+- **Visa bara den här och hur kalendern visas** ligger i radens meny (`OpsAtgardsblad`). Långtrycket öppnar den (förut gjorde det raden ensam direkt),
+  liksom högerklick, Shift+F10 och ⋮. ⋮ syns från 768 px. Under 768 px är den dold för ögat men nås av skärmläsare och tangentbord. Raden "Visa bara den här"
+  under varje kalender och utfällningen "Visas som ⌄" är borta.
+- **En rad längst ned:** "Tryck för att visa eller dölja. Håll in en kalender för Visa bara den här och hur den visas." Från 768 px, där musen inte
+  håller in: "Klicka för att visa eller dölja. Högerklicka eller välj ⋮ för Visa bara den här och hur kalendern visas."
+- **Menyn efter ett långtryck väljer inget när fingret lyfts:** `OpsAtgardsblad slapp` tar öppnarens släppskydd. Efter Shift+F10 eller ett långtryck går
+  fokus tillbaka till rutan (`OpsAtgardsblad aterFokus`), inte till ⋮. ⋮ krymper inte medan menyn är öppen.
+- Kalenderns väljare: 320 px bred i stället för 288, och inget streck ovanför Hantera kalendrar.
+
+### För appen
+
+- Ta bort en egen rubrik "Kalendrar" och en egen ruta runt listan: listan har rubriken själv och ska inte ligga i en ruta.
+- `data-kalendersektion` på standardsektionerna är nu `"Gruppens"` och `"Mina"` (förut `"Gruppens kalendrar"` och `"Mina kalendrar"`), på engelska
+  `"Group"` och `"Mine"`.
+- Kalenderraden är en knapp med `role="checkbox"` och `aria-checked`, inte `aria-pressed`. Märket står först i undertexten, följt av " · Visas som ..."
+  när kalendern syns. Visningen och Visa bara den här nås i radens meny (`button` "Åtgärder för {namn}", långtryck, högerklick, Shift+F10).
+
 ## 0.324.0
 
 En medlem utan namn visas aldrig med sin e-postadress för de andra i gruppen (lifehub.app#1334). Groks prov i Demo (#1331) 2026-12-15: en ny medlem som inte

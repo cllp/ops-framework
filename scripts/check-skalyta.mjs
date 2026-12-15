@@ -3892,7 +3892,10 @@ for (const bredd of [390, 1280]) {
       /** @type {[string, number][]} */
       // 0.33.1: händelsekortet följer inkorgens skala (titel 14, meta 12, pill 10) i alla bredder, CP 2026-09-30 #187. Historik, SS per brytpunkt: titel `text-lg sm:text-xl` (18/20, `TodayView.jsx:89`), metaraden `text-xs sm:text-sm` (12/14, `:83/86`), övrigt `text-sm` (`:258/438/544`).
       const bp = bredd >= 640;
-      const vantat = [["Kundfaktura 119223", 14], ["Bara påminnelser", 14], ["Idag", 14], ["Kommande", 14], ["Belopp inkl moms", 14], ["158 400 kr", 14], ["För 19 dagar", 12], ["Faktura", 12], ["Du", 10], ["Försenat", 10]];
+      // ⛔ 0.327.0 (lifehub.app#1346, CP:s skiss för raden och detaljpanelen): faktans ETIKETT är grå 12 (text-meta) och värdet 14, som i panelens
+      // faktarutnät, och "Försenat" står inte längre som ett 10 px-märke: hur sent det är står i rött i meta-raden ("För 19 dagar", 12), och ordet
+      // finns bara för skärmläsaren. Att inget synligt "Försenat"-märke finns mäts i avsnitt 25.
+      const vantat = [["Kundfaktura 119223", 14], ["Bara påminnelser", 14], ["Idag", 14], ["Kommande", 14], ["Belopp inkl moms", 12], ["158 400 kr", 14], ["För 19 dagar", 12], ["Faktura", 12], ["Du", 10]];
       for (const [t, v] of vantat) {
         const funna = px(t);
         // "Du" är här en ROLLTEXT i omslaget (12, text-meta) eller ett rollmärke (10). Rollmärkets 10/500 mäts i avsnitt 25 (0.33.1).
@@ -4689,45 +4692,60 @@ await spelradMotMikrofon();
 // står kvar som historik. Golv: minst 2 kort mätta.
 {
   const { page, context } = await oppna("handelsekort", { width: 390, height: 844 });
+  // ⛔ 0.327.0 (lifehub.app#1346, CP 2026-12-15): HÄNDELSEN ÄR EN `OpsListrad`. Ingen märkesrad ovanför titeln, ingen datumrad, inget kort per post.
+  // Krav vid 390 px, ur skissen (skiss-lista/rita.py): titeln 14/500 på EN rad (en ellips när den inte får plats), meta-raden 12 px under titeln med
+  // samma vänsterkant, kanten 3 px bred med luft upptill och nedtill (4 px) och rundade hörn, raden minst 56 px och utan andra raden, hur sent i rött
+  // i meta-raden och inget synligt "Försenat"-märke, och listan en yta utan streck mellan raderna. Golv: minst 2 rader mätta.
   const m = await page.evaluate(() => {
-    const kort = [...document.querySelectorAll("[data-handelser] ul > li > div")];
-    const rader = kort.map((k) => {
-      const cs = getComputedStyle(k);
-      const inner = k.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const titel = [...k.querySelectorAll("span")].find((e) => /^(Kundfaktura 119223|Attest större)/.test(e.textContent || "") && e.children.length === 0);
-      const nar = [...k.querySelectorAll("span")].find((e) => /^(För 20 dagar sedan|Om 3 dagar)$/.test((e.textContent || "").trim()));
+    const danger = (() => { const e = document.createElement("span"); e.className = "text-danger"; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; })();
+    const rader = [...document.querySelectorAll("[data-handelser] [data-listrad]")].map((li) => {
+      const huvud = /** @type {HTMLElement} */ (li.firstElementChild?.firstElementChild);
+      const titel = /** @type {HTMLElement | null} */ (li.querySelector("[data-titel]"));
+      const meta = /** @type {HTMLElement | null} */ (li.querySelector("[data-listrad-meta]"));
+      const kant = /** @type {HTMLElement | null} */ (li.querySelector("[data-listrad-kant]"));
+      const nar = /** @type {HTMLElement | null} */ (li.querySelector('[data-meta="nar"]'));
       const tr = titel ? titel.getBoundingClientRect() : null;
-      const nr = nar ? nar.getBoundingClientRect() : null;
-      return { titelFs: titel ? getComputedStyle(titel).fontSize : null, titelFw: titel ? getComputedStyle(titel).fontWeight : null, narFs: nar ? getComputedStyle(nar).fontSize : null, inner, titelW: tr ? tr.width : null, titelX: tr ? tr.left : null, narX: nr ? nr.left : null, narOvanTitel: tr && nr ? nr.bottom <= tr.top + 0.5 : null, radie: parseFloat(cs.borderTopRightRadius) };
+      const mr = meta ? meta.getBoundingClientRect() : null;
+      const kr = kant ? kant.getBoundingClientRect() : null;
+      const hr = huvud ? huvud.getBoundingClientRect() : null;
+      const lh = titel ? parseFloat(getComputedStyle(titel).lineHeight) : 0;
+      return {
+        titelFs: titel ? getComputedStyle(titel).fontSize : null,
+        titelFw: titel ? getComputedStyle(titel).fontWeight : null,
+        titelH: tr ? tr.height : null,
+        titelRad: lh,
+        metaFs: meta ? getComputedStyle(meta).fontSize : null,
+        metaUnder: tr && mr ? mr.top >= tr.bottom - 0.5 : null,
+        metaX: mr ? mr.left : null,
+        titelX: tr ? tr.left : null,
+        kantB: kr ? kr.width : null,
+        kantLuft: kr && hr ? Math.min(kr.top - hr.top, hr.bottom - kr.bottom) - parseFloat(getComputedStyle(huvud).paddingTop) : null,
+        kantRadie: kant ? parseFloat(getComputedStyle(kant).borderTopLeftRadius) : null,
+        hojd: hr ? hr.height : null,
+        sen: nar ? getComputedStyle(nar).color === danger : null,
+        forsenat: !!li.querySelector('[data-meta="nar"]') && /Försenat/.test(li.textContent || ""),
+        streck: parseFloat(getComputedStyle(li).borderTopWidth) + parseFloat(getComputedStyle(li).borderBottomWidth),
+      };
     });
-    const forsenat = [...document.querySelectorAll("[data-handelser] span")].find((e) => (e.textContent || "").trim() === "Försenat" && e.children.length === 0);
-    const du = [...document.querySelectorAll("[data-handelser] span")].find((e) => (e.textContent || "").trim() === "Du" && e.children.length === 0);
-    /** @param {Element | undefined} e */
-    const matt = (e) => {
-      if (!e) return null;
-      const cs = getComputedStyle(e);
-      return { fs: cs.fontSize, fw: cs.fontWeight, pad: `${cs.paddingTop} ${cs.paddingRight}`, h: Math.round(e.getBoundingClientRect().height * 10) / 10, saknas: e.hasAttribute("data-saknas") };
-    };
+    const synligtForsenat = [...document.querySelectorAll("[data-handelser] [data-listrad] *")].filter((e) => (e.textContent || "").trim() === "Försenat" && e.children.length === 0 && !e.classList.contains("sr-only") && e.getBoundingClientRect().width > 1).length;
     const summary = document.querySelector("[data-summary-utan-klass]");
     const liten = document.querySelector("[data-pill-liten] > span");
-    return { rader, forsenat: matt(forsenat), du: matt(du), summary: summary ? getComputedStyle(summary).fontSize : null, liten: liten ? { fs: getComputedStyle(liten).fontSize, fw: getComputedStyle(liten).fontWeight } : null };
+    return { rader, synligtForsenat, summary: summary ? getComputedStyle(summary).fontSize : null, liten: liten ? { fs: getComputedStyle(liten).fontSize, fw: getComputedStyle(liten).fontWeight } : null };
   });
-  const matda = m.rader.filter((r) => r.titelW !== null && r.titelX !== null && r.narX !== null);
-  krav(matda.length >= 2, `händelsekort: bara ${matda.length} kort med titel och datumrad mätta, väntat minst 2 (golv).`);
+  krav(m.rader.length >= 2, `händelseraden: bara ${m.rader.length} rader mätta, väntat minst 2 (golv).`);
   for (const [i, r] of m.rader.entries()) {
-    matt.push(`händelsekort ${i + 1} (390 px): titel ${r.titelW?.toFixed(1)} av innerbredd ${r.inner.toFixed(1)} px, datumradens vänsterkant ${r.narX?.toFixed(1)} mot titelns ${r.titelX?.toFixed(1)}, datumraden ovanför titeln ${r.narOvanTitel}, radie ${r.radie} px`);
-    krav(r.titelW !== null && r.titelW >= 0.95 * r.inner, `händelsekort ${i + 1}: titeln är ${r.titelW?.toFixed(1)} px av kortets innerbredd ${r.inner.toFixed(1)} (${r.titelW !== null ? Math.round((100 * r.titelW) / r.inner) : "?"} procent), väntat minst 95. En kolumn bredvid titeln tar bredden (SS 301 px).`);
-    krav(r.narX !== null && r.titelX !== null && Math.abs(r.narX - r.titelX) <= 1, `händelsekort ${i + 1}: datumradens vänsterkant ${r.narX?.toFixed(1)} mot titelns ${r.titelX?.toFixed(1)}, väntat samma (+-1). SS: datumraden vänsterställd direkt ovanför titeln (TodayView.jsx:527).`);
-    krav(r.narOvanTitel === true, `händelsekort ${i + 1}: datumraden ligger inte ovanför titeln.`);
-    // 0.33.1: inkorgens skala (bolag-ops `check-inkorgstypografi`, SS `ChatInboxPanel.jsx:735-745`): titel 14/500, datum 12.
-    krav(r.titelFs === "14px" && r.titelFw === "500", `händelsekort ${i + 1}: titeln är ${r.titelFs}/${r.titelFw}, väntat 14px/500 som inkorgens rader (text-etikett font-medium). CP 2026-09-30, #187: "inte ett eget större/tyngre utseende".`);
-    krav(r.narFs === "12px", `händelsekort ${i + 1}: datumraden är ${r.narFs}, väntat 12px (text-meta, som inkorgens datum).`);
-    krav(Math.abs(r.radie - 24) <= 0.5, `händelsekort ${i + 1}: radien är ${r.radie} px, väntat 24 (CP 2026-09-30 valde SS --radius-card).`);
+    matt.push(`händelserad ${i + 1} (390 px): ${JSON.stringify(r)}`);
+    krav(r.titelFs === "14px" && r.titelFw === "500", `händelserad ${i + 1}: titeln är ${r.titelFs}/${r.titelFw}, väntat 14px/500 (skissen, lifehub.app#1346).`);
+    krav(r.titelH !== null && r.titelH <= r.titelRad + 1, `händelserad ${i + 1}: titeln är ${r.titelH} px hög med radhöjden ${r.titelRad}, väntat EN rad (en ellips när den inte får plats).`);
+    krav(r.metaFs === "12px" && r.metaUnder === true && r.metaX !== null && r.titelX !== null && Math.abs(r.metaX - r.titelX) <= 1, `händelserad ${i + 1}: meta-raden ${r.metaFs}, under titeln ${r.metaUnder}, vänsterkant ${r.metaX} mot titelns ${r.titelX}, väntat 12px under titeln i samma kolumn.`);
+    krav(r.kantB !== null && Math.abs(r.kantB - 3) <= 0.5 && r.kantLuft !== null && r.kantLuft >= 3 && r.kantRadie !== null && r.kantRadie >= 1.5, `händelserad ${i + 1}: kanten är ${r.kantB} px bred med ${r.kantLuft} px luft och radien ${r.kantRadie}, väntat 3 px, luft upptill och nedtill, rundade hörn.`);
+    krav(r.hojd !== null && r.hojd >= 55.5 && r.hojd <= 70, `händelserad ${i + 1}: raden är ${r.hojd} px, väntat 56 till 70 (en titel och en meta-rad).`);
+    krav(r.streck === 0, `händelserad ${i + 1}: raden har ett streck (${r.streck} px), väntat inga avdelare (#1312).`);
+    if (r.forsenat) krav(r.sen === true, `händelserad ${i + 1}: hur sent står inte i rött i meta-raden.`);
   }
-  matt.push(`rollmärket ${JSON.stringify(m.du)} mot Försenat ${JSON.stringify(m.forsenat)}, summary utan klass ${m.summary}, OpsPill liten ${JSON.stringify(m.liten)}`);
-  krav(!!m.forsenat && m.forsenat.fs === "10px" && m.forsenat.fw === "500", `Försenat: ${JSON.stringify(m.forsenat)}, väntat 10px/500 (0.33.1, samma som inkorgens typpill).`);
-  krav(!!m.du && m.du.fs === "10px" && m.du.fw === "500", `rollmärket: ${JSON.stringify(m.du)}, väntat 10px/500 (0.33.1, samma som inkorgens typpill).`);
-  krav(!!m.du && !m.du.saknas && !!m.forsenat && m.du.fs === m.forsenat.fs && m.du.fw === m.forsenat.fw && m.du.pad === m.forsenat.pad && Math.abs(m.du.h - m.forsenat.h) <= 0.5, `rollmärket: ${JSON.stringify(m.du)} mot Försenat ${JSON.stringify(m.forsenat)}, väntat samma storlek, vikt, luft och höjd (OpsRollmarke).`);
+  krav(m.rader.some((r) => r.forsenat), "händelseraden: ingen försenad rad mätt (golv: fixturen har en).");
+  krav(m.synligtForsenat === 0, `händelseraden: ${m.synligtForsenat} synliga "Försenat"-märken i raderna, väntat inga (ordet står för skärmläsaren i meta-raden, och som rubrik).`);
+  matt.push(`summary utan klass ${m.summary}, OpsPill liten ${JSON.stringify(m.liten)}`);
   krav(m.summary === "14px", `inkorgsraden: en summary utan egen klass är ${m.summary}, väntat 14px (text-etikett, SS text-sm).`);
   krav(!!m.liten && m.liten.fs === "10px" && m.liten.fw === "500", `OpsPill size="liten": ${JSON.stringify(m.liten)}, väntat 10px och 500 (SS typbadge 9/500, närmaste roll).`);
   if (bildmapp) await page.locator("[data-handelser]").screenshot({ path: path.join(bildmapp, "handelsekort-390.png") });
@@ -5625,7 +5643,8 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
           matt.push(`${namn}: bubblans rad Styrelsemöte med ikon ${JSON.stringify(ikonrad)}`);
           krav(!!ikonrad && ikonrad.svg === true && ikonrad.titel === true, `${namn}: bubblans rad för Styrelsemöte har ${ikonrad && ikonrad.svg ? "" : "ingen ikon (svg) "}${ikonrad && ikonrad.titel ? "" : "ingen titel"} (${JSON.stringify(ikonrad)}), väntat slagets ikon före titeln (CP 2026-09-30: "Jag gillar ikonerna för typerna hos oss").`);
           if (ikonrad && ikonrad.svg && ikonrad.titel) {
-            krav(ikonrad.ikonRight <= ikonrad.titelLeft + 0.5 && ikonrad.ikonMittY >= ikonrad.titelTopp - 0.5 && ikonrad.ikonMittY <= ikonrad.titelBotten + 0.5, `${namn}: ikonen slutar ${ikonrad.ikonRight} och titeln börjar ${ikonrad.titelLeft}, ikonens mitt ${ikonrad.ikonMittY} mot titelns ${ikonrad.titelTopp} till ${ikonrad.titelBotten}, väntat ikonen till vänster om titeln på samma rad.`);
+            // ⛔ 0.327.0 (lifehub.app#1346): ikonen står mitt för titeln och meta-raden (`OpsListrad`), alltså högst en meta-rad (16 px) under titelns underkant.
+            krav(ikonrad.ikonRight <= ikonrad.titelLeft + 0.5 && ikonrad.ikonMittY >= ikonrad.titelTopp - 0.5 && ikonrad.ikonMittY <= ikonrad.titelBotten + 16.5, `${namn}: ikonen slutar ${ikonrad.ikonRight} och titeln börjar ${ikonrad.titelLeft}, ikonens mitt ${ikonrad.ikonMittY} mot titelns ${ikonrad.titelTopp} till ${ikonrad.titelBotten}, väntat ikonen till vänster om titeln på samma rad.`);
             krav(!ikonrad.trunkerad && ikonrad.titelH <= 26 && ikonrad.titelRight <= ikonrad.bubblaRight + 0.5 && ikonrad.ikonB >= 12 && ikonrad.ikonB <= 20 && ikonrad.dolt === "true", `${namn}: titeln är ${ikonrad.titelH} px hög, trunkerad ${ikonrad.trunkerad}, slutar ${ikonrad.titelRight} (bubblan ${ikonrad.bubblaRight}), ikonen ${ikonrad.ikonB} px bred och aria-hidden ${ikonrad.dolt}, väntat en rad utan trunkering, ikon 12 till 20 px och dold för läsaren.`);
           }
           // Bubblan rullar, kalendern bakom står still.
@@ -5692,12 +5711,13 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       // ⛔ 0.37.0 (#179 F2): raden "Hantera kalendrar kommer i nästa steg" är ersatt av en knapp. Att den öppnar hanteringen
       // mäts i avsnitt 31 (g), här bara att den står i menyn och att löftet om nästa steg är borta.
       const hanteraKnapp = await page.evaluate(() => [...document.querySelectorAll("[data-radix-popper-content-wrapper] button")].some((b) => (b.textContent || "").trim() === "Hantera kalendrar"));
-      krav(/Alla kalendrar/.test(meny) && /Gruppens kalendrar/.test(meny) && /Styrelsen/.test(meny) && /Mina kalendrar/.test(meny) && /Privat/.test(meny) && hanteraKnapp && !/kommer i nästa steg/.test(meny), `${namn}: kalendermenyn säger "${meny.slice(0, 160)}" (knappen Hantera kalendrar ${hanteraKnapp ? "finns" : "saknas"}), väntat Alla kalendrar, gruppens (Styrelsen), mina (Privat) och knappen Hantera kalendrar, utan "kommer i nästa steg".`);
+      // ⛔ 0.325.0 (cllp/lifehub.app#1342): rubriken Kalendrar med Visa alla i stället för raden Alla kalendrar, och sektionerna heter Gruppens och Mina.
+      krav(/Visa alla/.test(meny) && !/Alla kalendrar/.test(meny) && /Gruppens/.test(meny) && /Styrelsen/.test(meny) && /Mina/.test(meny) && /Privat/.test(meny) && hanteraKnapp && !/kommer i nästa steg/.test(meny), `${namn}: kalendermenyn säger "${meny.slice(0, 160)}" (knappen Hantera kalendrar ${hanteraKnapp ? "finns" : "saknas"}), väntat Visa alla, gruppens (Styrelsen), mina (Privat) och knappen Hantera kalendrar, utan "kommer i nästa steg".`);
       if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `kalender-kalendrar-${vp.width}.png`) });
       // ⛔ 0.134.0 (cllp/lifehub.app#402): ett tryck på en rad slår AV kalendern (en växel), och betydde förut "visa bara denna". "Bara Styrelsen" är nu Resor och Privat avslagna.
-      // Raden är en valrad med bock (`ValRad`, 0.225.0, förut en `OpsSwitch` med dold ruta): trycket går på radens knapp.
-      await page.locator("[data-radix-popper-content-wrapper] [data-kalenderrad] button[aria-pressed]", { hasText: "Resor" }).click();
-      await page.locator("[data-radix-popper-content-wrapper] [data-kalenderrad] button[aria-pressed]", { hasText: "Privat" }).click();
+      // Raden är en ruta (0.325.0, `role="checkbox"`; 0.225.0 till 0.322.0 en `ValRad`, förut en `OpsSwitch` med dold ruta): trycket går på radens knapp.
+      await page.locator('[data-radix-popper-content-wrapper] [data-kalenderrad] [role="checkbox"]', { hasText: "Resor" }).click();
+      await page.locator('[data-radix-popper-content-wrapper] [data-kalenderrad] [role="checkbox"]', { hasText: "Privat" }).click();
       await page.keyboard.press("Escape");
       await page.waitForTimeout(150);
       const tolv = await page.evaluate(() => (document.querySelector('[data-cal-day="2026-10-12"]') || { getAttribute: () => "" }).getAttribute("aria-label"));
@@ -5726,7 +5746,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `kalender-snabbtitt-${vp.width}.png`) });
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: /^Kalendrar:/ }).click();
-      await page.locator("[data-radix-popper-content-wrapper] button", { hasText: "Alla kalendrar" }).click();
+      await page.locator("[data-radix-popper-content-wrapper] [data-visa-alla]").click();
       await page.keyboard.press("Escape");
 
     } catch (e) {
@@ -6250,7 +6270,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     const tillbaka = /** @type {HTMLElement | null} */ (p.querySelector("button"));
     const h1 = p.querySelector("h1");
     const del = {
-      tillbaka: r(tillbaka), h1: r(h1), meta: r(p.querySelector("[data-handelsemeta]")), info: r(p.querySelector("[data-handelseinfo]")), datum: r(p.querySelector("[data-handelsedatum]")),
+      tillbaka: r(tillbaka), h1: r(h1), kant: r(p.querySelector("[data-handelsekant]")), meta: r(p.querySelector("[data-handelsemeta]")), info: r(p.querySelector("[data-handelseinfo]")), datum: r(p.querySelector("[data-handelsedatum]")),
       tid: r(p.querySelector("[data-handelsetid]")), plats: r(p.querySelector("[data-handelseplats]")), beskrivning: r(p.querySelector("[data-handelsebeskrivning]")), svar: r(p.querySelector("[data-handelsesvar]")),
     };
     /** @type {{ el: string, over: number }[]} */
@@ -6322,7 +6342,11 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     if (d.tillbaka && d.h1) {
       krav(d.tillbaka.height >= 44 - 0.5, `${namn}: Tillbaka är ${d.tillbaka.height.toFixed(1)} px hög, väntat minst 44 (tumme).`);
       krav(d.tillbaka.bottom <= d.h1.top + 4 && d.tillbaka.top < 160, `${namn}: Tillbaka ligger inte överst (${d.tillbaka.top.toFixed(0)}..${d.tillbaka.bottom.toFixed(0)}) ovanför rubriken (${d.h1.top.toFixed(0)}).`);
-      krav(d.tillbaka.left <= p.panelLeft + 24 && d.tillbaka.left >= p.panelLeft - 12 && Math.abs(d.tillbaka.left - d.h1.left) <= 12, `${namn}: Tillbaka står inte till vänster i kolumnen (vänsterkant ${d.tillbaka.left.toFixed(1)}, rubrikens ${d.h1.left.toFixed(1)}, panelens ${p.panelLeft.toFixed(1)}).`);
+      // ⛔ 0.327.0 (lifehub.app#1346, CP:s skiss för detaljpanelen): rubriken står 15 px in efter typens kant (kanten 3 px och luft 12). Kolumnens
+      // vänsterkant är då KANTENS, och Tillbaka mäts mot den med samma tolerans som förut mot rubriken (12). Rubrikens indrag mäts för sig.
+      const kolumn = d.kant ?? d.h1;
+      krav(d.tillbaka.left <= p.panelLeft + 24 && d.tillbaka.left >= p.panelLeft - 12 && Math.abs(d.tillbaka.left - kolumn.left) <= 12, `${namn}: Tillbaka står inte till vänster i kolumnen (vänsterkant ${d.tillbaka.left.toFixed(1)}, kolumnens ${kolumn.left.toFixed(1)}, panelens ${p.panelLeft.toFixed(1)}).`);
+      if (d.kant) krav(Math.abs(d.h1.left - d.kant.left - 15) <= 1, `${namn}: rubriken står ${(d.h1.left - d.kant.left).toFixed(1)} px in efter typens kant, väntat 15 (CP:s skiss, lifehub.app#1346).`);
     }
     const ordning = [["Tillbaka", d.tillbaka], ["rubriken", d.h1], ["typraden", d.meta], ["informationsrutan", d.info], ["beskrivningen", d.beskrivning], ["svaren", d.svar]];
     for (let i = 1; i < ordning.length; i += 1) {
@@ -6390,7 +6414,10 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       if (!l || !k || !t) return [];
       const range = document.createRange();
       range.selectNodeContents(t);
-      const slut = Math.max(...[...range.getClientRects()].map((x) => x.right));
+      // ⛔ 0.327.0 (lifehub.app#1346): titeln står på en rad och kortas med en ellips (`OpsListrad`). Textens del bortom ellipsen syns inte, så slutet
+      // räknas till den kortade rutans högerkant när texten är längre än den.
+      const korta = l.closest(".truncate");
+      const slut = Math.min(Math.max(...[...range.getClientRects()].map((x) => x.right)), korta ? korta.getBoundingClientRect().right : Infinity);
       const cue = r.querySelector("[data-oppna-cue]");
       return [{ titel: (t.textContent || "").trim(), slut, knappStart: k.getBoundingClientRect().left, pilStart: cue && !l.contains(cue) ? cue.getBoundingClientRect().left : null }];
     }));
@@ -7707,13 +7734,16 @@ async function kalenderPreliminar() {
         const k = await page.evaluate(() => {
           const kort = /** @type {HTMLElement} */ (document.querySelector("[data-dagpanel] [data-postrad][data-preliminar]"));
           const vanligt = [...document.querySelectorAll("[data-dagpanel] [data-postrad]:not([data-preliminar])")].find((x) => (x.textContent || "").includes("Styrelsemöte"));
-          const cs = getComputedStyle(kort);
-          const vs = vanligt ? getComputedStyle(vanligt) : null;
-          return { stil: cs.borderLeftStyle, bredd: parseFloat(cs.borderLeftWidth), farg: cs.borderLeftColor, ord: (kort.textContent || "").includes("Datum ej satt"), vanligStil: vs ? vs.borderLeftStyle : null, vanligFarg: vs ? vs.borderLeftColor : null, antal: document.querySelectorAll("[data-dagpanel] [data-postrad]").length };
+          // ⛔ 0.327.0 (lifehub.app#1346): kortet är en `OpsListrad`, och kanten är radens smala list: streckad (en kantlinje) för ett förslag, fylld för en vanlig post.
+          const kk = /** @type {HTMLElement} */ (kort.querySelector("[data-listrad-kant]"));
+          const vk = vanligt ? /** @type {HTMLElement | null} */ (vanligt.querySelector("[data-listrad-kant]")) : null;
+          const cs = getComputedStyle(kk);
+          const vs = vk ? getComputedStyle(vk) : null;
+          return { stil: cs.borderLeftStyle, bredd: parseFloat(cs.borderLeftWidth), farg: cs.borderLeftColor, ord: (kort.textContent || "").includes("Datum ej satt"), vanligStil: vs ? (parseFloat(vs.borderLeftWidth) > 0 ? vs.borderLeftStyle : "fylld") : null, vanligFarg: vs ? vs.backgroundColor : null, vanligBredd: vk ? vk.getBoundingClientRect().width : null, antal: document.querySelectorAll("[data-dagpanel] [data-postrad]").length };
         });
         matt.push(`${namn}: kortet ${JSON.stringify(k)}`);
         krav(k.antal >= 2, `${namn}: ${k.antal} kort i dagpanelen, väntat minst 2 (golv: ett förslag och en vanlig post).`);
-        krav(k.stil === "dashed" && k.bredd >= 3.5 && k.vanligStil === "solid", `${namn} (i): kortet har vänsterkant ${k.stil} ${k.bredd} px, det vanliga ${k.vanligStil}, väntat dashed 4 px mot solid.`);
+        krav(k.stil === "dashed" && k.bredd >= 2.5 && k.vanligStil === "fylld" && k.vanligBredd !== null && Math.abs(k.vanligBredd - 3) <= 0.5, `${namn} (i): förslagets kant är ${k.stil} ${k.bredd} px, den vanliga ${k.vanligStil} ${k.vanligBredd} px, väntat streckad 3 px mot en fylld list på 3 px (0.327.0).`);
         krav(k.farg === k.vanligFarg, `${namn} (i): kortets kantfärg är ${k.farg}, det vanliga kortets ${k.vanligFarg}, väntat samma slagfärg.`);
         krav(k.ord, `${namn} (i): kortet säger inte Datum ej satt.`);
         if (bildmapp) await page.locator('[data-kalender-manad="2026-10"]').screenshot({ path: path.join(bildmapp, `kalender-preliminar-${tema}-${vp.width}.png`) });
@@ -7866,6 +7896,8 @@ async function verktygMeny() {
  * överlappar varandras ramar. Ser lite grötigt ut." Raden "Visas som Händelser" under en kalender var dragen 6 px upp (`-mt-1.5`) in i kalenderradens tonade
  * yta, så två rundade ytor låg på varandra så fort båda var tonade (vald rad och hovring). Mätningen: varje yta som kan tonas i listan (kalenderradens yta,
  * knappen Visas som och Visa bara den här) slutar innan nästa börjar, i den ordning de står. Golv: minst fyra ytor och minst en knapp under en rad.
+ * ⛔ 0.325.0 (cllp/lifehub.app#1342): knapparna under raderna är borta (visningen och Visa bara den här ligger i radens meny). Mätningen står kvar för raderna, och nu ska
+ * det INTE finnas någon yta under en rad, och varje rad är minst 44 px hög. Golvet är ytans tre kalendrar, alla som rader.
  */
 async function kalenderRader() {
   for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
@@ -7877,8 +7909,29 @@ async function kalenderRader() {
       await page.waitForTimeout(250);
       const m = await page.evaluate(() => {
         const lista = document.querySelector("[data-radix-popper-content-wrapper] [data-kalenderlista]");
-        if (!lista) return { ytor: 0, under: 0, brott: ["ingen kalenderlista i menyn"] };
-        const ytor = [...lista.querySelectorAll("[data-kalenderrad-yta], [data-kalendervisning-knapp], [data-visa-bara]")].filter((e) => e.getBoundingClientRect().height > 0);
+        if (!lista) return { ytor: 0, under: 0, laga: 0, brott: ["ingen kalenderlista i menyn"] };
+        const ytor = [...lista.querySelectorAll("[data-kalenderrad-yta]")].filter((e) => e.getBoundingClientRect().height > 0);
+        const laga = ytor.filter((e) => e.getBoundingClientRect().height < 44 - 0.5).length;
+        // ⛔ "UNDER EN RAD" MÄTS PÅ DAGENS ELEMENT (granskningen av PR 743): allt i en kalenderrad som syns och börjar nedanför radens yta. Här räknades `[data-kalendervisning-knapp]` och
+        // `[data-visa-bara]`, som inte finns sedan 0.325.0, och kravet på noll kunde då aldrig falla. Kommer en knapp eller en utfällning tillbaka under raden räknas den här.
+        const underRad = [...lista.querySelectorAll("[data-kalenderrad]")].flatMap((rad) => {
+          const y = rad.querySelector("[data-kalenderrad-yta]");
+          if (!y) return [];
+          const botten = y.getBoundingClientRect().bottom;
+          // ⛔ DET SOM ÄR DOLT FÖR ÖGAT RÄKNAS INTE: under 768 px är ⋮ `sr-only` (1 px och klippt), men knappen inuti har sin fulla ruta, och den låg nedanför ytan
+          // (mätt i CI på 6bc0e327: "3 knappar under en rad" vid 390). En förälder i raden på högst 1 px klipper bort den för den som ser.
+          const dold = (/** @type {Element} */ e) => {
+            for (let x = e; x && x !== rad; x = x.parentElement) {
+              const r = x.getBoundingClientRect();
+              if (r.width <= 1 || r.height <= 1) return true;
+            }
+            return false;
+          };
+          return [...rad.querySelectorAll("*")].filter((e) => {
+            const r = e.getBoundingClientRect();
+            return r.height > 0 && r.width > 1 && r.top >= botten - 0.5 && !dold(e);
+          });
+        });
         const brott = [];
         for (let i = 1; i < ytor.length; i += 1) {
           const a = ytor[i - 1].getBoundingClientRect();
@@ -7886,10 +7939,13 @@ async function kalenderRader() {
           const etikett = (/** @type {Element} */ e) => (e.textContent || "").trim().slice(0, 30);
           if (b.top < a.bottom - 0.5) brott.push(`"${etikett(ytor[i])}" börjar ${(a.bottom - b.top).toFixed(1)} px inne i "${etikett(ytor[i - 1])}"`);
         }
-        return { ytor: ytor.length, under: ytor.filter((e) => !e.hasAttribute("data-kalenderrad-yta")).length, brott };
+        return { ytor: ytor.length, under: underRad.length, laga, brott };
       });
-      matt.push(`${namn}: ${m.ytor} ytor, ${m.under} knappar under en rad, ${m.brott.length} överlapp`);
-      krav(m.ytor >= 4 && m.under >= 1, `${namn}: ${m.ytor} ytor och ${m.under} knappar under en rad, väntat minst 4 och 1 (golv).`);
+      matt.push(`${namn}: ${m.ytor} ytor, ${m.under} knappar under en rad, ${m.laga} rader under 44 px, ${m.brott.length} överlapp`);
+      // ⛔ GOLVET ÄR KALENDRARNA I YTAN, ALLA TRE (Styrelsen, Resor, Privat i `KAL_KALENDRAR`), och varje kalender ska stå i listan (granskningen av PR 743).
+      // Till 0.322.0 var golvet 4 ytor, och det räknade raderna (3) plus minst en knapp under en rad ("Visas som"). Sedan #1342 (0.325.0) finns inga knappar under
+      // raderna, så golvet är raderna själva: färre än tre betyder att en kalender saknas.
+      krav(m.ytor === 3 && m.under === 0 && m.laga === 0, `${namn}: ${m.ytor} rader, ${m.under} knappar under en rad och ${m.laga} rader under 44 px, väntat alla 3 kalendrar som rader (golv), ingen knapp under en rad och inga låga rader (0.325.0, #1342).`);
       krav(m.brott.length === 0, `${namn}: ytorna ligger i varandra: ${m.brott.join("; ")}.`);
       if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `kalendermenyn-rader-${vp.width}.png`) });
     } catch (e) {
@@ -9987,20 +10043,20 @@ async function kalenderdelning() {
       steg = "läsa sektionen";
       const g = await m.page.evaluate(() => {
         const sek = document.querySelector('[data-kalendersektion="Delade med mig"]');
-        // ⛔ RADEN ÄR EN VALRAD MED BOCK SEDAN 0.225.0 (`aria-pressed`), INTE EN STRÖMBRYTARE.
-        const vaxel = sek ? sek.querySelector("[data-kalenderrad] [aria-pressed]") : null;
-        return { finns: !!sek, text: sek ? (sek.textContent || "").replace(/\s+/g, " ").trim() : "", pa: vaxel ? vaxel.getAttribute("aria-pressed") === "true" : null, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+        // ⛔ RADEN ÄR EN RUTA SEDAN 0.325.0 (`role="checkbox"`, `aria-checked`), 0.225.0 till 0.322.0 en valrad med bock (`aria-pressed`).
+        const vaxel = sek ? sek.querySelector('[data-kalenderrad] [role="checkbox"]') : null;
+        return { finns: !!sek, text: sek ? (sek.textContent || "").replace(/\s+/g, " ").trim() : "", pa: vaxel ? vaxel.getAttribute("aria-checked") === "true" : null, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
       });
       if (bildmapp) await m.page.screenshot({ path: path.join(bildmapp, `kalenderdelning-mottagare-lista-${vp.width}.png`) });
       steg = "slå av";
-      // Ett tryck på radens namn, som en person gör: namnet står i radens knapp (`ValRad`, 0.225.0).
+      // Ett tryck på radens namn, som en person gör: namnet står i radens knapp (en ruta sedan 0.325.0, `ValRad` från 0.225.0).
       await lista.getByText("Barnveckor", { exact: true }).click();
-      await m.page.waitForFunction(() => document.querySelector('[data-kalendersektion="Delade med mig"] [data-kalenderrad] [aria-pressed]')?.getAttribute("aria-pressed") === "false", null, { timeout: 3000 });
+      await m.page.waitForFunction(() => document.querySelector('[data-kalendersektion="Delade med mig"] [data-kalenderrad] [role="checkbox"]')?.getAttribute("aria-checked") === "false", null, { timeout: 3000 });
       const dold = await dag();
       steg = "slå på";
-      // Ett tryck på radens namn, som en person gör: namnet står i radens knapp (`ValRad`, 0.225.0).
+      // Ett tryck på radens namn, som en person gör: namnet står i radens knapp (en ruta sedan 0.325.0, `ValRad` från 0.225.0).
       await lista.getByText("Barnveckor", { exact: true }).click();
-      await m.page.waitForFunction(() => document.querySelector('[data-kalendersektion="Delade med mig"] [data-kalenderrad] [aria-pressed]')?.getAttribute("aria-pressed") === "true", null, { timeout: 3000 });
+      await m.page.waitForFunction(() => document.querySelector('[data-kalendersektion="Delade med mig"] [data-kalenderrad] [role="checkbox"]')?.getAttribute("aria-checked") === "true", null, { timeout: 3000 });
       const igen = await dag();
       matt.push(`${namn} (g): ${JSON.stringify(g)}, dagen före ${JSON.stringify(fore)}, dold ${JSON.stringify(dold)}, igen ${JSON.stringify(igen)}`);
       krav(g.finns && /Barnveckor/.test(g.text) && /Delad av Anna Berg\. Bara läsning/.test(g.text) && g.pa === true, `${namn} (g): sektionen ${g.finns ? JSON.stringify(g.text) : "saknas"}, växeln ${g.pa}. Väntat Barnveckor med "Delad av Anna Berg. Bara läsning" och växeln på.`);

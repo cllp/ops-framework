@@ -348,15 +348,15 @@ describe("OpsCalendar som SS (F1)", () => {
     const { unmount } = kal({ kalendrar: [{ id: "privat", namn: "Privat", farg: 3, forvald: true }] });
     fireEvent.click(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" }));
     const meny = await screen.findByRole("dialog", { name: "Kalendrar" });
-    expect(within(meny).getByText("Mina kalendrar")).toBeInTheDocument();
-    expect(within(meny).getByRole("button", { name: kalenderrad("Privat") })).toBeInTheDocument();
-    expect(within(meny).queryByText("Gruppens kalendrar")).toBeNull();
+    expect(within(meny).getByText("Mina")).toBeInTheDocument();
+    expect(within(meny).getByRole("checkbox", { name: kalenderrad("Privat") })).toBeInTheDocument();
+    expect(within(meny).queryByText("Gruppens")).toBeNull();
     unmount();
     kal();
     fireEvent.click(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" }));
     const meny2 = await screen.findByRole("dialog", { name: "Kalendrar" });
-    expect(within(meny2).getByText("Gruppens kalendrar")).toBeInTheDocument();
-    expect(within(meny2).getByRole("button", { name: kalenderrad("Styrelsen") })).toBeInTheDocument();
+    expect(within(meny2).getByText("Gruppens")).toBeInTheDocument();
+    expect(within(meny2).getByRole("checkbox", { name: kalenderrad("Styrelsen") })).toBeInTheDocument();
   });
 
   /*
@@ -367,11 +367,11 @@ describe("OpsCalendar som SS (F1)", () => {
     kal();
     expect(screen.getByRole("button", { name: "12, 2 poster" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" }));
-    fireEvent.click(await screen.findByRole("button", { name: kalenderrad("Styrelsen") }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: kalenderrad("Styrelsen") }));
     // ⛔ En post utan `kalender` hör till den förvalda, alltså försvinner mötet och resan står kvar.
     expect(screen.getByRole("button", { name: "12, 1 post" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kalendrar: 2 kalendrar" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: kalenderrad("Styrelsen") }));
+    fireEvent.click(screen.getByRole("checkbox", { name: kalenderrad("Styrelsen") }));
     expect(screen.getByRole("button", { name: "12, 2 poster" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" })).toBeInTheDocument();
   });
@@ -383,10 +383,10 @@ describe("OpsCalendar som SS (F1)", () => {
   it("⛔ alla kalendrar avslagna är en tom månad som säger det, och Alla kalendrar tar fram allt", async () => {
     kal();
     fireEvent.click(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" }));
-    for (const namn of ["Styrelsen", "Resor", "Privat"]) fireEvent.click(await screen.findByRole("button", { name: kalenderrad(namn) }));
+    for (const namn of ["Styrelsen", "Resor", "Privat"]) fireEvent.click(await screen.findByRole("checkbox", { name: kalenderrad(namn) }));
     expect(screen.getByRole("button", { name: "Kalendrar: Inga kalendrar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "12" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Alla kalendrar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Visa alla" }));
     expect(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "12, 2 poster" })).toBeInTheDocument();
   });
@@ -413,7 +413,7 @@ describe("OpsCalendar som SS (F1)", () => {
     unmount();
     kal();
     fireEvent.click(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" }));
-    await screen.findByRole("button", { name: kalenderrad("Styrelsen") });
+    await screen.findByRole("checkbox", { name: kalenderrad("Styrelsen") });
     expect(screen.queryByText(/Hantera kalendrar/)).toBeNull();
   });
 
@@ -429,7 +429,7 @@ describe("OpsCalendar som SS (F1)", () => {
   it("visar filtrets dolda poster i snabbtitten, märkta Dold", async () => {
     kal();
     fireEvent.click(screen.getByRole("button", { name: "Kalendrar: Alla kalendrar" }));
-    fireEvent.click(await screen.findByRole("button", { name: kalenderrad("Resor") }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: kalenderrad("Resor") }));
     fireEvent.keyDown(document.body, { key: "Escape" });
     fireEvent.contextMenu(screen.getByRole("button", { name: "12, 1 post" }));
     const titt = document.querySelector("[data-snabbtitt]");
@@ -500,7 +500,9 @@ describe("OpsCalendar som SS (F1)", () => {
     expect(document.querySelectorAll('[data-bandbit="semester"]').length).toBe(1);
     for (const d of ["14", "15", "16"]) expect(screen.getByRole("button", { name: `${d}, 1 post` })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "15, 1 post" }));
-    expect(within(screen.getByRole("region", { name: "Poster den 15 oktober" })).getByText(/14 oktober till 16 oktober · Heldag/)).toBeInTheDocument();
+    // ⛔ 0.327.0 (lifehub.app#1346): posten är en `OpsListrad`, och spannet och Heldag är två delar i radens meta-rad.
+    const meta = /** @type {HTMLElement} */ (screen.getByRole("region", { name: "Poster den 15 oktober" }).querySelector("[data-postrad] [data-listrad-meta]"));
+    expect(meta.textContent).toMatch(/^14 oktober till 16 oktober·Heldag/);
   });
 
   it("tonar ned dagar utan träff när man söker, och säger antalet, också noll", () => {

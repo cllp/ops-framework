@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { urgency } from "../lib/events.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { kallaForRad, losKnapprad, radkallaEtikett } from "../lib/radkallor.js";
 import { OpsHandelsePanel, ORD_OPSHANDELSEPANEL } from "./OpsHandelsePanel.jsx";
@@ -142,11 +143,18 @@ export function kalenderradTillHandelse(p, etikett, fran, statusWords) {
  * @returns {import("./OpsHandelsePanel.jsx").HandelseVy}
  */
 export function idagradTillHandelse(h, etikett, fran, statusWords) {
-  const nar = [h.when, h.deadline].filter((x) => typeof x === "string" && x).join(" · ");
+  // ⛔ DAGEN FÖRST OCH HUR LÅNGT BORT EFTER, i grått (0.327.0, lifehub.app#1346: "Förföll 30 sep · 76 dagar sen"). Har raden bara det ena står det ensamt.
+  const forst = typeof h.deadline === "string" && h.deadline ? h.deadline : typeof h.when === "string" ? h.when : "";
+  const sedan = forst === h.deadline && typeof h.when === "string" ? h.when : "";
   return {
     id: h.id,
     titel: h.title,
-    ...(nar ? { nar } : {}),
+    ...(forst ? { nar: forst } : {}),
+    ...(forst && sedan ? { narTillagg: sedan } : {}),
+    ...(urgency(h) === "forsenat" ? { forsenad: true } : {}),
+    ...(h.fakta && h.fakta.length ? { fakta: h.fakta } : {}),
+    ...(typeof h.anteckning === "string" && h.anteckning ? { anteckning: h.anteckning } : {}),
+    ...(typeof h.hjalp === "string" && h.hjalp ? { hjalp: h.hjalp } : {}),
     ...(typeof h.kind === "string" && h.kind ? { typ: { namn: h.kind, ...(h.kindIcon ? { ikon: h.kindIcon } : {}), ...(h.slag ? { slag: h.slag } : {}) } } : {}),
     ...(h.status && statusWords[h.status] ? { status: h.status } : {}),
     ...(h.details ? { beskrivning: h.details } : {}),

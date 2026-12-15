@@ -7,6 +7,7 @@ import { useKalenderSynlighet } from "../lib/useKalenderSynlighet.js";
  * Sektionerna på båda språken med appens deklaration (0.151.0, granskningen av PR 458, fynd 4).
  *
  * Appen (lifehub.app `kalenderlista.js`) deklarerar sina sektioner på svenska. Raderna utan `sektion` ska hamna i dem på varje språk; bara rubriken översätts.
+ * ⛔ 0.325.0 (cllp/lifehub.app#1342): rubriken är det korta namnet, Gruppens och Mina (Group och Mine). De uttryckliga namnen binds fortfarande; de korta gör det inte.
  */
 
 const KAL = [
@@ -35,8 +36,8 @@ function sektioner(p) {
 describe("appens deklaration på svenska och engelska", () => {
   it("svenska: som förut", () => {
     expect(sektioner({ sprak: "sv", sektioner: APPENS })).toEqual([
-      { rubrik: "Gruppens kalendrar", rader: ["g"], tom: null },
-      { rubrik: "Mina kalendrar", rader: ["m"], tom: null },
+      { rubrik: "Gruppens", rader: ["g"], tom: null },
+      { rubrik: "Mina", rader: ["m"], tom: null },
       { rubrik: "Från Mitt konto", rader: ["a"], tom: null },
     ]);
   });
@@ -44,8 +45,8 @@ describe("appens deklaration på svenska och engelska", () => {
   it("⛔ engelska: raderna står i appens sektioner, inga nya sektioner uppstår, och bara rubriken översätts", () => {
     const s = sektioner({ sprak: "en", sektioner: APPENS });
     expect(s).toEqual([
-      { rubrik: "Group calendars", rader: ["g"], tom: null },
-      { rubrik: "My calendars", rader: ["m"], tom: null },
+      { rubrik: "Group", rader: ["g"], tom: null },
+      { rubrik: "Mine", rader: ["m"], tom: null },
       { rubrik: "Från Mitt konto", rader: ["a"], tom: null },
     ]);
   });
@@ -53,8 +54,8 @@ describe("appens deklaration på svenska och engelska", () => {
   it("⛔ appens tomText är appens ord och översätts inte; en sektion utan rader visar den, också på engelska", () => {
     const s = sektioner({ sprak: "en", sektioner: APPENS, kalendrar: [KAL[0]] });
     expect(s).toEqual([
-      { rubrik: "Group calendars", rader: ["g"], tom: null },
-      { rubrik: "My calendars", rader: [], tom: "Du har inga egna kalendrar ännu." },
+      { rubrik: "Group", rader: ["g"], tom: null },
+      { rubrik: "Mine", rader: [], tom: "Du har inga egna kalendrar ännu." },
       { rubrik: "Från Mitt konto", rader: [], tom: "Inget här ännu." },
     ]);
   });
@@ -62,15 +63,15 @@ describe("appens deklaration på svenska och engelska", () => {
   it("en rad som själv bär standardnamnet som sektion, på något språk, binds till samma sektion", () => {
     const kal = [{ ...KAL[0], sektion: "Gruppens kalendrar" }, { ...KAL[1], sektion: "My calendars" }];
     expect(sektioner({ sprak: "en", sektioner: APPENS, kalendrar: kal }).slice(0, 2)).toEqual([
-      { rubrik: "Group calendars", rader: ["g"], tom: null },
-      { rubrik: "My calendars", rader: ["m"], tom: null },
+      { rubrik: "Group", rader: ["g"], tom: null },
+      { rubrik: "Mine", rader: ["m"], tom: null },
     ]);
   });
 
   it("utan deklaration: listans förval på listans språk, med tomraden", () => {
     expect(sektioner({ sprak: "en", kalendrar: [KAL[0]] })).toEqual([
-      { rubrik: "Group calendars", rader: ["g"], tom: null },
-      { rubrik: "My calendars", rader: [], tom: "You have no calendars of your own yet." },
+      { rubrik: "Group", rader: ["g"], tom: null },
+      { rubrik: "Mine", rader: [], tom: "You have no calendars of your own yet." },
     ]);
   });
 
@@ -91,7 +92,7 @@ describe("⛔ en egen sektion kan heta vad som helst, också något som ser ut s
   ];
   it.each(["sv", "en"])("%s: varje egen sektion är sin egen, och standardsektionerna behåller sina rader", (sprak) => {
     const s = sektioner({ sprak, kalendrar: KAL2 });
-    const standard = sprak === "sv" ? ["Gruppens kalendrar", "Mina kalendrar"] : ["Group calendars", "My calendars"];
+    const standard = sprak === "sv" ? ["Gruppens", "Mina"] : ["Group", "Mine"];
     expect(s).toEqual([
       { rubrik: standard[0], rader: ["g"], tom: null },
       { rubrik: standard[1], rader: ["m"], tom: null },
@@ -102,11 +103,21 @@ describe("⛔ en egen sektion kan heta vad som helst, också något som ser ut s
     ]);
   });
 
+  it("⛔ en egen sektion som heter som en kort rubrik (Mine, Gruppens) är appens egen (granskningen av PR 743)", () => {
+    const s = sektioner({ sprak: "en", kalendrar: [...KAL2.slice(0, 2), { id: "x", namn: "X", farg: 1, sektion: "Mine" }, { id: "y", namn: "Y", farg: 2, sektion: "Gruppens" }] });
+    expect(s.map((x) => [x.rubrik, x.rader])).toEqual([
+      ["Group", ["g"]],
+      ["Mine", ["m"]],
+      ["Mine", ["x"]],
+      ["Gruppens", ["y"]],
+    ]);
+  });
+
   it("en deklarerad egen sektion som heter 'mina' är inte Mina kalendrar", () => {
     const s = sektioner({ sprak: "sv", kalendrar: KAL2.slice(0, 3), sektioner: [{ namn: "Gruppens kalendrar" }, { namn: "Mina kalendrar", tomText: "Tomt." }, { namn: "mina", tomText: "Egen tom." }] });
     expect(s.map((x) => [x.rubrik, x.rader])).toEqual([
-      ["Gruppens kalendrar", ["g"]],
-      ["Mina kalendrar", ["m"]],
+      ["Gruppens", ["g"]],
+      ["Mina", ["m"]],
       ["mina", ["e1"]],
     ]);
   });
