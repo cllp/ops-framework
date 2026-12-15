@@ -4315,7 +4315,7 @@ Två nya valfria props, båda med `{ id, groupId }`: **`onSkrivUtIgen`** ("Skriv
 `talk.onPaminnelse(underlag)` öppnar appens koppling till `OpsTalkPaminnelse`.
 Valet visas bara när mottagaren finns, i TALK:s befintliga läge efter talet.
 Dialogen tar `text`, `onStang`, `kanSpara` och `onSpara({ rubrik, datum, tid })`.
-`onSpara` ger ett löfte; Spara väntar och ett fel står kvar vid formuläret.
+`onSpara` ger ett löfte; Spara väntar. Hinder (`hinder`), läsfel och ett misslyckat sparande visas som flytande varningar (`OpsToast`, kvar tills de stängs) och aldrig som en ruta i dialogens flöde, så `OpsToastProvider` krävs. Fältfelet om rubrik, dag och tid står kvar under fälten.
 Appen väljer en synlig kalender och skriver med sin vanliga händelseväg, med
 påminnelse när händelsen börjar. Ramverket skriver inga händelser.
 
