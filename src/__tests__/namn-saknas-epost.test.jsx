@@ -20,11 +20,11 @@ import { rapport } from "../../scripts/bakfyll-medlemsnamn.mjs";
  * innan han gick ut och sparade om sin profil." Och samma kväll: "Det får ALDRIG stå namn saknas. Det måste alltid finnas
  * en fallback på eposten."
  *
- * Proven mäter tre saker: att en annans adress aldrig ritas som namn i någon vy (0.322.2, cllp/lifehub.app#1334: en ny
+ * Proven mäter tre saker: att en annans adress aldrig ritas som namn i någon vy (0.324.0, cllp/lifehub.app#1334: en ny
  * medlem utan namn visades för hela gruppen med sin adress, och reserven är nu "Ny medlem"), att medlemskapet bär adressen
  * från början, och att ett tomt namn aldrig skrivs, varken som ny rad eller över en befintlig.
  *
- * ⛔ 0.322.2 ändrar utfallen i proven för rendering: förut förväntades adressen, nu NAMN_SAKNAS. Skrivvägarna (medlemskapet bär
+ * ⛔ 0.324.0 ändrar utfallen i proven för rendering: förut förväntades adressen, nu NAMN_SAKNAS. Skrivvägarna (medlemskapet bär
  * `epost`) är oförändrade, eftersom adressen fortfarande behövs för att räkna bort den som redan är medlem.
  */
 

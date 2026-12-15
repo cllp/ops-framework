@@ -522,16 +522,20 @@ function OpsHandelsePanelRitad({
         </div>
       ) : null}
 
-      {/* ⛔ KNAPPRADEN (0.145.0, cllp/ops-framework#446): panelens sista element, fast i botten, med källans knappar och Dela sist. Se `Knapprad`. */}
+      {/* ⛔ KNAPPRADEN (0.145.0, cllp/ops-framework#446): panelens sista element, fast i botten, med källans knappar och Dela sist. Se `Knapprad`.
+          ⛔ DIREKT I PANELENS KOLUMN, INTE I EN EGEN RUTA (lifehub.app#1337, CP:s inspelning 2026-12-15 av Inkorgens detalj). Ett `sticky`
+          element rör sig bara inom sin förälder. Rutan runt raden var lika hög som raden, så `sticky bottom-0` grep aldrig: i en lång panel låg
+          knappen sist i flödet och man fick rulla för att nå den. Luften före raden står i en egen tom ruta som växer i en kort panel. */}
       {knapprad ? (
-        <div className="mt-6 flex flex-1 flex-col justify-end">
+        <>
+          <div aria-hidden="true" data-knapprad-luft="" className="mt-6 flex-1" />
           <Knapprad
             atgarder={knapprad.atgarder}
             dela={knapprad.dela ?? { skal: delaStandardSkal }}
             ord={{ etikett: knappradEtikett, delaEtikett, delaSkalForord, delaIstalletForord, atgardFelEtikett }}
             onKlar={onTillbaka}
           />
-        </div>
+        </>
       ) : null}
     </section>
   );

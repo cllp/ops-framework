@@ -100,6 +100,45 @@ describe("långtrycket", () => {
     expect(klar).toHaveBeenCalled();
   });
 
+  /** Håller ned raden tills menyn öppnas och ger menyns poster. */
+  const langtryck = async () => {
+    vi.useFakeTimers();
+    const rad = /** @type {HTMLElement} */ (document.querySelector("[data-rak-post] > div"));
+    peka(rad, "pointerdown", 40, 100);
+    act(() => {
+      vi.advanceTimersByTime(LANGTRYCK_MS + 10);
+    });
+    peka(rad, "pointerup", 40, 100);
+    vi.useRealTimers();
+    return (await screen.findAllByRole("menuitem")).map((m) => m.textContent);
+  };
+
+  it("⛔ ett Öppna, inte två: radens eget står kvar och källans likadana tas bort (lifehub.app#1337)", async () => {
+    const gaTill = vi.fn();
+    const radkallor = {
+      inkorg: {
+        etikett: "Inkorg",
+        // Både svenskt och engelskt namn tas bort: i ett engelskt gränssnitt hade "Open" och "Öppna" annars stått bredvid varandra.
+        atgarder: () => [{ id: "klar", etikett: "Klar", onClick: () => {} }, { id: "oppna", etikett: "Öppna", onClick: gaTill }, { id: "x", etikett: " open ", onClick: gaTill }],
+      },
+    };
+    render(<OpsEventList rader ariaLabel="Idag" radkallor={radkallor} events={[{ id: byggRadId("inkorg", "i1"), title: "Meddelande till inkorgen", daysLeft: 0 }]} />);
+    expect(await langtryck()).toEqual(["Öppna", "Klar"]);
+    // Radens Öppna gör samma sak som ett tryck på raden: panelen med detaljerna öppnas. Källans mål nås därifrån.
+    fireEvent.click(screen.getByRole("menuitem", { name: "Öppna" }));
+    expect(gaTill).not.toHaveBeenCalled();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("en källåtgärd som säger vart den går står kvar, också med id oppna (lifehub.app#1337)", async () => {
+    const gaTill = vi.fn();
+    const radkallor = { inkorg: { etikett: "Inkorg", atgarder: () => [{ id: "oppna", etikett: "Öppna i Inkorgen", onClick: gaTill }] } };
+    render(<OpsEventList rader ariaLabel="Idag" radkallor={radkallor} events={[{ id: byggRadId("inkorg", "i1"), title: "Meddelande till inkorgen", daysLeft: 0 }]} />);
+    expect(await langtryck()).toEqual(["Öppna", "Öppna i Inkorgen"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Öppna i Inkorgen" }));
+    expect(gaTill).toHaveBeenCalledTimes(1);
+  });
+
   it("öppnar långtrycket menyn bockar ett drag efteråt inte av (mac2023:s granskning av 741)", () => {
     vi.useFakeTimers();
     const bockaAv = vi.fn();

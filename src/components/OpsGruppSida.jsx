@@ -71,7 +71,7 @@ const ORD_OPSGRUPPSIDA = {
  * @param {{ tillbaka?: string, redigera?: string, redigeraGrupp?: string, medlemmar?: string, inga?: string, agare?: string, admin?: string, ort?: string, ai?: string, avstangd?: string, agentPa?: string, agentPaHjalp?: string, skrivTill?: string, agenter?: string, online?: string }} [props.etiketter]
  * @param {import("react").ReactNode} [props.fore] (0.114.0) Ritas efter snabbvalen och FÖRE medlemslistan, så att appen kan visa gruppens läge överst.
  *   `children` ligger kvar under medlemmarna som förut. Utelämnad: ingenting ritas, och sidan är som förut.
- * @param {boolean} [props.visaAdress] (0.322.2, lifehub.app#1334) Appen ger den som får se adresser (ägare och admin) `true`. En rad som saknar namn säger då
+ * @param {boolean} [props.visaAdress] (0.324.0, lifehub.app#1334) Appen ger den som får se adresser (ägare och admin) `true`. En rad som saknar namn säger då
  *   "Ny medlem" med radens `epost` i grått under. Utan propen, och för varje rad som har ett namn, står ingen adress. En annan medlem ser aldrig adressen.
  * @param {boolean} [props.namnLaddas] (0.240.0) Sant medan appen hämtar namn eller adresser till medlemmarna. En rad som ännu saknar båda säger då
  *   "Hämtar namn …" i stället för reserven. CP 2026-11-18: "Namn Saknas skall aldrig finnas inte ens under progress."

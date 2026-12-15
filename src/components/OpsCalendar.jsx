@@ -254,9 +254,10 @@ function Datumpiller({ dayKey, onTaBort, order, locale }) {
       className={cx("ops-contrast-panel relative mr-2 mb-1 inline-flex shrink-0 animate-svep items-center rounded-full bg-contrast-panel py-1.5 pl-3.5 text-etikett font-semibold text-ink shadow-md", onTaBort ? "pr-6" : "pr-3.5")}
     >
       {text}
-      {/* ⛔ KRYSSET ÄR ETT RUNT MÄRKE I PILLRETS HÖRN, PÅ VARJE PILLER (0.37.0), som SS-appen (`DayDetailPanel.js`, top -8,
-          right -8, 20 px). 0.36.0 hade krysset bara när flera dagar var valda, med skälet att det annars gör samma sak som
-          panelens stängkryss; SS-appen har det ändå, och CP:s förebild är SS-appen. 44 px träffyta runt märket. */}
+      {/* ⛔ KRYSSET ÄR ETT RUNT MÄRKE I PILLRETS HÖRN (0.37.0), som SS-appen (`DayDetailPanel.js`, top -8, right -8, 20 px), 44 px
+          träffyta runt märket. ⛔ BARA NÄR FLERA DAGAR ÄR VALDA (0.322.1, lifehub.app#1338, mac2023:s svep 2026-12-15: "två
+          stängknappar samtidigt"). Med en dag gör pillrets kryss exakt samma sak som panelens stängkryss, och två knappar med samma
+          verkan får läsaren att leta efter skillnaden. 0.37.0 följde SS-appen här; förebilden är ett golv, inte ett tak (regel 13). */}
       {onTaBort ? (
       <button
         type="button"
@@ -529,6 +530,45 @@ export function synligaManader(rulle, huvud) {
 const DAGPANEL_TAK = 0.75;
 
 /**
+ * Postlistans rullyta i dagpanelen, med SS-appens tak på 140 px (`abEventsScroll`).
+ * ⛔ DET SYNS ATT DET FINNS MER (lifehub.app#1338, mac2023:s svep 2026-12-15: listan "klipps mitt i en rad ('Resa till Visb…') utan att
+ * något visar att man kan rulla"). Ligger det rader under kanten tonas listans nederkant ut, och tonen försvinner när man rullat till
+ * slutet. Mäts vid start, vid rullning och när storleken ändras.
+ * @param {{ children: import("react").ReactNode }} props
+ */
+function Postrulle({ children }) {
+  const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [mer, setMer] = useState(false);
+  const mat = useCallback(() => {
+    const el = ref.current;
+    if (el) setMer(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+  }, []);
+  // Innehållet kan ha ändrats (en annan dag, fler poster): mät efter varje ritning. Samma värde ger ingen ny ritning.
+  useLayoutEffect(mat);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    el.addEventListener("scroll", mat, { passive: true });
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(mat) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", mat);
+      ro?.disconnect();
+    };
+  }, [mat]);
+  return (
+    <div
+      ref={ref}
+      data-postrulle=""
+      data-mer-under={mer ? "" : undefined}
+      className={cx("max-h-35 overflow-y-auto overscroll-contain", mer && "[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]")}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
  * De valda dagarnas poster: piller överst, korten till vänster, antalet och skapa-rutan till höger.
  *
  * ══ ⛔ VAR DEN LIGGER, OCH VARFÖR DET ÄR TVÅ OLIKA SVAR ════════════════
@@ -593,7 +633,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
   const avsnitt = mina.length > 0 && gruppens.length > 0 ? [{ rubrik: "Grupp", rader: gruppens }, { rubrik: "Mina", rader: mina }] : [{ rubrik: "", rader }];
 
   return (
-    <section ref={panelYta} aria-label={name} data-dagpanel="" data-ops-doljer-flytande-skapa="" className="flex w-full flex-col gap-2 p-3 lg:p-0">
+    <section ref={panelYta} aria-label={name} data-dagpanel="" data-ops-doljer-flytande-skapa="" className="flex w-full flex-col gap-2 px-1 py-3 lg:p-0">
       {/*
        * ⛔ PILLREN OCH STÄNGKRYSSET ÄR TVÅ YTOR (bolag-ops#556). Före det delade de en
        * `flex-wrap`-rad där stängkrysset hade `ml-auto`: när flera dagar valdes klämdes
@@ -603,7 +643,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
       <div className="flex items-start gap-2 pt-3.5">
         <div data-datumpiller-rad="" className="flex min-w-0 flex-1 flex-wrap content-start gap-x-1 gap-y-2">
           {days.map((d, i) => (
-            <Datumpiller key={d.dayKey} dayKey={d.dayKey} onTaBort={oversikt ? null : onTaBort} order={i} locale={locale} />
+            <Datumpiller key={d.dayKey} dayKey={d.dayKey} onTaBort={oversikt || !flera ? null : onTaBort} order={i} locale={locale} />
           ))}
         </div>
         {/* ⛔ KRYSSET BÄR RUBRIKEN I SITT NAMN. "Stäng" ensamt säger inte vad som
@@ -639,7 +679,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
             <p className="m-0 py-2 text-meta text-ink-muted">Inga poster {flera ? "de valda dagarna" : "den här dagen"}.</p>
           ) : (
             // ⛔ TAKET ÄR SS-APPENS 140 PX (`abEventsScroll`), och bubblan rullar invändigt, inte kalendern bakom.
-            <div data-postrulle="" className="max-h-35 overflow-y-auto overscroll-contain">
+            <Postrulle>
               {avsnitt.map((a, ai) => (
                 <div key={a.rubrik || "alla"}>
                   {a.rubrik ? <p data-postrubrik={a.rubrik} className="m-0 pt-1 pb-1 text-mikro font-semibold uppercase tracking-wider text-ink-muted">{a.rubrik}</p> : null}
@@ -661,7 +701,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
                   </div>
                 </div>
               ))}
-            </div>
+            </Postrulle>
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -1719,7 +1759,9 @@ export function OpsCalendar({
    * webbläsarens helskärm där den finns, annars ett fast lager. Ytan finns alltid i trädet, eftersom helskärmen måste begäras på ett element som redan finns, i själva trycket.
    */
   const arRam = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const { lage: arLage, oppna: oppnaAr, avsluta: stangAr } = useHelskarm(arRam);
+  // ⛔ LAGRET PÅ iPHONE (lifehub.app#1337, CP 2026-12-15: "Den stänger när man försöker scrolla"). Webbläsarens helskärm stängs av ett svep
+  // nedåt på iPhone och iPad, och årsvyn rullas just så. Kartan valde lagret av samma skäl (`undvikSvep`, se `useHelskarm`).
+  const { lage: arLage, oppna: oppnaAr, avsluta: stangAr } = useHelskarm(arRam, { undvikSvep: true });
   const [arVisat, setArVisat] = useState(() => (today ?? new Date()).getFullYear());
   const arKnapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
   // ⛔ FOKUS TILLBAKA PÅ KNAPPEN NÄR ÅRET STÄNGS, hur det än stängs (krysset, Escape, webbläsarens egen helskärm, ett tryck på en dag). Annars hamnar det på

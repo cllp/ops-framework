@@ -2881,7 +2881,7 @@ function OpsAppShellRitad({
           `top-(--safe-top)` utan padding: den satt 47 px NED, och remsan ovanför, statusfältets höjd, var otäckt, så sidan
           rullade förbi bakom klockan och headern såg ut att flyta. `check-skalyta` avsnitt 21 emulerar zonerna (`--safe-top: 47px`)
           och mäter att headern börjar vid y = 0. Övriga fasta ytor räknar redan `safe-top + topbar-height`, det är headerns nya höjd. */}
-      <header className={cx("sticky top-0 pt-(--safe-top)", flytandeNavigering ? "bg-canvas" : "border-b border-transparent bg-surface", snabbmenyer && skapaMeny ? "z-(--z-dropdown)" : "z-(--z-chrome)")}>
+      <header data-ops-topprad="" className={cx("sticky top-0 pt-(--safe-top)", flytandeNavigering ? "bg-canvas" : "border-b border-transparent bg-surface", snabbmenyer && skapaMeny ? "z-(--z-dropdown)" : "z-(--z-chrome)")}>
         {/*
           ⛔ TRE KOLUMNER PÅ md+, TVÅ UNDER.
 
