@@ -633,12 +633,21 @@ try {
         });
         const direktUnder = await skillnadMotSidan(page, r.ytaTopp + 1, 2);
         const efterToningen = await skillnadMotSidan(page, r.ytaTopp + 24, 40);
-        matt.push(`${namn}: den fasta raden ${r.fastTopp} till ${r.fastBotten}, listan börjar ${r.ytaTopp}, direkt under raden ${direktUnder}, efter toningen ${efterToningen}, dokumentet rullat ${r.dok}`);
+        // ⛔ Samma remsa utan toningen (0.328.0 efter 0.327.0, cllp/lifehub.app#1346 och #1351). Remsan ligger 1 till 2 px under ytans överkant, där
+        // masken släpper igenom högst 2/18 av innehållet (`--toning-langd` 18 px). Med glasets äldre rader låg ett mellanrum där vid 260 px, och då
+        // räckte TONAT; listraden från 1346 lägger en textrad precis i kanten, och den ger 28 med fungerande toning. Kravet mäter därför toningen mot
+        // vad som faktiskt står där: tonat är högst TONAT, eller högst 15 procent av samma remsa utan mask (en toning som inte börjar vid kanten ger 100).
+        if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `fast-rad-390-${tema}-rullad.png`) });
+        const utanToning = await page.evaluate(() => {
+          const y = /** @type {HTMLElement} */ (document.querySelector("[data-ops-rullyta]"));
+          y.style.setProperty("mask-image", "none");
+          y.style.setProperty("-webkit-mask-image", "none");
+        }).then(() => skillnadMotSidan(page, r.ytaTopp + 1, 2));
+        matt.push(`${namn}: den fasta raden ${r.fastTopp} till ${r.fastBotten}, listan börjar ${r.ytaTopp}, direkt under raden ${direktUnder} (utan toningen ${utanToning}), efter toningen ${efterToningen}, dokumentet rullat ${r.dok}`);
         krav(r.ytaTopp >= r.fastBotten - 0.5, `${namn}: listan börjar vid ${r.ytaTopp}, ovanför den fasta radens underkant (${r.fastBotten}): innehåll syns bakom den.`);
         krav(r.dok === 0 && r.fastTopp >= r.huvudBotten - 0.5, `${namn}: den fasta raden står inte fast under toppraden (rullat ${r.dok}, raden ${r.fastTopp}, huvudet ${r.huvudBotten}).`);
-        krav(direktUnder <= TONAT, `${namn}: innehållet syns direkt under den fasta raden (skillnad ${direktUnder}), toningen börjar inte vid dess underkant.`);
+        krav(direktUnder <= TONAT || direktUnder <= utanToning * 0.15, `${namn}: innehållet syns direkt under den fasta raden (skillnad ${direktUnder}, utan toningen ${utanToning}), toningen börjar inte vid dess underkant.`);
         krav(efterToningen >= 40, `${namn}: inget innehåll syns efter toningen (skillnad ${efterToningen}, golv).`);
-        if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `fast-rad-390-${tema}-rullad.png`) });
       } catch (fel) {
         krav(false, `${namn}: ${String(/** @type {Error} */ (fel).message).split("\n")[0]}`);
       } finally {
