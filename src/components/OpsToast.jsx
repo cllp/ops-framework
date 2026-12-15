@@ -5,6 +5,7 @@ import { ordet } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { ANGRA_MS } from "./OpsSvepRad.jsx";
+import { OVANFOR_PANEL } from "../lib/panellager.js";
 import { KryssIkon } from "./icons.jsx";
 
 /**
@@ -170,14 +171,16 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
         {/* Botteninset räknar in säker yta OCH bottenradens höjd under md, annars
             hamnar toasten bakom/under bottennavigeringen på en telefon. På
             desktop finns ingen bottenrad, så då räcker den säkra ytan. */}
-        <Toast.Viewport className="fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
+        {/* ⛔ OVANFÖR EN ÖPPEN PANEL (cllp/lifehub.app#1218): en modal gör resten av sidan otryckbar (`pointer-events: none` på kroppen), så en varning som lades medan dialogen var öppen
+            gick inte att stänga, och ett tryck på dess kryss räknades som ett tryck utanför och stängde dialogen. Samma märke och samma `pointer-events-auto` som TALK:s yta och bottenraden. */}
+        <Toast.Viewport {...{ [OVANFOR_PANEL]: "" }} className="pointer-events-auto fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
       </Toast.Provider>
     </ToastContext.Provider>
   );
 }
 
 /**
- * @returns {{ show: (t: { title: string, description?: string, tone?: "success"|"danger"|"info", atgard?: Toastatgard, kompakt?: boolean, nyckel?: string }) => void }}
+ * @returns {{ show: (t: { title: string, description?: string, tone?: "success"|"danger"|"info", atgard?: Toastatgard, kvar?: boolean, kompakt?: boolean, nyckel?: string }) => void }}
  */
 export function useOpsToast() {
   const ctx = useContext(ToastContext);

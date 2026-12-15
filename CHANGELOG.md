@@ -9,6 +9,23 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.323.0
+
+Påminnelsen ur TALK varnar flytande och inte med en gul ruta (cllp/lifehub.app#1218, beslutet i #1310). CP 2026-12-08: "Kunde inte spara en påminnelse. Se gul."
+Hindret (vad som saknas) stod som en gul `OpsBanner` mitt i dialogen, ett läsfel som en röd, och dialogen blev högre och tryckte undan fälten.
+
+### Ändrat
+
+- **`OpsTalkPaminnelse`:** hindret, ett läsfel och ett misslyckat sparande visas i `OpsToast` (kvar tills de stängs, med kryss, en varning per slag, och
+  en stängd varning kommer inte tillbaka förrän hindret ändras). Hindrets `atgard.onClick` är toastens åtgärdsknapp, och `atgard.spara` är fortfarande Spara-knappen.
+  Texten ligger också som `sr-only` i dialogen, eftersom Radix döljer allt utanför dialogen för skärmläsare. Fältfelet "Fyll i rubrik, dag och tid" står kvar under fälten.
+  **Kräver `OpsToastProvider`** (skalet har den). Utan den kastar `useOpsToast`, som förut.
+
+### Rättat
+
+- **`OpsToast` över en öppen dialog:** viewporten saknade `pointer-events-auto` och märket `OVANFOR_PANEL`. En modal gör resten av sidan otryckbar och räknar ett tryck
+  utanför som att dialogen ska stängas, så en varning som lades medan en dialog var öppen gick inte att stänga och ett tryck på krysset stängde dialogen. Samma märke som TALK:s yta och bottenraden.
+
 ## 0.322.0
 
 Idag 2.4 del 2 (lifehub.app#1240, CP:s beslut 2026-12-14): svepet, långtrycket, svaret i raden och rubrikens vikt. Allt gäller radlistan
