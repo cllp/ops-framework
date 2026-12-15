@@ -17,7 +17,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { useKalenderSynlighet, webblasarlagring } from "../lib/useKalenderSynlighet.js";
 import { useHandelseOppnare } from "../lib/handelsekontext.js";
 import { LANGTRYCK_MS } from "../lib/talk.js";
-import { BRICKA_GRANS, BRICKA_MINSTA_OVERHANG, Dagruta } from "./OpsCalendarDagruta.jsx";
+import { BRICKA_GRANS_CSS, BRICKA_MINSTA_OVERHANG, Dagruta } from "./OpsCalendarDagruta.jsx";
 import { HandelseLank } from "./HandelseLank.jsx";
 import { DOLD_RAD_KLASS, OpsDoldMarke } from "./OpsDoldMarke.jsx";
 import {
@@ -1342,7 +1342,9 @@ const VECKOKOLUMN = 32;
 export function kantluft(veckonummer) {
   const kolumner = 7;
   const g = (veckonummer ? kolumner : kolumner - 1) * RUTNAT_GAP + (veckonummer ? VECKOKOLUMN : 0);
-  return `max(${BRICKA_MINSTA_OVERHANG}px, calc((${kolumner * BRICKA_GRANS + g}px - 100%) / ${kolumner - 2}))`;
+  // ⛔ Gränsen följer siffrornas storlek som brickans (`BRICKA_GRANS_CSS`, cllp/lifehub.app#1350), så marginalen rymmer överhänget
+  // också vid Mellan och Stor. Vid faktorn 1 är talen de förra.
+  return `max(${BRICKA_MINSTA_OVERHANG}px, calc((${kolumner} * ${BRICKA_GRANS_CSS} + ${g}px - 100%) / ${kolumner - 2}))`;
 }
 
 /**

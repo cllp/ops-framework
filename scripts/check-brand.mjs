@@ -466,8 +466,11 @@ try {
 
   // 7. Egen OLAGRAD CSS vinner utan !important.
   // `h1 { letter-spacing: 0.02em }` i exemplet: 0,02 av rubrikens egen storlek (20 px = 0.4px). `tracking-tight` är -0,025em, alltså negativt.
-  const vantadSparrning = `${+(0.02 * parseFloat(egenLjus.appRubrikStorlek)).toFixed(2)}px`;
-  krav(egenLjus.appRubrikSparrning !== brandLjus.appRubrikSparrning && egenLjus.appRubrikSparrning === vantadSparrning, `en olagrad h1-regel ska slå verktygsklassen tracking-tight: ${egenLjus.appRubrikSparrning} (väntat ${vantadSparrning} = 0,02em av ${egenLjus.appRubrikStorlek})`);
+  // ⛔ cllp/lifehub.app#1350: talen jämförs, inte strängar avrundade till två decimaler. Rubrikens storlek är inte längre ett helt
+  // antal pixlar (förvalet Mellan är 1,15, alltså 16,1 px), och webbläsaren ger då 0.322px, som en avrundad sträng aldrig träffar.
+  // Kravet är detsamma: spärrningen är rubrikens egen storlek gånger 0,02, på en tusendels pixel.
+  const vantadSparrning = 0.02 * parseFloat(egenLjus.appRubrikStorlek);
+  krav(egenLjus.appRubrikSparrning !== brandLjus.appRubrikSparrning && Math.abs(parseFloat(egenLjus.appRubrikSparrning) - vantadSparrning) < 0.001, `en olagrad h1-regel ska slå verktygsklassen tracking-tight: ${egenLjus.appRubrikSparrning} (väntat ${+vantadSparrning.toFixed(3)}px = 0,02em av ${egenLjus.appRubrikStorlek})`);
   krav(egenLjus.sidoytaBredd === "896px", `en olagrad .ops-sidoyta-regel ska slå ramverkets: ${egenLjus.sidoytaBredd} (väntat 896px = 56rem)`);
   krav(egenLjus.knappBakgrund === rgb("#123456"), `en olagrad :root { --color-accent } ska gälla i ljust läge: ${egenLjus.knappBakgrund}`);
   krav(

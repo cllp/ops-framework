@@ -363,7 +363,10 @@ function Dagnummer({ day, isToday, vald, children }) {
         data-dagnummer=""
         className={cx(
           // ⛔ 28 PX SÅ LÄNGE RUTAN RYMMER DET, SMALARE UNDER: `clamp(14, 2 x radbredd - 38, 28)`. Se `Hornbrickor`.
-          "flex aspect-square w-[clamp(14px,calc(200%-38px),28px)] shrink-0 items-center justify-center text-meta font-semibold leading-none tabular-nums sm:aspect-auto sm:w-auto sm:text-etikett sm:leading-none",
+          // ⛔ GOLVET ÄR 14 PX GÅNGER TEXTSKALAN (cllp/lifehub.app#1350): två siffror i `text-meta` är cirka 14 px breda vid faktorn 1, och
+          // vid Mellan (1,15) var de bredare än en ruta på 14 px och gick ut över den inre ramen vid 320 px (mätt i `kalenderramar-matt`).
+          // Rutan krymper fortfarande bara där brickan annars hade täckt siffran, men aldrig under siffrorna den bär. Vid faktorn 1 som förut.
+          "flex aspect-square w-[clamp(calc(14px*var(--textskala,1)),calc(200%-38px),28px)] shrink-0 items-center justify-center text-meta font-semibold leading-none tabular-nums sm:aspect-auto sm:w-auto sm:text-etikett sm:leading-none",
           isToday ? "ops-contrast-panel rounded-full bg-contrast-panel text-ink sm:px-1.5 sm:py-px" : cx("text-ink", vald && "font-semibold"),
         )}
       >
@@ -494,8 +497,18 @@ export const BRICKA_MINSTA_OVERHANG = 4;
 export const BRICKA_GRANS = 40;
 /** Rutans kant, 1 px: `right` räknas från innerkanten, överhänget från ytterkanten. */
 const RUTANS_KANT = 1;
+/** Två siffror i `text-meta` vid faktorn 1, cirka 14 px: den del av `BRICKA_GRANS` som är text. Resten (26 px) är luft och brickan. */
+const BRICKA_SIFFROR = 14;
+/**
+ * ⛔ GRÄNSEN FÖLJER SIFFRORNAS STORLEK (cllp/lifehub.app#1350). `BRICKA_GRANS` är två siffror, luften och brickan. Siffrorna är en roll och
+ * växer med `--textskala` (förvalet Mellan är 1,15 sedan CP 2026-12-15), brickans cirkel är 20 px i alla lägen. Med en fast gräns på 40 px
+ * krockade brickan med siffran vid 320 px (mätt i `kalenderramar-matt`), och med hela gränsen gånger textskalan sköt brickan in över
+ * nästa dags siffra. Gränsen är därför `26 + 14 x textskala`: siffrornas del växer, inget annat. Vid faktorn 1 är den 40 som förut, och
+ * rullytans marginal (`kantluft` i `OpsCalendar`) räknas med samma uttryck.
+ */
+export const BRICKA_GRANS_CSS = `(${BRICKA_GRANS - BRICKA_SIFFROR}px + ${BRICKA_SIFFROR}px * var(--textskala, 1))`;
 /** `right` för klustret: innerbredd P = rutbredd - 2 x kant, överhänget o = -right - kant = GRANS - rutbredd, alltså right = P - (GRANS - kant). */
-const BRICKA_HOGER = `min(${-(BRICKA_MINSTA_OVERHANG + RUTANS_KANT)}px, calc(100% - ${BRICKA_GRANS - 2 * RUTANS_KANT + RUTANS_KANT}px))`;
+const BRICKA_HOGER = `min(${-(BRICKA_MINSTA_OVERHANG + RUTANS_KANT)}px, calc(100% - (${BRICKA_GRANS_CSS} - ${RUTANS_KANT}px)))`;
 
 /**
  * Räknarens text: ingen under 2 (SS `blockedCount > 1`, `dayLayers.length > 1`), siffran till 9, och `9+` från 10.
@@ -550,8 +563,11 @@ function Hornbrickor({ borta, lager, lagerText }) {
         </Bricka>
       ) : null}
       {lager > 0 ? (
-        <Bricka id="lager" antal={lager} text={lagerText} farg="-mt-1 border-ink-muted text-ink-muted">
+        <Bricka id="lager" antal={lager} text={lagerText} farg={cx("-mt-1 border-ink-muted text-ink-muted", lagerText && "[&>svg]:size-[calc(19px-10px*var(--textskala,1))]")}>
           {/* ⛔ "+N" ÄR BREDARE ÄN EN RÄKNARE (0.151.0): plustecknet och siffran är 10 px, med en ikon på 10 px går innehållet 0,9 px över cirkelns kant (mätt). Ikonen är 9 px och spärrningen tätare. */}
+          {/* ⛔ OCH IKONEN GER PLATS NÄR TEXTEN VÄXER (cllp/lifehub.app#1350): "+N" är text och följer textstorleken, cirkeln är 20 px i alla lägen (en
+              större cirkel krockade med siffran eller nästa dags ram vid 320 px). Ikonen är därför `19 - 10 x textskala` px: 9 vid faktorn 1 som förut,
+              7,5 vid Mellan och 6 vid Stor, så att texten ryms (vid Mellan gick "+1" annars 0,36 px ut över kanten, mätt). Texten krymper aldrig. */}
           <LagerIkon size={lagerText ? 9 : 10} />
         </Bricka>
       ) : null}
