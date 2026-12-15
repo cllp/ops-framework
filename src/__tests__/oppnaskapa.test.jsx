@@ -47,7 +47,7 @@ describe("⛔ en skapa-post som dyker upp efter monteringen", () => {
     rerender(<Skal skapa={{ ...skapa1, grupp: grupp() }} />);
     await waitFor(() => expect(panelen()).not.toBeNull());
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Avbryt|Stäng/ }));
+    await user.click(screen.getByRole("button", { name: "Avbryt" }));
     await waitFor(() => expect(panelen()).toBeNull());
     await act(async () => {});
     // En ny nyckel dyker upp och skalet renderas om: panelen ska förbli stängd.

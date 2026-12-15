@@ -4,8 +4,8 @@ import { huvudknappKlass } from "../lib/radKlass.js";
 import { OpsCountBadge, OpsFelBadge } from "./counter.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsTooltip } from "./OpsTooltip.jsx";
-import { useSkapaGenvag } from "./OpsSkapaGenvag.jsx";
-import { validateSkapaNyckel } from "../lib/nav.js";
+import { useVerktygGenvag } from "./OpsSkapaGenvag.jsx";
+import { validateLangtryck, validateSkapaNyckel } from "../lib/nav.js";
 
 /**
  * En destination som en ikon, för åtgärdsklustret längst till höger i toppraden.
@@ -57,8 +57,11 @@ import { validateSkapaNyckel } from "../lib/nav.js";
  *   ger `skapa="arende"`: håll in ikonen så öppnas "Nytt ärende". CP 2026-10-14: "under Ärenden blir det Skapa ärende". Skalet
  *   öppnar nyckeln med sin `oppnaSkapa`. Utanför skalet, eller när nyckeln saknar mottagare, går ikonen inte att hålla in, och
  *   ett vanligt tryck navigerar som förut. Se `OpsSkapaGenvag.jsx`.
+ * @param {import("../lib/nav.js").Langtrycket | null} [props.langtryck] (0.329.0, lifehub.app#1349) Appens eget långtryck, `{ etikett, onLangtryck }`, för ett
+ *   "Ny …" som bara appen vet hur man öppnar (Ny anteckning i Biblioteket). Samma form som bottenradens post, och inte tillsammans med `skapa`.
+ *   Ikonen dämpas medan den hålls, som i bottenraden (`LANGTRYCK_SYNS`).
  */
-export function OpsIconLink({ href, icon, label, onNavigate, badge, badgeText = "nya", badgeFler = false, badgeFel, active = false, kvarIHuvudet = false, avatar = false, skapa }) {
+export function OpsIconLink({ href, icon, label, onNavigate, badge, badgeText = "nya", badgeFler = false, badgeFel, active = false, kvarIHuvudet = false, avatar = false, skapa, langtryck }) {
   void kvarIHuvudet;
   if (!label) {
     throw new Error(
@@ -66,7 +69,8 @@ export function OpsIconLink({ href, icon, label, onNavigate, badge, badgeText = 
     );
   }
   validateSkapaNyckel(skapa, "OpsIconLink", label);
-  const genvag = useSkapaGenvag(skapa, label);
+  validateLangtryck({ label, skapa, langtryck }, "OpsIconLink");
+  const genvag = useVerktygGenvag({ skapa, langtryck, label });
 
   if (badgeFel !== undefined && badgeFel !== null && (typeof badgeFel !== "string" || !badgeFel.trim())) {
     throw new Error("OpsIconLink: badgeFel måste vara orden som säger vad som gick fel (eller utelämnas). Ett felmärke utan ord är ett utropstecken ingen kan läsa upp.");
@@ -78,7 +82,8 @@ export function OpsIconLink({ href, icon, label, onNavigate, badge, badgeText = 
     <a
       href={href}
       {...genvag.handelser}
-      data-skapa-genvag={genvag.aktiv ? skapa ?? undefined : undefined}
+      data-skapa-genvag={genvag.aktiv && !langtryck ? skapa ?? undefined : undefined}
+      data-langtryck={genvag.aktiv && langtryck ? "" : undefined}
       aria-keyshortcuts={genvag.kortkommando}
       onClick={(e) => {
         genvag.tryckt();

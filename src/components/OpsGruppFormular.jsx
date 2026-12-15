@@ -8,6 +8,7 @@ import { kulorTillFarg } from "../lib/gruppfarg.js";
 import { OpsGruppmarkeValjare } from "./OpsGruppmarkeValjare.jsx";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsButton } from "./OpsButton.jsx";
+import { OpsMerInstallningar } from "./OpsDisclosure.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsPill } from "./OpsPill.jsx";
@@ -78,7 +79,7 @@ import { useSkapaPanelStatus } from "./skapaPanelStatus.js";
 
 /**
  * @typedef {object} GruppFormularEtiketter
- * @property {string} [visuellIdentitet] "Visuell identitet".
+ * @property {string} [visuellIdentitet] "Visuell identitet". (0.329.0) Ritas inte längre: panelen har inga versala rubriker (cllp/lifehub.app#1348).
  * @property {string} [fargOchIkon] "Färg och ikon".
  * @property {string} [bildFargOchIkon] "Bild, färg och ikon": raden när gruppen kan få en bild (#905). Utan ordet bild letar den som vill byta ut ikonen mot en bild inte här.
  * @property {string} [visuellIdentitetHint]
@@ -121,7 +122,7 @@ import { useSkapaPanelStatus } from "./skapaPanelStatus.js";
  * @property {string} [epostDubblett] Felet när adressen redan är tillagd.
  * @property {string} [medlemmarHint]
  * @property {Record<"admin"|"medlem", string>} [roller]
- * @property {string} [merInstallningar]
+ * @property {string} [merInstallningar] (0.329.0) Ritas inte längre: raden är `OpsMerInstallningar`, med ramverkets ord på appens språk.
  * @property {string} [epostsprak] "E-postspråk".
  * @property {string} [epostsprakHint]
  * @property {Record<"sv"|"en", string>} [spraknamn]
@@ -348,7 +349,6 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
   const [bildArbete, setBildArbete] = useState(false);
   const [bildFel, setBildFel] = useState("");
   const [identitetOppen, setIdentitetOppen] = useState(false);
-  const [merOppet, setMerOppet] = useState(false);
   const [inbjudna, setInbjudna] = useState(/** @type {Array<{ epost: string, roll: "admin"|"medlem" }>} */ ([]));
   const [nyEpost, setNyEpost] = useState("");
   const [nyRoll, setNyRoll] = useState(/** @type {"admin"|"medlem"} */ ("medlem"));
@@ -383,7 +383,6 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
   const huvudmenyKvar = huvudmenyInom(befintlig?.huvudmeny, valdaModuler);
 
   const identitetId = useId();
-  const merId = useId();
   const idPrefix = useId();
 
   const marke = useMemo(() => gruppmarkeProps({ id: befintlig?.id, farg, ikon }, "ny-grupp"), [befintlig?.id, farg, ikon]);
@@ -531,14 +530,15 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
       ) : null}
 
       {/* ── 1. Visuell identitet (SS ManageGroupModalGroupImages.jsx:34-45) ───────────────────────────── */}
+      {/* ⛔ (0.329.0, cllp/lifehub.app#1348) Ingen versal rubrik och ingen ruta: CP 2026-12-15, mönstret för panelerna (punkt 7) är inga egna ytor,
+          ramar eller versala rubriker inne i panelen. Raden är märket, vad det är och pilen; det utfällda står i samma linje som fälten. */}
       <div data-gruppidentitet="">
-        <p className="m-0 mb-1.5 text-sektion uppercase text-ink-muted">{t.visuellIdentitet}</p>
         <button
           type="button"
           onClick={() => setIdentitetOppen((v) => !v)}
           aria-expanded={identitetOppen}
           aria-controls={identitetId}
-          className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-base border border-line-strong bg-surface px-3 py-3 text-left transition-colors duration-(--duration-fast) ease-standard hover:border-accent/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-base py-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >
           {/* ⛔ FÖRHANDSVISNINGEN ÄR DEKORATION FÖR SKÄRMLÄSAREN: knappens text säger vad raden är, och märket har inget eget namn att läsa upp
               (gruppen är inte skapad än, och en "Gruppnamn"-bild bredvid fältet med samma namn är två saker med samma etikett). */}
@@ -555,7 +555,7 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
         </button>
 
         {identitetOppen ? (
-          <div id={identitetId} className="mt-3 flex flex-col gap-3 rounded-base border border-line bg-canvas p-3">
+          <div id={identitetId} className="mt-3 flex flex-col gap-3">
             {/* ⛔ BILDEN FÖRST (#905). Den stod under ikonrutnätet, och på en telefon fick den som ville ha en bild rulla förbi ett tjugotal ikoner
                 för att hitta knappen. Redigeras en grupp utan uppladdning finns ingenting att säga här, och då ritas inget. */}
             {!redigerar || onLaddaUppBild ? (
@@ -760,7 +760,7 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
         {inbjudna.length > 0 ? (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {inbjudna.map((r) => (
-              <li key={r.epost} className="flex min-h-11 items-center gap-2 rounded-base border border-line bg-surface pl-3 pr-1">
+              <li key={r.epost} className="flex min-h-11 items-center gap-2">
                 <span className="min-w-0 flex-1 truncate text-etikett text-ink">{r.epost}</span>
                 <OpsPill tone={r.roll === "admin" ? "info" : "neutral"}>{t.roller[r.roll]}</OpsPill>
                 <button
@@ -780,21 +780,11 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
       ) : null}
 
       {/* ── 4. Mer inställningar (SS MoreSettingsDisclosure.jsx:56-100), hopfälld ────────────────────── */}
+      {/* ⛔ (0.329.0, cllp/lifehub.app#1348) Ramverkets rad (`OpsMerInstallningar`), inte en egen knapp med streck ovanför: samma rad, samma ord
+          och samma vänsterkant som i varje annan panel. ⛔ INGET STRECK under Medlemmar (del av cllp/lifehub.app#1346, CP 2026-12-15: "Får du bort
+          dessa jävla streck????"): förut en `<hr>` här, nu skiljer formulärets `gap-4` delarna åt. Provet står i `gruppformular.test.jsx`. */}
       <div data-mer-installningar="">
-        <hr className="m-0 border-0 border-t border-line" />
-        <button
-          type="button"
-          onClick={() => setMerOppet((v) => !v)}
-          aria-expanded={merOppet}
-          aria-controls={merId}
-          className="flex min-h-11 cursor-pointer items-center gap-2 py-2 text-etikett font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-        >
-          <span>{t.merInstallningar}</span>
-          <span aria-hidden="true" className={cx("transition-transform duration-200", merOppet && "rotate-180")}>
-            <ChevronNedIkon />
-          </span>
-        </button>
-        <div id={merId} role="region" aria-label={t.merInstallningar} hidden={!merOppet} className="flex flex-col gap-4 pt-3">
+        <OpsMerInstallningar sprak={sprak}>
           <OpsField label={t.epostsprak} hint={t.epostsprakHint}>
             <OpsSelect
               value={epostsprak}
@@ -803,7 +793,7 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
               disabled={upptagen}
             />
           </OpsField>
-        </div>
+        </OpsMerInstallningar>
       </div>
 
       {upptagen && !panelSkriver ? (

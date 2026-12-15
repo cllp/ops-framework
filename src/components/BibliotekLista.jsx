@@ -529,7 +529,7 @@ export function LaggILista({ post, listor, onSpara, onKlar }) {
       <OpsField label={lo("nyLista", sprak)} error={fel || undefined}>
         <div className="flex min-w-0 items-start gap-2">
           <div className="min-w-0 flex-1">
-            <OpsInput value={namn} onChange={setNamn} maxLength={MAX_BIBLIOTEKRUBRIK} tal={false} placeholder={lo("namnPaListan", sprak)} />
+            <OpsInput value={namn} onChange={setNamn} maxLength={MAX_BIBLIOTEKRUBRIK} placeholder={lo("namnPaListan", sprak)} />
           </div>
           <OpsButton variant="primary" busy={pagar} onClick={skapaNy}>{lo("skapaLista", sprak)}</OpsButton>
         </div>

@@ -84,7 +84,8 @@ export const ORD_OPSFARGVAL = {
   morktLage: { sv: "Mörkt", en: "Dark" },
   /** Fältets hjälptext i kulörläget, för den som inte har en egen (kalendrarna): `OpsField hint`. */
   kulorHint: { sv: "Ljusheten följer temat, ljust eller mörkt, så färgen alltid går att läsa.", en: "The lightness follows light and dark mode, so the colour can always be read." },
-  platser: { sv: "Platser i paletten", en: "Places in the palette" },
+  // (cllp/lifehub.app#1343) Rubriken över valen. Den som väljer ser färger med namn, inte platser i en palett.
+  platser: { sv: "Färger", en: "Colours" },
 };
 
 /** @param {string} mall @param {Record<string, string | number>} varden */
@@ -505,7 +506,8 @@ function Palettval({ value, onChange, disabled = false, ariaLabel, platser = [] 
                   ar && "bg-accent-subtle font-medium",
                 )}
               >
-                <span aria-hidden="true" className={cx("inline-block size-7 shrink-0 rounded-base border border-line", p.klass)} />
+                {/* ⛔ EN PRICK, SOM I KALENDERN (cllp/lifehub.app#1343). Färgen syns som prick där, och valet visar samma form. */}
+                <span aria-hidden="true" data-fargval-prick="" className={cx("inline-block size-3 shrink-0 rounded-full", p.klass)} />
                 <span className="flex-1 text-start">{p.namn}</span>
                 {ar ? <BockIkon size={16} /> : null}
               </button>

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 import { OpsTextstorlek } from "../components/OpsTextstorlek.jsx";
-import { getTextstorlek, initTextstorlek, setTextstorlek, TEXTSKALOR, TEXTSTORLEKAR } from "../lib/textstorlek.js";
+import { FORVALD_TEXTSTORLEK, getTextstorlek, initTextstorlek, setTextstorlek, TEXTSKALA_EN, TEXTSKALOR, TEXTSTORLEKAR } from "../lib/textstorlek.js";
+import { byggTextstorlek } from "../../scripts/generate-tokens.mjs";
 import { byggAnvandare } from "../lib/grupp.js";
 import { createMemorySource } from "../data/adapters.js";
 import { sakerstallAnvandare, sparaInstallningar } from "../lib/profil.js";
@@ -28,11 +29,23 @@ afterEach(() => {
 });
 
 describe("textstorleken på enheten", () => {
-  it("tre lägen, Mellan är 1 och i mitten", () => {
+  // cllp/lifehub.app#1350 (CP 2026-12-15, "Ja, flytta upp lägena."): Liten är fixturens storlek (1), Mellan, förvalet, är
+  // 1,15 och Stor 1,3. Till dess var de 0,9, 1 och 1,15.
+  it("tre lägen, uppflyttade ett steg: Liten 1, Mellan 1,15 (förvalet), Stor 1,3", () => {
     expect(TEXTSTORLEKAR).toEqual(["liten", "mellan", "stor"]);
-    expect(TEXTSKALOR.mellan).toBe(1);
-    expect(TEXTSKALOR.liten).toBeLessThan(1);
-    expect(TEXTSKALOR.stor).toBeGreaterThan(1);
+    expect(TEXTSKALOR).toEqual({ liten: 1, mellan: 1.15, stor: 1.3 });
+    expect(FORVALD_TEXTSTORLEK).toBe("mellan");
+    expect(TEXTSKALA_EN).toBe("liten");
+  });
+
+  it("tokens.css bär förvalets faktor på :root och en väljare för varje annat läge, härlett ur TEXTSKALOR", () => {
+    const css = byggTextstorlek();
+    expect(css).toContain(`:root {\n    --textskala: ${TEXTSKALOR[FORVALD_TEXTSTORLEK]};`);
+    for (const lage of TEXTSTORLEKAR.filter((l) => l !== FORVALD_TEXTSTORLEK)) {
+      expect(css).toContain(`:root[data-textstorlek="${lage}"] {\n    --textskala: ${TEXTSKALOR[lage]};`);
+    }
+    expect(css).not.toContain(`[data-textstorlek="${FORVALD_TEXTSTORLEK}"]`);
+    expect(css).toContain("font-size: max(1rem, var(--text-brod));");
   });
 
   it("Stor skrivs på <html> och sparas, Mellan tar bort attributet", () => {

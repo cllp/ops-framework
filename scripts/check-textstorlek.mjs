@@ -14,8 +14,14 @@
  * Ritar `scripts/lib/typografi-yta.jsx` (ramverkets riktiga komponenter ur dist) på 390 och 1280 px i alla tre lägen och läser
  * den BERÄKNADE storleken och radhöjden för varje rad i `typografi.element.lista` (tokens/sessionstudio-profil.json):
  *
- *   1. Vid Mellan är storleken SessionStudios, alltså dagens (samma tal som `check-typografimatning`).
- *   2. Vid Liten och Stor är storleken Mellans gånger faktorn ur `TEXTSKALOR`, och en radhöjd i px följer med.
+ *   1. I läget med faktorn 1 (`TEXTSKALA_EN`, Liten sedan cllp/lifehub.app#1350) är storleken SessionStudios, alltså
+ *      fixturens (samma tal som `check-typografimatning`).
+ *   2. I varje läge, också förvalet utan attribut, är storleken fixturens gånger faktorn ur `TEXTSKALOR`, och en radhöjd i
+ *      px följer med.
+ *
+ * ⛔ FÖRVALET ÄR INTE SESSIONSTUDIOS STORLEK LÄNGRE. CP 2026-12-15 (cllp/lifehub.app#1350) valde större text än SessionStudio:
+ * Mellan, förvalet, är 1,15. Jämförelsen med SessionStudio görs därför i läget med faktorn 1, och förvalet mäts mot fixturen
+ * gånger sin faktor. Förvalet ritas UTAN attribut, så att `:root` själv bär dess faktor (ett attribut kunde dölja ett fel där).
  *   3. `body` följer faktorn, så text utan klass gör det också.
  *   4. Med en grov pekare (telefon, pekskärm) är fältet minst 16 px i alla tre lägen.
  *
@@ -31,7 +37,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { startaWebblasare } from "./lib/matVyport.mjs";
-import { FORVALD_TEXTSTORLEK, TEXTSKALOR, TEXTSTORLEK_ATTRIBUT } from "../src/lib/textstorlek.js";
+import { FORVALD_TEXTSTORLEK, TEXTSKALA_EN, TEXTSKALOR, TEXTSTORLEK_ATTRIBUT } from "../src/lib/textstorlek.js";
 
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -49,10 +55,11 @@ if (ELEMENT.length < GOLV) {
   console.error(`check-textstorlek: typografi.element.lista har ${ELEMENT.length} element (väntat minst ${GOLV}). En tom lista är grön av att inte mäta.`);
   process.exit(1);
 }
-if (Object.keys(TEXTSKALOR).length !== 3 || TEXTSKALOR[FORVALD_TEXTSTORLEK] !== 1) {
-  console.error("check-textstorlek: TEXTSKALOR ska ha tre lägen och förvalet ska vara 1 (dagens storlek).");
+if (Object.keys(TEXTSKALOR).length !== 3 || !TEXTSKALA_EN) {
+  console.error("check-textstorlek: TEXTSKALOR ska ha tre lägen, och ett av dem ska vara 1 (fixturens storlek, den SessionStudio ritar). Utan det finns inget läge att jämföra med SessionStudio i.");
   process.exit(1);
 }
+const EN = /** @type {string} */ (TEXTSKALA_EN);
 if (!fs.existsSync(path.join(rot, "dist", "index.js"))) {
   console.error("check-textstorlek: dist/index.js saknas. Kör npm run build först. Ett överhoppat mått räknas aldrig som grönt.");
   process.exit(1);
@@ -111,21 +118,22 @@ async function mat(css) {
   const brott = [];
   let matt = 0;
   for (const bredd of BREDDER) {
-    const mellan = await las({ bredd, lage: FORVALD_TEXTSTORLEK, css, pek: false });
+    // Basen är läget med faktorn 1: fixturens storlekar, SessionStudios. Radhöjderna i de andra lägena mäts mot den.
+    const ett = await las({ bredd, lage: EN, css, pek: false });
     for (const [lage, faktor] of Object.entries(TEXTSKALOR)) {
-      const nu = lage === FORVALD_TEXTSTORLEK ? mellan : await las({ bredd, lage, css, pek: false });
+      const nu = lage === EN ? ett : await las({ bredd, lage, css, pek: false });
       let mattHar = 0;
       for (const e of ELEMENT) {
         if (e.bara_dator && bredd < 1024) continue;
         const m = nu.element[e.namn];
-        const bas = mellan.element[e.namn];
+        const bas = ett.element[e.namn];
         if (!m || !bas) {
           brott.push(`${bredd} px, ${lage}: "${e.namn}" hittades inte på ytan. Ett element som inte mäts är ett brott.`);
           continue;
         }
         mattHar += 1;
-        if (lage === FORVALD_TEXTSTORLEK && m.storlek !== e.storlek) {
-          brott.push(`${bredd} px, mellan: ${e.namn} ritas ${m.storlek} px, dagens storlek är ${e.storlek} px. Mellan ska vara oförändrat.`);
+        if (lage === EN && m.storlek !== e.storlek) {
+          brott.push(`${bredd} px, ${lage}: ${e.namn} ritas ${m.storlek} px, fixturens storlek (SessionStudios) är ${e.storlek} px. Läget med faktorn 1 ska vara fixturens.`);
         }
         const vantat = e.storlek * faktor;
         if (Math.abs(m.storlek - vantat) > TOLERANS) {
@@ -155,7 +163,10 @@ try {
     const PROV = [
       { namn: "valet når inte rollerna (--textskala låst till 1)", css: ":root { --textskala: 1 !important; }", vantat: "Rollen följer inte textstorleken" },
       { namn: "radhöjden står kvar i rem", css: ":root { --text-etikett--line-height: 1.25rem; }", vantat: "Radhöjden följer inte texten" },
-      { namn: "fältet följer brödtexten utan golv", css: "@media (pointer: coarse) { input { font-size: var(--text-brod) !important; } }", vantat: "zoomar iOS" },
+      // ⛔ cllp/lifehub.app#1350: inget läge är under 1 längre, så ett fält som följer brödtexten utan golv blir aldrig under 16 px
+      // och kunde inte fälla vakten. Brottet är i stället ett fält med en egen, mindre roll (etiketten, 14 px vid Liten), som
+      // golvet också ska täcka (se `byggTextstorlek`).
+      { namn: "fältet följer etiketten utan golv", css: "@media (pointer: coarse) { input { font-size: var(--text-etikett) !important; } }", vantat: "zoomar iOS" },
       { namn: "body utan storlek", css: "body { font-size: 16px !important; }", vantat: "Text utan klass" },
     ];
     const gron = await mat("");

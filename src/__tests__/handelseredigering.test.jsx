@@ -152,12 +152,12 @@ describe("skalet: redigeringsläget i skapa-panelen", () => {
     expect([param("skapa"), param("redigera"), param("handelse")]).toEqual(["handelse", "h1", "h1"]);
   });
 
-  it("Tillbaka går tillbaka till händelsepanelen utan att spara, och adressen tappar redigera", async () => {
+  it("krysset (0.329.0, förut Tillbaka) går tillbaka till händelsepanelen utan att spara, och adressen tappar redigera", async () => {
     const user = await oppnaPanelOchPenna();
     const p = await screen.findByRole("region", { name: "Redigera händelse" });
     await user.clear(within(p).getByRole("textbox", { name: "Rubrik" }));
     await user.type(within(p).getByRole("textbox", { name: "Rubrik" }), "Annat");
-    await user.click(within(p).getAllByRole("button", { name: "Tillbaka" })[0]);
+    await user.click(within(p).getByRole("button", { name: "Stäng" }));
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Styrelsemöte" })).toBeInTheDocument());
     expect(screen.queryByRole("region", { name: "Redigera händelse" })).toBeNull();
     expect([param("skapa"), param("redigera"), param("handelse")]).toEqual([null, null, "h1"]);
@@ -188,13 +188,13 @@ describe("skalet: redigeringsläget i skapa-panelen", () => {
     await waitFor(() => expect(within(p).getByText("mote|resor|true|h1")).toBeInTheDocument());
   });
 
-  it("en händelse som inte finns ger 'Händelsen finns inte' med Tillbaka, och inget formulär som sparar en ny rad", async () => {
+  it("en händelse som inte finns ger 'Händelsen finns inte' med krysset, och inget formulär som sparar en ny rad", async () => {
     window.history.replaceState(null, "", "/?skapa=handelse&redigera=saknas");
     render(<App />);
     const p = await screen.findByRole("region", { name: "Redigera händelse" });
     expect(within(p).getByText("Händelsen finns inte")).toBeInTheDocument();
     expect(within(p).queryByRole("form")).toBeNull();
-    expect(within(p).getAllByRole("button", { name: "Tillbaka" }).length).toBeGreaterThan(0);
+    expect(within(p).getByRole("button", { name: "Stäng" })).toBeTruthy();
   });
 
   it("ett läsfel skrivs ut med sin orsak och är inte 'Händelsen finns inte'", async () => {

@@ -132,6 +132,8 @@ function App() {
       brand="LifeHub"
       flytandeNavigering
       profilInnehall="A"
+      profilNamn="Alfa Andersson"
+      onProfil={() => {}}
       meny={{ onLoggaUt: async () => {}, sektioner: [] }}
       fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }}
       moduler={[{ href: "/meddelanden", label: "Meddelanden", icon: <Inbox /> }]}

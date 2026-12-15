@@ -98,7 +98,7 @@ export const TalkfaltDiktering = createContext(/** @type {Talkdiktering | null} 
  * yta tar över med det som sagts hittills, så att ingenting lyssnar osynligt.
  *
  * @param {import("react").RefObject<HTMLInputElement | HTMLTextAreaElement | null>} ref
- * @param {{ slag: "input" | "textarea", typ?: string, value: string | undefined, onChange: ((v: string) => void) | undefined, disabled: boolean, readOnly?: boolean, maxLength?: number, etikett?: string, ariaLabel?: string, placeholder?: string, iFaltet?: boolean }} f
+ * @param {{ slag: "input" | "textarea", typ?: string, value: string | undefined, onChange: ((v: string) => void) | undefined, disabled: boolean, readOnly?: boolean, utanTal?: boolean, maxLength?: number, etikett?: string, ariaLabel?: string, placeholder?: string, iFaltet?: boolean }} f
  * @returns {{ medOmslag: boolean, medMik: boolean, mik: (placering: "falt" | "rad-falt" | "plats" | "rad") => import("react").ReactNode, diktering: Talkdiktering | null }}
  */
 export function useTalkfalt(ref, f) {
@@ -109,7 +109,9 @@ export function useTalkfalt(ref, f) {
   /** @type {import("react").MutableRefObject<{ varde: string, pos: number } | null>} */
   const efter = useRef(null);
   const namnRef = useRef(/** @type {() => string} */ (() => ""));
-  const kan = typeof f.onChange === "function" && !f.disabled && !f.readOnly && !(/** @type {readonly string[]} */ (UTAN_TAL)).includes(f.typ ?? "text");
+  // ⛔ (0.329.0, cllp/lifehub.app#1348) `utanTal`: fältet har sagt nej till tal (`tal={false}`), som ett fält av en typ i `UTAN_TAL`. Ett
+  // fält för en kod, en tagg, en sökväg eller en bekräftelse får ingen mikrofon och fångas inte av TALK.
+  const kan = typeof f.onChange === "function" && !f.disabled && !f.readOnly && !f.utanTal && !(/** @type {readonly string[]} */ (UTAN_TAL)).includes(f.typ ?? "text");
   // ⛔ (granskningen av PR 605) Avmonteras fältet mitt i en omgång tas ramen bort med det, i stället för att stå kvar på ett element utanför
   // sidan tills omgången är över.
   const kontextRef = useRef(kontext);

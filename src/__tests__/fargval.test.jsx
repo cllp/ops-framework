@@ -279,9 +279,9 @@ describe("OpsFargval, kulörläget", () => {
 
 describe("OpsFargval, palettläget", () => {
   const PLATSER = [
-    { varde: 1, namn: "Plats 1", klass: "bg-slag-1" },
-    { varde: 2, namn: "Plats 2", klass: "bg-slag-2" },
-    { varde: 3, namn: "Plats 3", klass: "bg-slag-3" },
+    { varde: 1, namn: "Grön", klass: "bg-slag-1" },
+    { varde: 2, namn: "Ockra", klass: "bg-slag-2" },
+    { varde: 3, namn: "Blå", klass: "bg-slag-3" },
   ];
   it("⛔ platserna som val i samma fält och ruta, inget reglage, och platsen går ut som tal", () => {
     const fick = vi.fn();
@@ -291,14 +291,31 @@ describe("OpsFargval, palettläget", () => {
       </OpsField>,
     );
     const knapp = screen.getByRole("button", { name: "Färg" });
-    expect(knapp.textContent).toContain("Plats 2");
+    expect(knapp.textContent).toContain("Ockra");
     expect(/** @type {HTMLElement} */ (knapp.querySelector("[data-fargval-ruta]")).className).toContain("bg-slag-2");
     fireEvent.click(knapp);
     expect(screen.queryByRole("slider")).toBeNull();
-    const val = within(screen.getByRole("group", { name: "Platser i paletten" })).getAllByRole("button");
+    const val = within(screen.getByRole("group", { name: "Färger" })).getAllByRole("button");
     expect(val).toHaveLength(3);
-    expect(screen.getByRole("button", { name: "Plats 2" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Plats 3" }));
+    expect(screen.getByRole("button", { name: "Ockra" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Blå" }));
     expect(fick).toHaveBeenLastCalledWith(3);
+  });
+
+  it("⛔ cllp/lifehub.app#1343: varje val är en prick och ett namn, som pricken i kalendern", () => {
+    render(
+      <OpsField label="Färg">
+        <OpsFargval slag="palett" platser={PLATSER} value={1} onChange={vi.fn()} />
+      </OpsField>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Färg" }));
+    for (const p of PLATSER) {
+      const val = screen.getByRole("button", { name: p.namn });
+      const prick = /** @type {HTMLElement} */ (val.querySelector("[data-fargval-prick]"));
+      expect(prick).not.toBeNull();
+      expect(prick.className).toContain("rounded-full");
+      expect(prick.className).toContain(p.klass);
+      expect(val.textContent).toBe(p.namn);
+    }
   });
 });

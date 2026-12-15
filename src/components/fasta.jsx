@@ -59,10 +59,14 @@ export const FASTA_SKAPA = /** @type {const} */ ({ idag: null, kalender: "handel
  *
  * `langtryck` ersätter `skapa` på posten: med `langtryck` på Kalender gäller inte förvalet Ny händelse. Båda utskrivna kastar (`validateLangtryck`).
  *
+ * ⛔ RÄKNAREN (`badge`, 0.329.0, lifehub.app#1349). CP 2026-12-15: "Kan vi ha räknare på alla verktyg överallt som har den funktionen?", också i
+ * bottenraden. Verktygen ligger bakom posten Verktyg där, så posten kan bära deras tal (appen summerar, som appens ikon). Ett heltal från 0;
+ * 0 eller utelämnad ritar inget märke.
+ *
  * @typedef {object} FastaKonfiguration
- * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} idag
- * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} kalender `skapa` förval "handelse" (`FASTA_SKAPA`).
- * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null }} hub
+ * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null, badge?: number }} idag
+ * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null, badge?: number }} kalender `skapa` förval "handelse" (`FASTA_SKAPA`).
+ * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null, badge?: number }} hub
  */
 
 /**
@@ -79,6 +83,10 @@ export function validateFasta(fasta, vem) {
     }
     validateSkapaNyckel(fasta[nyckel].skapa, vem, `fasta.${nyckel}`);
     validateLangtryck({ ...fasta[nyckel], label: `fasta.${nyckel}` }, vem);
+    const b = fasta[nyckel].badge;
+    if (b !== undefined && !(typeof b === "number" && Number.isInteger(b) && b >= 0)) {
+      throw new Error(`${vem}: fasta.${nyckel}.badge ska vara ett heltal från 0, eller utelämnas. Fick ${JSON.stringify(b)}.`);
+    }
   }
 }
 
@@ -98,13 +106,15 @@ export function byggFasta(fasta, moduler, sprak) {
     const s = fasta[n].skapa === undefined ? FASTA_SKAPA[n] : fasta[n].skapa;
     return s ? { skapa: s } : {};
   };
+  /** @param {"idag" | "kalender" | "hub"} n */
+  const marke = (n) => (typeof fasta[n].badge === "number" && fasta[n].badge > 0 ? { badge: fasta[n].badge } : {});
   return [
-    { href: fasta.idag.href, label: text(FASTA_NAMN.idag, sprak), icon: <IdagIkon />, ...skapa("idag") },
-    { href: fasta.kalender.href, label: text(FASTA_NAMN.kalender, sprak), icon: <KalenderIkon />, ...skapa("kalender") },
+    { href: fasta.idag.href, label: text(FASTA_NAMN.idag, sprak), icon: <IdagIkon />, ...skapa("idag"), ...marke("idag") },
+    { href: fasta.kalender.href, label: text(FASTA_NAMN.kalender, sprak), icon: <KalenderIkon />, ...skapa("kalender"), ...marke("kalender") },
     // ⛔ Barnen är modulerna, med sina egna barn (en nivå) i sin tur. `validateNav`
     // godtar bara EN nivå, och det är modulernas nivå: Hubs egen rad skickas
     // därför aldrig genom den.
-    { href: fasta.hub.href, label: text(FASTA_NAMN.hub, sprak), icon: <HubIkon />, ...skapa("hub"), children: /** @type {any} */ (moduler) },
+    { href: fasta.hub.href, label: text(FASTA_NAMN.hub, sprak), icon: <HubIkon />, ...skapa("hub"), ...marke("hub"), children: /** @type {any} */ (moduler) },
   ];
 }
 

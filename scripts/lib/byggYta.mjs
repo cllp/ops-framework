@@ -13,12 +13,16 @@ import { build } from "esbuild";
 import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
 import { distUtanKommentarer } from "./dist-text.mjs";
+import { TEXTSTORLEK_ATTRIBUT } from "../../src/lib/textstorlek.js";
 
 /**
- * @param {{ rot: string, yta: string, namn: string, dist?: string, tokens?: string }} val `yta` relativt `rot`, `namn` är arbetsmappens prefix. `dist` är en annan byggd version att fotografera (före-bilden mot origin/main). `tokens` är en annan tokenfil (rött-beviset mot origin/main i `check-textstorlek`).
+ * ⛔ `textstorlek` (cllp/lifehub.app#1350): ritar sidan i ett annat textstorleksläge än förvalet, som `<html data-textstorlek>`.
+ * Vakter som jämför med SessionStudios mått ritar i läget med faktorn 1 (`TEXTSKALA_EN`), eftersom förvalet Mellan sedan
+ * CP 2026-12-15 är 1,15, alltså större än SessionStudio med avsikt. Utan argumentet ritas förvalet, som appen gör.
+ * @param {{ rot: string, yta: string, namn: string, dist?: string, tokens?: string, textstorlek?: string }} val `yta` relativt `rot`, `namn` är arbetsmappens prefix. `dist` är en annan byggd version att fotografera (före-bilden mot origin/main). `tokens` är en annan tokenfil (rött-beviset mot origin/main i `check-textstorlek`).
  * @returns {Promise<{ sida: string, stada: () => void }>}
  */
-export async function byggYta({ rot, yta, namn, dist: annanDist, tokens: annanTokenfil }) {
+export async function byggYta({ rot, yta, namn, dist: annanDist, tokens: annanTokenfil, textstorlek }) {
   const dist = annanDist ?? path.join(rot, "dist", "index.js");
   if (!fs.existsSync(dist)) throw new Error(`${namn}: dist/index.js saknas. Kör npm run build först.`);
   const tokensFil = annanTokenfil ?? path.join(rot, "tokens", "tokens.css");
@@ -50,7 +54,8 @@ export async function byggYta({ rot, yta, namn, dist: annanDist, tokens: annanTo
     ).css;
     const fontData = fs.readFileSync(path.join(rot, "fonts", "glacial-indifference", "glacial-indifference-400.woff2")).toString("base64");
     const css = cssRatt.replace(/url\(["']?[^)"']*glacial-indifference-400\.woff2["']?\)/g, `url(data:font/woff2;base64,${fontData})`);
-    const sida = `<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body class="bg-canvas text-ink font-sans"><div id="root"></div><script>${js.outputFiles[0].text.replace(/<\/script>/g, "<\\/script>")}</script></body></html>`;
+    const html = textstorlek ? `<html lang="sv" ${TEXTSTORLEK_ATTRIBUT}="${textstorlek}">` : `<html lang="sv">`;
+    const sida = `<!doctype html>${html}<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body class="bg-canvas text-ink font-sans"><div id="root"></div><script>${js.outputFiles[0].text.replace(/<\/script>/g, "<\\/script>")}</script></body></html>`;
     return { sida, stada };
   } catch (fel) {
     stada();

@@ -17,6 +17,21 @@ export function punktRekt(rad, punkt) {
 }
 
 /**
+ * Raden som en rektangel för menyn att förankras vid: fingrets sida (`x`) men radens egen över- och underkant (0.329.0, cllp/lifehub.app#1366, punkt 3).
+ *
+ * Händelsen: CP 2026-12-15, Idag på telefon: långtrycket öppnade rutan Öppna/Ändra "över raden ovanför, inte vid raden man tryckte på". Rutan förankrades vid
+ * en punkt, fingrets, och en punkt har ingen höjd: rutan började på fingret och täckte radens undre halva, och på en rad långt ned, där den inte fick plats
+ * under, vändes den uppåt med underkanten på fingret och täckte radens övre halva och raden ovanför. Nu är ankaret radens höjd med fingrets sida. Rutan
+ * hamnar under raden, och får den inte plats där, över raden, och täcker i båda fallen aldrig raden som hölls in. Bredden är noll så att rutan följer fingret i sidled.
+ * @param {{ top: number, bottom: number }} rad Radens rektangel just nu.
+ * @param {number} x Fingrets sida i fönstret.
+ */
+export function radSidoRekt(rad, x) {
+  const hojd = rad.bottom - rad.top;
+  return { x, y: rad.top, left: x, top: rad.top, right: x, bottom: rad.bottom, width: 0, height: hojd, toJSON: () => ({}) };
+}
+
+/**
  * Hur många px av fönstrets underkant bottenraden täcker, med mikrofonen som sticker upp ur den. 0 när raden inte syns
  * (bred skärm, tangentbordet uppe, en vy utan skal). Raden mäts, så en ändrad höjd följer med.
  * @param {Document} [doc] @param {Window} [win]

@@ -3,10 +3,10 @@ import { cx } from "../lib/cx.js";
 import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
 import { ChevronNedIkon } from "./icons.jsx";
 import { OpsButton } from "./OpsButton.jsx";
+import { OpsPanelFot, PanelStang } from "./OpsPanelFot.jsx";
 import { OpsSkapaRubrik } from "./OpsSkapaRubrik.jsx";
 import { PANEL, usePanelRegistrering } from "../lib/panellager.js";
 import { SkapaPanelArKlarKontext, SkapaPanelKlarKontext, SkapaPanelStatusKontext } from "./skapaPanelStatus.js";
-import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 
 /**
  * Skapa-panelen: en SIDA i innehållskolumnen, inte en dialog (0.31.0).
@@ -18,7 +18,9 @@ import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
  * (`ManageGroupModal inline`, `:454` rubrikraden, `:479` kroppen som rullar, `:640` knappraden längst ned med
  * `border-t`). Huvudet och gruppanelen står kvar. Här ritas samma delar: Tillbaka, rubrik, en rad "Skapas i", formuläret i en
  * kolumn (SS bredd per formulär, se `kolumn`, centrerad) och en FAST knapprad längst ned till höger (Avbryt som textknapp, Spara som
- * fylld accentknapp).
+ * fylld accentknapp). ⛔ Utan SS streck: inget under huvudet och inget ovanför knappraden (0.329.0, cllp/lifehub.app#1348 och del av #1346, CP
+ * 2026-12-15 om "Skapa grupp" vid 1000 px: "Får du bort dessa jävla streck????"). Knappraden behåller `bg-canvas`, så att det som rullar bakom
+ * den inte syns igenom, och skiljs från formuläret av luften.
  *
  * ⛔ TILLBAKA GÅR TILLBAKA DIT MAN VAR. Skalet håller appens vy monterad men dold medan panelen visas, så ett tryck på
  * Tillbaka återställer exakt den vy (och rullposition) man kom från, i stället för att appen ritar om från noll.
@@ -62,9 +64,17 @@ import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
  * `max-w-2xl` (672 px) och `EventEditRouteView.jsx:145` är `max-w-4xl` (896 px). Bredden är därför en prop, `kolumn`: `"smal"` (672, grupp) och
  * `"bred"` (896, händelse, ärende och en moduls formulär). Båda breddarna inkluderar sidomarginalen `px-4`, som SS `box-border`. Skalet väljer.
  *
+ * ══ ⛔ TITEL OCH KRYSS, INGET STRECK (0.329.0, cllp/lifehub.app#1348) ═══════════════════════════════════════════════════════════
+ *
+ * CP 2026-12-15, mönstret för alla paneler: samma huvud (titel och stäng) och samma fot (Avbryt och huvudknappen till höger, samma storlek). Panelen
+ * hade "‹ Tillbaka" ovanför rubriken (helskärm: bredvid en centrerad rubrik, med ett streck under raden) och ett streck ovanför knappraden, och
+ * dialogerna (`OpsModal`) hade titel och kryss utan streck. Nu har panelen samma huvud som dialogen: titeln till vänster, krysset till höger
+ * (`PanelStang`), och foten är `OpsPanelFot`. Krysset gör samma sak som Tillbaka gjorde (`onTillbaka`): appens vy kommer tillbaka som den var.
+ *
  * @param {string} props.titel
- * @param {() => void} props.onTillbaka
- * @param {string} [props.tillbakaEtikett] Förval "Tillbaka".
+ * @param {() => void} props.onTillbaka Krysset och Avbryt.
+ * @param {string} [props.tillbakaEtikett] (före 0.329.0 Tillbaka-knappens ord) Tas emot och används inte: krysset heter "Stäng" (`stangEtikett`).
+ * @param {string} [props.stangEtikett] Krysset för skärmläsaren. Förval "Stäng" eller "Close".
  * @param {string} [props.skapasIEtikett] Förval "Skapas i".
  * @param {string | null} [props.skapasI] Namnet på målet. Utelämnad/`null`: ingen rad.
  * @param {() => void} [props.onByt] Öppnar väljaren. Utan den är raden inte en knapp.
@@ -74,7 +84,7 @@ import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
  * @param {"smal"|"bred"} [props.kolumn] `smal` = 672 px (SS `max-w-2xl`, grupp), `bred` = 896 px (SS `max-w-4xl`, händelse). Förval `bred`.
  * @param {import("react").ReactNode} props.children
  */
-export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, tillbakaEtikett = "Tillbaka", skapasIEtikett = "Skapas i", skapasI = null, onByt, avbrytEtikett = "Avbryt", sparaEtikett, formId, children }) {
+export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, stangEtikett, skapasIEtikett = "Skapas i", skapasI = null, onByt, avbrytEtikett, sparaEtikett, formId, children }) {
   const ref = useRef(/** @type {HTMLElement | null} */ (null));
   const [status, setStatus] = useState(/** @type {import("./skapaPanelStatus.js").SkapaStatus} */ (null));
   const [klar, setKlar] = useState(false);
@@ -116,11 +126,11 @@ export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, tillbakaEtik
         )}
       >
         <div className={cx("mx-auto flex w-full min-h-0 flex-1 flex-col px-4 max-md:pt-(--safe-top) md:pt-4", kolumn === "smal" ? "max-w-2xl" : "max-w-4xl")}>
-          <div className="flex shrink-0 flex-col max-md:min-h-14 max-md:flex-row max-md:items-center max-md:gap-1 max-md:border-b max-md:border-line">
-            <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />
-            {/* ⛔ EN rubrik: i raden bredvid Tillbaka under md (helskärm), under Tillbaka från md (som SS `GroupEditRouteView`).
-                `OpsSkapaRubrik`: ingen plusikon. Plusset hör till ingången, inte till vyn. */}
+          {/* ⛔ (0.329.0) Titel och kryss på en rad, som `OpsModal`, och inget streck under. `OpsSkapaRubrik`: ingen plusikon. Plusset hör
+              till ingången, inte till vyn. */}
+          <div data-skapa-huvud="" className="flex min-h-14 shrink-0 items-center justify-between gap-4">
             <OpsSkapaRubrik id={rubrikId}>{titel}</OpsSkapaRubrik>
+            <PanelStang onClick={onTillbaka} etikett={stangEtikett} />
           </div>
           {/* ⛔ `pt-4`: LUFT MELLAN HUVUDET OCH FÖRSTA RADEN (0.32.1). CP 2026-09-30 08:12, med en skärmbild av "Nytt ärende"
               vid 390 px: "Vidare är det skönt om det är lite luft mellan första raden och headern." Formulärets första rad låg
@@ -153,22 +163,19 @@ export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, tillbakaEtik
         <div
           data-skapa-knappar=""
           // ⛔ `--panel-lyft` (cllp/lifehub.app#1351): med den flytande raden går panelen till skärmens kant och knappraden står ovanför kapslarna.
-          className="sticky bottom-0 shrink-0 border-t border-line bg-canvas mb-(--panel-lyft) pb-(--panel-sakerhet)"
+          // (0.329.0) Ingen kantlinje ovanför: foten är `OpsPanelFot`, samma som dialogernas.
+          className="sticky bottom-0 shrink-0 bg-canvas mb-(--panel-lyft) pb-(--panel-sakerhet)"
         >
           {/* ⛔ Knapparna håller sig undan den flytande mikrofonen på datorn (cllp/lifehub.app#1360): en reservation till höger, inget z-index. */}
           <div ref={knapparRef} className={cx("mx-auto flex w-full items-center justify-end gap-2 px-4 py-3", kolumn === "smal" ? "max-w-2xl" : "max-w-4xl")} style={undan > 0 ? { paddingRight: `max(1rem, ${undan}px)` } : undefined}>
             {/* ⛔ YTAN FINNS HELA TIDEN, TOM NÄR INGET VÄNTAR: en `role="status"` som skapas samtidigt som texten läses inte alltid upp. */}
-            <span role="status" data-skapa-status="" className="me-auto min-w-0 text-etikett text-ink-secondary">
-              {status?.text ?? ""}
-            </span>
-            <OpsButton variant="ghost" onClick={onTillbaka}>
-              {avbrytEtikett}
-            </OpsButton>
-            {sparaEtikett ? (
-              <OpsButton variant="primary" type="submit" form={formId} busy={status ? true : undefined}>
-                {sparaEtikett}
-              </OpsButton>
-            ) : null}
+            <OpsPanelFot onAvbryt={onTillbaka} avbrytEtikett={avbrytEtikett} status={status?.text ?? ""}>
+              {sparaEtikett ? (
+                <OpsButton variant="primary" type="submit" form={formId} busy={status ? true : undefined}>
+                  {sparaEtikett}
+                </OpsButton>
+              ) : null}
+            </OpsPanelFot>
           </div>
         </div>
         )}

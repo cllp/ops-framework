@@ -9,6 +9,154 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.329.0
+
+Fem pull requests i en version (#747, #748, #751, #752 och #753), på glaslagren från 0.328.0. Varje del står under sitt nummer.
+
+### Del av cllp/lifehub.app#1346: inga streck i Skapa grupp
+
+CP 2026-12-15, med en skärmbild av "Skapa grupp" vid 1000 px: "Får du bort dessa jävla streck????"
+
+- **Skapa grupp utan streck.** Strecket under Medlemmar (`<hr>` i `OpsGruppFormular`) är borta, och delarna skiljs av formulärets luft
+  (`gap-4`). Skapa-panelen (`OpsSkapaPanel`) har inget streck ovanför knappraden och inget under huvudet på telefonen; knappraden behåller
+  sin bakgrund så att innehållet inte syns igenom. Taket i `check-avdelare` sänks från 67 på main till 63. Nytt prov i
+  `gruppformular.test.jsx` som är rött mot 0.328.0.
+
+### #747: Panelmönstret, del 1
+
+Panelmönstret, del 1 (cllp/lifehub.app#1348, CP:s beslut 2026-12-15: "Bygg panelmönstret."): ramverkets fyra delar som panelerna ritas av.
+Appens paneler följer i del 2.
+
+#### Ändrat
+
+- **`tal={false}` stänger av mikrofonen på riktigt** (`OpsInput`, `OpsTextarea`): fältet får ingen mikrofon och TALK skriver aldrig i det. Före
+  0.323.0 togs propen emot och ignorerades, så mikrofonen stod kvar i fält för en tagg och en sökväg. Den är nu det dokumenterade sättet att säga
+  nej för en kod, en tagg, en sökväg, ett servernamn, ett användarnamn eller en bekräftelse. Ramverkets egna kodfält (delningskoden, färgkoden,
+  adressen i biblioteket) har den; namnfälten (gästens namn, listans namn) har den inte längre, eftersom ett namn är fritext.
+- **`OpsRadioGroup` ritar inga rutor.** Förvalet (`lugn`) är prick och etikett med förklaringen under, utan kant och yta.
+- **`OpsSkapaPanel` har samma huvud och fot som `OpsModal`**: titeln till vänster och ett kryss till höger (i stället för "‹ Tillbaka"), och
+  knappraden utan streck ovanför. Krysset gör det Tillbaka gjorde. `tillbakaEtikett` tas emot och används inte; krysset heter "Stäng" (`stangEtikett`).
+- **`OpsGruppFormular`**: ingen versal rubrik "Visuell identitet" och inga ramar runt identitetsraden, dess utfällda del och de inbjudnas rader.
+  "Mer inställningar" är `OpsMerInstallningar` i stället för en egen knapp med streck ovanför.
+
+#### Nytt
+
+- **`OpsButton variant="kontur"`**: tyst med en tunn kant, utan fyllning. Panelens Avbryt i skissen.
+- **`OpsPanelFot`**: panelens fot. Avbryt tyst med en tunn kant (`kontur`, ritad av foten, `onAvbryt`) och huvudknappen längst till höger, samma storlek,
+  inget streck. `vanster` för en knapp som inte är fotens huvudsak, `status` för en rad medan något väntar. `OpsSkapaPanel` använder den, och
+  `OpsModal`s `footer` ska skrivas med den.
+- **`OpsDisclosure variant="rad"`** och **`OpsMerInstallningar`**: "Mer inställningar" som en tyst rad med pilen före ordet, utan egen ruta,
+  med fältens vänsterkant, och det utfällda i samma linje. `OpsMerInstallningar` har ramverkets ord på appens språk och tar ingen egen etikett.
+- **`OpsRadioGroup variant="segment"`**: två eller tre korta val på en rad, ett formulärval (`radiogroup` med nativa radios). `OpsSegmented` är
+  fortfarande flikraden som byter urval i en lista. Kastar vid fyra val och vid `hint`. `disabled` låser alla val.
+
+### #748: Verktygen i toppen
+
+Verktygen i toppen (lifehub.app#1349, CP:s beslut 2026-12-15): Anpassa syns på sidan Verktyg, ett långtryck på ett verktyg öppnar dess "Ny …",
+och räknaren står på verktyget på varje yta. Inget ändras för en app som inte ber om det.
+
+#### Nytt
+
+- **`useVerktygGenvag({ skapa, langtryck, label })`**: ett verktygs långtryck, samma form som bottenradens post. `skapa` är en nyckel som skalet
+  öppnar, `langtryck` appens eget `{ etikett, onLangtryck }`. Utan något att skapa går ytan inte att hålla in.
+- **`OpsIconLink langtryck`**: appens eget långtryck på en ikon. Inte tillsammans med `skapa`. Bubblan skickar postens `langtryck` vidare.
+- **Verktygsbladet med `personligaVerktyg`**: varje verktyg visar postens räknare och har postens långtryck. Långtrycket till inställningarna finns
+  inte där längre (CP: "nytt" "istället för en inställning"); inställningarna nås inne i verktyget. Utan `personligaVerktyg` är bladet som förut.
+- **`OpsGruppHubb anpassa`**: knappen Anpassa i sidans huvud, och samma formulär som bladet på sidan. Appen styr `oppen`.
+- **`OpsGruppHubb genvagar`**: långtrycket per modul-id på sidans rutor, och en rad om att verktygen går att hålla in.
+- **`personligaVerktyg.sparasPa`**: `"konto"` får formuläret att säga att valet följer med till personens andra enheter. Förval `"enhet"`.
+- **`fasta.*.badge`**: ett tal på en fast post, till exempel Verktyg i bottenraden.
+- **`LANGTRYCK_SYNS`** flyttad till `useLangtryck.js`: ikonen dämpas medan den hålls, på alla verktygsytor.
+
+### #751: Meny-ikonen
+
+Meny-ikonen i toppen, plusset på samma plats på dator och färgernas namn (cllp/lifehub.app#1343, CP:s beslut 2026-12-15: "Yes bygg det").
+Ändrar beslutet i #1313 om Meny bakom profilbilden.
+
+#### Ändrat
+
+- **Meny-ikonen i stället för profilbilden.** I flytande läge (`flytandeNavigering`) är knappen sist i toppkapseln Lucides `menu` (tre streck),
+  med namnet Meny eller Menu, på telefon och dator. Profilbilden lästes som "min profil", så den som letade efter Inställningar eller Logga ut
+  hittade inte dit.
+- **Profilen står överst i menyn:** profilbilden (`profilInnehall`) och namnet på en rad, och ett tryck stänger menyn och öppnar profilen. Raden
+  ersätter rubriken "Meny" i menyns rot. I en undervy står rubriken med tillbakapilen som förut. Panelen heter Meny för skärmläsaren.
+- **Nya props, krävs med `flytandeNavigering`:** `profilNamn` (personens namn) och `onProfil` (öppnar profilen, samma sak som raden "Min profil"
+  gjorde). Skalet kastar ett fel utan dem. Appen tar bort sin egen rad "Min profil" ur `meny.sektioner`.
+- **Plusset står i toppkapseln från 768 px, på varje sida.** CP: "Ibland är +:et i huvudmenyn, och ibland längst ner". På vyerna med den
+  flytande Skapa-knappen gömdes toppens plus på alla bredder, och den flytande knappen ritades nere till höger också på dator. Nu är den flytande
+  knappen bara telefonens (`md:hidden` alltid), och toppens plus göms bara under 768 px när den flytande står i dess ställe. Mikrofonen nere till
+  höger på dator är kvar.
+- **Färgen på en händelsetyp:** väljaren i `OpsKatalogInstallning` visar en prick och färgens namn, Grön, Ockra och Blå (Green, Ochre, Blue),
+  aldrig "Plats n". Hjälptexten är en mening: "Färgen syns som prick i kalendern." Platserna är fortfarande tre. Rubriken i väljaren heter Färger.
+
+- **En kort undervy får sin innehållshöjd** med `undervyHojd: "innehall"` på raden i `meny.sektioner`, med samma tak som roten. CP om undervyn
+  Utseende: "Och vad är detta för meny?". Den visade en ensam måne i en hög tom panel. Förvalet är fortfarande menyns höjd, eftersom CP
+  2026-09-29 bestämde att Aktivitet ska vara lika hög som menyn så att den inte hoppar (mätt i `check-skalyta`).
+
+#### Nytt
+
+- **`OpsThemeToggle variant="rader"`**: valen Ljust, Mörkt och Följ systemet direkt som rader med ikon och en bock på det valda, i stället för en
+  ikonknapp som öppnar ännu en popover. Till menyns undervy Utseende. Förvalet är ikonknappen som förut.
+- **`IKON_FOR.meny`** (`Menu`) och **`IKON_FOR.utseende`** (`Palette`). Appen ger raden Utseende en ikon med `IKON_FOR.utseende`, som de andra
+  raderna i menyn.
+- **`SLAGNAMN`** och **`slagNamn(plats, sprak)`** i `lib/slag.js`: platsernas namn, lästa ur kulören i `tokens.css` i båda temana.
+
+#### Borttaget
+
+- **`OpsFlytandeSkapa`s `dator`** (internt): knappen ritas aldrig från 768 px.
+
+### #752: Textstorleken
+
+Textstorlekens lägen flyttas upp ett steg (lifehub.app#1350, CP 2026-12-15: "Ja, flytta upp lägena.", om menyn vid Mellan: "Texten är asliten.").
+
+#### Ändrat
+
+- **`TEXTSKALOR`** är `{ liten: 1, mellan: 1.15, stor: 1.3 }`, var `{ liten: 0.9, mellan: 1, stor: 1.15 }`. Mellan är fortfarande förvalet och
+  ritar nu det Stor ritade (menyraden 16 px i stället för 14). Liten är dagens Mellan, alltså SessionStudios storlek. Bara texten skalas, inte
+  luften eller knapparna. Den som valt ett läge behåller namnet och får den nya storleken, eftersom valet sparas som namn.
+- **tokens.css:** `:root` bär förvalets faktor (1,15), också när `data-textstorlek` saknas, och Liten har en egen väljare. Generatorn härleder
+  båda ur `TEXTSKALOR` i stället för att anta att förvalet är 1. Fältens golv på 16 px på pekskärm står kvar.
+- **`TEXTSKALA_EN`** i `src/lib/textstorlek.js`: läget vars faktor är 1, för vakterna.
+
+#### Rättat
+
+Det som rann över vid Mellan, mätt i vakterna. Vid faktorn 1 (Liten) är varje tal detsamma som förut.
+
+- **Kalendern vid 320 och 390 px:** dagens siffror var bredare än sin ruta och gick ut över den inre ramen, hörnbrickan krockade med
+  siffran, och "+N" gick ut över sin cirkel. Siffrornas ruta är aldrig smalare än `14 x textskala` px, brickans gräns är
+  `26 + 14 x textskala` (bara siffrornas del växer, så brickan inte skjuts in över nästa dag), och i "+N" ger ikonen plats åt texten.
+  Cirkeln är 20 px som förut, och texten krymper inte.
+- **Toppraden vid 1024 px med tema:** flikarna låg över märket och den första appikonen. `useToppradRyms` räknar nu också flikar som
+  rör sina grannar som en rad som inte ryms, och flyttar en appikon till bakom «.
+
+#### Vakter
+
+- `check-skalyta` och `check-typografimatning` ritar i läget med faktorn 1 (Liten), eftersom de jämför med SessionStudios mått i hela
+  pixlar och förvalet med avsikt är större än SessionStudio. `byggYta` tar `textstorlek` för det.
+- `check-textstorlek` mäter läget med faktorn 1 mot fixturen och varje läge, också förvalet utan attribut, mot fixturen gånger faktorn.
+  Rött-beviset för fältets golv planterar nu ett fält med etikettens roll (ett fält som följer brödtexten kan inte längre bli under 16 px).
+- `check-brand` jämför spärrningen som tal på en tusendels pixel och inte som en sträng avrundad till två decimaler, som aldrig träffar
+  0.322px vid 16,1 px.
+- `textstorlek-montage --vakt` ingår i `check:textstorlek`: rött om Mellan eller Stor har ett klipp, en sidledsrullning eller en
+  bottenradsetikett på fler rader som Liten inte har, eller ett fält under 16 px på en pekskärm.
+
+### #753: Tre av de åtta felen
+
+Tre av de åtta felen i cllp/lifehub.app#1366 (del av det ärendet: punkt 2, 3 och 8). Mätta i Chromium med `scripts/atta-fel-matt.mjs`, röda mot 0.325.0 och gröna nu.
+Skärmbilder före och efter står i `docs/bilder/0.329.0-atta-fel/`.
+
+#### Rättat
+
+- **Kalenderns filter (punkt 2):** rullgardinerna Kalendrar, Typ och status och Fler i kalenderns verktygsrader ligger under sin knapp, håller 8 px till fönstrets sidor och
+  slutar ovanför bottenraden. Rutan var `max-h-[70vh]` oavsett utrymmet och låg mot vänsterkanten, och Radix ser bara fönstrets kanter, inte bottenraden. Ny intern krok
+  `useMenyKant` räknar bottenradens och toppradens höjd som kanter när rutan öppnas, och höjden är utrymmet som finns. Det som inte ryms rullar i rutan.
+- **Långtryck i Idag (punkt 3):** menyn Öppna/Dela förankras vid radens höjd och fingrets sida i stället för vid fingrets punkt (`radSidoRekt`). Den ligger under raden som
+  hölls in, eller över den när det inte finns plats, och täcker aldrig den. Förut täckte den radens undre halva, och för en rad långt ned radens övre halva och raden ovanför.
+  Bara radlistan i Idag (`RadGester`) får det. Bibliotekets kort och chattens bubbla förankras som förut.
+- **Liggande telefon (punkt 8):** på en låg skärm (under 500 px höjd) tar bottenraden och knapparna en femtedel av höjden i stället för en tredjedel. Kapseln är 44,5 px
+  (ikon 20 px, etiketten kvar), mikrofonen är 44 px på bred skärm (844 x 390: 60 px i stället för 132, plusset står där i toppkapseln enligt #751) och plusset står i
+  radens höjd under 768 px. Alla kontroller är minst 44 px. Stående telefon och dator är oförändrade. Nya token: `--flytande-talk-storlek`, `--flytande-skapa-reserv`.
+
 ## 0.328.0
 
 Glaslagren (cllp/lifehub.app#1351, CP:s beslut 2026-12-15 ca 09.50 och 10.05) och buggen i Kalenderns månadslista (cllp/lifehub.app#1352).

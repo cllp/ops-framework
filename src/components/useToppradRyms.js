@@ -12,7 +12,28 @@ function rymsInte(rad) {
   const inneKant = rad.getBoundingClientRect().right - (parseFloat(stil.paddingRight) || 0) - (parseFloat(stil.borderRightWidth) || 0);
   let langstUt = 0;
   for (const barn of rad.children) langstUt = Math.max(langstUt, barn.getBoundingClientRect().right);
-  return langstUt > inneKant + 0.5;
+  if (langstUt > inneKant + 0.5) return true;
+  return fliklarnaGarUtanfor(rad);
+}
+
+/**
+ * ⛔ FLIKARNA LIGGER ÖVER MÄRKET ELLER KLUNGAN (cllp/lifehub.app#1350). Flikarnas rad (`nav`) är `min-w-0 flex-1` och centrerad, så när den får
+ * mindre plats än flikarna behöver rinner de ut på båda sidor utan att raden rullar: vid 1024 px med tema och textstorleken Mellan (1,15, CP
+ * 2026-12-15) låg Idag 8 px över märket och Verktyg 8 px över Översikt (mätt i `huvudmeny-matt`). Det är samma sak som en rad som inte ryms,
+ * och svaret är detsamma: en appikon till bakom «, så att klungan krymper och flikarna får sin plats. Mätt mot grannarna och inte mot `nav`
+ * själv, eftersom flikarna får gå utanför sin osynliga ruta så länge de inte rör något.
+ * @param {HTMLElement} rad
+ */
+function fliklarnaGarUtanfor(rad) {
+  const nav = [...rad.children].find((barn) => barn.tagName === "NAV");
+  if (!nav || nav.getBoundingClientRect().width === 0) return false;
+  const flikar = [...nav.querySelectorAll("a, button")].map((f) => f.getBoundingClientRect()).filter((r) => r.width > 0);
+  if (flikar.length === 0) return false;
+  const vanster = Math.min(...flikar.map((r) => r.left));
+  const hoger = Math.max(...flikar.map((r) => r.right));
+  const fore = nav.previousElementSibling?.getBoundingClientRect();
+  const efter = nav.nextElementSibling?.getBoundingClientRect();
+  return Boolean((fore && fore.width > 0 && vanster < fore.right - 0.5) || (efter && efter.width > 0 && hoger > efter.left + 0.5));
 }
 
 /**

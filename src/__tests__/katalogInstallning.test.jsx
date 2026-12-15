@@ -162,13 +162,33 @@ describe("inställningsvyn", () => {
     rita();
     fireEvent.click(screen.getByRole("button", { name: "Lägg till kategori" }));
 
-    // Väljaren visar en plats, inte en färgkod.
-    expect(screen.getByLabelText(/^Färg/)).toHaveTextContent("Plats 1");
+    // Väljaren visar färgens namn, inte en färgkod och inte "Plats 1" (cllp/lifehub.app#1343).
+    expect(screen.getByLabelText(/^Färg/)).toHaveTextContent("Grön");
+    expect(screen.getByLabelText(/^Färg/)).not.toHaveTextContent(/Plats/);
     // ⛔ Och det finns ingen ruta att skriva en hex i. En färgkod i
     // konfigurationen följer inte med när temat byter, så formuläret får inte
     // ens erbjuda det.
     expect(screen.queryByRole("textbox", { name: /Färg/ })).toBeNull();
-    expect(screen.getByText(/mätta mot kontrastgolvet/)).toBeInTheDocument();
+    // En mening (cllp/lifehub.app#1343), inte förklaringen om paletten.
+    expect(screen.getByText("Färgen syns som prick i kalendern.")).toBeInTheDocument();
+    expect(screen.queryByText(/kontrastgolvet/)).toBeNull();
+  });
+
+  it("⛔ cllp/lifehub.app#1343: valen heter Grön, Ockra och Blå, aldrig Plats n, och är tre", () => {
+    rita();
+    fireEvent.click(screen.getByRole("button", { name: "Lägg till kategori" }));
+    fireEvent.click(screen.getByLabelText(/^Färg/));
+    const val = within(screen.getByRole("group", { name: "Färger" })).getAllByRole("button");
+    expect(val.map((b) => b.textContent)).toEqual(["Grön", "Ockra", "Blå"]);
+    expect(screen.queryByText(/Plats \d/)).toBeNull();
+  });
+
+  it("⛔ cllp/lifehub.app#1343: på engelska heter valen Green, Ochre och Blue, med den korta hjälptexten", () => {
+    rita({ sprak: "en" });
+    fireEvent.click(screen.getByRole("button", { name: "Lägg till kategori" }));
+    expect(screen.getByText("The colour shows as a dot in the calendar.")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/^Colour/));
+    expect(within(screen.getByRole("group", { name: /^(Färger|Colours)$/ })).getAllByRole("button").map((b) => b.textContent)).toEqual(["Green", "Ochre", "Blue"]);
   });
 
   it("⛔ #367: med ikonRitare väljs ikonen i ett sökbart rutnät där man ser ikonen, och valet sparas", () => {

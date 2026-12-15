@@ -1062,7 +1062,7 @@ export function OpsGastLista({ gaster, personer, platser, harRostat = [], onBjud
             </OpsField>
           )}
           <OpsField label={t.namnEtikett}>
-            <OpsInput value={namn} onChange={setNamn} autoComplete="off" maxLength={MAX_GASTNAMN} disabled={fulla} tal={false} />
+            <OpsInput value={namn} onChange={setNamn} autoComplete="off" maxLength={MAX_GASTNAMN} disabled={fulla} />
           </OpsField>
           {gruppLage ? (
             <div data-gastlista-laddaned="">

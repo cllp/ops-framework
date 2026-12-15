@@ -37,6 +37,15 @@ import { radBehallare } from "../lib/radKlass.js";
  * ⛔ Ikonen ensam bär inte betydelsen. Knappen har `aria-label` med läget
  * utskrivet, och menyvalen är text. En ikon utan namn är oläsbar för den som
  * använder skärmläsare och gissningsbar för alla andra.
+ *
+ * ── ⛔ RADERNA I EN MENY (`variant="rader"`, cllp/lifehub.app#1343) ─────────
+ *
+ * CP 2026-12-15, med en skärmbild av menyns undervy Utseende: "Och vad är detta
+ * för meny?". Appen lade ikonknappen som undervy, så undervyn visade en ensam
+ * måne i en hög tom panel, och valen låg bakom ännu en popover. En knapp som
+ * öppnar en meny inuti en meny är ett steg för mycket. Med `variant="rader"`
+ * står de tre valen direkt som rader, Ljust, Mörkt och Följ systemet, med
+ * ikonen och en bock på det valda. Samma `setTheme` som knappen.
  */
 
 /** OpsThemeToggles förval (0.172.0, cllp/lifehub.app#580). */
@@ -47,12 +56,20 @@ export const ORD_OPSTHEMETOGGLE = {
   dark: { sv: "Mörkt", en: "Dark" },
 };
 
+/** Varianterna: ikonknappen i ett huvud, eller valen som rader i en meny. */
+export const TEMAVARIANTER = Object.freeze(["knapp", "rader"]);
+
 /**
  * @param {object} props
  * @param {string} [props.ariaLabel]
  * @param {{ system?: string, light?: string, dark?: string }} [props.labels]
+ * @param {"knapp" | "rader"} [props.variant] (0.329.0) `"knapp"` (förval): ikonknappen med en popover. `"rader"`: de tre valen direkt som rader,
+ *   till menyns undervy Utseende (`meny.sektioner`, `undervy`).
  */
-export function OpsThemeToggle({ ariaLabel: ariaLabelProp, labels = {} }) {
+export function OpsThemeToggle({ ariaLabel: ariaLabelProp, labels = {}, variant = "knapp" }) {
+  if (!TEMAVARIANTER.includes(variant)) {
+    throw new Error(`OpsThemeToggle: okänd variant "${String(variant)}". Giltiga: ${TEMAVARIANTER.join(", ")}.`);
+  }
   const o = forvalda(ORD_OPSTHEMETOGGLE, useOpsSprak());
   const ariaLabel = ariaLabelProp ?? o.ariaLabel;
   // Läses en gång vid montering. Attributet på <html> är redan satt av
@@ -68,6 +85,31 @@ export function OpsThemeToggle({ ariaLabel: ariaLabelProp, labels = {} }) {
 
   const nuvarande = choice.find((v) => v.value === state) ?? choice[0];
   const NuIkon = nuvarande.Ikon;
+
+  if (variant === "rader") {
+    // Ljust, Mörkt, sedan Följ systemet: de två lägen man väljer själv först, och att lämna valet till systemet sist.
+    const ordning = ["light", "dark", "system"].map((v) => /** @type {(typeof choice)[number]} */ (choice.find((c) => c.value === v)));
+    return (
+      <div role="group" aria-label={ariaLabel} data-ops-tema-rader="" className="flex flex-col gap-0.5">
+        {ordning.map((v) => {
+          const Ikon = v.Ikon;
+          return (
+            <ValRad
+              key={v.value}
+              chosen={v.value === state}
+              ikon={<Ikon size={16} />}
+              onClick={() => {
+                setTheme(/** @type {any} */ (v.value));
+                setLage(/** @type {any} */ (v.value));
+              }}
+            >
+              {v.label}
+            </ValRad>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <Popover.Root open={oppen} onOpenChange={setOppen}>

@@ -5,6 +5,7 @@ import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
 import { PANEL, skyddaOvanforPanel, usePanelRegistrering, useRotmarke } from "../lib/panellager.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { KryssIkon } from "./icons.jsx";
+import { STANG_KLASS } from "./OpsPanelFot.jsx";
 
 /**
  * Modal.
@@ -51,7 +52,8 @@ const STORLEKAR = {
  * @param {string} props.title
  * @param {string} [props.description]
  * @param {"sm"|"md"|"lg"} [props.size]
- * @param {import("react").ReactNode} [props.footer]
+ * @param {import("react").ReactNode} [props.footer] Foten. ⛔ (0.329.0, cllp/lifehub.app#1348) Skriv den med `OpsPanelFot`: Avbryt som tyst knapp och
+ *   huvudknappen längst till höger, samma fot som `OpsSkapaPanel`. Modalen ritar inget streck ovanför den.
  * @param {string} [props.closeLabel] Skärmläsarnamn på stängknappen. Ska översättas.
  * @param {import("react").ReactNode} props.children
  */
@@ -104,14 +106,8 @@ export function OpsModal({ open, onOpenChange, title, description, size = "md", 
                 <Dialog.Description className="mt-1 text-etikett text-ink-secondary">{description}</Dialog.Description>
               ) : null}
             </div>
-            <Dialog.Close
-              className={cx(
-                "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-ink-muted",
-                "transition-colors duration-(--duration-fast) ease-standard",
-                "hover:bg-accent-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              )}
-              aria-label={closeLabel}
-            >
+            {/* ⛔ SAMMA KRYSS SOM SKAPA-PANELEN (0.329.0, cllp/lifehub.app#1348): klasserna bor i `OpsPanelFot.jsx` (`STANG_KLASS`). */}
+            <Dialog.Close className={STANG_KLASS} aria-label={closeLabel}>
               <KryssIkon size={20} />
             </Dialog.Close>
           </div>

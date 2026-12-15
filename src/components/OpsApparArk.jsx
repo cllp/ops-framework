@@ -10,6 +10,8 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { medKarna } from "../lib/karna.js";
 import { PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { OpsCountBadge } from "./counter.jsx";
+import { useVerktygGenvag } from "./OpsSkapaGenvag.jsx";
 
 /**
  * App-arket (0.89.0).
@@ -78,6 +80,7 @@ export const ORD_OPSAPPARARK = {
   vanster: { sv: "Flytta vänster", en: "Move left" },
   hoger: { sv: "Flytta höger", en: "Move right" },
   sparandeSaknas: { sv: "Ordningen är inte kopplad. Ingenting sparades.", en: "The order is not connected. Nothing was saved." },
+  nya: { sv: "nya", en: "new" },
 };
 
 /**
@@ -124,7 +127,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
       const post = personligaVerktyg.poster.find((p) => p.href === href);
       if (!post) return null;
       const rad = gruppRader.find((r) => r.href === href) ?? { id: href, href, ikon: post.icon, namn: { sv: post.label, en: post.label } };
-      return { ...rad, fast: personligaVerktyg.valda.includes(href) };
+      return { ...rad, fast: personligaVerktyg.valda.includes(href), post };
     }).filter((rad) => rad != null)
     : gruppRader;
   const propIds = rader.map((r) => r.id);
@@ -416,6 +419,9 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
                   />
                 ) : (
                   <li key={rad.id} className="min-w-0">
+                    {personligaVerktyg && "post" in rad && rad.post ? (
+                      <VerktygArkRuta rad={rad} post={/** @type {import("../lib/nav.js").NavPost} */ (rad.post)} sprak={sprak} badgeText={t("nya")} onOppna={(e) => ga(rad.href, e)} />
+                    ) : (
                     <ArkRuta
                       rad={rad}
                       sprak={sprak}
@@ -423,6 +429,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
                       onOppna={(e) => ga(rad.href, e)}
                       onInstallningar={gruppRader.some((r) => r.href === rad.href) ? (e) => ga(medInstallningslage(rad.href), e) : undefined}
                     />
+                    )}
                   </li>
                 ),
               )}
@@ -579,6 +586,51 @@ function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar })
     >
       <Ikonruta ikon={rad.ikon} />
       <span className="line-clamp-2 w-full">{namn}</span>
+    </a>
+  );
+}
+
+/**
+ * Ett av personens verktyg i bladet (0.329.0, lifehub.app#1349): räknaren och långtrycket som verktyget har på varje annan yta.
+ *
+ * ⛔ CP 2026-12-15: "Räknare på alla verktyg, överallt, där verktyget har en", och långtryck på ett verktyg öppnar dess "Ny …". Därför ritar rutan
+ * postens `badge`, och ett långtryck gör det postens `skapa` eller `langtryck` säger (`useVerktygGenvag`), samma som i bubblan och på sidan Verktyg.
+ * ⛔ INGET LÅNGTRYCK TILL INSTÄLLNINGARNA HÄR: CP ville ha "nytt" "istället för en inställning", och ett verktyg utan något att skapa har inget
+ * långtryck. Inställningarna nås inne i verktyget (kugghjulet). Utan `personligaVerktyg` ritar bladet `ArkRuta` som förut.
+ *
+ * @param {object} props
+ * @param {{ id: string, href: string, ikon: unknown, namn: { sv: string, en: string } }} props.rad
+ * @param {import("../lib/nav.js").NavPost} props.post
+ * @param {string} props.sprak
+ * @param {string} props.badgeText
+ * @param {(e: any) => void} props.onOppna
+ */
+function VerktygArkRuta({ rad, post, sprak, badgeText, onOppna }) {
+  const namn = text(rad.namn, sprak);
+  const genvag = useVerktygGenvag({ skapa: post.skapa, langtryck: post.langtryck, label: namn });
+  return (
+    <a
+      href={rad.href}
+      data-ark-id={rad.id}
+      {...genvag.handelser}
+      data-skapa-genvag={genvag.aktiv && !post.langtryck ? post.skapa ?? undefined : undefined}
+      data-langtryck={genvag.aktiv && post.langtryck ? "" : undefined}
+      aria-keyshortcuts={genvag.kortkommando}
+      onClick={(e) => {
+        genvag.tryckt();
+        onOppna(e);
+      }}
+      className={cx(rutaKlass(), "relative", genvag.klass)}
+    >
+      <Ikonruta ikon={rad.ikon} />
+      <span className="line-clamp-2 w-full">{namn}</span>
+      {/* ⛔ MÄRKET STÅR SIST I LÄNKEN, så att länkens namn blir "Inkorg 3 nya" och inte "3 nya Inkorg" (källans ordning, som på sidan Verktyg).
+          Det ritas på ikonrutans övre högra hörn: rutan är 48 px och centrerad, och `py-2` är dess överkant. */}
+      {typeof post.badge === "number" && post.badge > 0 ? (
+        <span data-verktyg-marke="" className="pointer-events-none absolute top-1 left-[calc(50%+0.875rem)]">
+          <OpsCountBadge count={post.badge} text={badgeText} placement="inline" />
+        </span>
+      ) : null}
     </a>
   );
 }

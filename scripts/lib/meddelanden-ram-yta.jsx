@@ -13,7 +13,7 @@ function App() {
   useEffect(() => { void (async () => { window.__qa = "start"; const s = await kalla.oppnaGrupp({ groupId: "g", uid: "anna" }); window.__qa = "grupp"; await kalla.skicka(s.id, { text: "Ett syntetiskt provmeddelande", av: "bo" }); window.__qa = "klar"; setRedo(true); })(); }, []);
   const navigera = (h, e) => { e?.preventDefault?.(); setHref(h); };
   if (!redo) return <p>Förbereder provdata</p>;
-  return <Ops.OpsAppShell brand="LifeHub" flytandeNavigering profilInnehall="A" meny={{ onLoggaUt: async () => {}, sektioner: [] }} fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[{ href: "/meddelanden", label: "Meddelanden", icon: <MeddelandeIkon /> }]} activeHref={href} onNavigate={navigera} grupper={{ lista: [{ id: "g", namn: "Alfa", roll: "agare" }], aktiv: "g", onValj: () => {} }}>
+  return <Ops.OpsAppShell brand="LifeHub" flytandeNavigering profilInnehall="A" profilNamn="Alfa Andersson" onProfil={() => {}} meny={{ onLoggaUt: async () => {}, sektioner: [] }} fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[{ href: "/meddelanden", label: "Meddelanden", icon: <MeddelandeIkon /> }]} activeHref={href} onNavigate={navigera} grupper={{ lista: [{ id: "g", namn: "Alfa", roll: "agare" }], aktiv: "g", onValj: () => {} }}>
     <Ops.OpsMeddelanden kalla={kalla} uid="anna" groupId="g" gruppNamn="Alfa" medlemmar={medlemmar} valt={valt} onValj={setValt} ram={{ farAndra: true }} activeHref={href} modul={modul} tillbaka={{ hubHref: "/verktyg", etikett: "Meddelanden", onNavigate: navigera }} />
   </Ops.OpsAppShell>;
 }

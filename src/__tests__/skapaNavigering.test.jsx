@@ -101,11 +101,11 @@ describe("⛔ #194: att navigera medan skapa-panelen är öppen stänger den", (
     expect(screen.getByText("Kalender-vyn").closest("[hidden]")).toBeNull();
   });
 
-  it("Tillbaka stänger fortfarande panelen, utan att något navigeras", async () => {
+  it("krysset (0.329.0, förut Tillbaka) stänger fortfarande panelen, utan att något navigeras", async () => {
     const user = userEvent.setup();
     render(<App />);
     await oppnaPanelen(user);
-    await user.click(screen.getByRole("button", { name: "Tillbaka" }));
+    await user.click(screen.getByRole("button", { name: "Stäng" }));
     await waitFor(() => expect(panelen()).toBeNull());
     expect(screen.getByText("Idag-vyn").closest("[hidden]")).toBeNull();
   });
