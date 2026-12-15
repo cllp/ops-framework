@@ -20,8 +20,12 @@ import { rapport } from "../../scripts/bakfyll-medlemsnamn.mjs";
  * innan han gick ut och sparade om sin profil." Och samma kväll: "Det får ALDRIG stå namn saknas. Det måste alltid finnas
  * en fallback på eposten."
  *
- * Proven mäter tre saker: att adressen visas i stället för "Namn saknas" i varje vy som ritar en medlem, att medlemskapet
- * bär adressen från början, och att ett tomt namn aldrig skrivs, varken som ny rad eller över en befintlig.
+ * Proven mäter tre saker: att en annans adress aldrig ritas som namn i någon vy (0.323.0, cllp/lifehub.app#1334: en ny
+ * medlem utan namn visades för hela gruppen med sin adress, och reserven är nu "Ny medlem"), att medlemskapet bär adressen
+ * från början, och att ett tomt namn aldrig skrivs, varken som ny rad eller över en befintlig.
+ *
+ * ⛔ 0.323.0 ändrar utfallen i proven för rendering: förut förväntades adressen, nu NAMN_SAKNAS. Skrivvägarna (medlemskapet bär
+ * `epost`) är oförändrade, eftersom adressen fortfarande behövs för att räkna bort den som redan är medlem.
  */
 
 const CP = "eA2ILzNei5TQ2rcHy68aBZPpR1B3";
@@ -31,11 +35,21 @@ const ADRESS = "collan@exempel.se";
 beforeEach(() => glomVarnade());
 afterEach(() => vi.restoreAllMocks());
 
-describe("personnamn: adressen före 'Namn saknas'", () => {
-  it("⛔ en annans rad utan namn men med adress visar adressen, inte 'Namn saknas'", () => {
-    expect(personnamn("", { id: COLLAN, inloggad: { id: CP, namn: "Claes Philip" }, epost: ADRESS })).toEqual({ text: ADRESS, saknas: false });
+describe("personnamn: en annans adress ritas aldrig (#1334)", () => {
+  it("⛔ en annans rad utan namn men med adress visar 'Ny medlem', aldrig adressen och aldrig en del av den", () => {
+    const svar = personnamn("", { id: COLLAN, inloggad: { id: CP, namn: "Claes Philip" }, epost: ADRESS });
+    expect(svar).toEqual({ text: NAMN_SAKNAS, saknas: true });
+    expect(svar.text).not.toContain("collan");
   });
-  it("utan både namn och adress står 'Namn saknas', märkt som saknat", () => {
+  it("⛔ ett namn som är en adress är inget namn: hubbens växling skrev det förut", () => {
+    expect(personnamn(ADRESS, { id: COLLAN, epost: ADRESS })).toEqual({ text: NAMN_SAKNAS, saknas: true });
+    expect(personnamn(` ${ADRESS} `, { id: COLLAN })).toEqual({ text: NAMN_SAKNAS, saknas: true });
+    expect(personnamn("Anna @ Visby", { id: COLLAN })).toEqual({ text: "Anna @ Visby", saknas: false });
+  });
+  it("den inloggades egen adress står kvar på hens egen rad, när hens namn saknas", () => {
+    expect(personnamn("", { id: CP, inloggad: { id: CP, email: "cp@staiger.se" } })).toEqual({ text: "cp@staiger.se", saknas: false });
+  });
+  it("utan både namn och adress står 'Ny medlem', märkt som saknat", () => {
     expect(personnamn("", { id: COLLAN, inloggad: { id: CP }, epost: "" })).toEqual({ text: NAMN_SAKNAS, saknas: true });
     expect(personnamn(undefined, { id: COLLAN })).toEqual({ text: NAMN_SAKNAS, saknas: true });
   });
@@ -47,34 +61,35 @@ describe("personnamn: adressen före 'Namn saknas'", () => {
   });
 });
 
-describe("⛔ varje vy som ritar en medlem visar adressen när namnet saknas", () => {
+describe("⛔ ingen vy som ritar en medlem visar adressen när namnet saknas (#1334)", () => {
   const rad = (/** @type {string} */ userId, /** @type {object} */ extra = {}) => ({ userId, typ: "person", status: "aktiv", ...extra });
 
   it("OpsMedlemmar", () => {
     const m = byggMedlemskap({ userId: COLLAN, groupId: "g", roll: "medlem", typ: "person", status: "aktiv", bild: "", epost: ADRESS });
     const { container } = render(<OpsMedlemmar medlemmar={[{ medlemskap: m }]} migUid={CP} />);
-    expect(container.textContent).toContain(ADRESS);
-    expect(container.textContent).not.toContain(NAMN_SAKNAS);
-    expect(container.querySelector("[data-namn-saknas]")).toBeNull();
+    expect(container.textContent).not.toContain(ADRESS);
+    expect(container.textContent).toContain(NAMN_SAKNAS);
+    expect(container.querySelector("[data-namn-saknas]")).not.toBeNull();
   });
 
   it("OpsGruppSida, med raderna ur medlemsinfo", () => {
     const { medlemmar } = medlemsinfo([{ userId: COLLAN, groupId: "g", roll: "medlem", typ: "person", status: "aktiv", epost: ADRESS }]);
     const { container } = render(<OpsGruppSida grupp={/** @type {any} */ ({ id: "g", namn: { sv: "Alfa", en: "Alfa" }, roll: "medlem" })} medlemmar={medlemmar} />);
-    expect(container.textContent).toContain(ADRESS);
-    expect(container.querySelector("[data-namn-saknas]")).toBeNull();
+    expect(container.textContent).not.toContain(ADRESS);
+    expect(container.querySelector("[data-namn-saknas]")).not.toBeNull();
   });
 
   it("OpsMottagare", () => {
     const { container } = render(<OpsMottagare lage="arende" medlemmar={[rad(CP, { namn: "Claes Philip" }), rad(COLLAN, { epost: ADRESS })]} uid={CP} value={{ slag: "grupp" }} onChange={() => {}} />);
-    expect(screen.getByRole("radio", { name: ADRESS })).toBeInTheDocument();
-    expect(container.querySelector("[data-namn-saknas]")).toBeNull();
+    expect(screen.getByRole("radio", { name: NAMN_SAKNAS })).toBeInTheDocument();
+    expect(container.textContent).not.toContain(ADRESS);
+    expect(container.querySelector("[data-namn-saknas]")).not.toBeNull();
   });
 
   it("OpsSvar", () => {
     const { container } = render(<OpsSvar svar={[]} medlemmar={[{ uid: COLLAN, namn: "", epost: ADRESS }]} uid={CP} onSvara={() => {}} />);
-    expect(container.querySelector(`[data-svarsrad="${COLLAN}"]`)?.textContent).toContain(ADRESS);
-    expect(container.querySelector("[data-namn-saknas]")).toBeNull();
+    expect(container.querySelector(`[data-svarsrad="${COLLAN}"]`)?.textContent).not.toContain(ADRESS);
+    expect(container.querySelector("[data-namn-saknas]")).not.toBeNull();
   });
 
   it("OpsMeddelanden: avsändaren i gruppchatten", async () => {
@@ -85,8 +100,8 @@ describe("⛔ varje vy som ritar en medlem visar adressen när namnet saknas", (
     const { container } = render(<OpsMeddelanden kalla={samtal} uid={CP} groupId="g" gruppNamn="Alfa AB" medlemmar={[rad(CP, { namn: "Claes Philip" }), rad(COLLAN, { epost: ADRESS })]} />);
     (await screen.findByRole("button", { name: /Alfa AB/ })).click();
     const vy = await screen.findByRole("log", { name: "Alfa AB" });
-    expect(await within(vy).findByText(ADRESS, { exact: false })).toBeInTheDocument();
-    expect(container.textContent).not.toContain(NAMN_SAKNAS);
+    expect(await within(vy).findByText(NAMN_SAKNAS, { exact: false })).toBeInTheDocument();
+    expect(container.textContent).not.toContain(ADRESS);
   });
 });
 
@@ -146,13 +161,13 @@ describe("⛔ skrivvägarna ger medlemskapet adressen", () => {
     expect(m).toMatchObject({ namn: "Collan", epost: ADRESS });
   });
 
-  it("⛔ hela kedjan: den som just gått med syns med sin adress för de andra, inte som 'Namn saknas'", async () => {
+  it("⛔ hela kedjan: den som just gått med syns som 'Ny medlem' för de andra, aldrig med sin adress", async () => {
     const kalla = collansKalla();
     await createInvitationService({ kalla }).accepteraInbjudningar({ uid: COLLAN, epost: ADRESS, epostVerifierad: true });
     const rader = /** @type {any[]} */ (await kalla.list("memberships"));
     const { container } = render(<OpsMedlemmar medlemmar={rader.map((medlemskap) => ({ medlemskap }))} migUid={CP} />);
-    expect(container.textContent).toContain(ADRESS);
-    expect(container.textContent).not.toContain(NAMN_SAKNAS);
+    expect(container.textContent).toContain(NAMN_SAKNAS);
+    expect(container.textContent).not.toContain(ADRESS);
   });
 
   it("accepteraInbjudningar: ett avslutat medlemskap utan adress får den när det återaktiveras", async () => {

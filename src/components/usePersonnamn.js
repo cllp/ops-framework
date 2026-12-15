@@ -5,13 +5,13 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Löser en persons visningsnamn i en vy (0.40.1, #218): medlemskapets namn, annars den inloggades namn ur
- * inloggningen om raden är hens, annars hens e-post, annars radens egen e-post (`epost`, 0.234.0,
- * cllp/lifehub.app#861), annars "Namn saknas". Ett namn som är uid:t räknas som saknat (lifehub.app#714). Aldrig
+ * inloggningen om raden är hens, annars hens e-post, annars "Ny medlem" (0.323.0, cllp/lifehub.app#1334: en annan persons
+ * adress visas aldrig, och inte heller en del av den). Ett namn som är uid:t räknas som saknat (lifehub.app#714). Aldrig
  * ett id. Se `lib/personnamn.js`.
  *
- * ⛔ SKICKA RADENS `epost` NÄR DEN FINNS. CP 2026-11-16: "Det får ALDRIG stå namn saknas. Det måste alltid finnas en
- * fallback på eposten." En vy som bara skickar namnet och id:t ritar "Namn saknas" för den vars namn saknas, fast
- * medlemskapet bar adressen.
+ * ⛔ RADENS `epost` RITAS INTE LÄNGRE FÖR ANDRA (0.323.0, #1334). Parametern finns kvar så att anropen inte ändras.
+ * CP 2026-11-16 ville ha adressen som reserv ("Det får ALDRIG stå namn saknas"), men en ny medlem utan namn visades då
+ * med sin adress för hela gruppen. Reserven är nu den neutrala texten "Ny medlem".
  *
  * Fungerar utan `OpsAuthProvider` (då finns ingen inloggad att låna namn av), så en vy som ritas i ett prov eller
  * i en app utan ramverkets inloggning faller till "Namn saknas" i stället för att kasta.

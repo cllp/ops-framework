@@ -205,7 +205,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {medlemsrader.map((m) => {
               // ⛔ ALDRIG ETT ID SOM NAMN (#218): medlemskapets namn, den inloggades eget, annars adressen (0.234.0, lifehub.app#861), "Hämtar namn …" medan
-              // appen hämtar (`namnLaddas`, 0.240.0), annars "Okänd person". Aldrig "Namn saknas" (CP 2026-11-18).
+              // appen hämtar (`namnLaddas`, 0.240.0), annars "Ny medlem". Aldrig "Namn saknas" (CP 2026-11-18).
               const { text: visat, saknas, laddar } = personnamn(m.namn, m.id, m.epost, namnLaddas);
               const rad = (
                 <>
