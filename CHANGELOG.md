@@ -34,7 +34,7 @@ En listrad för hela appen och den städade detaljpanelen (cllp/lifehub.app#1346
 ### Ändrat
 
 - **Idag och Kommande (`OpsEventList`) ritar `OpsListrad`.** Raden med färgade märken ovanför titeln (status, roll, Försenat, typen) och
-  datumraden är borta: brådskan står i meta-raden med ordet för skärmläsaren, rollen och typen som text, och statusen som etikett. I
+  datumraden är borta: brådskan står i meta-raden med ordet för skärmläsaren, deadlinen efter tiden ("Om 3 dagar · Senast 12 okt"), rollen och typen som text, och statusen som etikett. I
   radlistan (`rader`) fäller pilen ut texten och knapparna för nästa steg: källans första knapp ifylld, Öppna (panelen) och källans
   övriga. Titeln öppnar panelen som förut, och svepet och långtrycket är oförändrade. Rubriken Försenat står i rött.
 - **Kalenderns dagpanel ritar samma rad.** Avdelarna mellan posterna är borta, statusen är en etikett, och utfällningen bär länken och

@@ -298,13 +298,14 @@ function OpsEventListRitad({
         );
 
         /*
-         * ⛔ META-RADEN: hur långt bort (i rött när det är försenat, med ordet för skärmläsaren), slaget, rollen, numret och var posten hör hemma.
-         * `deadline` står bara här när raden saknar `when`: i radlistan står båda i panelen, och samma dag två gånger på en rad får läsaren att leta
-         * efter skillnaden. Utan panel (listan utan `rader`) står den kvar.
+         * ⛔ META-RADEN: hur långt bort (i rött när det är försenat, med ordet för skärmläsaren), deadlinen, slaget, rollen, numret och var posten hör
+         * hemma. ⛔ DEADLINEN STÅR PÅ RADEN också i radlistan (CP i lifehub.app: "Om det finns en deadline på aktiviteten så skriv det."): "Om 3 dagar"
+         * och "Senast 12 okt" säger olika saker, och appen tar redan bort dagnumret ur `when` när raden har en deadline. Saknar raden `when` står
+         * deadlinen först, där tiden annars står.
          */
         /** @type {import("./OpsListrad.jsx").Metadel[]} */
         const meta = [];
-        const nar = h.when || (rader ? h.deadline : undefined);
+        const nar = h.when || h.deadline;
         if (nar || (state === "forsenat" && marke)) {
           meta.push({
             id: "nar",
@@ -325,8 +326,7 @@ function OpsEventListRitad({
             ),
           });
         } else if (marke) meta.push({ id: "nar", innehall: marke });
-        if (!rader && h.when && h.deadline) meta.push({ id: "deadline", innehall: h.deadline });
-        if (!rader && !h.when && h.deadline && !nar) meta.push({ id: "deadline", innehall: h.deadline });
+        if (h.when && h.deadline) meta.push({ id: "deadline", innehall: h.deadline });
         if (h.kind) meta.push({ id: "slag", innehall: h.kind });
         if (h.role) meta.push({ id: "roll", innehall: h.role });
         if (url) {

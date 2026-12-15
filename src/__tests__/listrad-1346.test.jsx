@@ -172,8 +172,9 @@ describe("OpsEventList ritar OpsListrad (Idag och Kommande)", () => {
     expect(meta.textContent).toContain("Uppgift");
     expect(meta.textContent).toContain("Agent");
     expect(meta.textContent).toContain("#635");
-    // Datumet står i panelen, inte två gånger på raden.
-    expect(meta.textContent).not.toContain("Senast 18 nov");
+    // ⛔ Deadlinen står på raden efter tiden (CP i lifehub.app: "Om det finns en deadline på aktiviteten så skriv det."), en gång.
+    expect(meta.querySelector('[data-meta="deadline"]')?.textContent).toBe("Senast 18 nov");
+    expect(meta.textContent?.split("Senast 18 nov")).toHaveLength(2);
     // Akut är en prick, inte ett märke, och inga piller står på raden.
     expect(rad.querySelector("[data-listrad-akut]")).not.toBeNull();
     expect(rad.querySelector("[data-listrad-etikett]")).toBeNull();
