@@ -9,13 +9,13 @@ import { registreraFelmottagare } from "../lib/felrapport.js";
 import { KORTKOMMANDO } from "../components/useLangtryck.js";
 
 /**
- * ⛔ RADEN ÄR EN RUTA (0.323.0, cllp/lifehub.app#1342; 0.225.0 till 0.322.0 en valrad med bock). Namnet är kalenderns namn, och märket är radens beskrivning.
+ * ⛔ RADEN ÄR EN RUTA (0.325.0, cllp/lifehub.app#1342; 0.225.0 till 0.322.0 en valrad med bock). Namnet är kalenderns namn, och märket är radens beskrivning.
  * @param {string} namn
  */
 const kalenderrad = (namn) => new RegExp("^" + namn.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&") + "(\\s|$)");
 
 /**
- * "Visa bara den här" i kalenderlistan (0.151.0, CP 2026-10-28: "kör"). Sedan 0.323.0 (cllp/lifehub.app#1342) ligger valet i radens meny, som långtrycket öppnar.
+ * "Visa bara den här" i kalenderlistan (0.151.0, CP 2026-10-28: "kör"). Sedan 0.325.0 (cllp/lifehub.app#1342) ligger valet i radens meny, som långtrycket öppnar.
  *
  * Provet gör det en person gör: håller in en rad, väljer Visa bara den här, och ser att de andra är avslagna; gör samma sak igen (Visa som förut) och ser att allt är som förut.
  * Med mus och tangentbord nås samma meny med högerklick, Shift+F10 och ⋮. Ett vanligt tryck gör som förut. ⛔ Valet sparas som vilket synlighetsval som helst, med "före" i samma dokument.
@@ -65,7 +65,7 @@ function hallIn(id) {
     vi.advanceTimersByTime(LANGTRYCK_MS + 50);
   });
   peka(document, "pointerup");
-  // Klicket webbläsaren skickar när fingret lyfts, på radens ruta (sedan 0.323.0; 0.225.0 en `ValRad`, förut strömbrytarens etikett).
+  // Klicket webbläsaren skickar när fingret lyfts, på radens ruta (sedan 0.325.0; 0.225.0 en `ValRad`, förut strömbrytarens etikett).
   fireEvent.click(/** @type {HTMLElement} */ (rad(id).querySelector('[role="checkbox"]')));
 }
 
@@ -178,7 +178,7 @@ describe("⛔ mus och tangentbord: samma meny utan långtryck", () => {
 
   it("⋮ öppnar menyn på en dold och på en synlig rad, och valet heter Visa som förut när raden är ensam", () => {
     render(<Lista lagring={minne()} />);
-    // ⛔ Ingen rad "Visa bara den här" under raderna längre (0.323.0): listan är en rad per kalender.
+    // ⛔ Ingen rad "Visa bara den här" under raderna längre (0.325.0): listan är en rad per kalender.
     expect(screen.queryByRole("button", { name: "Visa bara den här" })).toBeNull();
     fireEvent.click(within(rad("apple")).getByRole("button", { name: "Åtgärder för Apple Calendar" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Visa bara den här" }));
@@ -197,7 +197,7 @@ describe("med en enda kalender finns inget Visa bara", () => {
   it("'bara den här' betyder ingenting när det inte finns någon annan: menyn har bara hur kalendern visas, och ingenting sparas", () => {
     const lag = minne();
     render(<Lista kalendrar={[KAL[0]]} lagring={lag} />);
-    // ⛔ 0.323.0: långtrycket finns ändå, för menyn har visningen. Klicket efter släppet växlar inte raden.
+    // ⛔ 0.325.0: långtrycket finns ändå, för menyn har visningen. Klicket efter släppet växlar inte raden.
     hallIn("gruppen");
     expect(screen.getByRole("tablist", { name: "Visning för Styrelsen" })).toBeTruthy();
     expect(screen.queryByRole("menuitem")).toBeNull();

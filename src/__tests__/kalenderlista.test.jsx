@@ -9,7 +9,7 @@ import { kalenderSynlighetNyckel } from "../lib/kalendersynlighet.js";
 import { useKalenderSynlighet } from "../lib/useKalenderSynlighet.js";
 
 /**
- * ⛔ RADEN ÄR EN RUTA (0.323.0, cllp/lifehub.app#1342; 0.225.0 till 0.322.0 en valrad med bock). Namnet är kalenderns namn, och märket är radens beskrivning.
+ * ⛔ RADEN ÄR EN RUTA (0.325.0, cllp/lifehub.app#1342; 0.225.0 till 0.322.0 en valrad med bock). Namnet är kalenderns namn, och märket är radens beskrivning.
  * @param {string} namn
  */
 const kalenderrad = (namn) => new RegExp("^" + namn.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&") + "(\\s|$)");
@@ -115,7 +115,7 @@ describe("listan Kalendrar: en rad per kalender, en växel per rad", () => {
     expect(within(lista).getByRole("checkbox", { name: kalenderrad("Ärenden") })).toHaveAttribute("aria-checked", "false");
   });
 
-  it("⛔ inga råa kryssrutor: varje rad är en knapp med rollen kryssruta (0.323.0), och ingen är ett formulärfält", async () => {
+  it("⛔ inga råa kryssrutor: varje rad är en knapp med rollen kryssruta (0.325.0), och ingen är ett formulärfält", async () => {
     rita();
     const lista = await oppnaListan();
     expect(within(lista).getAllByRole("checkbox").map((r) => r.tagName)).toEqual(["BUTTON", "BUTTON", "BUTTON", "BUTTON"]);
@@ -176,7 +176,7 @@ describe("⛔ lagren är borta: varje kalender finns EN gång, och Ärenden är 
     expect(dagnamn("2026-10-13")).toBe("13, 1 post");
     const rad = /** @type {HTMLElement} */ (lista.querySelector('[data-kalenderrad="arenden"]'));
     expect(rad.querySelector(`[data-kalenderprick="${ARV_TON_KULOR[6]}"]`)).toBeTruthy();
-    // ⛔ Visningen ligger i radens meny (0.323.0, #1342).
+    // ⛔ Visningen ligger i radens meny (0.325.0, #1342).
     fireEvent.click(within(rad).getByRole("button", { name: "Åtgärder för Ärenden" }));
     fireEvent.click(screen.getByRole("tab", { name: "Ram" }));
     expect(dag("2026-10-13").querySelector("[data-dagram]")?.getAttribute("data-dagram")).toBe(String(ARV_TON_KULOR[6]));
@@ -235,7 +235,7 @@ describe("valet: ändras direkt och sparas efteråt, per person och grupp", () =
   });
 
   /*
-   * ⛔ 0.323.0 (granskningen av PR 743): Visa alla gör VARJE kalender synlig, också Ärenden som är av från start. Raden "Alla kalendrar" gick tillbaka till förvalen, och då stod
+   * ⛔ 0.325.0 (granskningen av PR 743): Visa alla gör VARJE kalender synlig, också Ärenden som är av från start. Raden "Alla kalendrar" gick tillbaka till förvalen, och då stod
    * Ärenden kvar dold. Knappen i verktygsraden säger antalet, eftersom läget inte är förvalet ("Alla kalendrar" där betyder att allt är som från start).
    */
   it("Visa alla (förut raden Alla kalendrar) gör varje kalender synlig, också den som är av från start, och rör inte visningen", async () => {
@@ -309,7 +309,7 @@ describe("visning per kalender: Händelser, Ram eller Båda", () => {
   /** @param {HTMLElement} lista @param {string} id @param {string} visning */
   async function valjVisning(lista, id, visning) {
     const rad = /** @type {HTMLElement} */ (lista.querySelector(`[data-kalenderrad="${id}"]`));
-    // ⛔ Visningen ligger i radens meny (0.323.0, #1342), som ⋮ öppnar.
+    // ⛔ Visningen ligger i radens meny (0.325.0, #1342), som ⋮ öppnar.
     if (!document.querySelector('[role="tablist"]')) fireEvent.click(within(rad).getByRole("button", { name: /^Åtgärder för / }));
     fireEvent.click(screen.getByRole("tab", { name: visning }));
   }

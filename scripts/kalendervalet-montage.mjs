@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Skärmbilder och mätning av kalendervalet (0.323.0, cllp/lifehub.app#1342), 390 och 1280 px, ljust och mörkt. Kör `npm run build` först.
+ * Skärmbilder och mätning av kalendervalet (0.325.0, cllp/lifehub.app#1342), 390 och 1280 px, ljust och mörkt. Kör `npm run build` först.
  * Valfri första parameter: mappen bilderna hamnar i (förval `docs/skiss/kalendervalet`).
  *
  * Bilderna: filterbladet med listan (`blad-*`), radens meny efter ett långtryck på telefonen och efter ⋮ på datorn (`meny-*`), kalenderns väljare (`kalender-*`)
@@ -140,8 +140,8 @@ try {
   const data = (/** @type {string} */ f) => `data:image/png;base64,${fs.readFileSync(f).toString("base64")}`;
   await p.setContent(`<!doctype html><html><body style="margin:0;background:#888;font-family:sans-serif"><div style="display:flex;gap:24px;padding:24px;align-items:flex-start">
     <figure style="margin:0"><figcaption style="color:#fff;padding-bottom:8px">Skissen (mörkt och ljust)</figcaption><img src="${data(skiss)}" style="width:820px"></figure>
-    <figure style="margin:0"><figcaption style="color:#fff;padding-bottom:8px">0.323.0, 390 px mörkt</figcaption><img src="${data(path.join(ut, "blad-mork-390.png"))}" style="width:390px"></figure>
-    <figure style="margin:0"><figcaption style="color:#fff;padding-bottom:8px">0.323.0, 390 px ljust</figcaption><img src="${data(path.join(ut, "blad-ljus-390.png"))}" style="width:390px"></figure>
+    <figure style="margin:0"><figcaption style="color:#fff;padding-bottom:8px">0.325.0, 390 px mörkt</figcaption><img src="${data(path.join(ut, "blad-mork-390.png"))}" style="width:390px"></figure>
+    <figure style="margin:0"><figcaption style="color:#fff;padding-bottom:8px">0.325.0, 390 px ljust</figcaption><img src="${data(path.join(ut, "blad-ljus-390.png"))}" style="width:390px"></figure>
   </div></body></html>`);
   await p.waitForTimeout(200);
   await p.screenshot({ path: path.join(ut, "montage-390.png"), fullPage: true });

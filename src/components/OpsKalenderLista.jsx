@@ -13,7 +13,7 @@ import { KORTKOMMANDO, LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
  * Listans egna ord på båda språken (0.151.0). Före 0.151.0 stod de som svenska litteraler i JSX; nu bor de här, och appens egna ord (sektionernas namn, kalendrarnas namn och märken)
  * är fortfarande appens och passerar orörda. `{namn}` byts mot kalenderns namn.
  *
- * ⛔ 0.323.0 (cllp/lifehub.app#1342): "Alla kalendrar" är länken Visa alla på rubrikens rad, och sektionerna heter Gruppens och Mina i liten metatext, utan versaler.
+ * ⛔ 0.325.0 (cllp/lifehub.app#1342): "Alla kalendrar" är länken Visa alla på rubrikens rad, och sektionerna heter Gruppens och Mina i liten metatext, utan versaler.
  * De gamla långa namnen ("Gruppens kalendrar", "Mina kalendrar") är fortfarande det appen deklarerar, och de binds till samma sektion (`SEKTIONSNYCKEL`).
  */
 export const ORD_OPSKALENDERLISTA = {
@@ -48,7 +48,7 @@ const GAMLA_SEKTIONSNAMN = { gruppens: ["Gruppens kalendrar", "Group calendars"]
 /**
  * Listan Kalendrar (0.134.0, cllp/lifehub.app#402): EN rad per kalender med färgprick, namn och en bock när den syns. Rubriken Kalendrar och länken Visa alla står överst.
  *
- * ══ ⛔ 0.323.0: UTAN INRE RUTA, UTAN VERSALER, OCH EN RAD PER KALENDER (CP 2026-12-15, cllp/lifehub.app#1342: "Bygg båda") ═══════
+ * ══ ⛔ 0.325.0: UTAN INRE RUTA, UTAN VERSALER, OCH EN RAD PER KALENDER (CP 2026-12-15, cllp/lifehub.app#1342: "Bygg båda") ═══════
  *
  * CP:s skärmbild av filterbladet: listan låg i en egen ruta med ram, sektionerna stod i versaler (GRUPPENS KALENDRAR), raden "Alla kalendrar" stod överst, och under varje kalender
  * stod en egen rad "Visa bara den här", som gjorde listan dubbelt så hög. Under den valda stod "Visas som Händelser ⌄". CP: "när man skall välja kalendrar behöver designas om."
@@ -80,9 +80,9 @@ const GAMLA_SEKTIONSNAMN = { gruppens: ["Gruppens kalendrar", "Group calendars"]
  * @param {ReadonlyArray<{ namn: string, tomText?: string }>} [props.sektioner] Ordningen och tomtexterna. Utan den: gruppens, mina, resten.
  * @param {import("react").ReactNode} [props.efter] Raden Hantera kalendrar.
  * @param {string} [props.sprak] Förval språket ur `OpsSprakProvider`.
- * @param {string} [props.rubrik] (0.323.0) Rubriken på raden med Visa alla. Förval "Kalendrar".
+ * @param {string} [props.rubrik] (0.325.0) Rubriken på raden med Visa alla. Förval "Kalendrar".
  *
- * ══ ⛔ VISA BARA DEN HÄR: I RADENS MENY, OCH MENYN NÅS UTAN GEST (0.151.0, 0.323.0) ══════════════════════════════════
+ * ══ ⛔ VISA BARA DEN HÄR: I RADENS MENY, OCH MENYN NÅS UTAN GEST (0.151.0, 0.325.0) ══════════════════════════════════
  *
  * "Visa bara den här" gör raden ensam synlig och döljer de andra; samma val på en rad som redan är ensam heter "Visa som förut" och tar tillbaka valen som gällde före
  * (`useKalenderSynlighet().visaBara`). Till 0.322.0 gjorde långtrycket det direkt, och en knapp stod under raden. Nu öppnar långtrycket menyn med båda valen, så att gesten
@@ -136,7 +136,7 @@ export function OpsKalenderLista({ kalendrar, syn, sektioner, efter, sprak: spra
       ) : null}
       {grupper.map((g, i) => (
         <div key={g.namn} role="group" aria-labelledby={`${id}-sektion-${i}`} data-kalendersektion={g.namn} className="mt-3 flex flex-col">
-          {/* ⛔ SEKTIONEN ÄR LITEN METATEXT (0.323.0): inga versaler och ingen fetstil. Fyra versala rubriker i ett blad gör att ingen av dem syns (interaktionsdesign, avsnitt 2). */}
+          {/* ⛔ SEKTIONEN ÄR LITEN METATEXT (0.325.0): inga versaler och ingen fetstil. Fyra versala rubriker i ett blad gör att ingen av dem syns (interaktionsdesign, avsnitt 2). */}
           <p id={`${id}-sektion-${i}`} className="m-0 px-2 pb-1 text-meta text-ink-muted">
             {g.namn}
           </p>
@@ -342,7 +342,7 @@ const EGEN_SEKTION = "eget:";
 
 /**
  * Namnen som binds till standardsektionerna, på båda språken: de uttryckliga ("Gruppens kalendrar", "My calendars"), som appen deklarerar.
- * ⛔ INTE DE KORTA RUBRIKERNA (0.323.0, granskningen av PR 743). "Gruppens", "Mina", "Group" och "Mine" är vanliga ord, och en sektion appen döpt så hade slagits ihop med
+ * ⛔ INTE DE KORTA RUBRIKERNA (0.325.0, granskningen av PR 743). "Gruppens", "Mina", "Group" och "Mine" är vanliga ord, och en sektion appen döpt så hade slagits ihop med
  * standardsektionen. De korta namnen är bara det som ritas; en sektion appen kallar "Mine" är appens egen (`EGEN_SEKTION`).
  */
 const SEKTIONSNYCKEL = new Map(

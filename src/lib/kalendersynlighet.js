@@ -263,7 +263,7 @@ export function aterstallKalenderSynlighet(val) {
 }
 
 /**
- * "Visa alla" (0.323.0, cllp/lifehub.app#1342): varje rad syns, också de som är av från start (`avFranStart`, till exempel Ärenden). Knappen gör det den säger.
+ * "Visa alla" (0.325.0, cllp/lifehub.app#1342): varje rad syns, också de som är av från start (`avFranStart`, till exempel Ärenden). Knappen gör det den säger.
  * Till 0.322.0 betydde raden "Alla kalendrar" att allt gick tillbaka till förvalen (`aterstallKalenderSynlighet`), och en rad som var av från start förblev dold.
  * Minnet bär bara det som skiljer sig från förvalet: en rad som är på från start står inte i `syns`, en `avFranStart`-rad står där som `true`. Val för id:n som inte
  * finns bland raderna ligger kvar orörda. Visningen rörs inte. Tar bort `fore`, som varje annat val.

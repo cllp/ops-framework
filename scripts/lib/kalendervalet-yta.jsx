@@ -3,7 +3,7 @@ import { useState } from "react";
 import * as Ops from "OPS_DIST";
 
 /*
- * Ytan för skärmbilderna av kalendervalet (0.323.0, cllp/lifehub.app#1342, `scripts/kalendervalet-montage.mjs`). Filterbladet som Idag har det (Status, Vem och
+ * Ytan för skärmbilderna av kalendervalet (0.325.0, cllp/lifehub.app#1342, `scripts/kalendervalet-montage.mjs`). Filterbladet som Idag har det (Status, Vem och
  * Kalendrar), med samma kalendrar som skissen: gruppens Ekonomikalendern på, fyra egna av från start och Apple skrivskyddad. Under det kalendern, vars väljare i
  * verktygsraden är samma lista. Valen ligger i minnet på sidan, så varje bild börjar från samma läge.
  */

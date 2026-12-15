@@ -7,7 +7,7 @@ import { useKalenderSynlighet } from "../lib/useKalenderSynlighet.js";
  * Sektionerna på båda språken med appens deklaration (0.151.0, granskningen av PR 458, fynd 4).
  *
  * Appen (lifehub.app `kalenderlista.js`) deklarerar sina sektioner på svenska. Raderna utan `sektion` ska hamna i dem på varje språk; bara rubriken översätts.
- * ⛔ 0.323.0 (cllp/lifehub.app#1342): rubriken är det korta namnet, Gruppens och Mina (Group och Mine). De uttryckliga namnen binds fortfarande; de korta gör det inte.
+ * ⛔ 0.325.0 (cllp/lifehub.app#1342): rubriken är det korta namnet, Gruppens och Mina (Group och Mine). De uttryckliga namnen binds fortfarande; de korta gör det inte.
  */
 
 const KAL = [

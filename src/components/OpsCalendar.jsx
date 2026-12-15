@@ -254,9 +254,10 @@ function Datumpiller({ dayKey, onTaBort, order, locale }) {
       className={cx("ops-contrast-panel relative mr-2 mb-1 inline-flex shrink-0 animate-svep items-center rounded-full bg-contrast-panel py-1.5 pl-3.5 text-etikett font-semibold text-ink shadow-md", onTaBort ? "pr-6" : "pr-3.5")}
     >
       {text}
-      {/* ⛔ KRYSSET ÄR ETT RUNT MÄRKE I PILLRETS HÖRN, PÅ VARJE PILLER (0.37.0), som SS-appen (`DayDetailPanel.js`, top -8,
-          right -8, 20 px). 0.36.0 hade krysset bara när flera dagar var valda, med skälet att det annars gör samma sak som
-          panelens stängkryss; SS-appen har det ändå, och CP:s förebild är SS-appen. 44 px träffyta runt märket. */}
+      {/* ⛔ KRYSSET ÄR ETT RUNT MÄRKE I PILLRETS HÖRN (0.37.0), som SS-appen (`DayDetailPanel.js`, top -8, right -8, 20 px), 44 px
+          träffyta runt märket. ⛔ BARA NÄR FLERA DAGAR ÄR VALDA (0.322.1, lifehub.app#1338, mac2023:s svep 2026-12-15: "två
+          stängknappar samtidigt"). Med en dag gör pillrets kryss exakt samma sak som panelens stängkryss, och två knappar med samma
+          verkan får läsaren att leta efter skillnaden. 0.37.0 följde SS-appen här; förebilden är ett golv, inte ett tak (regel 13). */}
       {onTaBort ? (
       <button
         type="button"
@@ -529,6 +530,45 @@ export function synligaManader(rulle, huvud) {
 const DAGPANEL_TAK = 0.75;
 
 /**
+ * Postlistans rullyta i dagpanelen, med SS-appens tak på 140 px (`abEventsScroll`).
+ * ⛔ DET SYNS ATT DET FINNS MER (lifehub.app#1338, mac2023:s svep 2026-12-15: listan "klipps mitt i en rad ('Resa till Visb…') utan att
+ * något visar att man kan rulla"). Ligger det rader under kanten tonas listans nederkant ut, och tonen försvinner när man rullat till
+ * slutet. Mäts vid start, vid rullning och när storleken ändras.
+ * @param {{ children: import("react").ReactNode }} props
+ */
+function Postrulle({ children }) {
+  const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [mer, setMer] = useState(false);
+  const mat = useCallback(() => {
+    const el = ref.current;
+    if (el) setMer(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+  }, []);
+  // Innehållet kan ha ändrats (en annan dag, fler poster): mät efter varje ritning. Samma värde ger ingen ny ritning.
+  useLayoutEffect(mat);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    el.addEventListener("scroll", mat, { passive: true });
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(mat) : null;
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", mat);
+      ro?.disconnect();
+    };
+  }, [mat]);
+  return (
+    <div
+      ref={ref}
+      data-postrulle=""
+      data-mer-under={mer ? "" : undefined}
+      className={cx("max-h-35 overflow-y-auto overscroll-contain", mer && "[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]")}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
  * De valda dagarnas poster: piller överst, korten till vänster, antalet och skapa-rutan till höger.
  *
  * ══ ⛔ VAR DEN LIGGER, OCH VARFÖR DET ÄR TVÅ OLIKA SVAR ════════════════
@@ -593,7 +633,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
   const avsnitt = mina.length > 0 && gruppens.length > 0 ? [{ rubrik: "Grupp", rader: gruppens }, { rubrik: "Mina", rader: mina }] : [{ rubrik: "", rader }];
 
   return (
-    <section ref={panelYta} aria-label={name} data-dagpanel="" data-ops-doljer-flytande-skapa="" className="flex w-full flex-col gap-2 p-3 lg:p-0">
+    <section ref={panelYta} aria-label={name} data-dagpanel="" data-ops-doljer-flytande-skapa="" className="flex w-full flex-col gap-2 px-1 py-3 lg:p-0">
       {/*
        * ⛔ PILLREN OCH STÄNGKRYSSET ÄR TVÅ YTOR (bolag-ops#556). Före det delade de en
        * `flex-wrap`-rad där stängkrysset hade `ml-auto`: när flera dagar valdes klämdes
@@ -603,7 +643,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
       <div className="flex items-start gap-2 pt-3.5">
         <div data-datumpiller-rad="" className="flex min-w-0 flex-1 flex-wrap content-start gap-x-1 gap-y-2">
           {days.map((d, i) => (
-            <Datumpiller key={d.dayKey} dayKey={d.dayKey} onTaBort={oversikt ? null : onTaBort} order={i} locale={locale} />
+            <Datumpiller key={d.dayKey} dayKey={d.dayKey} onTaBort={oversikt || !flera ? null : onTaBort} order={i} locale={locale} />
           ))}
         </div>
         {/* ⛔ KRYSSET BÄR RUBRIKEN I SITT NAMN. "Stäng" ensamt säger inte vad som
@@ -639,7 +679,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
             <p className="m-0 py-2 text-meta text-ink-muted">Inga poster {flera ? "de valda dagarna" : "den här dagen"}.</p>
           ) : (
             // ⛔ TAKET ÄR SS-APPENS 140 PX (`abEventsScroll`), och bubblan rullar invändigt, inte kalendern bakom.
-            <div data-postrulle="" className="max-h-35 overflow-y-auto overscroll-contain">
+            <Postrulle>
               {avsnitt.map((a, ai) => (
                 <div key={a.rubrik || "alla"}>
                   {a.rubrik ? <p data-postrubrik={a.rubrik} className="m-0 pt-1 pb-1 text-mikro font-semibold uppercase tracking-wider text-ink-muted">{a.rubrik}</p> : null}
@@ -661,7 +701,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
                   </div>
                 </div>
               ))}
-            </div>
+            </Postrulle>
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -1012,7 +1052,7 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
  * @property {boolean} [grupp] Gruppens kalender (annars en av mina).
  * @property {boolean} [forvald] Den som en post utan `kalender` hör till.
  * @property {string} [sektion] (0.134.0) Rubriken kalendern står under i listan Kalendrar, till exempel "Från Mitt konto" eller "Ärenden". Saknas den står en gruppkalender under "Gruppens" och
- *   en annan under "Mina" (0.323.0; förut "Gruppens kalendrar" och "Mina kalendrar", som appen fortfarande kan skicka och som hamnar i samma sektion). Ramverket känner inga sektioner: appen skickar namnet.
+ *   en annan under "Mina" (0.325.0; förut "Gruppens kalendrar" och "Mina kalendrar", som appen fortfarande kan skicka och som hamnar i samma sektion). Ramverket känner inga sektioner: appen skickar namnet.
  * @property {string} [marke] (0.134.0) En rad text under namnet i listan, appens ord, till exempel "Apple, skrivskyddad". Dekor för den som ser, men läses upp med raden.
  * @property {boolean} [avFranStart] (0.134.0) Kalendern är AV tills personen slår på den (Ärenden). Personens eget val vinner alltid, och ett val som en gång gjorts ligger kvar.
  */
@@ -1087,7 +1127,7 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} className={cx("z-(--z-dropdown) max-h-[70vh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto px-1 pt-2 pb-1", radBehallare())}>
-              {/* ⛔ LISTAN ÄR EN KOMPONENT (0.134.0, cllp/lifehub.app#402): en rad per kalender med en ruta, sektioner som appen namnger, och visningen i radens meny (0.323.0, #1342).
+              {/* ⛔ LISTAN ÄR EN KOMPONENT (0.134.0, cllp/lifehub.app#402): en rad per kalender med en ruta, sektioner som appen namnger, och visningen i radens meny (0.325.0, #1342).
                   Till 0.133.0 stod här "visa bara"-rader, och 0.84.0:s regel om att en rubrik bara ritas med något under bor nu i `OpsKalenderLista`.
                   ⛔ GRUPPEN ÄR KALENDERN (0.120.0, cllp/lifehub.app#367): händelser utan kalenderId hör till gruppen och ingen rad styr dem (`filtreraPoster`). */}
               <OpsKalenderLista
@@ -1098,7 +1138,7 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
                 efter={
                   /* ⛔ 0.37.0 (#179 F2): "Hantera kalendrar" ÖPPNAR `OpsKalendrar`. Utan `onHanteraKalendrar` ritas ingen rad alls: en kontroll finns bara när den
                      gör något, och en app som inte låter någon hantera kalendrar här har inget löfte att ge. */
-                  /* ⛔ INGET STRECK OVANFÖR (0.323.0, interaktionsdesign avsnitt 8): luften och accentfärgen skiljer länken från listan. */
+                  /* ⛔ INGET STRECK OVANFÖR (0.325.0, interaktionsdesign avsnitt 8): luften och accentfärgen skiljer länken från listan. */
                   onHanteraKalendrar ? (
                     <div className="mt-2">
                       <Popover.Close asChild>
@@ -1384,7 +1424,7 @@ export const VECKONUMMER_NYCKEL = "ops-kalender-veckonummer";
  *   `createKalendervalskalla({ kalla, kalenderval }).konto(uid, gruppId)` är Firestore-vägen (reglerna: `kalendervalsregelfragment`). `lagring` är kvar som förhandscache: kalendern ritas direkt med det senast kända och byter
  *   till kontots värde när det kommer. ⛔ Ett val skrivs direkt och ett fel syns i listan, aldrig tyst. Utan `kalenderKonto` (en app utan Firebase) är allt som förut. Se `useKalenderSynlighet`.
  * @param {ReadonlyArray<{ namn: string, tomText?: string }>} [props.kalendersektioner] (0.134.0) Sektionernas ordning och vad som står i en sektion utan kalendrar ("Du har inga kalendrar från Mitt konto
- *   ännu."). Utan den: Gruppens (bara med rader) och Mina, sedan övriga i den ordning raderna kommer. En sektion utan rader och utan `tomText` ritas inte. ⛔ 0.323.0: "Gruppens kalendrar" och
+ *   ännu."). Utan den: Gruppens (bara med rader) och Mina, sedan övriga i den ordning raderna kommer. En sektion utan rader och utan `tomText` ritas inte. ⛔ 0.325.0: "Gruppens kalendrar" och
  *   "Mina kalendrar" (och "Group calendars", "My calendars") binds till de två standardsektionerna och ritas som Gruppens och Mina; andra namn står som de är.
  * @param {(ids: string[]) => void} [props.onSynligaKalendrar] (0.134.0) Id:n på kalendrarna som syns, i listans ordning, en gång vid start och varje gång mängden ändras. För en vy
  *   som ska följa samma val (Idag) utan en egen lagring. En vy som inte är monterad samtidigt läser i stället samma minne med `useKalenderSynlighet({ minne, kalendrar })`.
@@ -1721,7 +1761,9 @@ export function OpsCalendar({
    * webbläsarens helskärm där den finns, annars ett fast lager. Ytan finns alltid i trädet, eftersom helskärmen måste begäras på ett element som redan finns, i själva trycket.
    */
   const arRam = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const { lage: arLage, oppna: oppnaAr, avsluta: stangAr } = useHelskarm(arRam);
+  // ⛔ LAGRET PÅ iPHONE (lifehub.app#1337, CP 2026-12-15: "Den stänger när man försöker scrolla"). Webbläsarens helskärm stängs av ett svep
+  // nedåt på iPhone och iPad, och årsvyn rullas just så. Kartan valde lagret av samma skäl (`undvikSvep`, se `useHelskarm`).
+  const { lage: arLage, oppna: oppnaAr, avsluta: stangAr } = useHelskarm(arRam, { undvikSvep: true });
   const [arVisat, setArVisat] = useState(() => (today ?? new Date()).getFullYear());
   const arKnapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
   // ⛔ FOKUS TILLBAKA PÅ KNAPPEN NÄR ÅRET STÄNGS, hur det än stängs (krysset, Escape, webbläsarens egen helskärm, ett tryck på en dag). Annars hamnar det på

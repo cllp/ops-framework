@@ -8,7 +8,7 @@ import { byggKalenderdelning, deladKalenderTillVal, deladPostTillHandelse, delad
 import { byggKalenderpost, byggMinKalender } from "../lib/kalendrar.js";
 
 /**
- * ⛔ RADEN ÄR EN RUTA (0.323.0, cllp/lifehub.app#1342; 0.225.0 till 0.322.0 en valrad med bock). Namnet är kalenderns namn, och märket ("Delad av Anna. Bara läsning")
+ * ⛔ RADEN ÄR EN RUTA (0.325.0, cllp/lifehub.app#1342; 0.225.0 till 0.322.0 en valrad med bock). Namnet är kalenderns namn, och märket ("Delad av Anna. Bara läsning")
  * är radens beskrivning.
  * @param {string} namn
  */

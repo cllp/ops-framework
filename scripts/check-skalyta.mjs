@@ -2347,6 +2347,14 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
     krav(barn.length === 6, `Modulsidan ${namn}: ${barn.length} barnkort, väntat 6.`);
     krav(barn[0]?.includes("1") && barn[0]?.includes("Ny faktura i går") && barn[1]?.includes("Inget nytt"), `Modulsidan ${namn}: barnkorten bär inte räknare och info ("${barn[0]}", "${barn[1]}").`);
     const tillbaka = rad.getByRole("link", { name: "Tillbaka till Verktyg" });
+    // ⛔ PÅ TELEFONEN ÄR LÄNKEN DOLD (0.322.1, lifehub.app#1337, CP 2026-12-15: "istället för att få hela utrymmet"). Vägen ut är bottenraden.
+    // Rubriken står kvar överst. Från `md` står länken kvar och mäts som förut.
+    if (vp.width < 768) {
+      krav((await tillbaka.count()) === 0, `Modulsidan ${namn}: tillbaka-länken syns på telefonen, väntat dold (0.322.1, #1337).`);
+      krav((await page.locator("h1").count()) === 1 && (await page.locator("h1").textContent()) === "Ekonomi", `Modulsidan ${namn}: modulens namn saknas som rubrik.`);
+      await context.close();
+      continue;
+    }
     const harTillbaka = (await tillbaka.count()) === 1;
     krav(harTillbaka, `Modulsidan ${namn}: länken "Tillbaka till Verktyg" hittades inte (0.31.2: en textlänk, inte "‹ Hub / Ekonomi").`);
     if (!harTillbaka) { await context.close(); continue; }
@@ -2537,7 +2545,9 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
         krav(m.hoger <= m.body + 1 && m.vanster >= -1, `Modulens insida ${namn} ${href}: radens ruta är ${m.vanster.toFixed(1)}-${m.hoger.toFixed(1)}, bodyn är ${m.body} px.`);
         if (vp.width < 800) krav(m.rullar, `Modulens insida ${namn} ${href}: fjorton delar ska rulla på 390 px (scrollWidth mot clientWidth, rullar ${m.rullar}).`);
         const tillbaka = page.getByRole("link", { name: "Tillbaka till Verktyg" });
-        krav((await tillbaka.count()) === 1 && (await tillbaka.getAttribute("href")) === "/hub", `Modulens insida ${namn} ${href}: tillbaka-länken till /hub saknas.`);
+        // ⛔ Dold på telefonen sedan 0.322.1 (lifehub.app#1337), se 9b.
+        if (vp.width < 768) krav((await tillbaka.count()) === 0, `Modulens insida ${namn} ${href}: tillbaka-länken syns på telefonen, väntat dold (0.322.1, #1337).`);
+        else krav((await tillbaka.count()) === 1 && (await tillbaka.getAttribute("href")) === "/hub", `Modulens insida ${namn} ${href}: tillbaka-länken till /hub saknas.`);
         krav((await page.locator("h1").count()) === 1 && (await page.locator("h1").textContent()) === "Ekonomi", `Modulens insida ${namn} ${href}: rubriken "Ekonomi" saknas.`);
         krav((await page.locator("[data-moduldel-innehall]").count()) === 1, `Modulens insida ${namn} ${href}: delens innehåll ritades inte.`);
         krav((await over(page)) <= 0, `Modulens insida ${namn} ${href}: sidan flödar ${await over(page)} px i sidled.`);
@@ -3731,7 +3741,9 @@ for (const bredd of [390, 1280]) {
   await context.close();
 }
 // 19c
-for (const [scen, bredd] of /** @type {const} */ ([["hubmodul", 390], ["hubmodul", 1280], ["hubbarn", 390]])) {
+// ⛔ hubmodul 390 mäts inte här sedan 0.322.1 (lifehub.app#1337): länken upp till Verktyg är dold på telefonen, se 9b. hubbarn 390 leder till
+// en mellansida (`steg`) och står kvar, så den mäter raden på telefonen.
+for (const [scen, bredd] of /** @type {const} */ ([["hubmodul", 1280], ["hubbarn", 390]])) {
   const { page, context } = await oppna(scen, { width: bredd, height: 900 });
   const m = await page.evaluate(() => {
     const nav = document.querySelector('nav[aria-label="Var du är"]');
@@ -5680,11 +5692,11 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       // ⛔ 0.37.0 (#179 F2): raden "Hantera kalendrar kommer i nästa steg" är ersatt av en knapp. Att den öppnar hanteringen
       // mäts i avsnitt 31 (g), här bara att den står i menyn och att löftet om nästa steg är borta.
       const hanteraKnapp = await page.evaluate(() => [...document.querySelectorAll("[data-radix-popper-content-wrapper] button")].some((b) => (b.textContent || "").trim() === "Hantera kalendrar"));
-      // ⛔ 0.323.0 (cllp/lifehub.app#1342): rubriken Kalendrar med Visa alla i stället för raden Alla kalendrar, och sektionerna heter Gruppens och Mina.
+      // ⛔ 0.325.0 (cllp/lifehub.app#1342): rubriken Kalendrar med Visa alla i stället för raden Alla kalendrar, och sektionerna heter Gruppens och Mina.
       krav(/Visa alla/.test(meny) && !/Alla kalendrar/.test(meny) && /Gruppens/.test(meny) && /Styrelsen/.test(meny) && /Mina/.test(meny) && /Privat/.test(meny) && hanteraKnapp && !/kommer i nästa steg/.test(meny), `${namn}: kalendermenyn säger "${meny.slice(0, 160)}" (knappen Hantera kalendrar ${hanteraKnapp ? "finns" : "saknas"}), väntat Visa alla, gruppens (Styrelsen), mina (Privat) och knappen Hantera kalendrar, utan "kommer i nästa steg".`);
       if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `kalender-kalendrar-${vp.width}.png`) });
       // ⛔ 0.134.0 (cllp/lifehub.app#402): ett tryck på en rad slår AV kalendern (en växel), och betydde förut "visa bara denna". "Bara Styrelsen" är nu Resor och Privat avslagna.
-      // Raden är en ruta (0.323.0, `role="checkbox"`; 0.225.0 till 0.322.0 en `ValRad`, förut en `OpsSwitch` med dold ruta): trycket går på radens knapp.
+      // Raden är en ruta (0.325.0, `role="checkbox"`; 0.225.0 till 0.322.0 en `ValRad`, förut en `OpsSwitch` med dold ruta): trycket går på radens knapp.
       await page.locator('[data-radix-popper-content-wrapper] [data-kalenderrad] [role="checkbox"]', { hasText: "Resor" }).click();
       await page.locator('[data-radix-popper-content-wrapper] [data-kalenderrad] [role="checkbox"]', { hasText: "Privat" }).click();
       await page.keyboard.press("Escape");
@@ -7855,7 +7867,7 @@ async function verktygMeny() {
  * överlappar varandras ramar. Ser lite grötigt ut." Raden "Visas som Händelser" under en kalender var dragen 6 px upp (`-mt-1.5`) in i kalenderradens tonade
  * yta, så två rundade ytor låg på varandra så fort båda var tonade (vald rad och hovring). Mätningen: varje yta som kan tonas i listan (kalenderradens yta,
  * knappen Visas som och Visa bara den här) slutar innan nästa börjar, i den ordning de står. Golv: minst fyra ytor och minst en knapp under en rad.
- * ⛔ 0.323.0 (cllp/lifehub.app#1342): knapparna under raderna är borta (visningen och Visa bara den här ligger i radens meny). Mätningen står kvar för raderna, och nu ska
+ * ⛔ 0.325.0 (cllp/lifehub.app#1342): knapparna under raderna är borta (visningen och Visa bara den här ligger i radens meny). Mätningen står kvar för raderna, och nu ska
  * det INTE finnas någon yta under en rad, och varje rad är minst 44 px hög.
  */
 async function kalenderRader() {
@@ -7872,7 +7884,7 @@ async function kalenderRader() {
         const ytor = [...lista.querySelectorAll("[data-kalenderrad-yta]")].filter((e) => e.getBoundingClientRect().height > 0);
         const laga = ytor.filter((e) => e.getBoundingClientRect().height < 44 - 0.5).length;
         // ⛔ "UNDER EN RAD" MÄTS PÅ DAGENS ELEMENT (granskningen av PR 743): allt i en kalenderrad som syns och börjar nedanför radens yta. Här räknades `[data-kalendervisning-knapp]` och
-        // `[data-visa-bara]`, som inte finns sedan 0.323.0, och kravet på noll kunde då aldrig falla. Kommer en knapp eller en utfällning tillbaka under raden räknas den här.
+        // `[data-visa-bara]`, som inte finns sedan 0.325.0, och kravet på noll kunde då aldrig falla. Kommer en knapp eller en utfällning tillbaka under raden räknas den här.
         const underRad = [...lista.querySelectorAll("[data-kalenderrad]")].flatMap((rad) => {
           const y = rad.querySelector("[data-kalenderrad-yta]");
           if (!y) return [];
@@ -7892,7 +7904,7 @@ async function kalenderRader() {
         return { ytor: ytor.length, under: underRad.length, laga, brott };
       });
       matt.push(`${namn}: ${m.ytor} ytor, ${m.under} knappar under en rad, ${m.laga} rader under 44 px, ${m.brott.length} överlapp`);
-      krav(m.ytor >= 4 && m.under === 0 && m.laga === 0, `${namn}: ${m.ytor} rader, ${m.under} knappar under en rad och ${m.laga} rader under 44 px, väntat minst 4 rader (golv), ingen knapp under en rad och inga låga rader (0.323.0).`);
+      krav(m.ytor >= 4 && m.under === 0 && m.laga === 0, `${namn}: ${m.ytor} rader, ${m.under} knappar under en rad och ${m.laga} rader under 44 px, väntat minst 4 rader (golv), ingen knapp under en rad och inga låga rader (0.325.0).`);
       krav(m.brott.length === 0, `${namn}: ytorna ligger i varandra: ${m.brott.join("; ")}.`);
       if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `kalendermenyn-rader-${vp.width}.png`) });
     } catch (e) {
@@ -9990,18 +10002,18 @@ async function kalenderdelning() {
       steg = "läsa sektionen";
       const g = await m.page.evaluate(() => {
         const sek = document.querySelector('[data-kalendersektion="Delade med mig"]');
-        // ⛔ RADEN ÄR EN RUTA SEDAN 0.323.0 (`role="checkbox"`, `aria-checked`), 0.225.0 till 0.322.0 en valrad med bock (`aria-pressed`).
+        // ⛔ RADEN ÄR EN RUTA SEDAN 0.325.0 (`role="checkbox"`, `aria-checked`), 0.225.0 till 0.322.0 en valrad med bock (`aria-pressed`).
         const vaxel = sek ? sek.querySelector('[data-kalenderrad] [role="checkbox"]') : null;
         return { finns: !!sek, text: sek ? (sek.textContent || "").replace(/\s+/g, " ").trim() : "", pa: vaxel ? vaxel.getAttribute("aria-checked") === "true" : null, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
       });
       if (bildmapp) await m.page.screenshot({ path: path.join(bildmapp, `kalenderdelning-mottagare-lista-${vp.width}.png`) });
       steg = "slå av";
-      // Ett tryck på radens namn, som en person gör: namnet står i radens knapp (en ruta sedan 0.323.0, `ValRad` från 0.225.0).
+      // Ett tryck på radens namn, som en person gör: namnet står i radens knapp (en ruta sedan 0.325.0, `ValRad` från 0.225.0).
       await lista.getByText("Barnveckor", { exact: true }).click();
       await m.page.waitForFunction(() => document.querySelector('[data-kalendersektion="Delade med mig"] [data-kalenderrad] [role="checkbox"]')?.getAttribute("aria-checked") === "false", null, { timeout: 3000 });
       const dold = await dag();
       steg = "slå på";
-      // Ett tryck på radens namn, som en person gör: namnet står i radens knapp (en ruta sedan 0.323.0, `ValRad` från 0.225.0).
+      // Ett tryck på radens namn, som en person gör: namnet står i radens knapp (en ruta sedan 0.325.0, `ValRad` från 0.225.0).
       await lista.getByText("Barnveckor", { exact: true }).click();
       await m.page.waitForFunction(() => document.querySelector('[data-kalendersektion="Delade med mig"] [data-kalenderrad] [role="checkbox"]')?.getAttribute("aria-checked") === "true", null, { timeout: 3000 });
       const igen = await dag();
