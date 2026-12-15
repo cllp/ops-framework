@@ -27,6 +27,7 @@ import { namnMedVia } from "../lib/skapare.js";
 import { usePersonnamn } from "./usePersonnamn.js";
 import { OpsIconLink } from "./OpsIconLink.jsx";
 import { OpsSpinner } from "./OpsSpinner.jsx";
+import { RadGester } from "./RadGester.jsx";
 import { arInstallningslage } from "../lib/apparark.js";
 import { ModulLageKnapp, OpsModulRam, kravRam } from "./OpsModulRam.jsx";
 import { OpsHubTillbaka, OpsVyAtgard, VYHUVUD_KLASS, VYIKON_KLASS, VYRUBRIK_KLASS } from "./OpsTillbaka.jsx";
@@ -115,6 +116,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [nytt] Förval "Nytt meddelande".
  * @property {string} [alla] Förval "Alla".
  * @property {string} [olasta] Förval "Olästa".
+ * @property {string} [oppnaSamtal] (cllp/lifehub.app#1344) Åtgärden i menyn som ett långtryck på en samtalsrad ger. Förval "Öppna".
  * @property {string} [sok] Förval "Sök i meddelanden".
  * @property {string} [rensaSok] Förval "Rensa sökningen".
  * @property {string} [tomt] Förval "Inga samtal än".
@@ -345,6 +347,7 @@ const ORD_MEDDELANDEN = {
   nytt: { sv: "Nytt meddelande", en: "New message" },
   alla: { sv: "Alla", en: "All" },
   olasta: { sv: "Olästa", en: "Unread" },
+  oppnaSamtal: { sv: "Öppna", en: "Open" },
   sok: { sv: "Sök i meddelanden", en: "Search messages" },
   rensaSok: { sv: "Rensa sökningen", en: "Clear the search" },
   tomt: { sv: "Inga samtal än", en: "No conversations yet" },
@@ -1311,6 +1314,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                   const m = namn.get(post.agent);
                   return (
                     <li key={`agent-${post.agent}`}>
+                      <RadGester namn={namnFor(post.agent)} poster={[{ id: "oppna", etikett: t.oppnaSamtal, onValj: () => valj(null, { agent: post.agent }) }]}>
                       <button
                         type="button"
                         data-agentrad={post.agent}
@@ -1340,6 +1344,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                           </span>
                         </span>
                       </button>
+                      </RadGester>
                     </li>
                   );
                 }
@@ -1348,6 +1353,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                 const s = r.senaste;
                 return (
                   <li key={r.samtal.id}>
+                    <RadGester namn={rubrikFor(r)} poster={[{ id: "oppna", etikett: t.oppnaSamtal, onValj: () => valj(r.samtal.id) }]}>
                     <button
                       type="button"
                       data-samtalsrad={r.samtal.slag}
@@ -1383,6 +1389,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                         ) : null}
                       </span>
                     </button>
+                    </RadGester>
                   </li>
                 );
               })}
@@ -1690,11 +1697,13 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, marke, rader, t
     const rubrik = amnesrubrik(r.samtal, r.forsta ?? (s ? [s] : []), t.samtalUtanText);
     return (
       <li key={r.samtal.id} className="flex items-center gap-1">
+        <div className="min-w-0 flex-1">
+        <RadGester namn={rubrik} poster={[{ id: "oppna", etikett: t.oppnaSamtal, onValj: () => onValj(r.samtal.id) }]}>
         <button
           type="button"
           data-amnesrad={r.samtal.id}
           onClick={() => onValj(r.samtal.id)}
-          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-card px-3 py-2 text-left transition-colors duration-(--duration-fast) ease-standard hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          className="flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-3 rounded-card px-3 py-2 text-left transition-colors duration-(--duration-fast) ease-standard hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-2">
@@ -1710,6 +1719,8 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, marke, rader, t
           </span>
           <OpsCountBadge count={r.olasta} fler={r.olastaFler === true} text={t.olastaText} />
         </button>
+        </RadGester>
+        </div>
         {arkiverad ? (
           <button
             type="button"
