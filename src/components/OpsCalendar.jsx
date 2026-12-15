@@ -792,8 +792,12 @@ function Snabbtitt({ dayKey, alla, synliga, onClose, locale, oppna, oppnaExtern,
  * har ikonerna utan ruta till vänster och kalenderväljaren som ett piller till höger; vår 0.36.0 hade fyra kantade rutor
  * till höger. Träffytan är fortfarande 44 px (osynlig), det SYNLIGA är ikonen på 22 px (SS `iconSize.md`). Från 768 px är det
  * SS webb (`CalendarViewToolbar.jsx`, `w-8 h-8` med kant).
+ *
+ * ⛔ UNDER 360 PX ÄR KNAPPEN 36 BRED (cllp/lifehub.app#1366 punkt 7). Raden är 288 px på 320: fem knappar, väljaren (64) och appens kugghjul (44) är 328 med 44 px
+ * breda knappar. Väljaren hade `min-w-0` och gav efter till 30 px, en ikon klämd mot kugghjulet. Nu håller väljaren sin bredd (`shrink-0`) och knapparna smalnar till
+ * 36 x 44 under 360 px. Höjden, träffytan uppåt och nedåt, är oförändrad.
  */
-const VERKTYG = "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-base border border-transparent transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-8 [&_svg]:size-5.5 md:[&_svg]:size-3.5";
+const VERKTYG = "inline-flex size-11 max-[359px]:w-9 shrink-0 cursor-pointer items-center justify-center rounded-base border border-transparent transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:size-8 [&_svg]:size-5.5 md:[&_svg]:size-3.5";
 /** @param {boolean} aktiv */
 const verktygsklass = (aktiv) => cx(VERKTYG, aktiv ? "text-accent md:border-accent/40 md:bg-accent-subtle" : "text-ink-muted hover:text-ink-secondary md:border-line md:bg-surface");
 
@@ -1020,7 +1024,7 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
             className={cx(
               // ⛔ Under 768 px SS-appens piller till höger (rundat helt, text och ikon), från 768 SS webb.
               "inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 border px-2 text-meta font-medium text-ink md:min-h-8 md:rounded-base",
-              "max-md:order-last max-md:ml-auto max-md:rounded-full max-md:px-3.5 max-md:text-etikett",
+              "max-md:order-last max-md:ml-auto max-md:shrink-0 max-md:rounded-full max-md:px-3.5 max-md:text-etikett",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               !syn.arForval ? "border-accent/40 bg-accent-subtle" : "border-line-strong bg-raised hover:border-ink-muted md:border-line md:bg-surface md:hover:border-line-strong",
             )}
