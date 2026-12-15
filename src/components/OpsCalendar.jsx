@@ -1086,8 +1086,8 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
             <ChevronNedIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} className={cx("z-(--z-dropdown) max-h-[70vh] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto p-1", radBehallare())}>
-              {/* ⛔ LISTAN ÄR EN KOMPONENT (0.134.0, cllp/lifehub.app#402): en rad per kalender med en växel, sektioner som appen namnger, och visningen under raden.
+            <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} className={cx("z-(--z-dropdown) max-h-[70vh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto px-1 pt-2 pb-1", radBehallare())}>
+              {/* ⛔ LISTAN ÄR EN KOMPONENT (0.134.0, cllp/lifehub.app#402): en rad per kalender med en ruta, sektioner som appen namnger, och visningen i radens meny (0.323.0, #1342).
                   Till 0.133.0 stod här "visa bara"-rader, och 0.84.0:s regel om att en rubrik bara ritas med något under bor nu i `OpsKalenderLista`.
                   ⛔ GRUPPEN ÄR KALENDERN (0.120.0, cllp/lifehub.app#367): händelser utan kalenderId hör till gruppen och ingen rad styr dem (`filtreraPoster`). */}
               <OpsKalenderLista
@@ -1098,8 +1098,9 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
                 efter={
                   /* ⛔ 0.37.0 (#179 F2): "Hantera kalendrar" ÖPPNAR `OpsKalendrar`. Utan `onHanteraKalendrar` ritas ingen rad alls: en kontroll finns bara när den
                      gör något, och en app som inte låter någon hantera kalendrar här har inget löfte att ge. */
+                  /* ⛔ INGET STRECK OVANFÖR (0.323.0, interaktionsdesign avsnitt 8): luften och accentfärgen skiljer länken från listan. */
                   onHanteraKalendrar ? (
-                    <div className="mt-2 border-t border-line pt-1">
+                    <div className="mt-2">
                       <Popover.Close asChild>
                         <button type="button" data-hantera-kalendrar="" onClick={onHanteraKalendrar} className={radKlass({ accentFarg: true })}>
                           {o.hantera}
