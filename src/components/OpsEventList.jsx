@@ -469,15 +469,15 @@ function OpsEventListRitad({
                   sina egna tryck. Utan `handelseId` är titeln text som förut. */}
               <span className={cx(rader ? cx("text-radrubrik text-ink", h.ny === false && "font-normal") : "text-etikett font-medium text-ink", harChevron && !(harPillrad && harDatumrad) && "pr-9")} data-titel="">
                 {h.handelseId && oppnaHandelse ? (
-                  <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker={rader ? "after:-inset-x-3 after:-inset-y-4 after:rounded-none" : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
+                  <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker={rader ? RADENS_TACKER : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
                     {h.title}
                   </HandelseLank>
                 ) : arRadlank ? (
-                  <RadLank onOppna={() => setRadId(h.id)} tacker={rader ? "after:-inset-x-3 after:-inset-y-4 after:rounded-none" : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
+                  <RadLank onOppna={() => setRadId(h.id)} tacker={rader ? RADENS_TACKER : "after:-inset-(--card-padding) after:rounded-[var(--radius-card)]"}>
                     {h.title}
                   </RadLank>
                 ) : rader && (h.details || h.skapadAv || h.ursprung) ? (
-                  <RadLank onOppna={() => setDetaljId(h.id)} tacker="after:-inset-x-3 after:-inset-y-4 after:rounded-none">{h.title}</RadLank>
+                  <RadLank onOppna={() => setDetaljId(h.id)} tacker={rader ? RADENS_TACKER : "after:-inset-x-3 after:-inset-y-4 after:rounded-none"}>{h.title}</RadLank>
                 ) : (
                   h.title
                 )}
@@ -653,6 +653,14 @@ export const ORD_TIDSRUBRIKER = {
   senare: { sv: "Senare", en: "Later" },
   odaterat: { sv: "Utan datum", en: "No date" },
 };
+
+/**
+ * Radens klickyta i radlistan (`rader`). ⛔ HÖGER KANT I RADENS KANT, INTE 12 PX FÖRBI (lifehub.app#1337 och #1338, mac2023:s mätning
+ * 2026-12-15). Ytan nådde `-inset-x-3`, 12 px utanför raden åt båda hållen. Raden i listan har ingen egen sidmarginal, så de 12 px åt
+ * höger hamnade utanför listan: rullytan mätte 370 px innehåll i 358 px och gick att dra åt sidan. `overflow-x-hidden` (0.322.1) stoppade
+ * draget men inte bredden. Åt vänster står 12 px kvar: där ligger slagets kant (`pl-3`), och ett överflöd åt vänster går inte att rulla till.
+ */
+const RADENS_TACKER = "after:-left-3 after:right-0 after:-inset-y-4 after:rounded-none";
 
 /**
  * OpsEventList på det språk appen ritas på (`OpsSprakProvider`), med ordbokens texter där appen inte skickat egna.
