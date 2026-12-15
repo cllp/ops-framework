@@ -18,7 +18,9 @@ import { SkapaPanelArKlarKontext, SkapaPanelKlarKontext, SkapaPanelStatusKontext
  * (`ManageGroupModal inline`, `:454` rubrikraden, `:479` kroppen som rullar, `:640` knappraden längst ned med
  * `border-t`). Huvudet och gruppanelen står kvar. Här ritas samma delar: Tillbaka, rubrik, en rad "Skapas i", formuläret i en
  * kolumn (SS bredd per formulär, se `kolumn`, centrerad) och en FAST knapprad längst ned till höger (Avbryt som textknapp, Spara som
- * fylld accentknapp).
+ * fylld accentknapp). ⛔ Utan SS streck: inget under huvudet och inget ovanför knappraden (0.329.0, cllp/lifehub.app#1348 och del av #1346, CP
+ * 2026-12-15 om "Skapa grupp" vid 1000 px: "Får du bort dessa jävla streck????"). Knappraden behåller `bg-canvas`, så att det som rullar bakom
+ * den inte syns igenom, och skiljs från formuläret av luften.
  *
  * ⛔ TILLBAKA GÅR TILLBAKA DIT MAN VAR. Skalet håller appens vy monterad men dold medan panelen visas, så ett tryck på
  * Tillbaka återställer exakt den vy (och rullposition) man kom från, i stället för att appen ritar om från noll.

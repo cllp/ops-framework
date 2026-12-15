@@ -781,7 +781,8 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
 
       {/* ── 4. Mer inställningar (SS MoreSettingsDisclosure.jsx:56-100), hopfälld ────────────────────── */}
       {/* ⛔ (0.329.0, cllp/lifehub.app#1348) Ramverkets rad (`OpsMerInstallningar`), inte en egen knapp med streck ovanför: samma rad, samma ord
-          och samma vänsterkant som i varje annan panel. */}
+          och samma vänsterkant som i varje annan panel. ⛔ INGET STRECK under Medlemmar (del av cllp/lifehub.app#1346, CP 2026-12-15: "Får du bort
+          dessa jävla streck????"): förut en `<hr>` här, nu skiljer formulärets `gap-4` delarna åt. Provet står i `gruppformular.test.jsx`. */}
       <div data-mer-installningar="">
         <OpsMerInstallningar sprak={sprak}>
           <OpsField label={t.epostsprak} hint={t.epostsprakHint}>

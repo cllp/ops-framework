@@ -17,7 +17,7 @@ export function punktRekt(rad, punkt) {
 }
 
 /**
- * Raden som en rektangel för menyn att förankras vid: fingrets sida (`x`) men radens egen över- och underkant (0.333.0, cllp/lifehub.app#1366, punkt 3).
+ * Raden som en rektangel för menyn att förankras vid: fingrets sida (`x`) men radens egen över- och underkant (0.329.0, cllp/lifehub.app#1366, punkt 3).
  *
  * Händelsen: CP 2026-12-15, Idag på telefon: långtrycket öppnade rutan Öppna/Ändra "över raden ovanför, inte vid raden man tryckte på". Rutan förankrades vid
  * en punkt, fingrets, och en punkt har ingen höjd: rutan började på fingret och täckte radens undre halva, och på en rad långt ned, där den inte fick plats

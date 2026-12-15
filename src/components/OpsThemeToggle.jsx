@@ -63,7 +63,7 @@ export const TEMAVARIANTER = Object.freeze(["knapp", "rader"]);
  * @param {object} props
  * @param {string} [props.ariaLabel]
  * @param {{ system?: string, light?: string, dark?: string }} [props.labels]
- * @param {"knapp" | "rader"} [props.variant] (0.331.0) `"knapp"` (förval): ikonknappen med en popover. `"rader"`: de tre valen direkt som rader,
+ * @param {"knapp" | "rader"} [props.variant] (0.329.0) `"knapp"` (förval): ikonknappen med en popover. `"rader"`: de tre valen direkt som rader,
  *   till menyns undervy Utseende (`meny.sektioner`, `undervy`).
  */
 export function OpsThemeToggle({ ariaLabel: ariaLabelProp, labels = {}, variant = "knapp" }) {

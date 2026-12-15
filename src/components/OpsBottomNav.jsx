@@ -388,7 +388,7 @@ function OpsBottomNavRitad({
   );
 }
 
-/* ⛔ #685: `LANGTRYCK_SYNS` (ikonen dämpas medan den hålls) bor i `useLangtryck.js` sedan 0.330.0, så att alla verktygsytor visar samma sak. */
+/* ⛔ #685: `LANGTRYCK_SYNS` (ikonen dämpas medan den hålls) bor i `useLangtryck.js` sedan 0.329.0, så att alla verktygsytor visar samma sak. */
 
 /**
  * Långtrycken i bottenraden som egna knappar, för den som inte kan hålla in (cllp/ops-framework#685).

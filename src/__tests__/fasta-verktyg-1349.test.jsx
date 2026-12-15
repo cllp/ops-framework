@@ -68,7 +68,7 @@ describe("verktygsbladet med personens verktyg", () => {
       { href: "/bibliotek", label: "Bibliotek", icon: IKON, langtryck: { etikett: "Ny anteckning", onLangtryck: ny } },
       { href: "/sok", label: "Sök", icon: IKON },
     ];
-    render(<OpsAppShell flytandeNavigering snabbmenyer profilInnehall={<span>CP</span>} personligaVerktyg={{ omfattning: "u1|g1", poster, valda: [], ordning: [], onSpara: vi.fn() }} brand="LifeHub" fasta={FASTA} moduler={[]} activeHref="/idag" onNavigate={navigera} apparArk={{ moduler: [], grupp: { moduler: [] }, farAndra: false }} meny={{ sektioner: [], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
+    render(<OpsAppShell flytandeNavigering snabbmenyer profilInnehall={<span>CP</span>} profilNamn="Claes Philip" onProfil={vi.fn()} personligaVerktyg={{ omfattning: "u1|g1", poster, valda: [], ordning: [], onSpara: vi.fn() }} brand="LifeHub" fasta={FASTA} moduler={[]} activeHref="/idag" onNavigate={navigera} apparArk={{ moduler: [], grupp: { moduler: [] }, farAndra: false }} meny={{ sektioner: [], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
     fireEvent.click(within(screen.getByRole("navigation", { name: "Snabbnavigering" })).getByRole("button", { name: "Verktyg", exact: true }));
     await act(async () => {});
     const blad = screen.getByRole("dialog", { name: "Verktyg" });
@@ -89,7 +89,7 @@ describe("verktygsbladet med personens verktyg", () => {
   it("verktyget i bubblan bär postens långtryck och räknare", () => {
     const ny = vi.fn();
     const poster = [{ href: "/bibliotek", label: "Bibliotek", icon: IKON, badge: 2, langtryck: { etikett: "Ny anteckning", onLangtryck: ny } }];
-    render(<OpsAppShell flytandeNavigering profilInnehall={<span>CP</span>} personligaVerktyg={{ omfattning: "u1|g1", poster, valda: ["/bibliotek"], ordning: [], onSpara: vi.fn() }} brand="LifeHub" fasta={FASTA} moduler={[]} activeHref="/idag" meny={{ sektioner: [], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
+    render(<OpsAppShell flytandeNavigering profilInnehall={<span>CP</span>} profilNamn="Claes Philip" onProfil={vi.fn()} personligaVerktyg={{ omfattning: "u1|g1", poster, valda: ["/bibliotek"], ordning: [], onSpara: vi.fn() }} brand="LifeHub" fasta={FASTA} moduler={[]} activeHref="/idag" meny={{ sektioner: [], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
     const lank = within(document.querySelector("[data-ops-toppkapsel]")).getByRole("link", { name: "Bibliotek" });
     expect(lank.querySelector("[data-ops-count-badge]")).not.toBeNull();
     hallIn(lank);

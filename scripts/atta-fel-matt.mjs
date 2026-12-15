@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Vakt: tre av de åtta felen i cllp/lifehub.app#1366, mätta i en riktig webbläsare mot en byggd dist (0.333.0).
+ * Vakt: tre av de åtta felen i cllp/lifehub.app#1366, mätta i en riktig webbläsare mot en byggd dist (0.329.0).
  *
  * Kör:  npm run build && node scripts/atta-fel-matt.mjs
  *       node scripts/atta-fel-matt.mjs --dist <fil>      mät en annan byggd version (röd-beviset mot origin/main, regel 4)
@@ -9,14 +9,15 @@
  * ══ VAD DEN MÄTER ══════════════════════════════════════════════════════════════════════════════════════════════════════════
  *
  *   PUNKT 2, KALENDERNS FILTER (390 px, 600 och 844 px höga, tolv kalendrar): rullgardinerna "Kalendrar" och "Typ och status" ligger UNDER sin knapp (överkanten
- *     högst 12 px under knappens underkant), håller 8 px till fönstrets sidor och slutar ovanför bottenradens översta kontroll. Till 0.332.0 var rutan `max-h-[70vh]`
+ *     högst 12 px under knappens underkant), håller 8 px till fönstrets sidor och slutar ovanför bottenradens översta kontroll. Till 0.328.0 var rutan `max-h-[70vh]`
  *     oavsett utrymmet, Radix räknar bara fönstrets kanter, och bottenraden ligger ovanpå sidan: rutan växte ned under den, och låg mot fönstrets vänsterkant.
  *   PUNKT 3, LÅNGTRYCK I IDAG (390 x 844, pekskärm): rutan Öppna/Dela för en rad ligger vid raden som hölls in: aldrig över den, högst 12 px från dess över- eller
  *     underkant, inom fönstret och ovanför bottenraden. Förankrad vid fingrets punkt började rutan på fingret och täckte radens undre halva, och för en rad långt ned
  *     vändes den uppåt med underkanten på fingret och täckte radens övre halva och raden ovanför.
  *   PUNKT 8, LIGGANDE TELEFON (844 x 390 och 667 x 375): bottenraden och knapparna tar högst en femtedel av höjden, varje kontroll är minst 44 x 44 px, flikarnas
- *     etiketter syns hela, och mikrofon och plus ligger inte över varandra. Och OFÖRÄNDRAT: stående telefon (390 x 844, kapseln 60,5 px) och dator (1280 x 800,
- *     mikrofonen 56 px med plusset 88 px över fönstrets underkant).
+ *     etiketter syns hela, och mikrofon och plus ligger inte över varandra. Från 768 px finns den flytande plusknappen inte: plusset står i toppkapseln
+ *     (0.329.0, cllp/lifehub.app#1343), och det mäts att det finns där. Och OFÖRÄNDRAT: stående telefon (390 x 844, kapseln 60,5 px) och dator (1280 x 800,
+ *     mikrofonen 56 px, plusset i toppkapseln och ingen flytande plusknapp).
  *
  * ⛔ GOLV: varje mätning kräver att det den mäter FANNS (båda rullgardinerna, tre menyer, alla kontroller). Utan det är den röd (regel 4, "tomt underlag").
  * ⛔ FAIL-CLOSED när webbläsaren saknas (`startaWebblasare`).
@@ -175,8 +176,10 @@ const matKnappar = (page) =>
     const mic = synliga("[data-talk-knapp]").map(ruta);
     const skapa = synliga("[data-ops-flytande-skapa]").map(ruta);
     const kapsel = synliga("[data-flytande-kapsel]").map(ruta);
+    // Plusset i toppkapseln (från 768 px, #1343): samma `data-ops-skapa-knapp` som den flytande knappen, men inte den.
+    const huvudPlus = synliga("[data-ops-skapa-knapp]:not([data-ops-flytande-skapa])").map(ruta);
     const toppar = [...flikar, ...mic, ...skapa].map((k) => k.y);
-    return { flikar, mic, skapa, kapsel, vw: innerWidth, vh: innerHeight, fotavtryck: toppar.length ? innerHeight - Math.min(...toppar) : 0 };
+    return { flikar, mic, skapa, kapsel, huvudPlus, vw: innerWidth, vh: innerHeight, fotavtryck: toppar.length ? innerHeight - Math.min(...toppar) : 0 };
   });
 
 for (const tema of /** @type {const} */ (["light", "dark"])) {
@@ -185,7 +188,8 @@ for (const tema of /** @type {const} */ (["light", "dark"])) {
     const m = await matKnappar(page);
     const id = `punkt 8, ${w} x ${h} ${temaNamn(tema)}`;
     const bred = w >= 768;
-    krav(m.mic.length === 1 && m.skapa.length === 1 && (bred ? m.flikar.length === 0 : m.flikar.length === 3), `${id}: hittade ${m.flikar.length} flikar, ${m.mic.length} mikrofon och ${m.skapa.length} plus (golv).`);
+    // Från 768 px står plusset i toppkapseln och den flytande knappen finns inte (#1343); under 768 px är det den flytande knappen.
+    krav(m.mic.length === 1 && (bred ? m.skapa.length === 0 && m.huvudPlus.length === 1 : m.skapa.length === 1) && (bred ? m.flikar.length === 0 : m.flikar.length === 3), `${id}: hittade ${m.flikar.length} flikar, ${m.mic.length} mikrofon, ${m.skapa.length} flytande plus och ${m.huvudPlus.length} plus i toppkapseln (golv).`);
     krav(m.fotavtryck > 0 && m.fotavtryck / m.vh <= 0.2, `${id}: bottenraden och knapparna tar ${rund(m.fotavtryck)} av ${m.vh} px (${rund((100 * m.fotavtryck) / m.vh)} %), väntat högst 20 %.`);
     const alla = [...m.flikar, ...m.mic, ...m.skapa];
     krav(alla.every((k) => k.w >= 43.5 && k.h >= 43.5), `${id}: en kontroll är mindre än 44 px (${alla.map((k) => `${rund(k.w)}x${rund(k.h)}`).join(" ")}).`);
@@ -194,7 +198,6 @@ for (const tema of /** @type {const} */ (["light", "dark"])) {
       const a = m.mic[0];
       const c = m.skapa[0];
       krav(a.r <= c.x + 0.5 || c.r <= a.x + 0.5 || a.b <= c.y + 0.5 || c.b <= a.y + 0.5, `${id}: mikrofonen och plusset ligger över varandra.`);
-      if (bred) krav(Math.abs(a.y - c.y) <= 1 || Math.abs(a.b - c.b) <= 1, `${id}: mikrofon och plus står inte på samma rad (${rund(a.y)} och ${rund(c.y)}).`);
     }
     if (!bred) {
       krav(m.flikar.every((f) => f.etikettSyns && f.px >= 9.5), `${id}: en fliketikett syns inte hel eller är under 10 px (${m.flikar.map((f) => `${f.text} ${f.etikettSyns} ${f.px}`).join(", ")}).`);
@@ -219,7 +222,7 @@ for (const tema of /** @type {const} */ (["light", "dark"])) {
   const { context, page } = await oppna(browser, { w: 1280, h: 800, start: "/idag", tema: "light" });
   const m = await matKnappar(page);
   krav(m.mic.length === 1 && Math.abs(m.mic[0].w - 56) <= 0.5, `oförändrat, dator 1280 x 800: mikrofonen är ${m.mic[0] ? rund(m.mic[0].w) : "?"} px, väntat 56.`);
-  krav(m.skapa.length === 1 && Math.abs(m.vh - m.skapa[0].b - 88) <= 1, `oförändrat, dator 1280 x 800: plusset står ${m.skapa[0] ? rund(m.vh - m.skapa[0].b) : "?"} px över underkanten, väntat 88.`);
+  krav(m.skapa.length === 0 && m.huvudPlus.length === 1, `dator 1280 x 800: hittade ${m.skapa.length} flytande plus och ${m.huvudPlus.length} plus i toppkapseln, väntat 0 och 1 (#1343).`);
   await context.close();
 }
 

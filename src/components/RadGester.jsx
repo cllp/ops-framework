@@ -23,7 +23,7 @@ import { cx } from "../lib/cx.js";
 export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   if (bockaAv && !bockaAvEtikett) throw new Error(`RadGester: svepet på raden "${namn}" saknar sitt ord (bockaAvEtikett). Ett svep utan ord är en gest ingen kan läsa upp.`);
   const [punkt, setPunkt] = useState(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
-  // Punkten där fingret gick ner, och raden den träffade, så att menyn öppnas vid raden och inte i ett hörn (0.333.0: raden bestämmer höjden, se `radSidoRekt`).
+  // Punkten där fingret gick ner, och raden den träffade, så att menyn öppnas vid raden och inte i ett hörn (0.329.0: raden bestämmer höjden, se `radSidoRekt`).
   const senaste = useRef(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
   const harMeny = poster.length > 0;
   const { handelser, stoppaSlappet } = useLangtryck({

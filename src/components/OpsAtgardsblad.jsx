@@ -55,7 +55,7 @@ export const ORD_OPSATGARDSBLAD = {
  * @param {(stang: () => void) => import("react").ReactNode} [props.overst] (0.106.0, #386) Något som står överst i rutan, under namnet
  *   och före posterna: chattens reaktioner, som på telefonen bor i samma meny som meddelandets åtgärder. Får en funktion som stänger.
  * @param {{ x: number, y: number, rad?: Element | null } | null} [props.oppnadVid] (0.190.0) Med `baraKnapp`: menyn är öppnad utifrån, vid den här punkten i fönstret.
- *   (0.333.0, cllp/lifehub.app#1366) Med `rad` förankras menyn vid RADENS höjd och fingrets sida i stället för vid punkten: under raden, eller över den när det inte finns plats, och aldrig över raden som hölls in.
+ *   (0.329.0, cllp/lifehub.app#1366) Med `rad` förankras menyn vid RADENS höjd och fingrets sida i stället för vid punkten: under raden, eller över den när det inte finns plats, och aldrig över raden som hölls in.
  *   Chattens bubbla tar långtrycket (CP 2026-11-05: "menyn öppnas med ett långt tryck"), och ⋮ står på en annan rad. Punkten är där fingret höll in, och
  *   menyn förankras där som vid ett långtryck på en rad. `null` eller utelämnad: menyn öppnas av ⋮ som förut.
  * @param {(oppen: boolean) => void} [props.onOppnadVid] (0.190.0) Anropas när menyn stängs eller öppnas av ⋮, så att den som öppnade utifrån kan släppa sin punkt.
@@ -101,7 +101,7 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
     getBoundingClientRect: () => {
       const p = utifranRef.current;
       if (p && typeof p === "object") {
-        // ⛔ RADENS HÖJD, INTE FINGRETS PUNKT (0.333.0, punkt 3). En punkt har ingen höjd, och rutan täckte då raden som hölls in. Utan `rad` (chattens bubbla) är det punkten som förut.
+        // ⛔ RADENS HÖJD, INTE FINGRETS PUNKT (0.329.0, punkt 3). En punkt har ingen höjd, och rutan täckte då raden som hölls in. Utan `rad` (chattens bubbla) är det punkten som förut.
         if (p.rad instanceof Element && p.rad.isConnected) return radSidoRekt(p.rad.getBoundingClientRect(), p.x);
         return punktRekt({ left: 0, top: 0 }, p);
       }

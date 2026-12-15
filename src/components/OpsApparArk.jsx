@@ -591,7 +591,7 @@ function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar })
 }
 
 /**
- * Ett av personens verktyg i bladet (0.330.0, lifehub.app#1349): räknaren och långtrycket som verktyget har på varje annan yta.
+ * Ett av personens verktyg i bladet (0.329.0, lifehub.app#1349): räknaren och långtrycket som verktyget har på varje annan yta.
  *
  * ⛔ CP 2026-12-15: "Räknare på alla verktyg, överallt, där verktyget har en", och långtryck på ett verktyg öppnar dess "Ny …". Därför ritar rutan
  * postens `badge`, och ett långtryck gör det postens `skapa` eller `langtryck` säger (`useVerktygGenvag`), samma som i bubblan och på sidan Verktyg.

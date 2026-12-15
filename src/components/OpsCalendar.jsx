@@ -853,7 +853,7 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
   const [ryms, setRyms] = useState(Math.min(APPRAD_SYNLIGA, appar.length));
   const [visaPlats, setVisaPlats] = useState(true);
   const harDolda = dolda.size > 0;
-  // ⛔ "FLER"-RUTAN RÄKNAR BOTTENRADEN SOM EN KANT (0.333.0, cllp/lifehub.app#1366, punkt 2). Se `useMenyKant`.
+  // ⛔ "FLER"-RUTAN RÄKNAR BOTTENRADEN SOM EN KANT (0.329.0, cllp/lifehub.app#1366, punkt 2). Se `useMenyKant`.
   const flerKant = useMenyKant();
   useLayoutEffect(() => {
     const rad = radRef.current;
@@ -1006,7 +1006,7 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
   // att knappen säger vad som syns i stället: namnet om en, annars antalet. Ingen synlig alls heter "Inga kalendrar" och inte "Alla".
   const etikett = syn.arForval ? o.allaKalendrar : synliga.length === 0 ? o.ingaKalendrar : synliga.length === 1 ? synliga[0].namn : `${synliga.length} ${o.kalendrarAntal}`;
   const filtrerat = typ !== "alla" || status !== "alla";
-  // ⛔ RULLGARDINERNA RÄKNAR BOTTENRADEN SOM EN KANT (0.333.0, cllp/lifehub.app#1366, punkt 2). Se `useMenyKant`.
+  // ⛔ RULLGARDINERNA RÄKNAR BOTTENRADEN SOM EN KANT (0.329.0, cllp/lifehub.app#1366, punkt 2). Se `useMenyKant`.
   const kalenderKant = useMenyKant();
   const filterKant = useMenyKant();
 

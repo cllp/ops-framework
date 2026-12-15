@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { bottenReservPx, toppReservPx } from "../lib/menyAnkare.js";
 
 /**
- * Var en rullgardin (en Radix-`Popover` ur en knapp) får ligga, och hur hög den får vara (0.333.0, cllp/lifehub.app#1366, punkt 2).
+ * Var en rullgardin (en Radix-`Popover` ur en knapp) får ligga, och hur hög den får vara (0.329.0, cllp/lifehub.app#1366, punkt 2).
  *
  * ⛔ HÄNDELSEN: CP 2026-12-15, Kalenderns filter på telefon: "rullgardinen ligger inte under sin knapp. Den täcker verktygsraden och veckodagarna och klipps vid
  * bottenraden." Rutan var `max-h-[70vh]` oavsett hur mycket plats som fanns, och Radix räknar bara med fönstrets kanter: bottenraden ligger ovanpå sidan, så

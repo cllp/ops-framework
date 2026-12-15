@@ -12,6 +12,9 @@ function Skal({ navigera, activeHref = "/idag", flytande = true } = {}) {
     <OpsAppShell
       flytandeNavigering={flytande}
       profilInnehall={flytande ? <span>CP</span> : undefined}
+      // Profilen står överst i menyn sedan cllp/lifehub.app#1343 (0.329.0), och skalet kräver då namnet och vägen dit.
+      profilNamn={flytande ? "Claes Philip" : undefined}
+      onProfil={flytande ? () => {} : undefined}
       brand="LifeHub"
       fasta={FASTA}
       moduler={[]}

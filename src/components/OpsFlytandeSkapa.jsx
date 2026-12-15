@@ -53,11 +53,9 @@ export function OpsFlytandeSkapa({ mojlig, panelOppen, talkLage, onOppna, label,
       onClick={onOppna}
       className={cx(
         "fixed inline-flex size-(--flytande-skapa-storlek) cursor-pointer items-center justify-center rounded-full",
-        !dator && "md:hidden",
-        dator && "md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-dator-lyft))]",
+        "md:hidden",
         oppen ? "z-(--z-dropdown)" : "z-(--z-chrome)",
         "right-[calc(var(--flytande-skapa-luft)+var(--safe-right))]",
-        dator && "md:right-[calc(var(--flytande-skapa-luft)+var(--safe-right)+var(--flytande-skapa-dator-sidled))]",
         "bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-luft))]",
         // ⛔ GLAS I ACCENTENS FÄRG (cllp/lifehub.app#1351), samma uttryck som bottenradens kapslar och mikrofonen: `.ops-glas-accent` bär färgen,
         // oskärpan, den ljusa kanten, skuggan och hover. Ingen `bg-accent` eller `shadow-lg` bredvid, de hade vunnit över klassen.

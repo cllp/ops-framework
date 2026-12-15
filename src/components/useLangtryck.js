@@ -54,7 +54,7 @@ export const LANGTRYCK_KLASS = "select-none [-webkit-touch-callout:none]";
 /**
  * ⛔ #685: ETT FINGER SOM HÅLLER SER ATT DET HÅLLER. Vibrationen (`haptik`) finns bara på Android: Safari har ingen `navigator.vibrate`, och i
  * iPhone syntes ingenting medan tummen låg kvar. Ikonen dämpas medan den trycks, så att den som håller ser att trycket tagits emot innan det som
- * långtrycket öppnar dyker upp. Flyttad hit ur `OpsBottomNav` i 0.330.0 (lifehub.app#1349), så att verktygen i bubblan, på sidan Verktyg och i
+ * långtrycket öppnar dyker upp. Flyttad hit ur `OpsBottomNav` i 0.329.0 (lifehub.app#1349), så att verktygen i bubblan, på sidan Verktyg och i
  * verktygsbladet visar samma sak som bottenraden. Bara på en yta som har ett långtryck.
  */
 export const LANGTRYCK_SYNS = "active:opacity-60";

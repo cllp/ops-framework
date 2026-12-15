@@ -535,3 +535,14 @@ describe("⛔ tre ingångar öppnar SAMMA panel (skapa.grupp i skalet)", () => {
     expect(marke).toHaveTextContent("BE");
   });
 });
+
+describe("⛔ inga streck i Skapa grupp (0.329.0, del av cllp/lifehub.app#1346)", () => {
+  it("formuläret har ingen avdelare: ingen <hr> och inget streck över eller under en del, luften är formulärets gap", () => {
+    rita();
+    const form = /** @type {HTMLElement} */ (document.querySelector("form[data-gruppformular]"));
+    expect(form.querySelectorAll("hr, [role='separator']")).toHaveLength(0);
+    const streck = [...form.querySelectorAll("*")].filter((e) => /(^|\s)(max-md:|md:)?border-[tb](\s|$)/.test(e.getAttribute("class") ?? ""));
+    expect(streck.map((e) => e.getAttribute("class"))).toEqual([]);
+    expect(form.className.split(/\s+/)).toContain("gap-4");
+  });
+});

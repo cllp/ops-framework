@@ -4,7 +4,7 @@ import { OpsAppShell, OpsBrand, OpsButton, OpsCalendar, OpsDataProvider, OpsEven
 import { HelpCircle, History, MessageCircle, Settings } from "lucide-react";
 
 /*
- * Ytan för åtta-felen-passet (0.333.0, cllp/lifehub.app#1366): skalet med bottenraden och, under Idag, en radlista med långtryck och, under Kalender, en
+ * Ytan för åtta-felen-passet (0.329.0, cllp/lifehub.app#1366): skalet med bottenraden och, under Idag, en radlista med långtryck och, under Kalender, en
  * kalender med kalendrar, typer och status i verktygsraden. Allt är syntetiskt.
  */
 const inspelare = { starta: () => Promise.resolve(), stoppa: () => Promise.resolve({ blob: new Blob(["ljud"], { type: "audio/webm" }), mimeType: "audio/webm", sekunder: 3 }), kasta: () => {}, niva: () => 0.4 };
@@ -35,6 +35,8 @@ function Sida() {
         brand={<OpsBrand namn="LifeHub" />}
         flytandeNavigering
         profilInnehall="A"
+        profilNamn="Alfa Andersson"
+        onProfil={() => {}}
         fasta={fasta}
         moduler={[{ href: "/meddelanden", label: "Meddelanden", icon: <MessageCircle /> }]}
         activeHref={href}
@@ -44,7 +46,8 @@ function Sida() {
           onLoggaUt: async () => {},
           appVersion: "My v1.0.1945",
           sektioner: [
-            [{ key: "profil", etikett: "Min profil", onClick: () => {} }, { key: "utseende", etikett: "Utseende", undervy: <p>Tema</p> }],
+            // Ingen egen rad "Min profil": profilen står överst i menyn sedan cllp/lifehub.app#1343 (`profilNamn`, `onProfil`).
+            [{ key: "utseende", etikett: "Utseende", undervy: <p>Tema</p> }],
             [{ key: "aktivitet", etikett: "Aktivitet", ikon: <History size={20} />, undervy: <p>Aktivitet</p> }, { key: "installningar", etikett: "Inställningar", ikon: <Settings size={20} />, onClick: () => {} }, { key: "hjalp", etikett: "Hjälp", ikon: <HelpCircle size={20} />, onClick: () => {} }],
           ],
         }}

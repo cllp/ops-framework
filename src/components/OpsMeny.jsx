@@ -59,7 +59,7 @@ import { OPS_FRAMEWORK_VERSION } from "../lib/frameworkVersion.generated.js";
  *   panel (#166): huvudet byts till en tillbakapil + radens `etikett` som rubrik,
  *   och det här innehållet ritas under. Ingen ny Popover/Dialog öppnas. Kan inte
  *   kombineras med `href`.
- * @property {"meny" | "innehall"} [undervyHojd] (0.331.0, cllp/lifehub.app#1343) Undervyns höjd i huvudets meny. `"meny"` (förval): samma höjd som
+ * @property {"meny" | "innehall"} [undervyHojd] (0.329.0, cllp/lifehub.app#1343) Undervyns höjd i huvudets meny. `"meny"` (förval): samma höjd som
  *   menyns rot, så att en lista som Aktivitet inte hoppar (CP 2026-09-29). `"innehall"`: undervyn får sin innehållshöjd med samma tak, för ett kort val
  *   som Utseende (tre rader), som annars står överst i en hög tom panel (CP 2026-12-15: "Och vad är detta för meny?"). Kräver `undervy`.
  * @property {import("react").ReactNode} [undervyAction] Ritas i undervyns huvud,
