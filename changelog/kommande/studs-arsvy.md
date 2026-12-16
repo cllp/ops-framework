@@ -1,0 +1,2 @@
+- Sidan studsar inte längre på iPhone när man drar förbi kanten (`overscroll-behavior-y: none` på dokumentet, cllp/lifehub.app#1302).
+- Årsvyns rubrik har inget streck under sig (cllp/lifehub.app#1314, #1312).

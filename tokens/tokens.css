@@ -1736,6 +1736,12 @@
      * `scripts/check-sidram.mjs` blir röd om raden försvinner.
      */
     scrollbar-gutter: stable;
+
+    /*
+     * ⛔ SIDAN STUDSAR INTE (cllp/lifehub.app#1302, CP 2026-12-12: "Hela sidan studsar på iPhone"). Skalets egna ytor rullar, inte
+     * dokumentet. Utan raden drar iOS hela sidan, med toppraden och bottenraden, som ett gummiband när man drar förbi kanten.
+     */
+    overscroll-behavior-y: none;
   }
 
   /*

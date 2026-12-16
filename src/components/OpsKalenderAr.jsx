@@ -91,7 +91,7 @@ export function OpsKalenderAr({ ar, poster, kalendrar, forvaldId, arSynlig, onVa
   const rubrik = o.rubrik.replace("{ar}", String(ar));
   return (
     <div ref={ram} role="dialog" aria-modal="true" aria-label={rubrik} tabIndex={-1} onKeyDown={fangaTab} data-ops-arsvy="" className="flex h-full flex-col bg-canvas text-ink outline-none">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-3">
         <button type="button" aria-label={o.foregaende} disabled={!harAr(ar - 1)} onClick={() => onAr(ar - 1)} className="inline-flex size-9 items-center justify-center rounded-full text-ink-secondary hover:bg-surface-2 disabled:opacity-40 disabled:hover:bg-transparent">
           <ChevronVansterIkon size={18} />
         </button>
