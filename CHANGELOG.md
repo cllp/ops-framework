@@ -9,6 +9,25 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.330.0
+
+Del av cllp/lifehub.app#1101: ett tryck på en hubb i Dina hubbar öppnar en kikning, och en knapp byter hubb.
+
+- **Varje hubbruta är en knapp, aldrig en länk.** Ett tryck byter inte hubb. Kikningen är ett blad nerifrån på telefon och en ruta på dator (`OpsModal`) med hubbens ikon, namn och personens roll (`OpsHubb.roll`). En annan hubb har knappen "Öppna {namn}", som är länken (`href`). Den aktiva hubbens kikning har ingen knapp.
+- **Tal från appen** (`OpsHubb.tal`: `grupper`, `olasta`, `vantar`). Ramverket räknar ingenting och frågar ingen annan hubb. Ett tal som saknas får ingen rad, och 0 visas som 0.
+- **Profilen: "I den här hubben" flyttar in i kikningen** när det finns två hubbar eller fler. Grupperna med roller står då i den aktiva hubbens kikning (`HubbRader aktivInnehall`). Med en hubb finns ingen ruta att trycka på, och listan står kvar i profilen.
+- **Ändrat beteende för appar:** en annan hubb är inte längre en `a`-länk i Dina hubbar. Prov och webbläsarprov som letar efter länken ska öppna kikningen först.
+
+Långtryck, andra skivan (cllp/lifehub.app#1340): kalenderns dagruta och TALK-knappen går nu genom `useLangtryck` i stället för egna timrar. De får samma hålltid (450 ms), synlig hållning (`data-haller` efter 150 ms, dagrutan trycks in) och tangentbord: Shift+F10 på en dag öppnar snabbtitten för den dagen, och på TALK-knappen startar den inspelningen utan att något hålls (Klar eller Avbryt avslutar, som när fingret lyfts). Dagrutan har `aria-keyshortcuts` och långtryckets klass, så iOS inte markerar texten eller visar förhandsvisning. Svepet över flera dagar är oförändrat: kroken avbryter vid 8 px, svepet tar över vid 12 px, och klicket efter ett långtryck sväljs av kroken i stället för av en flagga som ingen åt upp. Kroken har ett nytt val, `rorelsePx` (förval 8, som förut): TALK skickar `Infinity` eftersom en tumme som rullar medan man pratar inte ska avbryta, och ett släpp efteråt hade annars blivit ett vanligt tryck (Skapa). Ny export `LANGTRYCK_HALLNING` (bara hållningsklasserna). TALK-knappen i bottenraden får samma synliga hållning som övriga ytor och `aria-keyshortcuts`. Återstår av #1340: samtalsraderna i Meddelanden (PR 759), hubbens kort (PR 757), appens egna varianter och punkterna 1 till 14 i appen, tipset och hjälpmeningen, en enda meny för ikonen i toppraden, haptik i native.
+
+Långtryck, första skivan (cllp/lifehub.app#1340): en hålltid, synlig hållning och en publik krok. `LANGTRYCK_MS` är 450 ms överallt; före fanns 500 (arket och menyerna) och 450 (`talk.js`, och det talet appen svalde klicket på), så ett tryck på 450 till 499 ms gjorde ingenting i en app som svalde vid 450 men öppnade vid 500. `talk.js` återexporterar talet ur `apparark.js`. Kroken sätter `data-haller` på ytan efter `LANGTRYCK_HALLNING_MS` (150 ms) och tar bort det när fingret lyfts, rör sig eller trycket avbryts; `LANGTRYCK_SYNS` trycker in ytan medan det står. På iPhone, utan `navigator.vibrate`, är det den enda återkoppling ett finger som håller kan få. `useLangtryck`, `LANGTRYCK_KLASS`, `LANGTRYCK_SYNS`, `LANGTRYCK_HALLNING_MS`, `LANGTRYCK_KORTKOMMANDO` och `vibreraKort` exporteras, så att appen kan ta bort sina tre egna varianter (Ärenden, ärendets avatar, Kanban). Rutorna i Verktyg-arket (`ArkRuta`) går nu genom kroken i stället för en egen timer: samma hålltid, svalt klick efter släppet, `aria-keyshortcuts="Shift+F10"`, Shift+F10 och högerklick utöver Shift+Enter, haptik där den finns, och synlig hållning. Musen håller inte in (`utanMus`). Återstår av #1340: kalenderns dagruta (egen timer kopplad till svepet), OpsTalk och appens ytor.
+
+Meddelanden: ett långtryck på en samtalsrad (gruppens, personens, agentens och agentens samtal) öppnar en meny med Öppna, samma åtgärd som ett tryck, och Markera oläst när samtalet är läst och det senaste meddelandet är någon annans. `createSamtalskalla` får `markeraOlast(sid, uid)`, som flyttar personens eget läsmärke tillbaka till strax före det senaste meddelandet från någon annan (samma dokument och fält som `markeraLast`, inga nya regler), och svarar `false` när ingen annan skrivit. Text för menyn kan sättas med `texter.oppnaSamtal`, `texter.markeraOlast` och `texter.markeraOlastFel`. Del av cllp/lifehub.app#1344.
+
+Kalenderns verktygsrad på 320 px: kalenderväljaren behåller sin bredd (64 px) i stället för att klämmas ihop till 30 px mot appens kugghjul, och ikonknapparna är 36 px breda (44 px höga) under 360 px. Del av cllp/lifehub.app#1366, punkt 7.
+
+Utgivning: grenarna lämnar egna ändringsfragment. `npm run stampla -- X.Y.Z` samlar dem och sätter en gemensam version först vid publicering. En vakt stoppar direkta versions- och ändringsloggsändringar i arbetsgrenar.
+
 ## 0.329.0
 
 Fem pull requests i en version (#747, #748, #751, #752 och #753), på glaslagren från 0.328.0. Varje del står under sitt nummer.
