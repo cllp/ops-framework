@@ -162,9 +162,11 @@ describe("4. inget streck mellan loggen och skrivfältet", () => {
     expect(sidled(form)).toEqual([]);
   });
 
-  it("appens skrivfält har kvar sitt streck (förval), och loggen utan fyll har kvar sin ruta", () => {
+  it("appens skrivfält har sin sidoluft men inget streck (CP 2026-12-16), och loggen utan fyll har kvar sin ruta", () => {
     render(<Skrivfalt text="" setText={() => {}} skickar={false} onSkicka={() => {}} texter={texterPa("sv", {})} sprak="sv" />);
-    expect(/** @type {HTMLElement} */ (document.querySelector("[data-skrivfalt]")).className.split(/\s+/)).toContain("border-t");
+    const klasser = /** @type {HTMLElement} */ (document.querySelector("[data-skrivfalt]")).className.split(/\s+/);
+    expect(klasser).toContain("px-3");
+    expect(klasser).not.toContain("border-t");
     render(<OpsGastChatt meddelanden={MEDDELANDEN} />);
     expect(/** @type {HTMLElement} */ (document.querySelector("[data-gast-chatt-logg]")).className).toMatch(/\bborder\b/);
   });
