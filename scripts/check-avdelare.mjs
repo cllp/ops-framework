@@ -6,7 +6,8 @@ import {granskaAvdelare} from './lib/avdelare.mjs';
 // Första uppmätta skulden i #1312. Taket får bara sjunka, aldrig höjas för ny kod.
 // 0.329.0 (cllp/lifehub.app#1348): 73 till 69, skapa-panelens streck under huvudet och ovanför knappraden och gruppformulärets streck och ram.
 // 0.329.0, omgången med fem pull requests på glaslagren: 69 till 63 (main hade 67 före #747:s fyra).
-export const TAK=63;
+// 0.330.1, årsvyns rubrik utan streck (cllp/lifehub.app#1314): 63 till 62.
+export const TAK=62;
 const rot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../src/components');
 const filer={};
 function las(dir){for(const d of fs.readdirSync(dir,{withFileTypes:true})){
