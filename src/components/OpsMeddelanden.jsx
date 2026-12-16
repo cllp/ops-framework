@@ -1,6 +1,7 @@
 import { useFullHeight } from "../lib/fullHeight.js";
 import { cloneElement, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { OpsSprakProvider, useOpsSprak } from "./OpsSprak.jsx";
+import { OpsSnabbmenyLat } from "./OpsSnabbmenyLat.jsx";
 import { forvalda, ordet } from "../lib/ord.js";
 import { cx } from "../lib/cx.js";
 import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
@@ -246,6 +247,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [bifogaBild] Förval "Bifoga bild".
  * @property {string} [taFoto] Förval "Ta foto".
  * @property {string} [valjFil] Förval "Välj fil".
+ * @property {string} [stangPlus] (0.331.0, lifehub.app#1412) Krysset där pluset stod medan plusmenyn är öppen. Förval "Stäng".
  * @property {string} [franBiblioteket] (0.164.0, lifehub.app#226) Plusmenyns rad mot Biblioteket. Förval "Lägg till från Biblioteket".
  * @property {string} [sokBiblioteket] Förval "Sök i Biblioteket".
  * @property {string} [bibliotekTomt] Förval "Inget i Biblioteket matchar.".
@@ -460,6 +462,7 @@ const ORD_MEDDELANDEN = {
   bifogaBild: { sv: "Bifoga bild", en: "Attach image" },
   taFoto: { sv: "Ta foto", en: "Take photo" },
   valjFil: { sv: "Välj fil", en: "Choose file" },
+  stangPlus: { sv: "Stäng", en: "Close" },
   franBiblioteket: { sv: "Lägg till från Biblioteket", en: "Add from the Library" },
   sokBiblioteket: { sv: "Sök i Biblioteket", en: "Search the Library" },
   bibliotekValjFel: { sv: "Posten kunde inte läggas till. Försök igen.", en: "The entry could not be added. Try again." },
@@ -2441,25 +2444,9 @@ export function Plusmeny({ onBifoga, onOmrostning, onLank, franBiblioteket, text
   const [oppen, setOppen] = useState(false);
   const [valjer, setValjer] = useState(false);
   const knapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
-  const meny = useRef(/** @type {HTMLDivElement | null} */ (null));
   const menyId = useId();
   /** @type {Record<"bild" | "foto" | "fil", { current: HTMLInputElement | null }>} */
   const val = { bild: useRef(null), foto: useRef(null), fil: useRef(null) };
-  useEffect(() => {
-    if (oppen) /** @type {HTMLElement | null} */ (meny.current?.querySelector("[role=menuitem]") ?? null)?.focus();
-  }, [oppen]);
-  // ⛔ MENYN STÄNGS AV ETT TRYCK UTANFÖR (CP 2026-12-16: "Kan vi få till att denna stängs automatiskt"). Den stod kvar tills man tryckte på pluset igen.
-  useEffect(() => {
-    if (!oppen) return undefined;
-    /** @param {PointerEvent} e */
-    const utanfor = (e) => {
-      const mal = /** @type {Node | null} */ (e.target);
-      if (mal && (meny.current?.contains(mal) || knapp.current?.contains(mal))) return;
-      setOppen(false);
-    };
-    document.addEventListener("pointerdown", utanfor, true);
-    return () => document.removeEventListener("pointerdown", utanfor, true);
-  }, [oppen]);
   const stang = () => {
     setOppen(false);
     setValjer(false);
@@ -2470,92 +2457,42 @@ export function Plusmeny({ onBifoga, onOmrostning, onLank, franBiblioteket, text
     ["foto", t.taFoto, <KameraIkon key="k" />],
     ["fil", t.valjFil, <MappIkon key="m" />],
   ]).filter(([slag]) => Boolean(onBifoga) && (kamera || slag !== "foto"));
+  /*
+   * ⛔ PLUSMENYN ÄR SNABBMENYN (cllp/lifehub.app#1412, CP 2026-12-16: "samma typ av lista/meny som resten av appen", och "Ja, bygg plusmenyn som snabbmenyn").
+   * Runda ikonknappar med etiketten i ett mörkt märke, dimmad bakgrund, och ett kryss där pluset stod. Kolumnen står mot vänster kant (`sida="vanster"`),
+   * eftersom pluset sitter till vänster. Snabbmenyn stänger av ett tryck utanför, Escape och bakåt.
+   * ⛔ FILVÄLJARNA ÄR `direkt`: de öppnas i själva trycket. En filväljare öppnas bara i ett tryck på iOS, och snabbmenyns vanliga val väntar tills den stängts.
+   */
+  const poster = [
+    ...rader.map(([slag, etikett, ikon]) => ({ id: slag, etikett, ikonNod: ikon, direkt: true, onValj: () => val[slag].current?.click() })),
+    ...(onOmrostning ? [{ id: "omrostning", etikett: t.omrostning, ikonNod: <OmrostningIkon />, onValj: () => onOmrostning() }] : []),
+    ...(franBiblioteket && (onBifoga || onLank) ? [{ id: "bibliotek", etikett: t.franBiblioteket, ikonNod: <MappIkon />, onValj: () => setValjer(true) }] : []),
+  ];
   return (
     <div className="relative shrink-0">
       <button
         ref={knapp}
         type="button"
-        data-plus=""
+        data-plus={menyId}
         data-kamera={kameraKand ? (kamera ? "ja" : "nej") : "okand"}
         aria-label={t.bifoga}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={oppen}
-        aria-controls={oppen ? menyId : undefined}
         onClick={() => setOppen((o) => !o)}
         className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface text-ink transition-colors duration-(--duration-fast) ease-standard hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <PlusIkon size={18} />
       </button>
-      {oppen ? (
-        <div
-          ref={meny}
-          id={menyId}
-          role="menu"
-          aria-label={t.bifoga}
-          data-plusmeny=""
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.preventDefault();
-              stang();
-            }
-            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-              e.preventDefault();
-              const r = /** @type {HTMLElement[]} */ ([...(meny.current?.querySelectorAll("[role=menuitem]") ?? [])]);
-              const i = r.indexOf(/** @type {HTMLElement} */ (document.activeElement));
-              r[(i + (e.key === "ArrowDown" ? 1 : r.length - 1)) % r.length]?.focus();
-            }
-          }}
-          className="absolute bottom-full left-0 z-10 mb-2 flex min-w-52 flex-col rounded-card border border-line bg-surface p-1 shadow-md"
-        >
-          {rader.map(([slag, etikett, ikon]) => (
-            <button
-              key={slag}
-              type="button"
-              role="menuitem"
-              data-plusrad={slag}
-              onClick={() => {
-                // Menyn stängs när ett val är gjort, också när filväljaren öppnas (samma CP-fråga som ovan).
-                setOppen(false);
-                val[slag].current?.click();
-              }}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-base px-3 text-left text-etikett text-ink hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-            >
-              <span aria-hidden="true" className="inline-flex text-ink-secondary">{ikon}</span>
-              {etikett}
-            </button>
-          ))}
-          {onOmrostning ? (
-            <button
-              type="button"
-              role="menuitem"
-              data-plusrad="omrostning"
-              onClick={() => {
-                setOppen(false);
-                onOmrostning();
-              }}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-base px-3 text-left text-etikett text-ink hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-            >
-              <span aria-hidden="true" className="inline-flex text-ink-secondary"><OmrostningIkon /></span>
-              {t.omrostning}
-            </button>
-          ) : null}
-          {franBiblioteket && (onBifoga || onLank) ? (
-            <button
-              type="button"
-              role="menuitem"
-              data-plusrad="bibliotek"
-              onClick={() => {
-                setOppen(false);
-                setValjer(true);
-              }}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-base px-3 text-left text-etikett text-ink hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-            >
-              <span aria-hidden="true" className="inline-flex text-ink-secondary"><MappIkon /></span>
-              {t.franBiblioteket}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      <OpsSnabbmenyLat
+        oppen={oppen}
+        onOppen={setOppen}
+        variant="skapa"
+        sida="vanster"
+        etikett={t.bifoga}
+        poster={poster}
+        ankare={`[data-plus="${menyId}"]`}
+        kryss={{ etikett: t.stangPlus }}
+      />
       {valjer && franBiblioteket && (onBifoga || onLank) ? (
         <Bibliotekvaljare
           kalla={franBiblioteket}

@@ -61,24 +61,20 @@ describe("skrivfältet", () => {
 
 describe("plusmenyn (kopplas in när bilagemodulen i PR 277 finns)", () => {
   const t = /** @type {any} */ ({ bifoga: "Bifoga", bifogaBild: "Bifoga bild", taFoto: "Ta foto", valjFil: "Välj fil" });
-  it("⛔ tre rader, pilarna flyttar, Escape stänger med fokus på plus, och filerna går till appen med sitt slag", async () => {
+  it("⛔ tre rader i snabbmenyns form, Escape stänger med fokus på plus, och filerna går till appen med sitt slag", async () => {
     const { Plusmeny } = await import("../components/OpsMeddelanden.jsx");
     const onBifoga = vi.fn();
     render(<Plusmeny onBifoga={onBifoga} texter={t} />);
     const plus = screen.getByRole("button", { name: "Bifoga" });
+    // Menyn ger fokus tillbaka till den synliga knappen (bredd > 0). jsdom ritar inget, så bredden sätts här.
+    plus.getBoundingClientRect = () => /** @type {DOMRect} */ ({ width: 32, height: 32, top: 0, left: 0, right: 32, bottom: 32, x: 0, y: 0, toJSON() {} });
+    plus.focus();
     fireEvent.click(plus);
-    const meny = screen.getByRole("menu", { name: "Bifoga" });
-    const rader = within(meny).getAllByRole("menuitem");
-    expect(rader.map((r) => r.textContent)).toEqual(["Bifoga bild", "Ta foto", "Välj fil"]);
-    expect(document.activeElement).toBe(rader[0]);
-    fireEvent.keyDown(meny, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(rader[1]);
-    fireEvent.keyDown(meny, { key: "ArrowUp" });
-    fireEvent.keyDown(meny, { key: "ArrowUp" });
-    expect(document.activeElement).toBe(rader[2]);
+    const meny = await screen.findByRole("dialog", { name: "Bifoga" });
+    expect([...meny.querySelectorAll("[data-snabbmeny-post]")].map((r) => r.textContent)).toEqual(["Bifoga bild", "Ta foto", "Välj fil"]);
     fireEvent.keyDown(meny, { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(plus);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(plus));
     const foto = /** @type {HTMLInputElement} */ (document.querySelector('[data-plusval="foto"]'));
     expect(foto.getAttribute("capture")).toBe("environment");
     expect(foto.getAttribute("accept")).toBe("image/*");
@@ -87,4 +83,5 @@ describe("plusmenyn (kopplas in när bilagemodulen i PR 277 finns)", () => {
     fireEvent.change(foto, { target: { files: [fil] } });
     expect(onBifoga).toHaveBeenCalledWith([fil], "foto");
   });
+
 });

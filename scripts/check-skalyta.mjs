@@ -654,11 +654,12 @@ async function chattensNattskiva() {
         await page.waitForSelector('[data-meddelande-bilaga="bild"]', { timeout: 6000 });
         await page.waitForSelector('[data-plus][data-kamera="ja"], [data-plus][data-kamera="nej"]', { timeout: 4000 });
         await page.locator("[data-plus]").click();
-        await page.waitForSelector("[data-plusmeny]", { timeout: 3000 });
+        // lifehub.app#1412: plusmenyn är snabbmenyn (dialogen med kolumnen till vänster), inte en egen lista.
+        await page.waitForSelector('[data-snabbmeny="skapa"] [data-snabbmeny-post]', { timeout: 3000 });
         const m = await page.evaluate(() => {
           const b = (/** @type {Element} */ e) => e.getBoundingClientRect();
-          const meny = /** @type {HTMLElement} */ (document.querySelector("[data-plusmeny]"));
-          const rader = [...meny.querySelectorAll("[role=menuitem]")].map((r) => ({ slag: r.getAttribute("data-plusrad"), h: b(r).height, text: (r.textContent || "").trim() }));
+          const meny = /** @type {HTMLElement} */ (document.querySelector('[data-snabbmeny="skapa"]'));
+          const rader = [...meny.querySelectorAll("[data-snabbmeny-post]")].map((r) => ({ slag: r.getAttribute("data-snabbmeny-post"), h: b(r).height, text: (r.textContent || "").trim() }));
           const bild = /** @type {HTMLImageElement | null} */ (document.querySelector('[data-meddelande-bilaga="bild"] img'));
           return {
             rader,

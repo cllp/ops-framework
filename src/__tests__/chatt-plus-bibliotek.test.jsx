@@ -16,7 +16,7 @@ describe("plus: Lägg till från Biblioteket", () => {
   it("⛔ raden ritas inte utan franBiblioteket", () => {
     render(<Plusmeny onBifoga={() => {}} texter={texter} kamera={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Bifoga" }));
-    expect(screen.queryByRole("menuitem", { name: "Lägg till från Biblioteket" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lägg till från Biblioteket" })).toBeNull();
   });
 
   it("⛔ söker, och en vald post går till onBifoga som en fil", async () => {
@@ -24,7 +24,7 @@ describe("plus: Lägg till från Biblioteket", () => {
     const fil = vi.fn(async (/** @type {string} */ id) => new File(["x"], POSTER.find((p) => p.id === id)?.namn ?? id));
     render(<Plusmeny onBifoga={onBifoga} franBiblioteket={{ poster: async () => POSTER, fil }} texter={texter} kamera={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Bifoga" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Lägg till från Biblioteket" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lägg till från Biblioteket" }));
     expect(await screen.findByText("Låten.m4a")).toBeInTheDocument();
     fireEvent.change(screen.getByRole("searchbox", { name: "Sök i Biblioteket" }), { target: { value: "not" } });
     expect(screen.queryByText("Låten.m4a")).toBeNull();
@@ -40,7 +40,7 @@ describe("plus: Lägg till från Biblioteket", () => {
     const onBifoga = vi.fn();
     render(<Plusmeny onBifoga={onBifoga} franBiblioteket={{ poster: async () => POSTER, fil: async () => { throw new Error("Filen gick inte att hämta."); } }} texter={texter} kamera={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Bifoga" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Lägg till från Biblioteket" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lägg till från Biblioteket" }));
     fireEvent.click(await screen.findByText("Låten.m4a"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Filen gick inte att hämta.");
     expect(onBifoga).not.toHaveBeenCalled();
@@ -52,7 +52,7 @@ describe("plus: Lägg till från Biblioteket", () => {
     const lank = vi.fn(async () => "https://hub.example/bibliotek?plats=g&post=anteckning");
     render(<Plusmeny onBifoga={onBifoga} onLank={onLank} franBiblioteket={{ poster: async () => [{ id: "anteckning", namn: "Planen" }], fil, lank }} texter={texter} kamera={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Bifoga" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Lägg till från Biblioteket" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lägg till från Biblioteket" }));
     fireEvent.click(await screen.findByText("Planen"));
     await waitFor(() => expect(onLank).toHaveBeenCalledWith("https://hub.example/bibliotek?plats=g&post=anteckning"));
     expect(fil).not.toHaveBeenCalled();
@@ -65,7 +65,7 @@ describe("plus: Lägg till från Biblioteket", () => {
     const onBifoga = vi.fn();
     render(<Plusmeny onBifoga={onBifoga} onLank={onLank} franBiblioteket={{ poster: async () => POSTER, lank: async () => { throw new Error("Du har inte längre tillgång till posten."); } }} texter={texter} kamera={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Bifoga" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Lägg till från Biblioteket" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lägg till från Biblioteket" }));
     fireEvent.click(await screen.findByText("Låten.m4a"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Du har inte längre tillgång till posten.");
     expect(onLank).not.toHaveBeenCalled();
@@ -77,7 +77,7 @@ describe("plus: Lägg till från Biblioteket", () => {
     const lank = "https://hub.example/bibliotek?plats=g&post=a";
     render(<Skrivfalt text="Läs planen" setText={setText} skickar={false} onSkicka={onSkicka} texter={texterPa("sv", {})} franBiblioteket={{ poster: async () => POSTER, lank: async () => lank }} />);
     fireEvent.click(screen.getByRole("button", { name: "Bifoga" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Lägg till från Biblioteket" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lägg till från Biblioteket" }));
     fireEvent.click(await screen.findByText("Noter.pdf"));
     await waitFor(() => expect(setText).toHaveBeenCalledWith(`Läs planen\n${lank}`));
     expect(onSkicka).not.toHaveBeenCalled();
@@ -89,7 +89,7 @@ describe("plus: Lägg till från Biblioteket", () => {
     const onLank = vi.fn();
     render(<Plusmeny onLank={onLank} franBiblioteket={{ poster: async () => POSTER, lank: () => lofte }} texter={texter} kamera={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Bifoga" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Lägg till från Biblioteket" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lägg till från Biblioteket" }));
     fireEvent.click(await screen.findByText("Noter.pdf"));
     expect(screen.getByRole("button", { name: "Hämtar Biblioteket …" })).toHaveAttribute("aria-busy", "true");
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
@@ -106,7 +106,7 @@ describe("plus: Lägg till från Biblioteket", () => {
     const props = { setText, skickar: false, onSkicka: () => {}, texter: texterPa("sv", {}), franBiblioteket: kalla };
     const vy = render(<Skrivfalt text="Först" {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Bifoga" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Lägg till från Biblioteket" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Lägg till från Biblioteket" }));
     fireEvent.click(await screen.findByText("Noter.pdf"));
     vy.rerender(<Skrivfalt text="Först och sedan mer" {...props} />);
     losa("https://hub.example/bibliotek?plats=g&post=a");

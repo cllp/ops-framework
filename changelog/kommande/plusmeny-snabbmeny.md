@@ -1,0 +1,1 @@
+- Chattens plusmeny är snabbmenyn: runda ikonknappar med etiketter, dimmad bakgrund och ett kryss där pluset stod (cllp/lifehub.app#1412). Snabbmenyn kan stå mot vänster kant (`sida="vanster"`), ett val kan köras i själva trycket (`direkt`, för filväljare på iOS), och `kryss` ritar ett kryss över knappen.
