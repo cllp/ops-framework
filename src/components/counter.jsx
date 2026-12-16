@@ -48,7 +48,7 @@ import { cx } from "../lib/cx.js";
  * olästa visades som 50, utan plustecken. Märket skriver då "50+" och skärmläsaren "50 eller fler", så att taket syns i stället
  * för att se ut som en exakt siffra (arbetsreglernas punkt 5).
  *
- * @param {{ count: number, text?: string, placement?: "icon" | "corner" | "inline", max?: number, fler?: boolean }} props
+ * @param {{ count: number, text?: string, placement?: "icon" | "corner" | "inline" | "flik", max?: number, fler?: boolean }} props
  */
 export function OpsCountBadge({ count, text = "", placement = "corner", max = 99, fler = false }) {
   if (!(typeof count === "number" && count > 0)) return null;
@@ -74,6 +74,10 @@ const PLATS = {
   icon: "pointer-events-none absolute -top-0.5 -right-0.5",
   corner: "pointer-events-none absolute -top-0.5 -right-0.5",
   inline: "",
+  // ⛔ FLIKEN I BOTTENRADEN (CP 2026-12-16: "Röda räknaren ser konstig ut i bottenmenyn"). `inline` ställde räknaren bredvid ikonen, mitt i höjd, och flyttade
+  // ikonen åt sidan. Här sitter den på ikonens övre högra hörn, som Inkorgens räknare i toppraden. Plattan runt ikonen har `px-3`: `right-1` lägger räknarens mitt
+  // på ikonens kant, och `-top-2` dess mitt på ikonens överkant.
+  flik: "pointer-events-none absolute -top-2 right-1",
 };
 
 /**

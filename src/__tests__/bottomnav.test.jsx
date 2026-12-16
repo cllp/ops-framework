@@ -137,6 +137,14 @@ describe("OpsBottomNav", () => {
     expect(within(row).getByText("3 olästa")).toBeInTheDocument();
   });
 
+  it("⛔ räknaren sitter på ikonens övre högra hörn, inte bredvid ikonen (CP 2026-12-16: \"Röda räknaren ser konstig ut i bottenmenyn\")", () => {
+    render(<OpsBottomNav nav={NAV} activeHref="/" badgeText="olästa" />);
+    const row = screen.getByRole("navigation", { name: "Snabbnavigering" });
+    const badge = /** @type {HTMLElement} */ (within(row).getByText("3 olästa").closest("[data-ops-count-badge]"));
+    expect(badge.className.split(/\s+/)).toEqual(expect.arrayContaining(["absolute", "-top-2", "right-1"]));
+    expect(badge.parentElement?.className.split(/\s+/)).toContain("relative");
+  });
+
   it("kastar med förklarande text när children har egna children", () => {
     const trasig = [
       {

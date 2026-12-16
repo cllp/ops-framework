@@ -726,7 +726,7 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText, flytande = fal
       >
         <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande)}>
           {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
-          {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="inline" /> : null}
+          {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="flik" /> : null}
         </span>
         <span className={etikettKlass(active, flytande)}>{entry.label}</span>
       </button>
@@ -761,7 +761,7 @@ function BottomLank({ entry, active, onClick, badgeText, genvag, flytande = fals
     >
       <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande)}>
         {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
-        {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="inline" /> : null}
+        {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="flik" /> : null}
       </span>
       <span className={etikettKlass(active, flytande)}>{entry.label}</span>
     </a>
