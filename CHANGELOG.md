@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.331.1
+
+- Ett långt tryck på en knapp, en flik eller en länk markerar ingen text och visar ingen iOS-meny (cllp/lifehub.app#1428, CP 2026-12-16). Fält och löptext går att markera som förut. Fragmentet saknades i PR 773 och lades till av utgivaren.
+
 ## 0.331.0
 
 - En person kan ha sin egen agent i en grupp (ADR 0002 skiva 4, cllp/lifehub.app#1415). Medlemskapet bär `agentAv`, ägarens uid, bara på en agent: `byggMedlemskap` avvisar fältet på en person och på gruppens egen agent. Nytt: `arInbjudenAgent` och `agentensAgare`.
