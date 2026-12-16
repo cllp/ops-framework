@@ -25,8 +25,12 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   // Publiceraren stämplar main. Detta undantag gäller inte en PR vars head heter main.
   const pr=process.env.GITHUB_EVENT_NAME==='pull_request';
   const gren=execFileSync('git',['branch','--show-current'],{cwd:rot,encoding:'utf8'}).trim();
-  if(!pr&&(process.env.GITHUB_REF==='refs/heads/main'||(!process.env.GITHUB_ACTIONS&&gren==='main'))){
-   console.log('check-utgivningsgren: main, utgivaren får stämpla.');
+  // ⛔ EN TAGG ÄR OCKSÅ UTGIVAREN (2026-12-16): Publish körs på taggen `vX.Y.Z`, där utcheckningen saknar origin/main, och vakten föll med
+  // "Not a valid object name origin/main" (Publish för v0.330.0). Taggen sätts på main efter stämplingen, och Publish prövar själv att taggen
+  // och package.json är samma version.
+  const tagg=/^refs\/tags\/v\d+\.\d+\.\d+$/.test(process.env.GITHUB_REF||'');
+  if(!pr&&(process.env.GITHUB_REF==='refs/heads/main'||tagg||(!process.env.GITHUB_ACTIONS&&gren==='main'))){
+   console.log(tagg?'check-utgivningsgren: taggen '+process.env.GITHUB_REF.slice(10)+', utgivaren har stämplat.':'check-utgivningsgren: main, utgivaren får stämpla.');
   }else{
    const event=pr?JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8')):null;
    const bas=process.argv[2]||event?.pull_request?.base?.sha||execFileSync('git',['merge-base','HEAD','origin/main'],{cwd:rot,encoding:'utf8'}).trim();
