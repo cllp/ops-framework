@@ -46,6 +46,7 @@ import { rapporteraFel } from "../lib/felrapport.js";
 import { useTangentbordTackt } from "../lib/tangentbord.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
+import { agentensAgare, arInbjudenAgent } from "../lib/grupp.js";
 import { AgentIkon, AndraIkon, BockIkon, KopieraIkon, OmrostningIkon, ArkiveraIkon, TaFramIkon, BildIkon, FastIkon, FilIkon, KameraIkon, MappIkon, MejlIkon, NotisIkon, PanelIkon, StoppIkon, TystIkon, ChevronHogerIkon, ChevronNedIkon, CiteraIkon, ChevronVansterIkon, GruppIkon, KryssIkon, LasIkon, LeendeIkon, LjudvagIkon, MeddelandeIkon, PlusIkon, SkickaIkon, SokIkon, TradIkon, ArendePlusIkon } from "./icons.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 
@@ -101,6 +102,8 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [epost] Medlemskapets adress (0.234.0, cllp/lifehub.app#861). Ritas inte längre som namn åt andra (0.324.0, #1334): namnet saknas visas som "Ny medlem".
  * @property {string} [typ]
  * @property {string} [status]
+ * @property {string} [agentAv] (ADR 0002 skiva 4, cllp/lifehub.app#1415) Ägarens uid på en inbjuden agent. En sådan agent startar man inget
+ *   samtal med här (den är någons, inte gruppens), och där en agent har sin etikett står "Namn, agent för Ägare" när ägaren är medlem.
  */
 
 /**
@@ -291,6 +294,8 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [aldreLankar]
  * @property {string} [nyttSamtal] (0.106.0, #386) Knappen och det nya ämnets rubrik innan något skickats. Förval "Nytt samtal".
  * @property {string} [gruppensAgent] Raden under agentens namn. Förval "gruppens agent".
+ * @property {string} [agentFor] (ADR 0002 skiva 4) Samma rad för en inbjuden agent, och tillägget efter dess namn i chatten. `{namn}` byts mot
+ *   ägarens namn. Förval "agent för {namn}".
  * @property {string} [antalSamtal] `{n}` byts mot antalet. Förval "{n} samtal".
  * @property {string} [antalSamtalEtt] (0.304.0, lifehub.app#1090) Samma rad när det finns ett samtal. Förval "1 samtal", engelska "1 conversation".
  * @property {string} [senast] Förled till tiden. Förval "senast".
@@ -504,6 +509,7 @@ const ORD_MEDDELANDEN = {
   agentVaknarFel: { sv: "Agenten vaknade inte på två minuter. Skriv igen om du fortfarande väntar.", en: "The agent did not wake up within two minutes. Write again if you are still waiting." },
   nyttSamtal: { sv: "Nytt samtal", en: "New conversation" },
   gruppensAgent: { sv: "gruppens agent", en: "the group's agent" },
+  agentFor: { sv: "agent för {namn}", en: "agent for {namn}" },
   antalSamtal: { sv: "{n} samtal", en: "{n} conversations" },
   antalSamtalEtt: { sv: "1 samtal", en: "1 conversation" },
   senast: { sv: "senast", en: "latest" },
@@ -990,8 +996,12 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
     if (valtAgent === undefined) setEgenAgent(val?.agent ?? null);
     onValj?.(id, val);
   };
-  /** Gruppens aktiva agenter, i medlemslistans ordning (0.106.0). */
-  const agenter = useMemo(() => (medlemmar ?? []).filter((m) => m && m.typ === "agent" && (m.status ?? "aktiv") === "aktiv").map((m) => m.userId), [medlemmar]);
+  /*
+   * Gruppens aktiva agenter, i medlemslistans ordning (0.106.0).
+   * ⛔ BARA GRUPPENS EGNA (ADR 0002 skiva 4, cllp/lifehub.app#1415). En inbjuden agent (`agentAv`) är en persons, och den startar man inget
+   * samtal med här. Den svarar där den nämns, med ägarens behörighet.
+   */
+  const agenter = useMemo(() => (medlemmar ?? []).filter((m) => m && m.typ === "agent" && !arInbjudenAgent(m) && (m.status ?? "aktiv") === "aktiv").map((m) => m.userId), [medlemmar]);
   const agentVal = valtAgent !== undefined ? valtAgent : egenAgent;
   // Agenten vars samtal visas, och agenten ett nytt ämne skrivs till: den valda, annars gruppens första.
   const listadAgent = medAmnen && !nyttLage && !nyttAmneLage && !valdId ? agentVal : null;
@@ -1034,6 +1044,16 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
   const personnamn = usePersonnamn();
   // En gäst (`av` är ett `g_`-id) är ingen medlem och saknar namn i medlemslistan: i översikten står "Gäst", och i själva chatten gästens eget namn (`Meddelanderader`, ur meddelandet).
   const namnFor = (/** @type {string} */ id) => (arGastId(id) ? t.gast : personnamn(namn.get(id)?.namn, id, namn.get(id)?.epost).text);
+  /*
+   * ⛔ RADEN UNDER EN AGENTS NAMN (ADR 0002 skiva 4). Gruppens egen agent är "gruppens agent". En inbjuden är "agent för <ägaren>", med
+   * namnet ur ägarens eget medlemskap, och ingen rad alls när ägaren inte är medlem: "gruppens agent" hade varit fel om den.
+   */
+  const agentensRad = (/** @type {string} */ id) => {
+    const rad = namn.get(id);
+    if (!arInbjudenAgent(rad)) return t.gruppensAgent;
+    const agare = agentensAgare(medlemmar, rad);
+    return agare ? t.agentFor.replace("{namn}", namnFor(agare.userId)) : "";
+  };
 
   /*
    * ⛔ GRUPPCHATTEN FINNS ALLTID I LISTAN, ÖVERST (0.68.0). CP 2026-10-06, i en grupp med en medlem: "Hur skriver jag ett
@@ -1351,7 +1371,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                           <span className="flex min-w-0 items-center gap-2">
                             <span className={cx("min-w-0 flex-1 truncate text-etikett font-medium", post.olasta > 0 ? "text-ink" : "text-ink-secondary")}>
                               {namnFor(post.agent)}
-                              <span className="font-normal text-ink-muted">, {t.gruppensAgent}</span>
+                              {agentensRad(post.agent) ? <span className="font-normal text-ink-muted">, {agentensRad(post.agent)}</span> : null}
                             </span>
                             {post.senaste ? <span data-tid="" className="shrink-0 text-liten tabular-nums text-ink-muted">{radtid(post.senaste.tid, nu, locale)}</span> : null}
                           </span>
@@ -1485,6 +1505,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             groupId={groupId}
             agent={listadAgent}
             agentnamn={namnFor(listadAgent)}
+            underrad={agentensRad(listadAgent)}
             marke={<OpsIdentity name={namn.get(listadAgent)?.namn || t.agent} seed={listadAgent} size="md" icon={AgentIkon} rund />}
             rader={rader.filter((r) => r.samtal.slag === "agent" && r.motpart === listadAgent)}
             texter={t}
@@ -1722,9 +1743,11 @@ function agentensSenasteLasta(rader, uid) {
  * ⛔ RADERNA KOMMER UR INKORGENS ÖVERSIKT, de läses inte en gång till. Inkorgen har redan läst varje ämnes senaste meddelanden och
  * läsmärke, och en andra läsning hade gett två sanningar om samma oläst.
  *
- * @param {{ kalla: any, uid: string, groupId: string, agent: string, agentnamn: string, marke: import("react").ReactNode, rader: ReadonlyArray<any>, texter: Required<Meddelandetexter>, locale: string, onValj: (sid: string) => void, onNytt: () => void, onAndrat?: () => void }} props
+ * `underrad` (ADR 0002 skiva 4) är raden under namnet: "gruppens agent", eller "agent för <ägaren>" för en inbjuden agent. Tom: ingen rad.
+ *
+ * @param {{ kalla: any, uid: string, groupId: string, agent: string, agentnamn: string, underrad?: string, marke: import("react").ReactNode, rader: ReadonlyArray<any>, texter: Required<Meddelandetexter>, locale: string, onValj: (sid: string) => void, onNytt: () => void, onAndrat?: () => void }} props
  */
-function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, marke, rader, texter: t, locale, onValj, onNytt, onAndrat }) {
+function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke, rader, texter: t, locale, onValj, onNytt, onAndrat }) {
   const [arkiv, setArkiv] = useState(/** @type {{ oppen: boolean, rader: any[] | null, fel: string | null }} */ ({ oppen: false, rader: null, fel: null }));
   const nu = Date.now();
   // ⛔ 0.141.0: "Ta fram" väntar på servern innan raden flyttar sig. Knappen visar det (snurra, aria-busy) och låser alla "Ta fram" så ett andra tryck inte startar ett till.
@@ -1801,10 +1824,12 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, marke, rader, t
         {marke}
         <div className="min-w-0 flex-1">
           <h3 className="m-0 truncate text-etikett font-semibold text-ink">{agentnamn}</h3>
-          <p className="m-0 flex items-center gap-1 text-liten text-ink-muted">
-            <LasIkon size={10} />
-            <span className="truncate">{t.gruppensAgent}</span>
-          </p>
+          {(underrad ?? t.gruppensAgent) ? (
+            <p className="m-0 flex items-center gap-1 text-liten text-ink-muted">
+              <LasIkon size={10} />
+              <span className="truncate">{underrad ?? t.gruppensAgent}</span>
+            </p>
+          ) : null}
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
@@ -2834,13 +2859,14 @@ function Bilageutkast({ bilaga, fel, notis = null, onTaBort, texter: t }) {
  *
  * @param {{ slag?: string, deltagare?: ReadonlyArray<string> }} samtal
  * @param {string} uid
- * @param {ReadonlyArray<{ userId?: string, typ?: string }> | null | undefined} medlemmar
+ * @param {ReadonlyArray<{ userId?: string, typ?: string, agentAv?: string }> | null | undefined} medlemmar
  */
 function agentDeltagare(samtal, uid, medlemmar) {
   const deltagare = Array.isArray(samtal.deltagare) ? samtal.deltagare : [];
   const annan = deltagare.find((id) => typeof id === "string" && id && id !== uid);
   if (annan) return annan;
-  const m = (medlemmar ?? []).find((x) => x?.typ === "agent" && typeof x.userId === "string" && x.userId);
+  // ⛔ Gruppens egen agent, aldrig en inbjuden (ADR 0002 skiva 4): samtalet utan deltagare är gruppens agentsamtal.
+  const m = (medlemmar ?? []).find((x) => x?.typ === "agent" && !arInbjudenAgent(x) && typeof x.userId === "string" && x.userId);
   return m?.userId ?? "";
 }
 
@@ -3654,6 +3680,14 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
   const sprak = typeof locale === "string" && locale ? (locale.startsWith("en") ? "en" : "sv") : kontextsprak;
   const medlemsbild = (/** @type {string} */ id) => (medlemmar ?? []).find((m) => m.userId === id)?.bild || undefined;
   const medlemstyp = (/** @type {string} */ id) => (medlemmar ?? []).find((m) => m.userId === id)?.typ;
+  /*
+   * ⛔ EN INBJUDEN AGENT SÄGER VEMS DEN ÄR (ADR 0002 skiva 4, cllp/lifehub.app#1415): ", agent för Anna" efter namnet, på namnraden bredvid
+   * agentens ikon. Namnet ur ägarens medlemskap, och ingenting när ägaren inte är medlem. Text i samma span som namnet, inget nytt element.
+   */
+  const agentForAv = (/** @type {string} */ id) => {
+    const agare = agentensAgare(medlemmar, (medlemmar ?? []).find((m) => m.userId === id));
+    return agare ? `, ${(texter.agentFor || TEXTER.agentFor).replace("{namn}", namnFor(agare.userId))}` : "";
+  };
   // ⛔ MENYN ÖPPNAS MED ETT LÅNGT TRYCK PÅ BUBBLAN PÅ PEKSKÄRM (0.190.0, CP 2026-11-05 i cllp/lifehub.app#658: "långt tryck", prickarna bara vid hover på dator). Ett meddelande åt gången:
   // punkten är där fingret höll in, och menyn (`Meddelandemeta`) förankras där.
   const pekskarm = usePekskarm();
@@ -3799,7 +3833,7 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
                 {!egen && !fortsattning ? (
                   visaNamn || m.via ? (
                     <span data-namnrad="annans" data-avsandare="" className="mb-0.5 ml-1 flex items-center gap-1.5 text-liten text-ink-muted" data-namn-saknas={person === NAMN_SAKNAS ? "" : undefined}>
-                      {avNamnFor(namnFor, m, uid, texter.du, sprak)}
+                      {avNamnFor(namnFor, m, uid, texter.du, sprak)}{agentForAv(m.av)}
                       {arGast(m) ? <span data-gast-markning="" className="shrink-0 whitespace-nowrap rounded-full bg-sunken px-1.5 py-px text-mikro font-medium text-ink-secondary">{texter.gast}</span> : null}
                       <span data-meddelande-tid="" className="shrink-0 tabular-nums">{formatTime(m.tid, { locale })}</span>
                     </span>

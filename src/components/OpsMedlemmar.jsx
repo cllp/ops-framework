@@ -1,7 +1,7 @@
 import { cx } from "../lib/cx.js";
 import { useState } from "react";
 import { normaliseraGastepost } from "../lib/gast.js";
-import { ROLLER } from "../lib/grupp.js";
+import { ROLLER, agentensAgare, arInbjudenAgent } from "../lib/grupp.js";
 import { forvalda } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
@@ -13,6 +13,11 @@ import { OpsPill } from "./OpsPill.jsx";
 import { OpsSelect } from "./OpsSelect.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { usePersonnamn } from "./usePersonnamn.js";
+
+/** (ADR 0002 skiva 4) Raden under en inbjuden agents namn. `{namn}` byts mot ägarens namn. */
+const ORD_OPSMEDLEMMAR = {
+  agentFor: { sv: "agent för {namn}", en: "agent for {namn}" },
+};
 
 /**
  * Medlemmarna i en grupp: lista, bjud in, ändra roll, ta bort.
@@ -51,6 +56,11 @@ import { usePersonnamn } from "./usePersonnamn.js";
  * @param {(b: { userId: string, roll: string }) => void} [props.onAndraRoll]
  * @param {(b: { userId: string }) => void | Promise<unknown>} [props.onTaBort] Ger den ett löfte är knappen upptagen tills det är klart (0.129.0, `OpsButton`).
  * @param {(b: { id: string }) => void | Promise<unknown>} [props.onAterkalla] Samma: ett löfte gör knappen upptagen.
+ * @param {(b: { userId: string }) => void | Promise<unknown>} [props.onTaBortAgent] (ADR 0002 skiva 4, cllp/lifehub.app#1415) Tar bort en
+ *   inbjuden agent (`typ: "agent"` med `agentAv`) ur gruppen. Knappen står för agentens ägare och för gruppens ägare och admin, avgjort ur
+ *   deras egna rader i `medlemmar`. Gruppens egen agent får den aldrig. Utelämnad: ingen knapp. ⛔ Samma not som för `kanAndra`: det
+ *   riktiga låset är tjänsten som tar bort raden. Ett löfte gör knappen upptagen.
+ * @param {string} [props.agentForEtikett] Raden under en inbjuden agents namn. `{namn}` byts mot ägarens namn. Förval ur ordboken på `sprak`: "agent för {namn}".
  * @param {string} [props.rubrik]
  * @param {string} [props.epostEtikett]
  * @param {string} [props.rollEtikett]
@@ -88,6 +98,8 @@ export function OpsMedlemmar({
   onAndraRoll,
   onTaBort,
   onAterkalla,
+  onTaBortAgent,
+  agentForEtikett,
   rubrik = "Medlemmar",
   epostEtikett = "E-post",
   rollEtikett = "Roll",
@@ -113,6 +125,7 @@ export function OpsMedlemmar({
   const [roll, setRoll] = useState("medlem");
   const sprakKontext = useOpsSprak();
   const t = /** @type {Record<string, string>} */ (forvalda(ORD_OPSGASTLISTA, sprakProp ?? sprakKontext));
+  const agentFor = agentForEtikett ?? forvalda(ORD_OPSMEDLEMMAR, sprakProp ?? sprakKontext).agentFor;
   const [gastFel, setGastFel] = useState("");
   const [bekrafta, setBekrafta] = useState(/** @type {{ slag: "grupp", epost: string, namn: string } | null} */ (null));
   const gastLage = Boolean(gaster) && roll === "gast";
@@ -166,6 +179,10 @@ export function OpsMedlemmar({
   }
 
   const rollval = ROLLER.map((r) => ({ value: r, label: rollNamn[r] || r }));
+  // Raderna själva, för att läsa en inbjuden agents ägare och den inloggades roll ur samma lista som ritas.
+  const rader = medlemmar.map((r) => r.medlemskap);
+  const minRoll = rader.find((m) => m.userId === migUid && (m.status ?? "aktiv") === "aktiv")?.roll;
+  const leder = minRoll === "agare" || minRoll === "admin";
   // Gäst är ett val bara i inbjudningsrutan, aldrig i en befintlig medlems rad: en gäst är ingen medlem och har ingen roll att byta till.
   const inbjudanRollval = gaster ? [...rollval, { value: "gast", label: t.rollGast }] : rollval;
 
@@ -203,14 +220,35 @@ export function OpsMedlemmar({
             /*
              * ⛔ EN AGENT HAR INGEN ROLL ATT ÄNDRA OCH INGEN TA BORT (lifehub.app#47). Den stängs av av ägaren
              * (`createAgentService`), och ett borttaget medlemskap hade kommit tillbaka med nästa engångssteg.
+             *
+             * ⛔ UTOM EN INBJUDEN AGENT (ADR 0002 skiva 4, cllp/lifehub.app#1415). En person som bjudit in sin egen agent
+             * (`agentAv`) kan ta bort den igen, och gruppens ägare och admin kan ta bort den ur sin grupp. Den kommer inte
+             * tillbaka med något engångssteg. Rollen ändras fortfarande inte: hubben ger den den lägsta av agentens och ägarens.
+             * Raden under namnet säger vems agent det är, med namnet ur ägarens eget medlemskap, aldrig ur agentens rad.
              */
             const agent = medlemskap.typ === "agent";
+            const inbjuden = arInbjudenAgent(medlemskap);
+            const agare = inbjuden ? agentensAgare(rader, medlemskap) : null;
+            const agarePost = agare ? medlemmar.find((r) => r.medlemskap.userId === agare.userId) : undefined;
+            const agareNamn = agare ? personnamn(agare.namn || agarePost?.namn, agare.userId, agare.epost || agarePost?.epost, namnLaddas).text : "";
+            const kanTaBortAgent = inbjuden && !jag && Boolean(onTaBortAgent) && (medlemskap.agentAv === migUid || leder);
             return (
               <OpsListRow key={medlemskap.id}>
                 <OpsIdentity name={visningsnamn} seed={medlemskap.userId} imageUrl={medlemskap.bild || undefined} size="sm" />
-                <span className={cx("min-w-0 flex-1 truncate", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>
-                  {visningsnamn}
-                </span>
+                {agare ? (
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={cx("truncate", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>
+                      {visningsnamn}
+                    </span>
+                    <span data-agent-for={agare.userId} className="truncate text-meta text-ink-muted">
+                      {agentFor.replace("{namn}", agareNamn)}
+                    </span>
+                  </span>
+                ) : (
+                  <span className={cx("min-w-0 flex-1 truncate", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>
+                    {visningsnamn}
+                  </span>
+                )}
                 {jag ? <OpsPill tone="neutral">{duEtikett}</OpsPill> : null}
                 {agent ? (
                   <OpsPill tone="info">{aiEtikett ?? "AI"}</OpsPill>
@@ -227,6 +265,11 @@ export function OpsMedlemmar({
                 {/* ⛔ Ingen knapp på sin egen rad. Se noten i filhuvudet. */}
                 {kanAndra && !jag && !agent && onTaBort ? (
                   <OpsButton variant="ghost" size="sm" onClick={() => onTaBort({ userId: medlemskap.userId })}>
+                    {taBortEtikett}
+                  </OpsButton>
+                ) : null}
+                {kanTaBortAgent && onTaBortAgent ? (
+                  <OpsButton variant="ghost" size="sm" ariaLabel={`${taBortEtikett} ${visningsnamn}`} onClick={() => onTaBortAgent({ userId: medlemskap.userId })}>
                     {taBortEtikett}
                   </OpsButton>
                 ) : null}
