@@ -104,13 +104,13 @@ describe("meddelandets bilaga", () => {
 describe("pluset", () => {
   const texter = /** @type {any} */ ({ bifoga: "Bifoga", bifogaBild: "Bifoga bild", taFoto: "Ta foto", valjFil: "Välj fil" });
 
-  it("⛔ Ta foto ritas bara när en kamera sägs finnas", () => {
+  it("⛔ Ta foto ritas bara när en kamera sägs finnas", async () => {
     const { rerender } = render(<Plusmeny onBifoga={() => {}} texter={texter} kamera={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Bifoga" }));
-    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((r) => r.textContent)).toEqual(["Bifoga bild", "Välj fil"]);
+    await waitFor(() => expect([...document.querySelectorAll("[data-snabbmeny-post]")].map((r) => r.textContent)).toEqual(["Bifoga bild", "Välj fil"]));
     expect(document.querySelector('[data-plusval="foto"]')).toBeNull();
     rerender(<Plusmeny onBifoga={() => {}} texter={texter} kamera />);
-    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((r) => r.textContent)).toEqual(["Bifoga bild", "Ta foto", "Välj fil"]);
+    await waitFor(() => expect([...document.querySelectorAll("[data-snabbmeny-post]")].map((r) => r.textContent)).toEqual(["Bifoga bild", "Ta foto", "Välj fil"]));
   });
 
   it("⛔ pluset ritas inte utan onBifoga och utan bilagor, och ritas med onBifoga", async () => {
