@@ -1,0 +1,3 @@
+- En person kan ha sin egen agent i en grupp (ADR 0002 skiva 4, cllp/lifehub.app#1415). Medlemskapet bär `agentAv`, ägarens uid, bara på en agent: `byggMedlemskap` avvisar fältet på en person och på gruppens egen agent. Nytt: `arInbjudenAgent` och `agentensAgare`.
+- Medlemslistan skriver "agent för <ägaren>" under en inbjuden agents namn, med namnet ur ägarens medlemskap. Agentens ägare och gruppens ägare och admin kan ta bort den när appen ger `onTaBortAgent`. Gruppens egen agent är som förut.
+- Meddelanden: bara gruppens egna agenter går att starta ett samtal med, och en inbjuden agents meddelanden står som "Namn, agent för Ägare" när ägaren är medlem.

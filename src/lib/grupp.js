@@ -183,6 +183,8 @@ export const MAX_PRESENTATION = 500;
  * @property {string} bild Denormaliserat ur `users`, eller tom sträng.
  * @property {string} [epost] Personens adress, gemener (0.234.0, cllp/lifehub.app#861). Visas när namnet saknas. Utelämnad när
  *   adressen inte är känd, och alltid för en agent.
+ * @property {string} [agentAv] Ägarens uid när medlemmen är en inbjuden agent (ADR 0002 skiva 4, cllp/lifehub.app#1415). Bara på
+ *   `typ: "agent"`, och aldrig på gruppens egen agent (`agent_<grupp>`). Utelämnad annars. Ägarens namn står aldrig här, se `agentensAgare`.
  */
 
 /**
@@ -331,7 +333,13 @@ export const GRUPPFALT = ["id", ...AGARGRUPPFALT, "skapadAv"];
  * Google är ingen ny avvikelse. Priset är litet och synligt, till skillnad mot
  * ett nätverksanrop per vy (väg B) eller en läsbar e-post (väg C).
  */
-export const MEDLEMSKAPSFALT = ["id", "userId", "groupId", "roll", "typ", "status", "namn", "bild", "epost"];
+/*
+ * ⛔ `agentAv` (ADR 0002 skiva 4, cllp/lifehub.app#1415). En person kan bjuda in sin egen agent till en grupp, och agentens
+ * medlemskap `agent_<id>|<grupp>` bär då ägarens uid. Hubben läser det för att ge agenten den lägsta av agentens och ägarens
+ * roll, och vyerna för att skriva "agent för <ägaren>". Bara ägarens uid står här: namnet läses ur ägarens eget medlemskap i
+ * samma grupp, så att ett namnbyte inte lämnar en gammal kopia kvar på agentens rad (regel 2).
+ */
+export const MEDLEMSKAPSFALT = ["id", "userId", "groupId", "roll", "typ", "status", "namn", "bild", "epost", "agentAv"];
 /*
  * ⛔ `mejlId` (0.234.0). CP 2026-11-16: "Inbjudan status, om den inte har svarat." och "vi måste kunna läsa mailkön". Appen sparar en referens till köns
  * rad i `mejl`: `null` när inbjudan skapas och när den skickas om, rad-id:t när brevet är köat. Utan fältet i listan hade `byggInbjudan` avvisat varje sådan rad.
@@ -894,6 +902,7 @@ export function byggMedlemskap(d) {
    * Se `medlemskapAvslutas` för skrivningen som avslutar.
    */
   const epost = typ === "agent" || status === "avslutad" ? "" : rensa(rad.epost).toLowerCase();
+  const agentAv = agentensAgarUid(rad.agentAv, { id, typ, userId, groupId });
   return Object.freeze({
     id,
     userId,
@@ -904,7 +913,70 @@ export function byggMedlemskap(d) {
     ...(namn ? { namn } : {}),
     bild: rensa(rad.bild),
     ...(epost ? { epost } : {}),
+    ...(agentAv ? { agentAv } : {}),
   });
+}
+
+/**
+ * Prövar `agentAv` på ett medlemskap och ger ägarens uid, eller tom sträng när fältet saknas (ADR 0002 skiva 4).
+ *
+ * ⛔ BARA EN AGENT HAR EN ÄGARE. En person med `agentAv` hade lästs av hubben som en agent med lägsta rollen av två, och av
+ * vyerna som "agent för" någon, fast raden är en människa. Den kastar i stället för att tyst släppa fältet: en rad som ser
+ * hel ut och saknar sin halva är samma fel som ett okänt fält.
+ *
+ * ⛔ GRUPPENS EGEN AGENT HAR INGEN ÄGARE. `agent_<grupp>` hör till gruppen och slås av av gruppens ägare. Med en ägare hade
+ * den försvunnit ur urvalet av agenter man startar ett samtal med, och fått en ta bort-knapp den inte ska ha.
+ *
+ * @param {unknown} varde
+ * @param {{ id: string, typ: string, userId: string, groupId: string }} rad
+ * @returns {string}
+ */
+function agentensAgarUid(varde, { id, typ, userId, groupId }) {
+  if (varde === undefined || varde === null) return "";
+  if (typeof varde !== "string") throw new Error(`memberships: agentAv för "${id}" måste vara ägarens uid som text, inte ${typeof varde}.`);
+  const uid = varde.trim();
+  if (!uid) return "";
+  if (typ !== "agent") throw new Error(`memberships: agentAv för "${id}" finns bara för en agent. En person är ingens agent.`);
+  if (userId === agentId(groupId)) throw new Error(`memberships: "${id}" är gruppens egen agent och har ingen ägare. agentAv hör till en inbjuden agent.`);
+  if (uid === userId) throw new Error(`memberships: agentAv för "${id}" pekar på agenten själv. Ägaren är en person.`);
+  return uid;
+}
+
+/**
+ * Sant för en inbjuden agent: typ `agent` med en ägare (`agentAv`, ADR 0002 skiva 4). Gruppens egen agent har ingen ägare.
+ *
+ * @param {{ typ?: unknown, agentAv?: unknown } | null | undefined} m
+ * @returns {boolean}
+ */
+export function arInbjudenAgent(m) {
+  return Boolean(m) && m?.typ === "agent" && typeof m?.agentAv === "string" && m.agentAv.trim() !== "";
+}
+
+/**
+ * Ägarens medlemskap bland gruppens medlemmar för en inbjuden agent, eller `null` (ADR 0002 skiva 4).
+ *
+ * ⛔ NAMNET LÄSES HÄR OCH LAGRAS ALDRIG PÅ AGENTENS RAD. Ägarens medlemskap bär namnet, och det skrivs om när personen byter
+ * namn (`uppdateraProfil`). En kopia på agentens rad hade stått kvar med det gamla.
+ *
+ * ⛔ BARA EN AKTIV PERSON RÄKNAS. Har ägaren lämnat gruppen har agenten ingen ägare här, och då står ingen rad "agent för".
+ *
+ * @template {{ userId?: unknown, typ?: unknown, status?: unknown, groupId?: unknown }} T
+ * @param {ReadonlyArray<T | null | undefined> | null | undefined} medlemmar
+ * @param {{ typ?: unknown, agentAv?: unknown, groupId?: unknown } | null | undefined} agent
+ * @returns {T | null}
+ */
+export function agentensAgare(medlemmar, agent) {
+  if (!agent || !arInbjudenAgent(agent)) return null;
+  const agare = String(agent.agentAv).trim();
+  const hittad = (medlemmar ?? []).find(
+    (m) =>
+      m &&
+      m.userId === agare &&
+      (m.typ ?? "person") === "person" &&
+      (m.status ?? "aktiv") === "aktiv" &&
+      (agent.groupId === undefined || m.groupId === undefined || m.groupId === agent.groupId),
+  );
+  return hittad ?? null;
 }
 
 /**

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { cx } from "../lib/cx.js";
 import { GASTNAMNLOS, arGastId } from "../lib/gast.js";
+import { arInbjudenAgent } from "../lib/grupp.js";
 import { forvalda } from "../lib/ord.js";
 import { AgentIkon, BockIkon, GruppIkon } from "./icons.jsx";
 import { ORD_OPSGASTMOTTAGARE } from "./OpsGastMottagare.jsx";
@@ -39,7 +40,7 @@ import { usePersonnamn } from "./usePersonnamn.js";
  *
  * @param {object} props
  * @param {"arende" | "person"} [props.lage] Förval `"arende"`.
- * @param {ReadonlyArray<{ userId: string, namn?: string, bild?: string, epost?: string, typ?: string, status?: string }>} props.medlemmar Gruppens medlemskap. `epost` (0.234.0) visas när namnet saknas.
+ * @param {ReadonlyArray<{ userId: string, namn?: string, bild?: string, epost?: string, typ?: string, status?: string, agentAv?: string }>} props.medlemmar Gruppens medlemskap. `epost` (0.234.0) visas när namnet saknas.
  * @param {string} [props.uid] Den inloggade. I personläget visas hen inte, i ärendeläget märks hen med `duEtikett`.
  * @param {import("../lib/samtal.js").Arendemottagare | null} props.value
  * @param {(m: import("../lib/samtal.js").Arendemottagare) => void} props.onChange
@@ -81,7 +82,8 @@ export function OpsMottagare({
   const personer = aktiva
     .filter((m) => (m.typ ?? "person") === "person" && (lage === "arende" || m.userId !== uid))
     .sort((a, b) => personnamn(a.namn, a.userId, a.epost).text.localeCompare(personnamn(b.namn, b.userId, b.epost).text, "sv"));
-  const agent = aktiva.find((m) => m.typ === "agent");
+  // ⛔ Gruppens egen agent, aldrig en inbjuden (`agentAv`, ADR 0002 skiva 4): den är en persons, och man skriver inte privat till den här.
+  const agent = aktiva.find((m) => m.typ === "agent" && !arInbjudenAgent(m));
 
   /** @type {Array<{ nyckel: string, varde: import("../lib/samtal.js").Arendemottagare, namn: string, saknas?: boolean, gast?: boolean, ikon: import("react").ReactNode }>} */
   const rader = [];
