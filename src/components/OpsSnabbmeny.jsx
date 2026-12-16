@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { cx } from "../lib/cx.js";
 import { IKON_FOR } from "./ikonlexikon.js";
+import { KryssIkon } from "./icons.jsx";
 
 /**
  * Snabbmeny som växer ut från en knapp (0.184.0).
@@ -22,13 +23,18 @@ import { IKON_FOR } from "./ikonlexikon.js";
  * @param {(oppen: boolean) => void} props.onOppen
  * @param {"skapa" | "appar"} props.variant
  * @param {string} props.etikett Skärmläsarnamn på dialogen.
- * @param {ReadonlyArray<{ id: string, etikett: string, ikon?: string | null, ikonNod?: import("react").ReactNode, onValj: () => void }>} props.poster
+ * @param {ReadonlyArray<{ id: string, etikett: string, ikon?: string | null, ikonNod?: import("react").ReactNode, onValj: () => void, direkt?: boolean }>} props.poster
  *   `ikon` är en nyckel i `IKON_FOR`. Saknas den ritas `ikonNod`, och saknas båda ritas `IKON_FOR.appar`.
  * @param {string | ReadonlyArray<string>} props.ankare CSS-väljare till knappen menyn växer från. Den första som syns (har bredd) vinner.
  * @param {string} [props.tomText] När `poster` är tom. En tom lista är ett svar, inte en meny utan rader.
  * @param {{ etikett: string, onValj: () => void }} [props.alla] (0.234.0, bara `appar`) Knappen överst i menyn som öppnar alla verktyg: en streckad ring med ett plus.
+ * @param {"hoger" | "vanster"} [props.sida] (0.331.0, bara `skapa`) Vilken kant kolumnen står mot. `"vanster"` för en knapp till vänster, som chattens plus
+ *   (cllp/lifehub.app#1412, CP 2026-12-16: "Ja, bygg plusmenyn som snabbmenyn"): ikonen först och etiketten till höger, så att etiketterna inte går utanför skärmen.
+ *   En post med `direkt` anropas i själva trycket och inte efter att menyn stängts: en filväljare öppnas bara i ett tryck (iOS), och väntan på bakåt hade tappat det.
+ * @param {{ etikett: string }} [props.kryss] (0.331.0) Ett kryss ovanpå dimman, exakt där knappen står, för en knapp som inte själv kan ligga över dimman (chattens plus
+ *   sitter i skrivfältet). Skalets flytande plus behöver det inte: det blir själv ett kryss.
  */
-export function OpsSnabbmeny({ oppen, onOppen, variant, etikett, poster, ankare, tomText, alla }) {
+export function OpsSnabbmeny({ oppen, onOppen, variant, etikett, poster, ankare, tomText, alla, sida = "hoger", kryss }) {
   const [ruta, setRuta] = useState(/** @type {{ top: number, left: number, right: number, bottom: number, width: number, height: number } | null} */ (null));
   const [inne, setInne] = useState(false);
   const orsak = useRef(/** @type {null | "val" | "utanfor" | "bak"} */ (null));
@@ -122,6 +128,18 @@ export function OpsSnabbmeny({ oppen, onOppen, variant, etikett, poster, ankare,
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-(--z-overlay) bg-scrim backdrop-blur-sm" />
+        {kryss && ruta ? (
+          <button
+            type="button"
+            aria-label={kryss.etikett}
+            data-snabbmeny-kryss=""
+            onClick={() => stang("utanfor")}
+            className="pointer-events-auto fixed z-(--z-dropdown) inline-flex cursor-pointer items-center justify-center rounded-full bg-surface text-ink shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            style={{ left: ruta.left, top: ruta.top, width: ruta.width, height: ruta.height }}
+          >
+            <KryssIkon size={18} />
+          </button>
+        ) : null}
         <Dialog.Content
           aria-describedby={undefined}
           id={variant === "appar" ? "ops-snabbmeny-appar" : "ops-snabbmeny-skapa"}
@@ -151,9 +169,9 @@ export function OpsSnabbmeny({ oppen, onOppen, variant, etikett, poster, ankare,
               ? variant === "appar"
                 ? { left: ruta.left + ruta.width / 2, bottom: `calc(100dvh - ${ruta.top}px + 8px)`, transform: "translateX(-50%)", maxHeight: ovanfor(ruta.top, 8) }
                 : upp
-                  ? { right: `calc(100vw - ${ruta.right}px)`, bottom: `calc(100dvh - ${ruta.top}px + 12px)`, maxHeight: ovanfor(ruta.top, 12) }
+                  ? { ...(sida === "vanster" ? { left: ruta.left } : { right: `calc(100vw - ${ruta.right}px)` }), bottom: `calc(100dvh - ${ruta.top}px + 12px)`, maxHeight: ovanfor(ruta.top, 12) }
                   : {
-                      right: `calc(100vw - ${ruta.right}px)`,
+                      ...(sida === "vanster" ? { left: ruta.left } : { right: `calc(100vw - ${ruta.right}px)` }),
                       top: ruta.bottom + 12,
                       maxHeight: `calc(100dvh - ${ruta.bottom + 12}px - env(safe-area-inset-bottom, 0px) - 0.5rem)`,
                     }
@@ -185,13 +203,19 @@ export function OpsSnabbmeny({ oppen, onOppen, variant, etikett, poster, ankare,
           {rader.length === 0 ? (
             <p className="m-0 rounded-full bg-ink px-3 py-1.5 text-meta font-medium text-canvas">{tomText}</p>
           ) : variant === "skapa" ? (
-            <div className="flex flex-col items-end gap-3" data-snabbmeny="skapa">
+            <div className={cx("flex flex-col gap-3", sida === "vanster" ? "items-start" : "items-end")} data-snabbmeny="skapa" data-snabbmeny-sida={sida}>
               {rader.map((p) => (
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => stang("val", p.onValj)}
-                  className="flex min-h-11 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface"
+                  data-snabbmeny-post={p.id}
+                  onClick={() => {
+                    if (p.direkt) {
+                      p.onValj();
+                      stang("utanfor");
+                    } else stang("val", p.onValj);
+                  }}
+                  className={cx("flex min-h-11 items-center gap-2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface", sida === "vanster" && "flex-row-reverse")}
                 >
                   <span className="rounded-full bg-ink px-2.5 py-1 text-meta font-medium text-canvas">{p.etikett}</span>
                   <IkonCirkel post={p} mork />

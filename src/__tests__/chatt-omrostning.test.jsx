@@ -277,9 +277,10 @@ describe("vyn", () => {
     const skickaOmrostning = vi.fn(s.skickaOmrostning);
     render(<OpsMeddelanden kalla={{ ...s, skickaOmrostning }} uid="anna" groupId="g" gruppNamn="G" medlemmar={MEDLEMMAR} valt={g.id} />);
     fireEvent.click(await screen.findByRole("button", { name: "Bifoga" }));
-    // Utan bilagor står bara omröstningen i menyn.
-    expect(within(screen.getByRole("menu")).getAllByRole("menuitem").map((r) => r.textContent)).toEqual(["Omröstning"]);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Omröstning" }));
+    // Utan bilagor står bara omröstningen i menyn (snabbmenyn, lifehub.app#1412).
+    const meny = await screen.findByRole("dialog", { name: "Bifoga" });
+    expect([...meny.querySelectorAll("[data-snabbmeny-post]")].map((r) => r.getAttribute("data-snabbmeny-post"))).toEqual(["omrostning"]);
+    fireEvent.click(within(meny).getByRole("button", { name: "Omröstning" }));
     const formular = await screen.findByRole("form", { name: "Ny omröstning" });
     fireEvent.change(within(formular).getByLabelText("Fråga"), { target: { value: "Vilken dag?" } });
     fireEvent.change(within(formular).getByLabelText("Alternativ 1"), { target: { value: "Fredag" } });
@@ -298,7 +299,8 @@ describe("vyn", () => {
     const { s, g } = await underlag({ omrostningar: true, bilagor: true });
     render(<OpsMeddelanden kalla={s} uid="anna" groupId="g" gruppNamn="G" medlemmar={MEDLEMMAR} valt={g.id} />);
     fireEvent.click(await screen.findByRole("button", { name: "Bifoga" }));
-    const rader = within(screen.getByRole("menu")).getAllByRole("menuitem").map((r) => r.getAttribute("data-plusrad"));
+    const meny = await screen.findByRole("dialog", { name: "Bifoga" });
+    const rader = [...meny.querySelectorAll("[data-snabbmeny-post]")].map((r) => r.getAttribute("data-snabbmeny-post"));
     expect(rader).toContain("fil");
     expect(rader).toContain("omrostning");
   });
@@ -307,7 +309,7 @@ describe("vyn", () => {
     const skickaOmrostning = vi.fn(s.skickaOmrostning);
     render(<OpsMeddelanden kalla={{ ...s, skickaOmrostning }} uid="anna" groupId="g" gruppNamn="G" medlemmar={MEDLEMMAR} valt={g.id} />);
     fireEvent.click(await screen.findByRole("button", { name: "Bifoga" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Omröstning" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Bifoga" })).getByRole("button", { name: "Omröstning" }));
     const formular = await screen.findByRole("form", { name: "Ny omröstning" });
     const skicka = within(formular).getByRole("button", { name: "Skicka" });
     fireEvent.click(skicka);
