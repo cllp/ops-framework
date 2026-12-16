@@ -1,1 +1,0 @@
-- Publiceringen godtar en versionstagg (`vX.Y.Z`): vakten för utgivningsfälten föll på taggen eftersom utcheckningen saknar `origin/main`.

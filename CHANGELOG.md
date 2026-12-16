@@ -9,6 +9,26 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.330.1
+
+- Plusmenyn i chatten stängs av ett tryck utanför och när ett val är gjort (CP 2026-12-16).
+- Chattens skrivfält, raden Svarar på och bilagan har inget streck ovanför sig, och pluset ingen ring (CP 2026-12-16).
+
+- Bottenradens räknare sitter på ikonens övre högra hörn, som Inkorgens i toppraden, och inte bredvid ikonen (CP 2026-12-16).
+
+CI-låset (`scripts/ci/las.sh`): ägaren skrivs i ett steg och ett övertaget lås flyttas undan i ett steg.
+
+- **Ägarens id skrivs bredvid och byter namn med `mv`.** `echo > fil` skapar filen före innehållet, och en väntande som läste mellan stegen kunde se ett halvt id, tro att ägaren var död och ta över ett lås som hölls. Det hände i lifehub.apps tåg 49676495182 ("in b, in a, ut a, ut b").
+- **Ett dött lås flyttas undan med `mv` innan det tas bort**, så att två väntande inte båda raderar det och den ena tar bort ett lås som den andra just tog.
+- Provat lokalt: två samtidiga jobb 30 gånger, inget flätat och inget lås kvar.
+
+- Chattens plusmeny är snabbmenyn: runda ikonknappar med etiketter, dimmad bakgrund och ett kryss där pluset stod (cllp/lifehub.app#1412). Snabbmenyn kan stå mot vänster kant (`sida="vanster"`), ett val kan köras i själva trycket (`direkt`, för filväljare på iOS), och `kryss` ritar ett kryss över knappen.
+
+- Sidan studsar inte längre på iPhone när man drar förbi kanten (`overscroll-behavior-y: none` på dokumentet, cllp/lifehub.app#1302).
+- Årsvyns rubrik har inget streck under sig (cllp/lifehub.app#1314, #1312).
+
+- Publiceringen godtar en versionstagg (`vX.Y.Z`): vakten för utgivningsfälten föll på taggen eftersom utcheckningen saknar `origin/main`.
+
 ## 0.330.0
 
 Del av cllp/lifehub.app#1101: ett tryck på en hubb i Dina hubbar öppnar en kikning, och en knapp byter hubb.

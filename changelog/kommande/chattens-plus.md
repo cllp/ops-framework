@@ -1,2 +1,0 @@
-- Plusmenyn i chatten stängs av ett tryck utanför och när ett val är gjort (CP 2026-12-16).
-- Chattens skrivfält, raden Svarar på och bilagan har inget streck ovanför sig, och pluset ingen ring (CP 2026-12-16).
