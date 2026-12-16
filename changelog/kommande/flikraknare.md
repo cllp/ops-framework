@@ -1,0 +1,1 @@
+- Bottenradens räknare sitter på ikonens övre högra hörn, som Inkorgens i toppraden, och inte bredvid ikonen (CP 2026-12-16).
