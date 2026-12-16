@@ -1771,6 +1771,20 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /*
+   * ⛔ ETT LÅNGT TRYCK PÅ EN KNAPP MARKERAR INGEN TEXT (CP 2026-12-16, skärmbild från iPhone: "Långpress i telefon apparna gör en markering
+   * samtidigt, som att den vill selektivt i en webbsida"). Ett långt tryck på Spara markerade ordet och visade iOS meny med Kopiera och Slå upp,
+   * eftersom knappen är text i en webbvy. Långtrycket är en genväg i appen (#1340), så systemets markering får inte ta över trycket.
+   *
+   * ⛔ BARA DET SOM TRYCKS: knappar, länkar, flikar, menyval, etiketter och navigeringen. Fält, textrutor och löptext (ett chattmeddelande, en
+   * beskrivning) går fortfarande att markera och kopiera. `LANGTRYCK_KLASS` (`useLangtryck.js`) gör samma sak på en yta som hålls in.
+   */
+  :where(button, a, label, summary, nav, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"]) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   /* Ramverket ritar sina egna fokusringar. Den här raden gör att den som
      glömmer ändå får en, i stället för att tangentbordsläget blir osynligt. */
   :focus-visible {
