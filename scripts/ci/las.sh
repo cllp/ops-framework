@@ -31,12 +31,13 @@ while ! mkdir "$dir" 2> /dev/null; do
   agare="$(cat "$dir/pid" 2> /dev/null || true)"
   if [ -n "$agare" ] && ! kill -0 "$agare" 2> /dev/null; then
     echo "las: $las hölls av process $agare, som inte lever längre. Tar över låset."
-    rm -rf "$dir"
+    # Flytta undan katalogen i ett steg, så att två väntande inte båda tar bort den och den ena raderar ett lås som just tagits.
+    mv "$dir" "$dir.gammal.$$" 2> /dev/null && rm -rf "$dir.gammal.$$"
     continue
   fi
   if [ -z "$agare" ] && [ -n "$(find "$dir" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then
     echo "las: $las har ingen ägare och är äldre än en minut. Tar över låset."
-    rm -rf "$dir"
+    mv "$dir" "$dir.gammal.$$" 2> /dev/null && rm -rf "$dir.gammal.$$"
     continue
   fi
   if [ $(($(date +%s) - start)) -ge "$max" ]; then
@@ -49,7 +50,10 @@ while ! mkdir "$dir" 2> /dev/null; do
   fi
   sleep 2
 done
-echo "$$" > "$dir/pid"
+# ⛔ ÄGAREN SKRIVS I ETT STEG (2026-12-16, tåget 49676495182: "in b, in a, ut a, ut b"). `echo > fil` skapar filen och skriver sedan, och
+# en väntande som läste mellan de två stegen kunde få ett halvt id, se en ägare som inte lever och ta över ett lås som hölls. En fil som
+# skrivs bredvid och byter namn med `mv` syns antingen inte alls eller hel.
+echo "$$" > "$dir/pid.$$" && mv "$dir/pid.$$" "$dir/pid"
 trap 'rm -rf "$dir"' EXIT
 echo "las: har $las efter $(($(date +%s) - start)) sekunder"
 "$@"
