@@ -2174,7 +2174,7 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
     <form
       ref={skrivfaltRef}
       data-skrivfalt=""
-      className={cx("relative flex shrink-0 items-end gap-2 py-2", ram && "border-t border-line px-3")}
+      className={cx("relative flex shrink-0 items-end gap-2 py-2", ram && "px-3")}
       onSubmit={(e) => {
         e.preventDefault();
         skicka();
@@ -2448,6 +2448,18 @@ export function Plusmeny({ onBifoga, onOmrostning, onLank, franBiblioteket, text
   useEffect(() => {
     if (oppen) /** @type {HTMLElement | null} */ (meny.current?.querySelector("[role=menuitem]") ?? null)?.focus();
   }, [oppen]);
+  // ⛔ MENYN STÄNGS AV ETT TRYCK UTANFÖR (CP 2026-12-16: "Kan vi få till att denna stängs automatiskt"). Den stod kvar tills man tryckte på pluset igen.
+  useEffect(() => {
+    if (!oppen) return undefined;
+    /** @param {PointerEvent} e */
+    const utanfor = (e) => {
+      const mal = /** @type {Node | null} */ (e.target);
+      if (mal && (meny.current?.contains(mal) || knapp.current?.contains(mal))) return;
+      setOppen(false);
+    };
+    document.addEventListener("pointerdown", utanfor, true);
+    return () => document.removeEventListener("pointerdown", utanfor, true);
+  }, [oppen]);
   const stang = () => {
     setOppen(false);
     setValjer(false);
@@ -2470,7 +2482,7 @@ export function Plusmeny({ onBifoga, onOmrostning, onLank, franBiblioteket, text
         aria-expanded={oppen}
         aria-controls={oppen ? menyId : undefined}
         onClick={() => setOppen((o) => !o)}
-        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition-colors duration-(--duration-fast) ease-standard hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface text-ink transition-colors duration-(--duration-fast) ease-standard hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <PlusIkon size={18} />
       </button>
@@ -2501,7 +2513,11 @@ export function Plusmeny({ onBifoga, onOmrostning, onLank, franBiblioteket, text
               type="button"
               role="menuitem"
               data-plusrad={slag}
-              onClick={() => val[slag].current?.click()}
+              onClick={() => {
+                // Menyn stängs när ett val är gjort, också när filväljaren öppnas (samma CP-fråga som ovan).
+                setOppen(false);
+                val[slag].current?.click();
+              }}
               className="flex min-h-11 cursor-pointer items-center gap-3 rounded-base px-3 text-left text-etikett text-ink hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             >
               <span aria-hidden="true" className="inline-flex text-ink-secondary">{ikon}</span>
@@ -2848,7 +2864,7 @@ function useBilageutkast(kalla, onBifogaProp, texter) {
 function Bilageutkast({ bilaga, fel, notis = null, onTaBort, texter: t }) {
   if (!bilaga && !fel) return null;
   return (
-    <div data-bilageutkast="" className="flex shrink-0 flex-col gap-1 border-t border-line px-3 pt-2">
+    <div data-bilageutkast="" className="flex shrink-0 flex-col gap-1 px-3 pt-2">
       {fel ? (
         <p role="alert" data-bilagefel="" className="m-0 text-meta text-danger">
           {fel}
@@ -5984,13 +6000,13 @@ export function tradknappKlass(finns) {
 
 /**
  * Raden ovanför skrivfältet när man svarar med citat: "Svarar på {namn}: {utdrag}" och ett kryss som ångrar. EN rad för appens chatt och gästens (0.196.0, regel 2).
- * `ram`: strecket ovanför, som skrivfältets (`Skrivfalt`). Gästens chatt har inget (0.195.0).
+ * `ram`: sidoluften, som skrivfältets (`Skrivfalt`). ⛔ Inga streck ovanför (CP 2026-12-16: "Kan man ta bort onödiga streck här?").
  *
  * @param {{ m: import("../lib/samtal.js").Meddelande & { id: string }, namn: string, onAvbryt: () => void, texter: Required<Meddelandetexter>, ram?: boolean }} props
  */
 export function SvararPaRad({ m, namn, onAvbryt, texter: t, ram = true }) {
   return (
-    <div data-svarar-pa={m.id} className={cx("flex shrink-0 items-center gap-2 pt-2 text-meta text-ink-secondary", ram && "border-t border-line px-3")}>
+    <div data-svarar-pa={m.id} className={cx("flex shrink-0 items-center gap-2 pt-2 text-meta text-ink-secondary", ram && "px-3")}>
       <CiteraIkon size={14} />
       <span className="min-w-0 flex-1 truncate">
         {t.svararPa} <span className="font-medium text-ink">{namn}</span>: {synligText(m, 60)}
