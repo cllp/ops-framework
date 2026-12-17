@@ -34,7 +34,7 @@ async function skicka(text = "Vilka fakturor är obetalda?") {
   });
 }
 
-const rad = () => document.querySelector("[data-agentstatus]");
+const rad = () => document.querySelector("[data-agentstatus]:not([data-agentstatus-av])");
 
 afterEach(() => vi.useRealTimers());
 
@@ -100,52 +100,75 @@ describe("⛔ Agenten vaknar (#609)", () => {
 });
 
 describe("⛔ raden släcks bara av den agent som väcktes (cllp/lifehub.app#1461)", () => {
-  const GRUPP = [...MEDLEMMAR, { userId: "grok", namn: "Grok", typ: "agent", status: "aktiv" }];
+  const GRUPP = [
+    ...MEDLEMMAR,
+    { userId: "api_claude", namn: "Claude", typ: "agent", status: "aktiv" },
+    { userId: "api_grok", namn: "Grok", typ: "agent", status: "aktiv" },
+  ];
 
-  /** Gruppchatten, där Anna nämner Ops-agenten med @-listan och skickar. */
-  async function nämnOps() {
+  /** Gruppchatten, där Anna nämner `agent` (@-listan, söktext) och skickar. */
+  async function nämn(sok) {
     const kalla = levandeKalla();
     const s = /** @type {any} */ (createSamtalskalla({ kalla, status: "status", omnamnanden: true }));
     const g = await s.oppnaGrupp({ groupId: "g", uid: "anna" });
     await s.skicka(g.id, { text: "Hej", av: "bo" });
     render(<OpsMeddelanden kalla={s} uid="anna" groupId="g" gruppNamn="G" medlemmar={GRUPP} valt={g.id} />);
     const ruta = /** @type {HTMLTextAreaElement} */ (await screen.findByRole("textbox", { name: "Skriv ett meddelande" }));
-    fireEvent.change(ruta, { target: { value: "@op", selectionStart: 3 } });
+    fireEvent.change(ruta, { target: { value: `@${sok}`, selectionStart: sok.length + 1 } });
     await screen.findByRole("listbox");
     fireEvent.keyDown(ruta, { key: "Enter" });
     await act(async () => {
       fireEvent.keyDown(ruta, { key: "Enter" });
     });
-    await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("vaknar"));
+    await waitFor(() => expect(document.querySelector("[data-agentstatus='vaknar']")).not.toBeNull());
     return { kalla, s, g };
   }
+  const rader = () => [...document.querySelectorAll("[data-agentstatus]")];
 
   it("en annan agent som skriver släcker inte raden, den nämnda agenten gör det", async () => {
-    const { s, g } = await nämnOps();
+    const { s, g } = await nämn("claude");
     await act(async () => {
-      await s.skicka(g.id, { text: "Jag tittar på något helt annat.", av: "grok" });
+      await s.skicka(g.id, { text: "Jag tittar på något helt annat.", av: "api_grok" });
     });
-    // Grok skrev, Ops-agenten som väcktes har inte svarat: raden står kvar.
-    await waitFor(async () => expect((await s.meddelanden(g.id)).some((/** @type {any} */ m) => m.av === "grok")).toBe(true));
+    await waitFor(async () => expect((await s.meddelanden(g.id)).some((/** @type {any} */ m) => m.av === "api_grok")).toBe(true));
     expect(rad()?.getAttribute("data-agentstatus")).toBe("vaknar");
     await act(async () => {
-      await s.skicka(g.id, { text: "Klart.", av: "ops" });
+      await s.skicka(g.id, { text: "Klart.", av: "api_claude" });
     });
     await waitFor(() => expect(rad()).toBeNull());
   });
 
-  it("en status som den nämnda agenten satt ersätter raden, också när en annan agent skrivit emellan", async () => {
-    const { kalla, s, g } = await nämnOps();
+  it("⛔ Claude nämnd, Grok sätter status: Claudes vaknar-rad står kvar, och Groks status ritas med hans namn", async () => {
+    const { kalla, g } = await nämn("claude");
     await act(async () => {
-      await s.skicka(g.id, { text: "Hej från Grok", av: "grok" });
+      await kalla.create(`samtal/${g.id}/status`, { id: "api_grok", lage: "tanker", sedan: Date.now(), text: "Bygger X" });
     });
-    expect(rad()?.getAttribute("data-agentstatus")).toBe("vaknar");
-    // Samma statusdokument som appens agent skriver (och som API:ts chatt/status skriver), med nyckelns uid som extra fält.
+    await waitFor(() => expect(document.querySelector("[data-agentstatus-av='api_grok']")).not.toBeNull());
+    expect(document.querySelector("[data-agentstatus-av='api_grok']")?.textContent).toContain("Grok: Bygger X");
+    expect(document.querySelector("[data-agentstatus='vaknar']")).not.toBeNull();
+    // Claudes egen status ersätter hans vaknar-rad, och Groks rad står kvar bredvid.
     await act(async () => {
-      await kalla.create(`samtal/${g.id}/status`, { id: "agent", lage: "skriver", sedan: Date.now(), utkast: "Läser ärendet", av: "ops" });
+      await kalla.create(`samtal/${g.id}/status`, { id: "api_claude", lage: "tanker", sedan: Date.now(), text: "Läser Dev" });
     });
-    await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("skriver"));
-    expect(rad()?.textContent).toContain("Agenten skriver");
+    await waitFor(() => expect(document.querySelector("[data-agentstatus='vaknar']")).toBeNull());
+    const alla = rader().map((r) => r.textContent);
+    expect(alla.some((x) => x?.includes("Claude: Läser Dev"))).toBe(true);
+    expect(alla.some((x) => x?.includes("Grok: Bygger X"))).toBe(true);
+  });
+
+  it("appens egen agents status släcker inte en extern agents vaknar-rad, och en status äldre än taket blir en felrad per rad", async () => {
+    const { kalla, g } = await nämn("claude");
+    await act(async () => {
+      await kalla.create(`samtal/${g.id}/status`, { id: "agent", lage: "tanker", sedan: Date.now() });
+    });
+    // Appens egen agent arbetar, men det är Claude som väcktes: hans rad står kvar bredvid.
+    await waitFor(() => expect(document.querySelector("[data-agentstatus='tanker']:not([data-agentstatus-av])")).not.toBeNull());
+    expect(document.querySelector("[data-agentstatus='vaknar']")).not.toBeNull();
+    await act(async () => {
+      await kalla.create(`samtal/${g.id}/status`, { id: "api_grok", lage: "tanker", sedan: Date.now() - AGENTSTATUS_MAX_ALDER - 5000, text: "Gammal" });
+    });
+    await waitFor(() => expect(document.querySelector("[data-agentstatus='fel'][data-agentstatus-av='api_grok']")).not.toBeNull());
+    expect(document.querySelector("[data-agentstatus='vaknar']")).not.toBeNull();
   });
 });
 

@@ -177,6 +177,8 @@ before(async () => {
     // Statusen skrivs av servern, förbi reglerna.
     await setDoc(doc(db, `samtal/${grupp}/status/agent`), { lage: "tanker", sedan: nu() });
     await setDoc(doc(db, `samtal/${grupp}/tradar/${T}/status/agent`), { lage: "skriver", sedan: nu() });
+    // En extern agent har ett eget dokument med sin uid som id (cllp/lifehub.app#1461).
+    await setDoc(doc(db, `samtal/${grupp}/status/api_claude`), { lage: "tanker", sedan: nu(), text: "Läser Dev" });
     await setDoc(doc(db, `samtal/${annaBo}/status/agent`), { lage: "tanker", sedan: nu() });
     await setDoc(doc(db, `samtal/${grupp}/fasta/${T}`), { av: BO, tid: nu() });
     // Reaktioner, skrivna förbi reglerna: Bos på M1, och Bos i tråden.
@@ -223,6 +225,10 @@ describe("⛔ agentens status (#273): medlemmar läser, ingen klient skriver", (
     await assertSucceeds(getDoc(doc(som(CECILIA), `samtal/${grupp}/status/agent`)));
     await assertSucceeds(getDocs(collection(som(CECILIA), `samtal/${grupp}/status`)));
     await assertSucceeds(getDoc(doc(som(CECILIA), `samtal/${grupp}/tradar/${T}/status/agent`)));
+    // Och en extern agents eget dokument, som vilket annat dokument som helst i samlingen.
+    await assertSucceeds(getDoc(doc(som(CECILIA), `samtal/${grupp}/status/api_claude`)));
+    await assertFails(getDoc(doc(som(FRAMLING), `samtal/${grupp}/status/api_claude`)));
+    await assertFails(setDoc(doc(som(CECILIA), `samtal/${grupp}/status/api_claude`), { lage: "skriver", sedan: Date.now() }));
     await assertSucceeds(getDoc(doc(som(BO), `samtal/${annaBo}/status/agent`)));
   });
   it("⛔ en främling, en borttagen medlem, en tredje person och den som inte är inloggad läser inte", async () => {
