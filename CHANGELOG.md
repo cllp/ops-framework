@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.333.0
+
+Medlemslistan har fått en rad med en form för människor, gäster och agenter: namnet med små piller (AI, Konto, Ägare, Admin, Gäst), på svenska eller engelska efter språket, och en dämpad rad under, lodrätt centrerat. Medlem får inget piller. En medlem utan namn visas med sin e-postadress i stället för "Ny medlem", för alla i gruppen (cllp/lifehub.app#1456, #1357). Ny export OpsMedlemsrad och ny ton accent på OpsPill.
+
 ## 0.332.0
 
 - Helskärm i Life Hubs app ritar alltid lagret, aldrig webbläsarens egen helskärm (cllp/lifehub.app#1302). I appens webbvy lämnade webbläsarens helskärm sidan 104 punkter för låg när den stängdes, och sidan såg ut att studsa mellan två lägen. Nytt: `iSkalet` säger om sidan körs i appen.
