@@ -46,7 +46,7 @@ import { rapporteraFel } from "../lib/felrapport.js";
 import { useTangentbordTackt } from "../lib/tangentbord.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
-import { agentensAgare, arInbjudenAgent } from "../lib/grupp.js";
+import { agentensAgare, arInbjudenAgent, farSkrivaPrivatTillAgent } from "../lib/grupp.js";
 import { AgentIkon, AndraIkon, BockIkon, KopieraIkon, OmrostningIkon, ArkiveraIkon, TaFramIkon, BildIkon, FastIkon, FilIkon, KameraIkon, MappIkon, MejlIkon, NotisIkon, PanelIkon, StoppIkon, TystIkon, ChevronHogerIkon, ChevronNedIkon, CiteraIkon, ChevronVansterIkon, GruppIkon, KryssIkon, LasIkon, LeendeIkon, LjudvagIkon, MeddelandeIkon, PlusIkon, SkickaIkon, SokIkon, TradIkon, ArendePlusIkon } from "./icons.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 
@@ -102,8 +102,9 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [epost] Medlemskapets adress (0.234.0, cllp/lifehub.app#861). Ritas inte längre som namn åt andra (0.324.0, #1334): namnet saknas visas som "Ny medlem".
  * @property {string} [typ]
  * @property {string} [status]
- * @property {string} [agentAv] (ADR 0002 skiva 4, cllp/lifehub.app#1415) Ägarens uid på en inbjuden agent. En sådan agent startar man inget
- *   samtal med här (den är någons, inte gruppens), och där en agent har sin etikett står "Namn, agent för Ägare" när ägaren är medlem.
+ * @property {string} [agentAv] (ADR 0002 skiva 4, cllp/lifehub.app#1415) Ägarens uid på en inbjuden agent. En sådan agent är någons, inte gruppens: ägaren startar ett samtal med den,
+ *   andra bara när `andraFarSkrivaPrivat` är på (#1430). Där en agent har sin etikett står "Namn, agent för Ägare" när ägaren är medlem.
+ * @property {boolean} [andraFarSkrivaPrivat] (#1430) Växeln på en inbjuden agents medlemskap: andra i gruppen får skriva privat till agenten. Av som förval.
  */
 
 /**
@@ -998,10 +999,10 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
   };
   /*
    * Gruppens aktiva agenter, i medlemslistans ordning (0.106.0).
-   * ⛔ BARA GRUPPENS EGNA (ADR 0002 skiva 4, cllp/lifehub.app#1415). En inbjuden agent (`agentAv`) är en persons, och den startar man inget
-   * samtal med här. Den svarar där den nämns, med ägarens behörighet.
+   * ⛔ GRUPPENS EGNA, OCH EN INBJUDEN AGENT BARA FÖR DEN SOM FÅR SKRIVA PRIVAT TILL DEN (ADR 0002 skiva 4, cllp/lifehub.app#1415, #1430). En inbjuden agent (`agentAv`) är en persons:
+   * ägaren startar alltid ett samtal med den, andra bara när växeln `andraFarSkrivaPrivat` på agentens medlemskap är på (`farSkrivaPrivatTillAgent`). Annars svarar den där den nämns, med ägarens behörighet.
    */
-  const agenter = useMemo(() => (medlemmar ?? []).filter((m) => m && m.typ === "agent" && !arInbjudenAgent(m) && (m.status ?? "aktiv") === "aktiv").map((m) => m.userId), [medlemmar]);
+  const agenter = useMemo(() => (medlemmar ?? []).filter((m) => m && m.typ === "agent" && (m.status ?? "aktiv") === "aktiv" && farSkrivaPrivatTillAgent(m, uid)).map((m) => m.userId), [medlemmar, uid]);
   const agentVal = valtAgent !== undefined ? valtAgent : egenAgent;
   // Agenten vars samtal visas, och agenten ett nytt ämne skrivs till: den valda, annars gruppens första.
   const listadAgent = medAmnen && !nyttLage && !nyttAmneLage && !valdId ? agentVal : null;
