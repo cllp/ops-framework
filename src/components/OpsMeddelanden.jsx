@@ -11,7 +11,7 @@ import { readAttachment, sizeText } from "../lib/file.js";
 import { TEXTFIL_FRAN, textSomBilaga } from "../lib/textfil.js";
 import { arGastId } from "../lib/gast.js";
 import { arRelativAppadress } from "../lib/applank.js";
-import { AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, agentenNamnd, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, kanRedigeras, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
+import { AGENTSTATUSTEXT_MAX, AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, agentenNamnd, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, kanRedigeras, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
 import { SVARAR_INTE, useSamtal } from "../data/useSamtal.jsx";
 import { harAmnen, harBilagor, harCitat, harFasta, harOmnamnanden, harOmrostningar, harProjekt, harReaktioner, harStatus, harTradar, harTyst } from "../data/samtalskalla.js";
 import { BilagaVisning } from "./BilagaVisning.jsx";
@@ -4468,12 +4468,15 @@ function Agentrad({ lage, vaknar = null, texter: t }) {
     }
   }
   const lageNu = visning ? visning.lage : "vaknar";
+  // ⛔ Agentens egen rad om vad den gör (cllp/lifehub.app#1461), när statusen bär en: en extern agent skriver den via API:ts chatt/status. Det som inte är en
+  // text eller är tomt ger etiketten som förut, och texten kapas vid `AGENTSTATUSTEXT_MAX` oavsett vad dokumentet bär.
+  const egenText = visning && !("fel" in visning) && dok && typeof dok.text === "string" ? dok.text.trim().slice(0, AGENTSTATUSTEXT_MAX) : "";
   return (
     <p data-agentstatus={lageNu} role="status" className="m-0 mt-2 flex items-center gap-2 text-meta text-ink-muted">
       <span className="inline-flex size-8 shrink-0 items-center justify-center text-accent">
         <AgentIkon size={16} />
       </span>
-      <span>{lageNu === "tanker" ? t.agentTanker : lageNu === "skriver" ? t.agentSkriver : t.agentVaknar}</span>
+      <span>{egenText || (lageNu === "tanker" ? t.agentTanker : lageNu === "skriver" ? t.agentSkriver : t.agentVaknar)}</span>
       <span aria-hidden="true" className="inline-flex gap-0.5">
         {[0, 1, 2].map((i) => (
           <span key={i} className="size-1 rounded-full bg-current motion-safe:animate-pulse" style={{ animationDelay: `${i * 200}ms` }} />

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { OpsMeddelanden, OpsSamtal } from "../components/OpsMeddelanden.jsx";
 import { createSamtalskalla } from "../data/samtalskalla.js";
-import { AGENTSTATUS_MAX_ALDER, vackerAgenten } from "../lib/samtal.js";
+import { AGENTSTATUSTEXT_MAX, AGENTSTATUS_MAX_ALDER, byggAgentstatus, vackerAgenten } from "../lib/samtal.js";
 import { levandeKalla } from "./levandeKalla.js";
 
 /**
@@ -146,6 +146,37 @@ describe("⛔ raden släcks bara av den agent som väcktes (cllp/lifehub.app#146
     });
     await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("skriver"));
     expect(rad()?.textContent).toContain("Agenten skriver");
+  });
+});
+
+describe("⛔ agentens egen statustext (cllp/lifehub.app#1461)", () => {
+  it("en text i statusdokumentet ritas på raden i stället för etiketten, och ersätter 'vaknar'", async () => {
+    const { kalla, samtal } = await rita();
+    await skicka();
+    await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("vaknar"));
+    await act(async () => {
+      await kalla.create(`samtal/${samtal.id}/status`, { id: "agent", lage: "tanker", sedan: Date.now(), text: "Läser ärende 1461", av: "ops" });
+    });
+    await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("tanker"));
+    expect(rad()?.textContent).toContain("Läser ärende 1461");
+    expect(rad()?.textContent).not.toContain("Agenten tänker");
+    expect(rad()?.textContent).not.toContain("Agenten vaknar");
+  });
+
+  it("utan text, eller med en text som inte är en text, står etiketten som förut", async () => {
+    const { kalla, samtal } = await rita();
+    await act(async () => {
+      await kalla.create(`samtal/${samtal.id}/status`, { id: "agent", lage: "tanker", sedan: Date.now(), text: 5 });
+    });
+    await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("tanker"));
+    expect(rad()?.textContent).toContain("Agenten tänker");
+  });
+
+  it("byggAgentstatus prövar texten: trimmas, tom utelämnas, och för lång kastar", () => {
+    expect(byggAgentstatus({ lage: "tanker", sedan: 1, text: "  Läser  " })).toEqual({ lage: "tanker", sedan: 1, text: "Läser" });
+    expect(byggAgentstatus({ lage: "tanker", sedan: 1, text: "   " })).toEqual({ lage: "tanker", sedan: 1 });
+    expect(() => byggAgentstatus({ lage: "tanker", sedan: 1, text: "x".repeat(AGENTSTATUSTEXT_MAX + 1) })).toThrow(/högst 200/);
+    expect(() => byggAgentstatus({ lage: "tanker", sedan: 1, text: /** @type {any} */ (5) })).toThrow(/text är en text/);
   });
 });
 
