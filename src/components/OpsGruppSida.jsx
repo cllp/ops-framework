@@ -107,7 +107,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
   if (online !== undefined && (!online || typeof online.has !== "function")) {
     throw new Error("OpsGruppSida: online ska vara en mängd av userId (Set), eller utelämnas. Utan has() går det inte att veta vem som är online, och en lista som låtsades sortera hade sett rätt ut.");
   }
-  const t = { tillbaka: "Tillbaka", redigera: "Redigera", redigeraGrupp: "Redigera grupp", medlemmar: "Medlemmar", inga: "Inga medlemmar", agare: "Ägare", admin: "Admin", ort: "Ort", ai: "AI", gast: "Gäst", konto: "Konto", avstangd: "Avstängd", agentPa: "Agenten är på", agentPaHjalp: "Avstängd svarar den inte, varken i gruppchatten eller privat.", skrivTill: "Skriv till", agenter: "Agenter", online: "online", ...(etiketter ?? {}) };
+  const t = { tillbaka: "Tillbaka", redigera: "Redigera", redigeraGrupp: "Redigera grupp", medlemmar: "Medlemmar", inga: "Inga medlemmar", ort: "Ort", agentPa: "Agenten är på", agentPaHjalp: "Avstängd svarar den inte, varken i gruppchatten eller privat.", skrivTill: "Skriv till", agenter: "Agenter", online: "online", ...(etiketter ?? {}) };
   const namn = text(grupp.namn, sprak);
   const kanRedigera = typeof onRedigera === "function" && (grupp.roll === "agare" || grupp.roll === "admin");
   const installningarNamn = installningarEtikett ?? ordet(ORD_OPSGRUPPSIDA, "installningar", sprak ?? sprakKontext);
@@ -219,7 +219,8 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
                   laddar={laddar}
                   saknas={saknas}
                   undertext={m.undertext || undefined}
-                  etiketter={{ agare: t.agare, admin: t.admin, gast: t.gast, konto: t.konto, ai: t.ai, avstangd: t.avstangd }}
+                  sprak={sprak}
+                  etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
                   avatarTillagg={
                     online && online.has(m.id) ? (
                       <span role="img" aria-label={`${visat} ${t.online}`} data-online="" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-success ring-2 ring-canvas" />
@@ -260,7 +261,8 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
                       roll={a.roll}
                       avstangd={!aktiv}
                       undertext={a.undertext || undefined}
-                      etiketter={{ agare: t.agare, admin: t.admin, gast: t.gast, konto: t.konto, ai: t.ai, avstangd: t.avstangd }}
+                      sprak={sprak}
+                  etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
                     />
                     {aktiv && onSkrivTillAgent ? (
                       <button

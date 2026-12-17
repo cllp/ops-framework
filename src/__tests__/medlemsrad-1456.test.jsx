@@ -68,3 +68,15 @@ describe("agent med konto", () => {
     expect(within(r).getByText("Majas AI · maja@x.se")).toBeTruthy();
   });
 });
+
+describe("pillren följer språket (lifehub.app#1457)", () => {
+  it("engelska ger Owner och Guest", () => {
+    render(<OpsGruppSida grupp={grupp} sprak="en" medlemmar={[{ id: "u1", namn: "Anna", bild: "", roll: "agare" }, { id: "u2", namn: "Bo", bild: "", roll: "gast" }]} />);
+    expect(rad("u1")?.querySelector('[data-pill="agare"]')?.textContent).toBe("Owner");
+    expect(rad("u2")?.querySelector('[data-pill="gast"]')?.textContent).toBe("Guest");
+  });
+  it("appens etikett vinner", () => {
+    render(<OpsMedlemsrad name="X" seed="x" roll="admin" sprak="en" etiketter={{ admin: "Admin!" }} />);
+    expect(screen.getByText("Admin!")).toBeTruthy();
+  });
+});

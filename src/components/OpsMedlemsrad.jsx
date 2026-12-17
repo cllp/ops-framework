@@ -1,12 +1,21 @@
 import { cx } from "../lib/cx.js";
+import { definierade, forvalda } from "../lib/ord.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsPill } from "./OpsPill.jsx";
 
 /**
- * Ordet på pillren. Förvalen är svenska; appen skickar sina egna när språket är ett annat (`etiketter`).
- * @type {{ ai: string, agare: string, admin: string, gast: string, konto: string, avstangd: string }}
+ * Ordet på pillren, på båda språken (lifehub.app#1457: inga fraser utan språkhantering). Appens `etiketter` vinner alltid.
+ * @type {import("../lib/ord.js").Ordbok}
  */
-const FORVAL = { ai: "AI", agare: "Ägare", admin: "Admin", gast: "Gäst", konto: "Konto", avstangd: "Avstängd" };
+const ORD_OPSMEDLEMSRAD = {
+  ai: { sv: "AI", en: "AI" },
+  agare: { sv: "Ägare", en: "Owner" },
+  admin: { sv: "Admin", en: "Admin" },
+  gast: { sv: "Gäst", en: "Guest" },
+  konto: { sv: "Konto", en: "Account" },
+  avstangd: { sv: "Avstängd", en: "Off" },
+};
 
 /**
  * En rad i en medlemslista, med EN form för människor, gäster och agenter (cllp/lifehub.app#1456).
@@ -34,10 +43,12 @@ const FORVAL = { ai: "AI", agare: "Ägare", admin: "Admin", gast: "Gäst", konto
  * @param {boolean} [props.laddar] Namnet hämtas: dämpat.
  * @param {boolean} [props.saknas] Namnet saknas (reserv ritad): märks med `data-namn-saknas`.
  * @param {import("react").ReactNode} [props.avatarTillagg] Läggs över avatarens hörn, till exempel online-pricken.
- * @param {Partial<typeof FORVAL>} [props.etiketter]
+ * @param {string} [props.sprak] Språket för förvalen. Utelämnat: `useOpsSprak()`.
+ * @param {{ ai?: string, agare?: string, admin?: string, gast?: string, konto?: string, avstangd?: string }} [props.etiketter]
  */
-export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, avatarTillagg, etiketter }) {
-  const t = { ...FORVAL, ...(etiketter ?? {}) };
+export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, avatarTillagg, sprak, etiketter }) {
+  const sprakKontext = useOpsSprak();
+  const t = { ...forvalda(ORD_OPSMEDLEMSRAD, sprak ?? sprakKontext), ...definierade(etiketter ?? {}) };
   const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" rund={agent || undefined} />;
   const harUnder = undertext !== undefined && undertext !== null && undertext !== "" && undertext !== false;
   return (
