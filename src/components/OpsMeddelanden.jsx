@@ -11,7 +11,7 @@ import { readAttachment, sizeText } from "../lib/file.js";
 import { TEXTFIL_FRAN, textSomBilaga } from "../lib/textfil.js";
 import { arGastId } from "../lib/gast.js";
 import { arRelativAppadress } from "../lib/applank.js";
-import { AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, kanRedigeras, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
+import { AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, agentenNamnd, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, kanRedigeras, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
 import { SVARAR_INTE, useSamtal } from "../data/useSamtal.jsx";
 import { harAmnen, harBilagor, harCitat, harFasta, harOmnamnanden, harOmrostningar, harProjekt, harReaktioner, harStatus, harTradar, harTyst } from "../data/samtalskalla.js";
 import { BilagaVisning } from "./BilagaVisning.jsx";
@@ -4517,8 +4517,11 @@ function useAgentstatusdok(kalla, sid, tid) {
  *
  * ⛔ BARA KLIENTENS. Ingenting skrivs till servern: statusen är serverns (#273), och en klient som skrev den hade kunnat få agenten att
  * se ut att arbeta.
- * ⛔ RADEN GÅR BORT NÄR SERVERN SÄGER NÅGOT: en status (`tanker`, `skriver`), ett meddelande från en agent som inte fanns när man skickade,
- * eller ett fel vid läsningen av statusen (då står statusens egen felrad).
+ * ⛔ RADEN GÅR BORT NÄR SERVERN SÄGER NÅGOT: en status (`tanker`, `skriver`), ett meddelande från DEN agent som väcktes och som inte fanns när
+ * man skickade, eller ett fel vid läsningen av statusen (då står statusens egen felrad).
+ * ⛔ DEN VÄCKTA, INTE VILKEN AGENT SOM HELST (cllp/lifehub.app#1461): när Claude nämns och Grok skriver något helt annat står raden kvar. Hooken
+ * sparar vilka agenter meddelandet väckte (`vackta`) och släcker bara för någon av dem. Agentsamtalet väcker samtalets agent, gruppchatten och
+ * dess trådar de aktiva agenter som är nämnda (`agentenNamnd`, samma villkor som `vackerAgenten`).
  * ⛔ OCH DEN BLIR EN FELRAD EFTER SAMMA TAK SOM "TÄNKER" (`AGENTSTATUS_MAX_ALDER`, två minuter, regel 5): en väckning som aldrig kom fram
  * får varken stå kvar tyst eller försvinna tyst.
  * ⛔ VILLKORET ÄR SERVERNS (`vackerAgenten`): agentsamtalet, och gruppchatten och dess trådar när agenten är nämnd.
@@ -4527,7 +4530,7 @@ function useAgentstatusdok(kalla, sid, tid) {
  * @returns {{ vaknar: { fel: boolean } | null, skickat: (m: { av?: unknown, namner?: unknown }) => void }}
  */
 function useAgentVaknar({ lage, alla, medlemmar, samtal, uid }) {
-  const [vaknar, setVaknar] = useState(/** @type {{ sedan: number, sedda: Set<string>, fel: boolean } | null} */ (null));
+  const [vaknar, setVaknar] = useState(/** @type {{ sedan: number, sedda: Set<string>, vackta: Set<string>, fel: boolean } | null} */ (null));
   const agenter = useMemo(() => {
     const ut = new Set((medlemmar ?? []).filter((m) => m?.typ === "agent" && typeof m.userId === "string").map((m) => m.userId));
     // I ett agentsamtal är den andra deltagaren agenten, också när appen inte skickat medlemmarna.
@@ -4537,17 +4540,26 @@ function useAgentVaknar({ lage, alla, medlemmar, samtal, uid }) {
   const skickat = useCallback(
     (/** @type {{ av?: unknown, namner?: unknown }} */ m) => {
       if (!vackerAgenten({ samtal, meddelande: m, medlemmar: /** @type {any} */ (medlemmar) })) return;
-      setVaknar({ sedan: Date.now(), sedda: new Set(alla.map((x) => x.id)), fel: false });
+      const lista = /** @type {any} */ (medlemmar) ?? [];
+      const vackta = new Set(
+        [...agenter].filter((a) => {
+          if (a === m.av) return false;
+          if (samtal?.slag === "agent") return true;
+          const rad = lista.find((/** @type {any} */ x) => x?.userId === a);
+          return (rad?.status ?? "aktiv") === "aktiv" && agentenNamnd(m, a, lista);
+        }),
+      );
+      setVaknar({ sedan: Date.now(), sedda: new Set(alla.map((x) => x.id)), vackta, fel: false });
     },
-    [samtal, medlemmar, alla],
+    [samtal, medlemmar, alla, agenter],
   );
   // Serverns status, ett fel eller agentens svar avslutar väckningen.
   useEffect(() => {
     if (!vaknar) return;
     if (lage.dok !== null && lage.dok !== undefined) return setVaknar(null);
     if (lage.fel) return setVaknar(null);
-    if (alla.some((m) => agenter.has(m.av) && !vaknar.sedda.has(m.id))) setVaknar(null);
-  }, [vaknar, lage.dok, lage.fel, alla, agenter]);
+    if (alla.some((m) => vaknar.vackta.has(m.av) && !vaknar.sedda.has(m.id))) setVaknar(null);
+  }, [vaknar, lage.dok, lage.fel, alla]);
   // Taket: samma som för "tänker".
   useEffect(() => {
     if (!vaknar || vaknar.fel) return undefined;

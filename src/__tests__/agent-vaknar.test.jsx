@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { OpsSamtal } from "../components/OpsMeddelanden.jsx";
+import { OpsMeddelanden, OpsSamtal } from "../components/OpsMeddelanden.jsx";
 import { createSamtalskalla } from "../data/samtalskalla.js";
 import { AGENTSTATUS_MAX_ALDER, vackerAgenten } from "../lib/samtal.js";
 import { levandeKalla } from "./levandeKalla.js";
@@ -96,6 +96,56 @@ describe("⛔ Agenten vaknar (#609)", () => {
     await skicka("Hej Bo");
     await waitFor(async () => expect((await s.meddelanden(samtal.id)).length).toBe(1));
     expect(rad()).toBeNull();
+  });
+});
+
+describe("⛔ raden släcks bara av den agent som väcktes (cllp/lifehub.app#1461)", () => {
+  const GRUPP = [...MEDLEMMAR, { userId: "grok", namn: "Grok", typ: "agent", status: "aktiv" }];
+
+  /** Gruppchatten, där Anna nämner Ops-agenten med @-listan och skickar. */
+  async function nämnOps() {
+    const kalla = levandeKalla();
+    const s = /** @type {any} */ (createSamtalskalla({ kalla, status: "status", omnamnanden: true }));
+    const g = await s.oppnaGrupp({ groupId: "g", uid: "anna" });
+    await s.skicka(g.id, { text: "Hej", av: "bo" });
+    render(<OpsMeddelanden kalla={s} uid="anna" groupId="g" gruppNamn="G" medlemmar={GRUPP} valt={g.id} />);
+    const ruta = /** @type {HTMLTextAreaElement} */ (await screen.findByRole("textbox", { name: "Skriv ett meddelande" }));
+    fireEvent.change(ruta, { target: { value: "@op", selectionStart: 3 } });
+    await screen.findByRole("listbox");
+    fireEvent.keyDown(ruta, { key: "Enter" });
+    await act(async () => {
+      fireEvent.keyDown(ruta, { key: "Enter" });
+    });
+    await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("vaknar"));
+    return { kalla, s, g };
+  }
+
+  it("en annan agent som skriver släcker inte raden, den nämnda agenten gör det", async () => {
+    const { s, g } = await nämnOps();
+    await act(async () => {
+      await s.skicka(g.id, { text: "Jag tittar på något helt annat.", av: "grok" });
+    });
+    // Grok skrev, Ops-agenten som väcktes har inte svarat: raden står kvar.
+    await waitFor(async () => expect((await s.meddelanden(g.id)).some((/** @type {any} */ m) => m.av === "grok")).toBe(true));
+    expect(rad()?.getAttribute("data-agentstatus")).toBe("vaknar");
+    await act(async () => {
+      await s.skicka(g.id, { text: "Klart.", av: "ops" });
+    });
+    await waitFor(() => expect(rad()).toBeNull());
+  });
+
+  it("en status som den nämnda agenten satt ersätter raden, också när en annan agent skrivit emellan", async () => {
+    const { kalla, s, g } = await nämnOps();
+    await act(async () => {
+      await s.skicka(g.id, { text: "Hej från Grok", av: "grok" });
+    });
+    expect(rad()?.getAttribute("data-agentstatus")).toBe("vaknar");
+    // Samma statusdokument som appens agent skriver (och som API:ts chatt/status skriver), med nyckelns uid som extra fält.
+    await act(async () => {
+      await kalla.create(`samtal/${g.id}/status`, { id: "agent", lage: "skriver", sedan: Date.now(), utkast: "Läser ärendet", av: "ops" });
+    });
+    await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("skriver"));
+    expect(rad()?.textContent).toContain("Agenten skriver");
   });
 });
 
