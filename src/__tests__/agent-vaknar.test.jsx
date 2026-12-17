@@ -14,7 +14,7 @@ import { levandeKalla } from "./levandeKalla.js";
 const MEDLEMMAR = [
   { userId: "anna", namn: "Anna Ek", typ: "person", status: "aktiv" },
   { userId: "bo", namn: "Bo Lind", typ: "person", status: "aktiv" },
-  { userId: "ops", namn: "Ops-agenten", typ: "agent", status: "aktiv" },
+  { userId: "agent_g", namn: "Ops-agenten", typ: "agent", status: "aktiv" },
 ];
 const namnFor = (/** @type {string} */ uid) => MEDLEMMAR.find((m) => m.userId === uid)?.namn ?? uid;
 
@@ -22,7 +22,7 @@ const namnFor = (/** @type {string} */ uid) => MEDLEMMAR.find((m) => m.userId ==
 async function rita(val = {}) {
   const kalla = levandeKalla();
   const s = createSamtalskalla({ kalla, status: "status" });
-  const samtal = await s.oppnaPrivat({ groupId: "g", uid: "anna", annan: val.annan ?? "ops", ...(val.slag ? { slag: val.slag } : { slag: "agent" }) });
+  const samtal = await s.oppnaPrivat({ groupId: "g", uid: "anna", annan: val.annan ?? "agent_g", ...(val.slag ? { slag: val.slag } : { slag: "agent" }) });
   render(<OpsSamtal kalla={s} uid="anna" samtal={samtal} rubrik="Ops" namnFor={namnFor} medlemmar={MEDLEMMAR} />);
   return { kalla, s, samtal };
 }
@@ -68,7 +68,7 @@ describe("⛔ Agenten vaknar (#609)", () => {
     await skicka();
     await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("vaknar"));
     await act(async () => {
-      await s.skicka(samtal.id, { text: "Två fakturor.", av: "ops" });
+      await s.skicka(samtal.id, { text: "Två fakturor.", av: "agent_g" });
     });
     await waitFor(() => expect(rad()).toBeNull());
   });
@@ -104,6 +104,7 @@ describe("⛔ raden släcks bara av den agent som väcktes (cllp/lifehub.app#146
     ...MEDLEMMAR,
     { userId: "api_claude", namn: "Claude", typ: "agent", status: "aktiv" },
     { userId: "api_grok", namn: "Grok", typ: "agent", status: "aktiv" },
+    { userId: "agent_abc", namn: "Abc", typ: "agent", status: "aktiv" },
   ];
 
   /** Gruppchatten, där Anna nämner `agent` (@-listan, söktext) och skickar. */
@@ -156,6 +157,33 @@ describe("⛔ raden släcks bara av den agent som väcktes (cllp/lifehub.app#146
     expect(alla.some((x) => x?.includes("Grok: Bygger X"))).toBe(true);
   });
 
+  it("⛔ en Identity-agent (uid agent_abc) väcks och sätter status/agent_abc: raden ersätts och blir ingen felrad, trots att uid:t börjar på agent_", async () => {
+    const { kalla, g } = await nämn("abc");
+    // Appens egen agents `agent`-dokument är inte Abcs: raden står kvar.
+    await act(async () => {
+      await kalla.create(`samtal/${g.id}/status`, { id: "agent", lage: "tanker", sedan: Date.now() });
+    });
+    expect(document.querySelector("[data-agentstatus='vaknar']")).not.toBeNull();
+    await act(async () => {
+      await kalla.create(`samtal/${g.id}/status`, { id: "agent_abc", lage: "tanker", sedan: Date.now(), text: "Läser Dev" });
+    });
+    await waitFor(() => expect(document.querySelector("[data-agentstatus='vaknar']")).toBeNull());
+    expect(document.querySelector("[data-agentstatus='vaknar-fel']")).toBeNull();
+    expect(document.querySelector("[data-agentstatus-av='agent_abc']")?.textContent).toContain("Abc: Läser Dev");
+  });
+
+  it("⛔ appens inbyggda agent (uid agentId(groupId)) släcks av `agent`-dokumentet som förut, och dess uid-dokument gör det inte", async () => {
+    const { kalla, g } = await nämn("ops");
+    await act(async () => {
+      await kalla.create(`samtal/${g.id}/status`, { id: "agent_g", lage: "tanker", sedan: Date.now() });
+    });
+    expect(document.querySelector("[data-agentstatus='vaknar']")).not.toBeNull();
+    await act(async () => {
+      await kalla.create(`samtal/${g.id}/status`, { id: "agent", lage: "tanker", sedan: Date.now() });
+    });
+    await waitFor(() => expect(document.querySelector("[data-agentstatus='vaknar']")).toBeNull());
+  });
+
   it("appens egen agents status släcker inte en extern agents vaknar-rad, och en status äldre än taket blir en felrad per rad", async () => {
     const { kalla, g } = await nämn("claude");
     await act(async () => {
@@ -178,7 +206,7 @@ describe("⛔ agentens egen statustext (cllp/lifehub.app#1461)", () => {
     await skicka();
     await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("vaknar"));
     await act(async () => {
-      await kalla.create(`samtal/${samtal.id}/status`, { id: "agent", lage: "tanker", sedan: Date.now(), text: "Läser ärende 1461", av: "ops" });
+      await kalla.create(`samtal/${samtal.id}/status`, { id: "agent", lage: "tanker", sedan: Date.now(), text: "Läser ärende 1461", av: "agent_g" });
     });
     await waitFor(() => expect(rad()?.getAttribute("data-agentstatus")).toBe("tanker"));
     expect(rad()?.textContent).toContain("Läser ärende 1461");
@@ -207,17 +235,17 @@ describe("vackerAgenten: samma villkor som servern", () => {
   const grupp = { slag: "grupp" };
   it("agentsamtalet väcker, ett privat samtal och ett projekts chatt gör det inte", () => {
     expect(vackerAgenten({ samtal: { slag: "agent" }, meddelande: { av: "anna" }, medlemmar: MEDLEMMAR })).toBe(true);
-    expect(vackerAgenten({ samtal: { slag: "personer" }, meddelande: { av: "anna", namner: ["ops"] }, medlemmar: MEDLEMMAR })).toBe(false);
-    expect(vackerAgenten({ samtal: { slag: "projekt" }, meddelande: { av: "anna", namner: ["ops"] }, medlemmar: MEDLEMMAR })).toBe(false);
+    expect(vackerAgenten({ samtal: { slag: "personer" }, meddelande: { av: "anna", namner: ["agent_g"] }, medlemmar: MEDLEMMAR })).toBe(false);
+    expect(vackerAgenten({ samtal: { slag: "projekt" }, meddelande: { av: "anna", namner: ["agent_g"] }, medlemmar: MEDLEMMAR })).toBe(false);
   });
   it("gruppchatten och dess trådar väcker bara när en aktiv agent är nämnd", () => {
-    expect(vackerAgenten({ samtal: grupp, meddelande: { av: "anna", namner: ["ops"] }, medlemmar: MEDLEMMAR })).toBe(true);
+    expect(vackerAgenten({ samtal: grupp, meddelande: { av: "anna", namner: ["agent_g"] }, medlemmar: MEDLEMMAR })).toBe(true);
     expect(vackerAgenten({ samtal: grupp, meddelande: { av: "anna" }, medlemmar: MEDLEMMAR })).toBe(false);
     expect(vackerAgenten({ samtal: grupp, meddelande: { av: "anna", namner: ["alla"] }, medlemmar: MEDLEMMAR })).toBe(false);
     const avstangd = MEDLEMMAR.map((m) => (m.typ === "agent" ? { ...m, status: "avstangd" } : m));
-    expect(vackerAgenten({ samtal: grupp, meddelande: { av: "anna", namner: ["ops"] }, medlemmar: avstangd })).toBe(false);
+    expect(vackerAgenten({ samtal: grupp, meddelande: { av: "anna", namner: ["agent_g"] }, medlemmar: avstangd })).toBe(false);
   });
   it("ett meddelande från agenten väcker aldrig agenten", () => {
-    expect(vackerAgenten({ samtal: { slag: "agent" }, meddelande: { av: "ops" }, medlemmar: MEDLEMMAR })).toBe(false);
+    expect(vackerAgenten({ samtal: { slag: "agent" }, meddelande: { av: "agent_g" }, medlemmar: MEDLEMMAR })).toBe(false);
   });
 });

@@ -46,7 +46,7 @@ import { rapporteraFel } from "../lib/felrapport.js";
 import { useTangentbordTackt } from "../lib/tangentbord.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
-import { agentensAgare, arInbjudenAgent } from "../lib/grupp.js";
+import { agentId as gruppensAgentId, agentensAgare, arInbjudenAgent } from "../lib/grupp.js";
 import { AgentIkon, AndraIkon, BockIkon, KopieraIkon, OmrostningIkon, ArkiveraIkon, TaFramIkon, BildIkon, FastIkon, FilIkon, KameraIkon, MappIkon, MejlIkon, NotisIkon, PanelIkon, StoppIkon, TystIkon, ChevronHogerIkon, ChevronNedIkon, CiteraIkon, ChevronVansterIkon, GruppIkon, KryssIkon, LasIkon, LeendeIkon, LjudvagIkon, MeddelandeIkon, PlusIkon, SkickaIkon, SokIkon, TradIkon, ArendePlusIkon } from "./icons.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 
@@ -4530,9 +4530,6 @@ function useAgentstatusdok(kalla, sid, tid) {
   return lage;
 }
 
-/** Uid-prefixet för en extern agents medlemskap (appens API-nyckel, `api_<id>`): dess status är dokumentet med dess uid, inte `agent`. */
-const EXTERN_AGENT_PREFIX = "api_";
-
 /**
  * "Agenten vaknar": klientens eget läge mellan att ett meddelande till agenten skickats och att serverns status kommer (0.234.0,
  * cllp/ops-framework#609). CP 2026-11-16: "När man börjar prata med agenten tar det några sekunder att väcka den. Det vore bra om man
@@ -4549,7 +4546,7 @@ const EXTERN_AGENT_PREFIX = "api_";
  * får varken stå kvar tyst eller försvinna tyst.
  * ⛔ VILLKORET ÄR SERVERNS (`vackerAgenten`): agentsamtalet, och gruppchatten och dess trådar när agenten är nämnd.
  *
- * @param {{ lage: ReturnType<typeof useAgentstatusdok>, alla: ReadonlyArray<{ id: string, av: string }>, medlemmar: ReadonlyArray<{ userId: string, typ?: string, status?: string }> | undefined, samtal: { slag?: unknown, deltagare?: unknown }, uid: string }} p
+ * @param {{ lage: ReturnType<typeof useAgentstatusdok>, alla: ReadonlyArray<{ id: string, av: string }>, medlemmar: ReadonlyArray<{ userId: string, typ?: string, status?: string }> | undefined, samtal: { slag?: unknown, deltagare?: unknown, groupId?: unknown }, uid: string }} p
  * @returns {{ vaknar: { fel: boolean } | null, skickat: (m: { av?: unknown, namner?: unknown }) => void }}
  */
 function useAgentVaknar({ lage, alla, medlemmar, samtal, uid }) {
@@ -4580,12 +4577,13 @@ function useAgentVaknar({ lage, alla, medlemmar, samtal, uid }) {
   useEffect(() => {
     if (!vaknar) return;
     if (lage.fel) return setVaknar(null);
-    // ⛔ BARA DEN VÄCKTAS EGEN STATUS (cllp/lifehub.app#1461): en annan agents status släcker inte raden. Appens egna agenter skriver `agent`, en extern agent
-    // (nyckelmedlem, `api_`) skriver ett dokument med sin uid.
-    const harEgen = [...vaknar.vackta].some((u) => (u.startsWith(EXTERN_AGENT_PREFIX) ? lage.alla.some((r) => r?.id === u) : lage.dok !== null && lage.dok !== undefined));
+    // ⛔ BARA DEN VÄCKTAS EGEN STATUS (cllp/lifehub.app#1461): en annan agents status släcker inte raden. Appens inbyggda agent (`agentId(groupId)`) skriver
+    // `agent`; varje annan agent, vilket uid den än har (`api_<id>` för en gruppnyckel, `agent_<id>` för en Identity-agent), skriver ett dokument med sin uid.
+    const inbyggd = typeof samtal?.groupId === "string" && samtal.groupId ? gruppensAgentId(samtal.groupId) : null;
+    const harEgen = [...vaknar.vackta].some((u) => (u === inbyggd ? lage.dok !== null && lage.dok !== undefined : lage.alla.some((r) => r?.id === u)));
     if (harEgen) return setVaknar(null);
     if (alla.some((m) => vaknar.vackta.has(m.av) && !vaknar.sedda.has(m.id))) setVaknar(null);
-  }, [vaknar, lage.dok, lage.alla, lage.fel, alla]);
+  }, [vaknar, lage.dok, lage.alla, lage.fel, alla, samtal]);
   // Taket: samma som för "tänker".
   useEffect(() => {
     if (!vaknar || vaknar.fel) return undefined;
