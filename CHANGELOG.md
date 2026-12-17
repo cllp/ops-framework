@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.332.0
+
+- Helskärm i Life Hubs app ritar alltid lagret, aldrig webbläsarens egen helskärm (cllp/lifehub.app#1302). I appens webbvy lämnade webbläsarens helskärm sidan 104 punkter för låg när den stängdes, och sidan såg ut att studsa mellan två lägen. Nytt: `iSkalet` säger om sidan körs i appen.
+
+- Gruppanelen på telefonen: raden för gruppen man står i har ett kugghjul till gruppens inställningar, för ägare och admin (cllp/lifehub.app#1442). Hemgruppens inställningar gick inte att nå på telefonen förut. Ny prop `onRedigera` på `OpsGruppanelGlas`, som skalet skickar från `grupper.onRedigera`.
+
 ## 0.331.1
 
 - Ett långt tryck på en knapp, en flik eller en länk markerar ingen text och visar ingen iOS-meny (cllp/lifehub.app#1428, CP 2026-12-16). Fält och löptext går att markera som förut. Fragmentet saknades i PR 773 och lades till av utgivaren.
