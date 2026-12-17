@@ -9,7 +9,7 @@ import { forvalda } from "../lib/ord.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { useSmalSkarmLage } from "./OpsPanel.jsx";
-import { PlusIkon } from "./icons.jsx";
+import { KugghjulIkon, PlusIkon } from "./icons.jsx";
 
 /**
  * Gruppanelen på telefonen: en glaspanel från vänster med gruppernas ikon och namn (cllp/ops-framework#727).
@@ -22,7 +22,11 @@ import { PlusIkon } from "./icons.jsx";
  *   - ⛔ (cllp/lifehub.app#1351: numera ett eget rundat glasark strax under gruppknappen, se klasserna nedan.) EN HALVGENOMSKINLIG GLASPANEL FRÅN VÄNSTER, 272 PX, UNDER TOPPRADEN. Ytan är `bg-surface/80` med `backdrop-blur-md`, ramverkets
  *     egna tokens, och täckande för den som valt mindre genomskinlighet i telefonen (`prefers-reduced-transparency`). Den börjar under
  *     huvudet (`--sloja-topp`), så att den valda gruppens ikon syns kvar uppe till vänster. Sidan bredvid dämpas svagt (`bg-scrim/30`).
- *   - ⛔ EN RAD ÄR IKON OCH NAMN. Ingen roll, ingen penna och inget medlemsantal: redigera finns på gruppens hem.
+ *   - ⛔ EN RAD ÄR IKON OCH NAMN. Ingen roll, ingen penna och inget medlemsantal.
+ *   - ⛔ KUGGHJUL PÅ RADEN MAN STÅR I (cllp/lifehub.app#1442, CP 2026-12-17: "Kugghjul i panelen"). "Redigera finns på gruppens hem" var
+ *     inte sant för hemgruppen: dess hem är översikten, som inte har något kugghjul, så på telefonen fanns ingen väg till dess inställningar.
+ *     Den grupp man står i får därför ett kugghjul till höger på sin rad, samma väg som pennan på bredare skärm (`onRedigera`), och bara för
+ *     `roll` agare eller admin. Övriga rader är fortfarande bara ikon och namn.
  *   - ⛔ ORDNINGEN ÄR APPENS LISTA, OCH NY GRUPP STÅR SIST. Hemgruppen först är appens ordning (`grupper.lista`, i LifeHub
  *     `hemmetForst`), samma ordning som arket hade. Ingen rad Översikt. Den grupp man står i är markerad (`aria-current`).
  *   - ⛔ ETT TRYCK PÅ EN GRUPP TAR DIG DIT, OCH ETT TRYCK PÅ DEN DU STÅR I LEDER TILL DESS HEM (`onHem`, skalets `grupper.hem`; utan den
@@ -53,12 +57,13 @@ const POST = "opsGruppanel";
  * @param {(id: string) => void} props.onValj
  * @param {() => void} [props.onHem] Ett tryck på den grupp man står i: gruppens hem. Utelämnad: `onValj` med samma id.
  * @param {() => void} [props.onSkapa] Raden Ny grupp sist. Utelämnad: ingen rad.
+ * @param {(id: string) => void} [props.onRedigera] Kugghjulet på raden man står i, bara för `roll` agare eller admin. Utelämnad: inget kugghjul.
  * @param {string} [props.sprak]
  * @param {string} [props.rubrik] Skärmläsarens namn på panelen. Förval "Byt grupp".
  * @param {string} [props.listEtikett]
  * @param {string} [props.tomText]
  */
-export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem, onSkapa, sprak, rubrik, listEtikett, tomText }) {
+export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem, onSkapa, onRedigera, sprak, rubrik, listEtikett, tomText }) {
   const kontext = useOpsSprak();
   const ord = forvalda(ORD_OPSGRUPPANELGLAS, sprak ?? kontext);
   const smal = useSmalSkarmLage();
@@ -161,8 +166,9 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
                 {lista.map((g, i) => {
                   const namn = text(g.namn, sprak);
                   const arVald = g.id === aktiv;
+                  const kugghjul = arVald && typeof onRedigera === "function" && (g.roll === "agare" || g.roll === "admin");
                   return (
-                    <li key={g.id}>
+                    <li key={g.id} className="flex items-center gap-1">
                       <button
                         type="button"
                         ref={(el) => {
@@ -173,7 +179,7 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
                         aria-current={arVald ? "true" : undefined}
                         data-gruppanel-glas-rad=""
                         className={cx(
-                          "flex min-h-11 w-full items-center gap-3 rounded-base px-2 py-1.5 text-left",
+                          "flex min-h-11 w-full min-w-0 flex-1 items-center gap-3 rounded-base px-2 py-1.5 text-left",
                           "transition-colors duration-(--duration-fast) ease-standard",
                           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                           arVald ? "bg-accent-subtle" : "hover:bg-sunken",
@@ -185,6 +191,17 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
                         </span>
                         <span className="min-w-0 flex-1 truncate text-etikett font-medium text-ink">{namn}</span>
                       </button>
+                      {kugghjul ? (
+                        <button
+                          type="button"
+                          data-gruppanel-glas-installningar=""
+                          aria-label={ord.installningar.replace("{namn}", namn)}
+                          onClick={() => stang("val", () => onRedigera(g.id))}
+                          className="flex size-11 shrink-0 items-center justify-center rounded-base text-ink-secondary hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          <KugghjulIkon size={18} />
+                        </button>
+                      ) : null}
                     </li>
                   );
                 })}

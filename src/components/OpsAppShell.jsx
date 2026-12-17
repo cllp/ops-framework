@@ -3464,6 +3464,7 @@ function OpsAppShellRitad({
           onValj={grupper.onValj}
           onHem={gruppHem?.onValj}
           onSkapa={grupperOnSkapa}
+          onRedigera={grupperOnRedigera}
           sprak={grupper.sprak}
           rubrik={grupper.etikett}
           listEtikett={grupper.listEtikett}
