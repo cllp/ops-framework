@@ -55,11 +55,10 @@ describe("OpsGruppSida med namnLaddas", () => {
     expect(varn).not.toHaveBeenCalled();
   });
 
-  it("när hämtningen är klar står reserven och aldrig adressen, och laddningstexten är borta (#1334)", () => {
+  it("när hämtningen är klar står adressen som namn (#1456, #1357), och laddningstexten är borta", () => {
     const { container, rerender } = render(<OpsGruppSida grupp={G} medlemmar={[MED, UTAN]} namnLaddas />);
     rerender(<OpsGruppSida grupp={G} medlemmar={[MED, { ...UTAN, epost: "ss@exempel.se" }]} namnLaddas={false} />);
-    expect(container.textContent).toContain("Ny medlem");
-    expect(container.textContent).not.toContain("ss@exempel.se");
+    expect(container.textContent).toContain("ss@exempel.se");
     expect(container.textContent).not.toContain("Hämtar namn");
     expect(container.querySelector("[data-namn-laddas]")).toBeNull();
   });
