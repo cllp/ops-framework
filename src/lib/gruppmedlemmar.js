@@ -22,7 +22,8 @@ const ROLLORDNING = /** @type {Record<string, number>} */ ({ agare: 0, admin: 1,
  * @property {string} namn Ur medlemskapets denormaliserade `namn` (#138). Tom sträng om det saknas.
  * @property {string} bild Ur medlemskapets `bild`, eller tom sträng.
  * @property {string} [epost] Ur medlemskapets `epost` (0.234.0, cllp/lifehub.app#861). `medlemsinfo` sätter den alltid, tom sträng när adressen saknas; valfri så att en app som bygger raden själv inte måste ha den. Används för sortering och för att räkna bort den som redan är medlem, aldrig som namn åt andra (0.324.0, cllp/lifehub.app#1334).
- * @property {"agare"|"admin"|"medlem"} roll
+ * @property {"agare"|"admin"|"medlem"|"gast"} roll `gast` ger pillret Gäst; `medlem` inget piller.
+ * @property {string} [undertext] (0.333.0, lifehub.app#1456) Den dämpade raden under namnet, till exempel "Gäst via länk". Appen sätter den; `medlemsinfo` gör det inte.
  */
 
 /**
@@ -38,6 +39,9 @@ const ROLLORDNING = /** @type {Record<string, number>} */ ({ agare: 0, admin: 1,
  * @property {string} id Agentens userId, `agentId(groupId)` för gruppens egen.
  * @property {string} namn
  * @property {"aktiv"|"avstangd"} status
+ * @property {boolean} [konto]
+ * @property {"agare"|"admin"|"medlem"|"gast"} [roll]
+ * @property {string} [undertext] (0.333.0, lifehub.app#1456) `konto`: agenten har också ett inloggningskonto (pillret Konto). `roll`: en roll utöver AI (pillret Ägare, Admin eller Gäst). Raden under namnet: "Din AI", "Agent för Maja", "Gruppens nyckel". Appen vet vems agenten är; `medlemsinfo` sätter den inte.
  */
 
 /**

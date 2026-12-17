@@ -19,8 +19,8 @@
  *   2. Är raden DEN INLOGGADES: namnet ur inloggningen (`useOpsAuth().user.namn`). Saknas det: e-postadressen
  *      (`user.email`). Personen vet sitt eget namn, och adressen när namnet saknas, så en rad som säger "Namn saknas"
  *      om en själv vore ett fel i sig.
- *   3. ⛔ INTE ADRESSEN (0.324.0, cllp/lifehub.app#1334). Radens e-postadress visas aldrig för någon annan, och en del av den
- *      (allt före @) inte heller. Se HÄNDELSEN 0.324.0 nedan. Ett `namn` som ser ut som en adress räknas som saknat i utfall 1.
+ *   3. ⛔ RADENS ADRESS (0.333.0, cllp/lifehub.app#1456, CP 2026-12-15 i #1357: "Alla skall se varandras mailadresser"). Den var dold 0.324.0 till 0.332.0
+ *      (#1334, HÄNDELSEN nedan, som beskriver skälet då). Hela adressen, aldrig en del av den. Ett `namn` som ser ut som en adress räknas fortfarande som saknat i utfall 1.
  *   4. Annars, MEDAN NAMNEN HÄMTAS (`laddar`): `NAMN_LADDAS`, "Hämtar namn …". Se HÄNDELSEN 0.240.0 nedan.
  *   5. Annars `NAMN_SAKNAS`, "Ny medlem". För den som varken har namn eller (för den inloggade) adress när allt är hämtat.
  *
@@ -82,14 +82,14 @@ export const NAMN_RESERV = Object.freeze({
  * @param {object} [alternativ]
  * @param {string} [alternativ.id] Personens uid. Används BARA för att avgöra om raden är den inloggades, aldrig som text.
  * @param {{ id?: string, namn?: string, email?: string } | null} [alternativ.inloggad] Den inloggade, ur `useOpsAuth().user`.
- * @param {unknown} [alternativ.epost] Radens e-postadress, medlemskapets `epost` (0.234.0). Används inte längre för att rita ett namn (0.324.0, #1334) och finns kvar så att anropen inte ändras.
+ * @param {unknown} [alternativ.epost] Radens e-postadress, medlemskapets `epost` (0.234.0). Reserv när namnet saknas (0.333.0, #1456); ingen adress, ingen reserv av den sorten.
  * @param {string} [alternativ.saknas] Texten när varken namn eller adress finns. Förval `NAMN_SAKNAS`.
  * @param {boolean} [alternativ.laddar] Sant medan vyn hämtar namn eller adresser: då blir reserven `alternativ.laddas` (0.240.0).
  * @param {string} [alternativ.laddas] Texten medan namnen hämtas. Förval `NAMN_LADDAS`.
  * @returns {{ text: string, saknas: boolean, laddar?: boolean }}
  */
 export function personnamn(namn, alternativ = {}) {
-  const { id, inloggad, saknas = NAMN_SAKNAS, laddar = false, laddas = NAMN_LADDAS } = alternativ;
+  const { id, inloggad, epost: radensEpost, saknas = NAMN_SAKNAS, laddar = false, laddas = NAMN_LADDAS } = alternativ;
   const text = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : "");
   // ⛔ ETT NAMN SOM ÄR EN ADRESS ÄR INGET NAMN (0.324.0, #1334). Hubbens växling skrev förut adressen som namn när tokenen saknade ett, och de raderna finns kvar.
   const eget = ARADRESS.test(text(namn)) ? "" : text(namn);
@@ -101,7 +101,11 @@ export function personnamn(namn, alternativ = {}) {
     const epost = text(inloggad.email);
     if (epost) return { text: epost, saknas: false };
   }
-  // ⛔ ALDRIG ANDRAS ADRESS (0.324.0, cllp/lifehub.app#1334). Förut stod här radens `epost` som reserv för alla (#861, CP 2026-11-16).
+  // ⛔ RADENS ADRESS ÄR RESERVEN FÖR ALLA (0.333.0, cllp/lifehub.app#1456 och #1357). CP 2026-12-15 i #1357: "Alla skall se varandras mailadresser". Skälet till att
+  // adressen doldes (#1334, 0.324.0) gäller därmed inte längre, och ordningen är åter namn, adress, "Ny medlem" (som nu bara står när ingen adress finns).
+  // `saknas` är falskt: adressen är ett riktigt svar, och raden under namnet ska inte ange den en gång till.
+  const adress = text(radensEpost) || (ARADRESS.test(text(namn)) ? text(namn) : "");
+  if (adress && ARADRESS.test(adress)) return { text: adress, saknas: false };
   // ⛔ MEDAN NAMNEN HÄMTAS STÅR "Hämtar namn …", ALDRIG RESERVEN (0.240.0, CP 2026-11-18: "inte ens under progress").
   if (laddar) return { text: laddas, saknas: true, laddar: true };
   return { text: saknas, saknas: true };

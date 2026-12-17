@@ -40,7 +40,7 @@ import { samtalsnyckel } from "../lib/samtal.js";
  * @param {string} konfig.bas Appens adress till biblioteket (`bibliotekslank`), till exempel `https://my.life-hub.app/bibliotek`.
  * @param {(uid: string) => string | null | undefined} [konfig.namnFor] Ett namn för en avsändare. Utelämnad, eller utan svar: "Namn saknas".
  *   ⛔ Saknas namnet ska den svara med
- *   `personnamn(m.namn).text`, som ger "Ny medlem" (0.324.0, cllp/lifehub.app#1334: en annans adress ritas aldrig som namn).
+ *   `personnamn(m.namn, { epost: m.epost }).text`, som ger adressen när namnet saknas (0.333.0, cllp/lifehub.app#1456, #1357), och "Ny medlem" först när ingen adress finns.
  * @returns {Postkommentarer}
  */
 export function createPostkommentarer(konfig) {

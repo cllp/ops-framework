@@ -4,6 +4,7 @@ import { text } from "../lib/sprak.js";
 import { ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
+import { OpsMedlemsrad } from "./OpsMedlemsrad.jsx";
 import { OpsSwitch } from "./OpsToggle.jsx";
 import { usePersonnamn } from "./usePersonnamn.js";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
@@ -68,11 +69,11 @@ const ORD_OPSGRUPPSIDA = {
  *   alla roller. Utelämnad: inget kugghjul och raden som förut. En tom sträng kastar.
  * @param {string} [props.installningarEtikett] (0.286.0, #676) Kugghjulets namn för skärmläsaren. Förval "Gruppens inställningar" / "Group settings".
  * @param {string} [props.sprak]
- * @param {{ tillbaka?: string, redigera?: string, redigeraGrupp?: string, medlemmar?: string, inga?: string, agare?: string, admin?: string, ort?: string, ai?: string, avstangd?: string, agentPa?: string, agentPaHjalp?: string, skrivTill?: string, agenter?: string, online?: string }} [props.etiketter]
+ * @param {{ tillbaka?: string, redigera?: string, redigeraGrupp?: string, medlemmar?: string, inga?: string, agare?: string, admin?: string, ort?: string, ai?: string, gast?: string, konto?: string, avstangd?: string, agentPa?: string, agentPaHjalp?: string, skrivTill?: string, agenter?: string, online?: string }} [props.etiketter]
  * @param {import("react").ReactNode} [props.fore] (0.114.0) Ritas efter snabbvalen och FÖRE medlemslistan, så att appen kan visa gruppens läge överst.
  *   `children` ligger kvar under medlemmarna som förut. Utelämnad: ingenting ritas, och sidan är som förut.
- * @param {boolean} [props.visaAdress] (0.324.0, lifehub.app#1334) Appen ger den som får se adresser (ägare och admin) `true`. En rad som saknar namn säger då
- *   "Ny medlem" med radens `epost` i grått under. Utan propen, och för varje rad som har ett namn, står ingen adress. En annan medlem ser aldrig adressen.
+ * @param {boolean} [props.visaAdress] (0.324.0) UTGÅTT (0.333.0, lifehub.app#1456): alla ser varandras adresser (CP 2026-12-15, #1357), och en rad utan namn har adressen som namn.
+ *   Propen tas emot men gör ingenting. Raden under namnet är `medlemmar[].undertext`.
  * @param {boolean} [props.namnLaddas] (0.240.0) Sant medan appen hämtar namn eller adresser till medlemmarna. En rad som ännu saknar båda säger då
  *   "Hämtar namn …" i stället för reserven. CP 2026-11-18: "Namn Saknas skall aldrig finnas inte ens under progress."
  * @param {ReadonlySet<string>} [props.online] (0.114.0) Vilka medlemmar (userId) som är online. Med den får varje online-medlem en grön
@@ -88,7 +89,7 @@ const ORD_OPSGRUPPSIDA = {
  *   står kvar efter sektionen, för det som inte är medlemmar.
  * @param {import("react").ReactNode} [props.children] Appens egna sektioner under medlemmarna.
  */
-export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, visaAdress = false, medlemsAtgarder, medlemsknapp, underMedlemmar, children }) {
+export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, visaAdress: _utgangen = false, medlemsAtgarder, medlemsknapp, underMedlemmar, children }) {
   const personnamn = usePersonnamn();
   const sprakKontext = useOpsSprak();
   if (!grupp || typeof grupp.id !== "string" || !grupp.id) {
@@ -106,7 +107,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
   if (online !== undefined && (!online || typeof online.has !== "function")) {
     throw new Error("OpsGruppSida: online ska vara en mängd av userId (Set), eller utelämnas. Utan has() går det inte att veta vem som är online, och en lista som låtsades sortera hade sett rätt ut.");
   }
-  const t = { tillbaka: "Tillbaka", redigera: "Redigera", redigeraGrupp: "Redigera grupp", medlemmar: "Medlemmar", inga: "Inga medlemmar", agare: "Ägare", admin: "Admin", ort: "Ort", ai: "AI", avstangd: "Avstängd", agentPa: "Agenten är på", agentPaHjalp: "Avstängd svarar den inte, varken i gruppchatten eller privat.", skrivTill: "Skriv till", agenter: "Agenter", online: "online", ...(etiketter ?? {}) };
+  const t = { tillbaka: "Tillbaka", redigera: "Redigera", redigeraGrupp: "Redigera grupp", medlemmar: "Medlemmar", inga: "Inga medlemmar", ort: "Ort", agentPa: "Agenten är på", agentPaHjalp: "Avstängd svarar den inte, varken i gruppchatten eller privat.", skrivTill: "Skriv till", agenter: "Agenter", online: "online", ...(etiketter ?? {}) };
   const namn = text(grupp.namn, sprak);
   const kanRedigera = typeof onRedigera === "function" && (grupp.roll === "agare" || grupp.roll === "admin");
   const installningarNamn = installningarEtikett ?? ordet(ORD_OPSGRUPPSIDA, "installningar", sprak ?? sprakKontext);
@@ -115,7 +116,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
    * ⛔ ORDNINGEN ÄNDRAS BARA MED `online` (0.114.0): online först, sedan ägare, admin, medlem, sedan namn. Utan propen är det `medlemmar` som den är.
    * Namnet som sorteras på är det som visas (`personnamn`), inte uid:t, och sorteringen är svensk (å, ä, ö sist).
    */
-  const ROLLORDNING = { agare: 0, admin: 1, medlem: 2 };
+  const ROLLORDNING = /** @type {Record<string, number>} */ ({ agare: 0, admin: 1, medlem: 2 });
   const medlemsrader = online
     ? medlemmar
         .map((m) => ({ m, visat: personnamn(m.namn, m.id, m.epost, namnLaddas).text, ar: online.has(m.id) }))
@@ -210,25 +211,22 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
               // appen hämtar (`namnLaddas`, 0.240.0), annars "Ny medlem". Aldrig "Namn saknas" (CP 2026-11-18).
               const { text: visat, saknas, laddar } = personnamn(m.namn, m.id, m.epost, namnLaddas);
               const rad = (
-                <>
-                  {online ? (
-                    <span className="relative flex shrink-0" data-medlem-avatar="">
-                      <OpsIdentity name={visat} seed={m.id} imageUrl={m.bild || undefined} size="medlem" />
-                      {online.has(m.id) ? (
-                        <span role="img" aria-label={`${visat} ${t.online}`} data-online="" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-success ring-2 ring-canvas" />
-                      ) : null}
-                    </span>
-                  ) : (
-                    <OpsIdentity name={visat} seed={m.id} imageUrl={m.bild || undefined} size="medlem" />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className={cx("text-etikett", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>{visat}</span>
-                    {visaAdress && saknas && !laddar && m.epost ? <span className="block truncate text-liten text-ink-muted" data-medlem-adress="">{m.epost}</span> : null}
-                    {m.roll === "agare" || m.roll === "admin" ? (
-                      <span className="ml-2 text-liten uppercase tracking-wide text-ink-muted">{m.roll === "agare" ? t.agare : t.admin}</span>
-                    ) : null}
-                  </span>
-                </>
+                <OpsMedlemsrad
+                  name={visat}
+                  seed={m.id}
+                  imageUrl={m.bild || undefined}
+                  roll={m.roll}
+                  laddar={laddar}
+                  saknas={saknas}
+                  undertext={m.undertext || undefined}
+                  sprak={sprak}
+                  etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
+                  avatarTillagg={
+                    online && online.has(m.id) ? (
+                      <span role="img" aria-label={`${visat} ${t.online}`} data-online="" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-success ring-2 ring-canvas" />
+                    ) : undefined
+                  }
+                />
               );
               const atgarder = medlemsAtgarder ? medlemsAtgarder(m) : [];
               return (
@@ -254,12 +252,18 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
               return (
                 <li key={a.id} data-agentrad={a.status} className="flex flex-col gap-1">
                   <div className="flex min-h-11 w-full items-center gap-3 rounded-base p-2">
-                    <OpsIdentity name={namnet} seed={a.id} icon={AgentIkon} size="medlem" rund />
-                    <span className={cx("min-w-0 flex-1", !aktiv && "text-ink-muted")}>
-                      <span className="text-etikett text-ink">{namnet}</span>
-                      <span className="ml-2 rounded-full bg-accent-subtle px-1.5 py-0.5 text-liten font-semibold uppercase tracking-wide text-accent">{t.ai}</span>
-                      {aktiv ? null : <span className="ml-2 text-liten uppercase tracking-wide text-ink-muted">{t.avstangd}</span>}
-                    </span>
+                    <OpsMedlemsrad
+                      name={namnet}
+                      seed={a.id}
+                      icon={AgentIkon}
+                      agent
+                      konto={Boolean(a.konto)}
+                      roll={a.roll}
+                      avstangd={!aktiv}
+                      undertext={a.undertext || undefined}
+                      sprak={sprak}
+                  etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
+                    />
                     {aktiv && onSkrivTillAgent ? (
                       <button
                         type="button"

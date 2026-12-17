@@ -4389,7 +4389,8 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
       const rub = rot.querySelector("[data-gruppsida-medlemmar] h2");
       const rader = [...rot.querySelectorAll("[data-gruppsida-medlemmar] li")];
       const av = rader[0] ? rader[0].querySelector("span[role=img]") : null;
-      const etikett = rader[0] ? [...rader[0].querySelectorAll("span")].find((x) => (x.textContent || "").trim() === "Ägare") : null;
+      // Rollen är ett piller sedan lifehub.app#1456 (CP 2026-12-17: "Kanske skall vi ha pilla för admin och member också?"). Mät pillret, inte omslaget.
+      const etikett = rader[0] ? rader[0].querySelector('[data-pill="agare"] > span') : null;
       // 0.65.0 (#265): plattan i ton 3:s kulör (29), som märket ritar den.
       const sonda = (/** @type {string} */ k) => { const e = document.createElement("span"); e.className = k; e.style.setProperty("--grupp-kulor", "29"); document.body.append(e); const v = getComputedStyle(e).backgroundColor; e.remove(); return v; };
       const redigera = [...rot.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Redigera grupp");
@@ -4416,7 +4417,7 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
     krav(d.snPad === "12px" && d.snIkon === 20 && d.snText !== null && d.snText.fs === "12px" && d.snText.fw === "500", `gruppsida ${namn}: snabbvalet har luft ${d.snPad}, ikon ${d.snIkon} och text ${JSON.stringify(d.snText)}, väntat 12px, 20, 12px/500 (SS p-3, w-5, text-xs font-medium).`);
     krav(d.rub !== null && d.rub.fs === "12px" && d.rub.tt === "uppercase", `gruppsida ${namn}: medlemsrubriken är ${JSON.stringify(d.rub)}, väntat 12 px versaler.`);
     krav(d.rader === 3 && d.av !== null && Math.abs(d.av - 32) < 0.6, `gruppsida ${namn}: ${d.rader} medlemsrader med avatar ${d.av} px, väntat 3 och 32 (SS Avatar size={8}).`);
-    krav(d.etikett !== null && d.etikett.fs === "10px" && d.etikett.tt === "uppercase", `gruppsida ${namn}: Ägare-etiketten är ${JSON.stringify(d.etikett)}, väntat 10 px versaler (SS text-[10px] uppercase).`);
+    krav(d.etikett !== null && d.etikett.fs === "10px" && d.etikett.tt === "none", `gruppsida ${namn}: Ägare-pillret är ${JSON.stringify(d.etikett)}, väntat 10 px utan versaler (pillret i OpsMedlemsrad, lifehub.app#1456; SS hade text-[10px] uppercase som lös text).`);
     krav(d.redigera, `gruppsida ${namn}: Redigera saknas för ägaren.`);
     krav(!d.overflow, `gruppsida ${namn}: horisontell överflödning.`);
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `gruppsida-${vp.width}.png`) });

@@ -18,6 +18,7 @@ const TONER = {
   warning: "bg-warning-bg text-warning",
   danger: "bg-danger-bg text-danger",
   info: "bg-info-bg text-info",
+  accent: "bg-accent-subtle text-accent",
 };
 
 /**
@@ -37,7 +38,7 @@ const STORLEKAR = {
 
 /**
  * @param {object} props
- * @param {"neutral"|"success"|"warning"|"danger"|"info"} [props.tone]
+ * @param {"neutral"|"success"|"warning"|"danger"|"info"|"accent"} [props.tone] `accent` (0.333.0) är appens egen färg, för märket AI på en agent.
  * @param {"standard"|"liten"} [props.size] `liten` är typbadgen (0.32.1), se `STORLEKAR`.
  * @param {import("react").ReactNode} props.children
  */
