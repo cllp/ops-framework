@@ -50,6 +50,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
  *     ser det likadant ut som webbläsarens helskärm. Bara Stäng och Escape stänger det.
  *   - Utan `undvikSvep` är beteendet som förut. PDF-vyn och tavlan har inte valt det ännu: det är deras eget beslut (S6).
  *
+ *
+ * ══ ⛔ I LIFE HUBS APP VÄLJS ALLTID LAGRET (cllp/lifehub.app#1302) ══════════════════════════════════════════════════════════════════════
+ *
+ * CP såg sidan "studsa" i appen efter en helskärm: två lägen och ett svart band under bottenraden. mac2023 mätte i skalet (lifehub.native,
+ * iPhone 16 Pro i simulatorn, 2026-12-17): i skalets WKWebView är `document.fullscreenEnabled` sant (i mobil-Safari falskt), så kroken bad om
+ * webbläsarens helskärm. När den stängs (iOS egen ✕ eller vår Stäng) blev `documentElement.clientHeight` 770 medan `innerHeight` var 874, och
+ * de 104 punkterna kom aldrig tillbaka. Med `fullscreenEnabled` satt till falskt ritades lagret och höjden var 874 före och efter.
+ *   - I skalet (`iSkalet`: användaragenten bär `LifeHubSkal`) väljs därför alltid lagret, i alla vyer, oavsett `undvikSvep`. Lagret ser
+ *     likadant ut där (`viewport-fit=cover`), har en Stäng i stället för två, och lämnar höjden orörd.
+ *
  * @param {{ current: HTMLElement | null }} yta Elementet som blir helskärm.
  * @param {{ start?: false | "helskarm" | "fonster", undvikSvep?: boolean }} [val] `start`: läget vyn hade när den lämnades (`behall`), för att börja i det
  *   igen. `undvikSvep`: lagret i stället för webbläsarens helskärm där ett svep stänger den.
@@ -88,7 +98,7 @@ export function useHelskarm(yta, { start = false, undvikSvep = false } = {}) {
 
   const oppna = useCallback(() => {
     const el = yta.current;
-    const kan = Boolean(el) && typeof document !== "undefined" && Boolean(document.fullscreenEnabled) && typeof el?.requestFullscreen === "function" && !(undvikSvep && svepStangerHelskarm());
+    const kan = Boolean(el) && typeof document !== "undefined" && Boolean(document.fullscreenEnabled) && typeof el?.requestFullscreen === "function" && !(undvikSvep && svepStangerHelskarm()) && !iSkalet();
     setLage(kan ? "helskarm" : "fonster");
     if (kan && el) {
       agd.current = el;
@@ -190,4 +200,15 @@ export function svepStangerHelskarm(nav = typeof navigator === "undefined" ? und
   const ua = String(nav?.userAgent ?? "");
   if (/iPhone|iPad|iPod/.test(ua)) return true;
   return /Macintosh/.test(ua) && Number(nav?.maxTouchPoints ?? 0) > 1;
+}
+
+/**
+ * Om sidan körs i Life Hubs app (skalet `lifehub.native`, som lägger `LifeHubSkal/1` till användaragenten). Där lämnar webbläsarens helskärm
+ * sidan för låg när den stängs (cllp/lifehub.app#1302), så `useHelskarm` väljer alltid lagret.
+ *
+ * @param {{ userAgent?: string } | undefined} [nav]
+ * @returns {boolean}
+ */
+export function iSkalet(nav = typeof navigator === "undefined" ? undefined : navigator) {
+  return /\bLifeHubSkal\//.test(String(nav?.userAgent ?? ""));
 }
