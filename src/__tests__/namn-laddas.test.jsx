@@ -31,8 +31,9 @@ describe("personnamn medan namnen hämtas", () => {
 
   it("ett namn eller en adress vinner över laddningen", () => {
     expect(personnamn("Bo", { id: "x", laddar: true }).text).toBe("Bo");
-    // ⛔ En annans adress vinner aldrig (0.324.0, #1334): under laddning står laddningstexten.
-    expect(personnamn("", { id: "x", epost: "bo@exempel.se", laddar: true }).text).toBe("Hämtar namn …");
+    // ⛔ Radens adress vinner över laddningen igen (0.333.0, #1456 och #1357): alla ser varandras adresser. Utan adress står laddningstexten.
+    expect(personnamn("", { id: "x", epost: "bo@exempel.se", laddar: true }).text).toBe("bo@exempel.se");
+    expect(personnamn("", { id: "x", laddar: true }).text).toBe("Hämtar namn …");
     expect(personnamn("", { id: "x", inloggad: { id: "x", email: "bo@exempel.se" }, laddar: true }).text).toBe("bo@exempel.se");
   });
 

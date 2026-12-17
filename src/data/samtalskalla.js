@@ -1460,7 +1460,7 @@ export function harTradar(kalla) {
  * @param {ReturnType<typeof createSamtalskalla>} konfig.samtal
  * @param {string} konfig.uid
  * @param {(uid: string) => string} konfig.namnFor Visningsnamnet för ett uid, ur gruppens medlemskap. ⛔ Saknas namnet ska den svara med
- *   `personnamn(m.namn).text`, som ger "Ny medlem" (0.324.0, cllp/lifehub.app#1334: en annans adress ritas aldrig som namn). "Namn saknas" står bara när den svarar tomt.
+ *   `personnamn(m.namn, { epost: m.epost }).text`, som ger adressen när namnet saknas (0.333.0, cllp/lifehub.app#1456, #1357), och "Ny medlem" först när ingen adress finns. "Namn saknas" står bara när den svarar tomt.
  * @param {(samtalId: string) => string} [konfig.href] Vart notisen leder.
  * @param {(namn: string) => string} [konfig.titel] Förval `"<namn> skickade ett meddelande"`.
  * @param {ReadonlyArray<{ userId: string, typ?: string, status?: string }>} [konfig.medlemmar] (chattens nattskiva) Gruppens medlemskap,

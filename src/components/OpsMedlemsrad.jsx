@@ -1,0 +1,101 @@
+import { cx } from "../lib/cx.js";
+import { OpsIdentity } from "./OpsIdentity.jsx";
+import { OpsPill } from "./OpsPill.jsx";
+
+/**
+ * Ordet på pillren. Förvalen är svenska; appen skickar sina egna när språket är ett annat (`etiketter`).
+ * @type {{ ai: string, agare: string, admin: string, gast: string, konto: string, avstangd: string }}
+ */
+const FORVAL = { ai: "AI", agare: "Ägare", admin: "Admin", gast: "Gäst", konto: "Konto", avstangd: "Avstängd" };
+
+/**
+ * En rad i en medlemslista, med EN form för människor, gäster och agenter (cllp/lifehub.app#1456).
+ *
+ * Avataren till vänster (agenter runda, människor fyrkantiga, som förut), sedan en kolumn: överst namnet följt av små piller, under en dämpad rad.
+ * Raden är lodrätt centrerad mot avataren, också när bara namnet finns.
+ *
+ * ⛔ PILLREN BÄR ROLLEN, ALDRIG LÖS VERSALTEXT. "OWNER" och "ADMIN" stod som versaler bredvid namnet och bröt till en egen rad när en adress fanns under,
+ * så att raden såg skev ut. Nu: **AI** på varje agent (accent), **Ägare** (grön), **Admin** och **Gäst** (neutrala). ⛔ **Medlem får inget piller**: den är
+ * förvalet, och ett piller på varje rad är brus som gör att de som faktiskt skiljer sig inte syns.
+ *
+ * ⛔ UNDERRADEN ÄR EN ENDA RAD OCH HITTAS INTE PÅ. Den bär det som finns (adress, "Din agent", "Agent för Maja", "Gruppens nyckel", "Gäst via länk") och är annars
+ * tom, och då ritas ingen. Komponenten har ingen egen källa: appen vet vems agenten är, ramverket vet det inte.
+ *
+ * @param {object} props
+ * @param {string} props.name Namnet som visas.
+ * @param {string} props.seed Avatarens frö (uid).
+ * @param {string} [props.imageUrl]
+ * @param {import("react").ComponentType<any>} [props.icon] Agentens ikon i stället för initialer.
+ * @param {boolean} [props.agent] Agent: rund avatar och pillret AI.
+ * @param {boolean} [props.konto] (#1456) Agenten har också ett inloggningskonto: pillret Konto står efter AI, före rollen.
+ * @param {"agare"|"admin"|"medlem"|"gast"} [props.roll] `medlem` (och utelämnad) ger inget piller.
+ * @param {import("react").ReactNode} [props.undertext] Den dämpade raden. Tom eller utelämnad: ingen rad.
+ * @param {boolean} [props.avstangd] Avstängd agent: namnet dämpas och pillret Avstängd står sist.
+ * @param {boolean} [props.laddar] Namnet hämtas: dämpat.
+ * @param {boolean} [props.saknas] Namnet saknas (reserv ritad): märks med `data-namn-saknas`.
+ * @param {import("react").ReactNode} [props.avatarTillagg] Läggs över avatarens hörn, till exempel online-pricken.
+ * @param {Partial<typeof FORVAL>} [props.etiketter]
+ */
+export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, avatarTillagg, etiketter }) {
+  const t = { ...FORVAL, ...(etiketter ?? {}) };
+  const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" rund={agent || undefined} />;
+  const harUnder = undertext !== undefined && undertext !== null && undertext !== "" && undertext !== false;
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-3" data-medlemsrad-form="">
+      {avatarTillagg ? (
+        <span className="relative flex shrink-0" data-medlem-avatar="">
+          {avatar}
+          {avatarTillagg}
+        </span>
+      ) : (
+        <span className="flex shrink-0">{avatar}</span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 items-center gap-2">
+          <span
+            className={cx("min-w-0 truncate text-etikett", laddar || avstangd ? "text-ink-muted" : "text-ink")}
+            data-namn-saknas={saknas && !laddar ? "" : undefined}
+            data-namn-laddas={laddar ? "" : undefined}
+          >
+            {name}
+          </span>
+          {agent ? (
+            <span className="shrink-0" data-pill="ai">
+              <OpsPill tone="accent" size="liten">{t.ai}</OpsPill>
+            </span>
+          ) : null}
+          {konto ? (
+            <span className="shrink-0" data-pill="konto">
+              <OpsPill tone="neutral" size="liten">{t.konto}</OpsPill>
+            </span>
+          ) : null}
+          {roll === "agare" ? (
+            <span className="shrink-0" data-pill="agare">
+              <OpsPill tone="success" size="liten">{t.agare}</OpsPill>
+            </span>
+          ) : null}
+          {roll === "admin" ? (
+            <span className="shrink-0" data-pill="admin">
+              <OpsPill tone="neutral" size="liten">{t.admin}</OpsPill>
+            </span>
+          ) : null}
+          {roll === "gast" ? (
+            <span className="shrink-0" data-pill="gast">
+              <OpsPill tone="neutral" size="liten">{t.gast}</OpsPill>
+            </span>
+          ) : null}
+          {avstangd ? (
+            <span className="shrink-0" data-pill="avstangd">
+              <OpsPill tone="neutral" size="liten">{t.avstangd}</OpsPill>
+            </span>
+          ) : null}
+        </span>
+        {harUnder ? (
+          <span className="truncate text-liten text-ink-muted" data-medlemsrad-under="">
+            {undertext}
+          </span>
+        ) : null}
+      </span>
+    </span>
+  );
+}
