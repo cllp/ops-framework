@@ -9,6 +9,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.334.0
+
+En inbjuden agent går att starta ett privat samtal med, som med en medlem (cllp/lifehub.app#1430). Ägaren av agenten kan alltid; andra i gruppen bara när växeln `andraFarSkrivaPrivat` på agentens medlemskap är på (av som förval). `OpsMottagare` och agentraderna i `OpsMeddelanden` visar en inbjuden agent som motpart bara för den som får, och ett ärende tilldelas fortfarande bara gruppens egen agent. Nytt fält `andraFarSkrivaPrivat` på medlemskapet (bara en riktig boolean och bara på en inbjuden agent), och ny export `farSkrivaPrivatTillAgent(agent, uid)` på båda ingångarna.
+
+- Raden "Agenten vaknar" släcks nu bara av den agent som väcktes (cllp/lifehub.app#1461). Förut släckte vilken agent som helst som skrev raden: när Claude nämndes och Grok skrev något annat försvann Claudes rad fast Claude inte svarat. Hooken minns vilka agenter meddelandet väckte (agentsamtalets agent, eller de aktiva agenter som är nämnda i gruppchatten) och släcker för dem. En status från servern släcker raden som förut.
+- Agentens statusdokument får ett valfritt fält `text`, en rad om vad agenten gör (högst 200 tecken, `AGENTSTATUSTEXT_MAX`, prövas av `byggAgentstatus`). Statusraden ritar den i stället för "Agenten tänker" eller "Agenten skriver". En extern agent skriver den genom appens API (`chatt/status`), eftersom den inte kan skriva statusdokumentet själv (cllp/lifehub.app#1461).
+- Ett statusdokument per agent: appens egen agent skriver `agent` som förut, en extern agent ett dokument med sin uid som id, så att flera agenter i samma chatt inte skriver över varandra. Vyn ritar en rad per agent med agentens namn ("Claude: Läser Dev"), tvåminuterstaket gäller per rad, och källan får `lasAllaStatus`. "Agenten vaknar" släcks bara av den väcktas egen status (dokumentet med dess uid, eller `agent` för appens egna agenter) eller svar, aldrig av en annan agents status (cllp/lifehub.app#1461).
+
 ## 0.333.0
 
 Medlemslistan har fått en rad med en form för människor, gäster och agenter: namnet med små piller (AI, Konto, Ägare, Admin, Gäst), på svenska eller engelska efter språket, och en dämpad rad under, lodrätt centrerat. Medlem får inget piller. En medlem utan namn visas med sin e-postadress i stället för "Ny medlem", för alla i gruppen (cllp/lifehub.app#1456, #1357). Ny export OpsMedlemsrad och ny ton accent på OpsPill.
