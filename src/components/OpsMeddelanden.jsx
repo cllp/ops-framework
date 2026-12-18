@@ -31,7 +31,7 @@ import { OpsSpinner } from "./OpsSpinner.jsx";
 import { RadGester } from "./RadGester.jsx";
 import { arInstallningslage } from "../lib/apparark.js";
 import { ModulLageKnapp, OpsModulRam, kravRam } from "./OpsModulRam.jsx";
-import { OpsHubTillbaka, OpsVyAtgard, VYHUVUD_KLASS, VYIKON_KLASS, VYRUBRIK_KLASS } from "./OpsTillbaka.jsx";
+import { OpsHubTillbaka, VYHUVUD_KLASS, VYIKON_KLASS, VYRUBRIK_KLASS } from "./OpsTillbaka.jsx";
 import { OpsMottagare } from "./OpsMottagare.jsx";
 import { OpsSkapaRubrik } from "./OpsSkapaRubrik.jsx";
 import { OpsCountBadge } from "./counter.jsx";
@@ -1273,11 +1273,6 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             <MeddelandeIkon size={18} />
           </span>
           <h2 className={VYRUBRIK_KLASS}>{t.rubrik}</h2>
-          {groupId ? (
-            <OpsVyAtgard pressed={nyttLage} onClick={() => valj(null, { nytt: true })}>
-              {t.nytt}
-            </OpsVyAtgard>
-          ) : null}
           <ModulLageKnapp ram={ram} activeHref={activeHref ?? ""} onNavigate={tillbaka?.onNavigate} sprak={sprak} installningar={false} />
         </div> : null}
         <div className="flex shrink-0 items-center gap-1.5 px-3 py-1">
@@ -1298,6 +1293,26 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
               </button>
             ))}
           </div>
+          {/* ⛔ (cllp/lifehub.app#1476, CP 2026-12-18) "Nytt meddelande" är ett litet runt plus precis efter switchen, där blicken redan är,
+              och inte en textknapp i rubrikraden (som klippte rubriken till "Meddela…" på telefon). Samma höjd som switchen (`self-stretch`
+              och kvadratisk), svag ram, plustecknet i accent. Startar samtalet som textknappen gjorde, och visas under samma villkor (`groupId`). */}
+          {groupId ? (
+            <OpsTooltip content={t.nytt} side="bottom" tone="mork">
+              <button
+                type="button"
+                data-nytt-meddelande=""
+                aria-label={t.nytt}
+                aria-pressed={nyttLage}
+                onClick={() => valj(null, { nytt: true })}
+                className={cx(
+                  "inline-flex aspect-square shrink-0 cursor-pointer items-center justify-center self-stretch rounded-full border border-line text-accent transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  nyttLage ? "bg-accent-subtle" : "bg-canvas",
+                )}
+              >
+                <PlusIkon size={14} />
+              </button>
+            </OpsTooltip>
+          ) : null}
         </div>
         <div className="shrink-0 px-3 py-1.5">
           <label className="flex min-h-9 items-center gap-1.5 rounded-base border border-line bg-surface px-2.5 text-ink-muted focus-within:outline-2 focus-within:outline-accent">
@@ -1610,8 +1625,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
     <OpsSprakProvider sprak={sprak}>
       {modul && tillbaka ? (
         <div className={hoger ? "max-md:[&>div]:gap-0 max-md:[&>div]:p-0 max-md:[&>div>div:has(>[data-vyhuvud])]:hidden" : undefined}>
-          <OpsModulRam modul={modul} activeHref={activeHref ?? ""} hubHref={tillbaka.hubHref} hubEtikett={tillbaka.hubEtikett} onNavigate={tillbaka.onNavigate} sprak={sprak} ram={ram} rubrikNamn={t.rubrik}
-            atgard={groupId ? <OpsVyAtgard pressed={nyttLage} onClick={() => valj(null, { nytt: true })}>{t.nytt}</OpsVyAtgard> : null}>
+          <OpsModulRam modul={modul} activeHref={activeHref ?? ""} hubHref={tillbaka.hubHref} hubEtikett={tillbaka.hubEtikett} onNavigate={tillbaka.onNavigate} sprak={sprak} ram={ram} rubrikNamn={t.rubrik}>
             {yta}
           </OpsModulRam>
         </div>
