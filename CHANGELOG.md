@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.335.1
+
+Meddelanden: plusset för "Nytt meddelande" är runt också på iPhone (cllp/lifehub.app#1476, CP 2026-12-18). I Safari blev det en smal pill, eftersom bredden räknades ur en utsträckt höjd som Safari inte använder. Plusset har nu en fast storlek, lika hög som switchen Alla och Olästa.
+
 ## 0.335.0
 
 Detaljläge på telefon (cllp/lifehub.app#1468, CP 2026-12-18). En vy som visar en detalj anropar `useOpsDetaljlage({ titel, undertitel, onTillbaka, tillbakaEtikett, atgarder })`, och då ritar `OpsAppShell` under 768 px en smal rad med tillbaka, rubrik med en rad under och högst två åtgärder, i stället för toppraden. Bottenraden, toppkapseln och den flytande TALK-knappen ritas inte, och innehållet får hela höjden. Inget streck under raden. På dator ändras inget, och utanför ett skal gör anropet ingenting. Hooket ger tillbaka om skalet faktiskt visar detaljläget, så att vyn kan dölja sin egen rubrikrad. `OpsMeddelanden` använder det för en öppen chatt: rubrik är samtalets namn, undertitel är samtalets slag, och åtgärderna är sök och information. Skrivfältet ligger längst ned där bottenraden var. Svep från vänsterkanten för att gå tillbaka och kalenderns skrollbeteende (raderna glider undan) ingår inte än.
