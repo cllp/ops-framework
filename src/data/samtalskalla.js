@@ -887,23 +887,34 @@ export function createSamtalskalla(konfig) {
   }
 
   /**
+   * ALLA statusdokument i samlingen (cllp/lifehub.app#1461): appens egen agents `agent` och en extern agents `<uid>`, ett dokument per agent så att flera
+   * agenter i samma chatt inte skriver över varandra. Varje rad bär sitt `id`.
+   * @param {string} sid @param {{ tid?: string }} [val]
+   * @returns {Promise<any[]>}
+   */
+  async function lasAllaStatus(sid, val = {}) {
+    kravTradForStatus(val.tid);
+    return ((await kalla.list(statusvag(sid, val.tid))) ?? []).filter((/** @type {any} */ r) => r && typeof r.id === "string");
+  }
+
+  /**
    * Lyssnar på statusen, om källan kan prenumerera. Annars `null`, och vyn läser en gång (`lasStatus`).
    * @param {string} sid
-   * @param {{ onData: (dok: any) => void, onError: (fel: Error) => void }} lyssnare `onData` får dokumentet, eller `null`.
+   * @param {{ onData: (dok: any, alla?: any[]) => void, onError: (fel: Error) => void }} lyssnare `onData` får `agent`-dokumentet, eller `null`, och som andra argument alla dokument i samlingen (en extern agents bär sin uid som id).
    * @param {{ tid?: string }} [val]
    * @returns {(() => void) | null}
    */
   function prenumereraStatus(sid, lyssnare, val = {}) {
     kravTradForStatus(val.tid);
     if (typeof kalla.subscribe !== "function") return null;
-    // ⛔ Undersamlingen har bara dokumentet `agent`, så en lyssnare på samlingen är en läsning, inte en fråga över många.
+    // ⛔ Samlingen har ett dokument per agent: `agent` för appens egen och `<uid>` för en extern. Det är få, så en lyssnare på samlingen är en läsning.
     return kalla.subscribe(statusvag(sid, val.tid), undefined, {
-      onData: (rader) => lyssnare.onData(rader.find((r) => r && r.id === AGENTSTATUS_ID) ?? null),
+      onData: (rader) => lyssnare.onData(rader.find((r) => r && r.id === AGENTSTATUS_ID) ?? null, rader.filter((r) => r && typeof r.id === "string")),
       onError: lyssnare.onError,
     });
   }
 
-  const statusfunktioner = status === undefined ? {} : { status, lasStatus, prenumereraStatus };
+  const statusfunktioner = status === undefined ? {} : { status, lasStatus, lasAllaStatus, prenumereraStatus };
 
   /*
    * ══ ⛔ REAKTIONERNA (chattens nattskiva) ═════════════════════════════════════════════════════════════════════════════════
@@ -1263,7 +1274,8 @@ export function createSamtalskalla(konfig) {
  * @typedef {object} Statusfunktioner (#273) Det en samtalskälla har när appen skickat `status`.
  * @property {string} status
  * @property {(sid: string, val?: { tid?: string }) => Promise<any>} lasStatus
- * @property {(sid: string, lyssnare: { onData: (dok: any) => void, onError: (fel: Error) => void }, val?: { tid?: string }) => (() => void) | null} prenumereraStatus
+ * @property {(sid: string, val?: { tid?: string }) => Promise<any[]>} [lasAllaStatus] Alla statusdokument, ett per agent (cllp/lifehub.app#1461).
+ * @property {(sid: string, lyssnare: { onData: (dok: any, alla?: any[]) => void, onError: (fel: Error) => void }, val?: { tid?: string }) => (() => void) | null} prenumereraStatus
  */
 
 /**

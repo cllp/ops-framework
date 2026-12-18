@@ -11,7 +11,7 @@ import { readAttachment, sizeText } from "../lib/file.js";
 import { TEXTFIL_FRAN, textSomBilaga } from "../lib/textfil.js";
 import { arGastId } from "../lib/gast.js";
 import { arRelativAppadress } from "../lib/applank.js";
-import { AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, kanRedigeras, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
+import { AGENTSTATUS_ID, AGENTSTATUSTEXT_MAX, AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, agentenNamnd, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, kanRedigeras, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
 import { SVARAR_INTE, useSamtal } from "../data/useSamtal.jsx";
 import { harAmnen, harBilagor, harCitat, harFasta, harOmnamnanden, harOmrostningar, harProjekt, harReaktioner, harStatus, harTradar, harTyst } from "../data/samtalskalla.js";
 import { BilagaVisning } from "./BilagaVisning.jsx";
@@ -46,7 +46,7 @@ import { rapporteraFel } from "../lib/felrapport.js";
 import { useTangentbordTackt } from "../lib/tangentbord.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
-import { agentensAgare, arInbjudenAgent, farSkrivaPrivatTillAgent } from "../lib/grupp.js";
+import { agentId as gruppensAgentId, agentensAgare, arInbjudenAgent, farSkrivaPrivatTillAgent } from "../lib/grupp.js";
 import { AgentIkon, AndraIkon, BockIkon, KopieraIkon, OmrostningIkon, ArkiveraIkon, TaFramIkon, BildIkon, FastIkon, FilIkon, KameraIkon, MappIkon, MejlIkon, NotisIkon, PanelIkon, StoppIkon, TystIkon, ChevronHogerIkon, ChevronNedIkon, CiteraIkon, ChevronVansterIkon, GruppIkon, KryssIkon, LasIkon, LeendeIkon, LjudvagIkon, MeddelandeIkon, PlusIkon, SkickaIkon, SokIkon, TradIkon, ArendePlusIkon } from "./icons.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 
@@ -3397,7 +3397,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
               : undefined
           }
         />
-        <Agentrad lage={agentlage} vaknar={vakna.vaknar} texter={t} />
+        <Agentrad lage={agentlage} vaknar={vakna.vaknar} texter={t} medlemmar={medlemmar} />
       </div>
       <TillSenaste lage={lasposition} arbetar={arbetsord(agentlage)} texter={t} />
       </div>
@@ -4367,7 +4367,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
         <VisaAldre historik={historik} texter={t} />
         <Reaktionslage reakt={reakt} texter={t} />
         <Meddelanderader meddelanden={visade} efter={skickasEfter} merFor={lyftMer} redigera={redigeraI(tid)} reakt={reakt} texter={t} postkort={postkort} kalla={kalla} sid={samtal.id} trad={tid} traffar={sok.oppen ? { ids: sok.traffar, aktuell: sok.aktuell } : null} uid={uid} namnFor={namnFor} medlemmar={medlemmar} locale={locale} visaNamn forraTid={rot?.tid} onVisaAgent={onVisaAgent} meddelandeHref={meddelandeHref} flerOmnamnbara={flerOmnamnbara} />
-        <Agentrad lage={agentlage} vaknar={vakna.vaknar} texter={t} />
+        <Agentrad lage={agentlage} vaknar={vakna.vaknar} texter={t} medlemmar={medlemmar} />
       </div>
       <TillSenaste lage={lasposition} arbetar={arbetsord(agentlage)} texter={t} />
       </div>
@@ -4425,11 +4425,28 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
  * ⛔ EN LUGN ANIMATION, OCH INGEN ALLS FÖR DEN SOM BETT OM DET (`motion-safe:`). Raden är en `status` och läses upp en gång när
  * den kommer, inte vid varje punkt som tänds.
  *
- * @param {{ lage: ReturnType<typeof useAgentstatusdok>, vaknar?: { fel: boolean } | null, texter: Required<Meddelandetexter> }} props `lage` ur
+ * @param {{ lage: ReturnType<typeof useAgentstatusdok>, vaknar?: { fel: boolean } | null, texter: Required<Meddelandetexter>, medlemmar?: ReadonlyArray<{ userId: string, namn?: string }> }} props `lage` ur
  *   `useAgentstatusdok`, som samtalet också läser för skrivfältets stoppknapp: en lyssnare, två läsare. `vaknar` ur `useAgentVaknar`.
  */
-function Agentrad({ lage, vaknar = null, texter: t }) {
+function Agentrad({ lage, vaknar = null, texter: t, medlemmar }) {
+  const namnet = (/** @type {string} */ id) => (medlemmar ?? []).find((m) => m?.userId === id)?.namn || id;
+  // ⛔ EN RAD PER AGENT (cllp/lifehub.app#1461): appens egen agent (`agent`) ritas som förut, och varje extern agent med eget statusdokument får en rad med sitt namn.
+  const andra = (lage.alla ?? []).filter((r) => r && r.id !== AGENTSTATUS_ID);
+  return (
+    <>
+      {vaknar ? <EnAgentrad lage={{ dok: null, alla: [], fel: null }} vaknar={vaknar} texter={t} /> : null}
+      <EnAgentrad lage={lage} vaknar={null} texter={t} />
+      {andra.map((r) => (
+        <EnAgentrad key={r.id} lage={{ dok: r, alla: [], fel: null }} vaknar={null} texter={t} namn={namnet(r.id)} av={r.id} />
+      ))}
+    </>
+  );
+}
+
+/** @param {{ lage: ReturnType<typeof useAgentstatusdok>, vaknar?: { fel: boolean } | null, texter: Required<Meddelandetexter>, namn?: string, av?: string }} props */
+function EnAgentrad({ lage, vaknar = null, texter: t, namn, av }) {
   const { dok, fel } = lage;
+  const med = (/** @type {string} */ text) => (namn ? `${namn}: ${text}` : text);
   const [nu, setNu] = useState(() => Date.now());
   const visning = agentstatus(dok, nu);
   // Räkna om när statusen passerar sitt tak, också om inget nytt kommer.
@@ -4450,9 +4467,9 @@ function Agentrad({ lage, vaknar = null, texter: t }) {
   if (fel || (visning && "fel" in visning)) {
     const text = visning && "fel" in visning && visning.fel === "gammal" ? t.agentFastnat : t.agentstatusFel;
     return (
-      <p data-agentstatus="fel" role="alert" className="m-0 mt-2 flex items-center gap-1.5 text-meta text-danger">
+      <p data-agentstatus="fel" data-agentstatus-av={av} role="alert" className="m-0 mt-2 flex items-center gap-1.5 text-meta text-danger">
         <AgentIkon size={14} />
-        <span>{text}</span>
+        <span>{med(text)}</span>
       </p>
     );
   }
@@ -4469,12 +4486,15 @@ function Agentrad({ lage, vaknar = null, texter: t }) {
     }
   }
   const lageNu = visning ? visning.lage : "vaknar";
+  // ⛔ Agentens egen rad om vad den gör (cllp/lifehub.app#1461), när statusen bär en: en extern agent skriver den via API:ts chatt/status. Det som inte är en
+  // text eller är tomt ger etiketten som förut, och texten kapas vid `AGENTSTATUSTEXT_MAX` oavsett vad dokumentet bär.
+  const egenText = visning && !("fel" in visning) && dok && typeof dok.text === "string" ? dok.text.trim().slice(0, AGENTSTATUSTEXT_MAX) : "";
   return (
-    <p data-agentstatus={lageNu} role="status" className="m-0 mt-2 flex items-center gap-2 text-meta text-ink-muted">
+    <p data-agentstatus={lageNu} data-agentstatus-av={av} role="status" className="m-0 mt-2 flex items-center gap-2 text-meta text-ink-muted">
       <span className="inline-flex size-8 shrink-0 items-center justify-center text-accent">
         <AgentIkon size={16} />
       </span>
-      <span>{lageNu === "tanker" ? t.agentTanker : lageNu === "skriver" ? t.agentSkriver : t.agentVaknar}</span>
+      <span>{med(egenText || (lageNu === "tanker" ? t.agentTanker : lageNu === "skriver" ? t.agentSkriver : t.agentVaknar))}</span>
       <span aria-hidden="true" className="inline-flex gap-0.5">
         {[0, 1, 2].map((i) => (
           <span key={i} className="size-1 rounded-full bg-current motion-safe:animate-pulse" style={{ animationDelay: `${i * 200}ms` }} />
@@ -4488,19 +4508,19 @@ function Agentrad({ lage, vaknar = null, texter: t }) {
  * Statusdokumentet, med en lyssnare där källan kan, annars en läsning.
  * @param {(ReturnType<typeof import("../data/samtalskalla.js").createSamtalskalla> & import("../data/samtalskalla.js").Statusfunktioner) | null} kalla
  * @param {string} sid @param {string | undefined} tid
- * @returns {{ dok: any, fel: Error | null }}
+ * @returns {{ dok: any, alla: any[], fel: Error | null }}
  */
 function useAgentstatusdok(kalla, sid, tid) {
-  const [lage, setLage] = useState(/** @type {{ dok: any, fel: Error | null }} */ ({ dok: null, fel: null }));
+  const [lage, setLage] = useState(/** @type {{ dok: any, alla: any[], fel: Error | null }} */ ({ dok: null, alla: [], fel: null }));
   useEffect(() => {
     if (!kalla) return undefined;
     let levande = true;
     const val = tid === undefined ? {} : { tid };
-    const stang = kalla.prenumereraStatus(sid, { onData: (dok) => levande && setLage({ dok, fel: null }), onError: (e) => levande && setLage({ dok: null, fel: e }) }, val);
+    const stang = kalla.prenumereraStatus(sid, { onData: (dok, alla) => levande && setLage({ dok, alla: alla ?? (dok ? [{ id: AGENTSTATUS_ID, ...dok }] : []), fel: null }), onError: (e) => levande && setLage({ dok: null, alla: [], fel: e }) }, val);
     if (!stang) {
-      kalla.lasStatus(sid, val).then(
-        (dok) => levande && setLage({ dok, fel: null }),
-        (e) => levande && setLage({ dok: null, fel: e instanceof Error ? e : new Error(String(e)) }),
+      Promise.all([kalla.lasStatus(sid, val), typeof kalla.lasAllaStatus === "function" ? kalla.lasAllaStatus(sid, val) : Promise.resolve(null)]).then(
+        ([dok, alla]) => levande && setLage({ dok, alla: alla ?? (dok ? [{ id: AGENTSTATUS_ID, ...dok }] : []), fel: null }),
+        (e) => levande && setLage({ dok: null, alla: [], fel: e instanceof Error ? e : new Error(String(e)) }),
       );
     }
     return () => {
@@ -4518,17 +4538,20 @@ function useAgentstatusdok(kalla, sid, tid) {
  *
  * ⛔ BARA KLIENTENS. Ingenting skrivs till servern: statusen är serverns (#273), och en klient som skrev den hade kunnat få agenten att
  * se ut att arbeta.
- * ⛔ RADEN GÅR BORT NÄR SERVERN SÄGER NÅGOT: en status (`tanker`, `skriver`), ett meddelande från en agent som inte fanns när man skickade,
- * eller ett fel vid läsningen av statusen (då står statusens egen felrad).
+ * ⛔ RADEN GÅR BORT NÄR SERVERN SÄGER NÅGOT: en status (`tanker`, `skriver`), ett meddelande från DEN agent som väcktes och som inte fanns när
+ * man skickade, eller ett fel vid läsningen av statusen (då står statusens egen felrad).
+ * ⛔ DEN VÄCKTA, INTE VILKEN AGENT SOM HELST (cllp/lifehub.app#1461): när Claude nämns och Grok skriver något helt annat står raden kvar. Hooken
+ * sparar vilka agenter meddelandet väckte (`vackta`) och släcker bara för någon av dem. Agentsamtalet väcker samtalets agent, gruppchatten och
+ * dess trådar de aktiva agenter som är nämnda (`agentenNamnd`, samma villkor som `vackerAgenten`).
  * ⛔ OCH DEN BLIR EN FELRAD EFTER SAMMA TAK SOM "TÄNKER" (`AGENTSTATUS_MAX_ALDER`, två minuter, regel 5): en väckning som aldrig kom fram
  * får varken stå kvar tyst eller försvinna tyst.
  * ⛔ VILLKORET ÄR SERVERNS (`vackerAgenten`): agentsamtalet, och gruppchatten och dess trådar när agenten är nämnd.
  *
- * @param {{ lage: ReturnType<typeof useAgentstatusdok>, alla: ReadonlyArray<{ id: string, av: string }>, medlemmar: ReadonlyArray<{ userId: string, typ?: string, status?: string }> | undefined, samtal: { slag?: unknown, deltagare?: unknown }, uid: string }} p
+ * @param {{ lage: ReturnType<typeof useAgentstatusdok>, alla: ReadonlyArray<{ id: string, av: string }>, medlemmar: ReadonlyArray<{ userId: string, typ?: string, status?: string }> | undefined, samtal: { slag?: unknown, deltagare?: unknown, groupId?: unknown }, uid: string }} p
  * @returns {{ vaknar: { fel: boolean } | null, skickat: (m: { av?: unknown, namner?: unknown }) => void }}
  */
 function useAgentVaknar({ lage, alla, medlemmar, samtal, uid }) {
-  const [vaknar, setVaknar] = useState(/** @type {{ sedan: number, sedda: Set<string>, fel: boolean } | null} */ (null));
+  const [vaknar, setVaknar] = useState(/** @type {{ sedan: number, sedda: Set<string>, vackta: Set<string>, fel: boolean } | null} */ (null));
   const agenter = useMemo(() => {
     const ut = new Set((medlemmar ?? []).filter((m) => m?.typ === "agent" && typeof m.userId === "string").map((m) => m.userId));
     // I ett agentsamtal är den andra deltagaren agenten, också när appen inte skickat medlemmarna.
@@ -4538,17 +4561,30 @@ function useAgentVaknar({ lage, alla, medlemmar, samtal, uid }) {
   const skickat = useCallback(
     (/** @type {{ av?: unknown, namner?: unknown }} */ m) => {
       if (!vackerAgenten({ samtal, meddelande: m, medlemmar: /** @type {any} */ (medlemmar) })) return;
-      setVaknar({ sedan: Date.now(), sedda: new Set(alla.map((x) => x.id)), fel: false });
+      const lista = /** @type {any} */ (medlemmar) ?? [];
+      const vackta = new Set(
+        [...agenter].filter((a) => {
+          if (a === m.av) return false;
+          if (samtal?.slag === "agent") return true;
+          const rad = lista.find((/** @type {any} */ x) => x?.userId === a);
+          return (rad?.status ?? "aktiv") === "aktiv" && agentenNamnd(m, a, lista);
+        }),
+      );
+      setVaknar({ sedan: Date.now(), sedda: new Set(alla.map((x) => x.id)), vackta, fel: false });
     },
-    [samtal, medlemmar, alla],
+    [samtal, medlemmar, alla, agenter],
   );
   // Serverns status, ett fel eller agentens svar avslutar väckningen.
   useEffect(() => {
     if (!vaknar) return;
-    if (lage.dok !== null && lage.dok !== undefined) return setVaknar(null);
     if (lage.fel) return setVaknar(null);
-    if (alla.some((m) => agenter.has(m.av) && !vaknar.sedda.has(m.id))) setVaknar(null);
-  }, [vaknar, lage.dok, lage.fel, alla, agenter]);
+    // ⛔ BARA DEN VÄCKTAS EGEN STATUS (cllp/lifehub.app#1461): en annan agents status släcker inte raden. Appens inbyggda agent (`agentId(groupId)`) skriver
+    // `agent`; varje annan agent, vilket uid den än har (`api_<id>` för en gruppnyckel, `agent_<id>` för en Identity-agent), skriver ett dokument med sin uid.
+    const inbyggd = typeof samtal?.groupId === "string" && samtal.groupId ? gruppensAgentId(samtal.groupId) : null;
+    const harEgen = [...vaknar.vackta].some((u) => (u === inbyggd ? lage.dok !== null && lage.dok !== undefined : lage.alla.some((r) => r?.id === u)));
+    if (harEgen) return setVaknar(null);
+    if (alla.some((m) => vaknar.vackta.has(m.av) && !vaknar.sedda.has(m.id))) setVaknar(null);
+  }, [vaknar, lage.dok, lage.alla, lage.fel, alla, samtal]);
   // Taket: samma som för "tänker".
   useEffect(() => {
     if (!vaknar || vaknar.fel) return undefined;

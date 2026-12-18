@@ -934,7 +934,13 @@ export const AGENTLAGEN = /** @type {const} */ (["tanker", "skriver"]);
  * meddelandet, eftersom meddelandet skapas en gång och färdigt: en notis, inkorgen och varje trigger på meddelanden hade annars sett en halv
  * text. Bara i läget "skriver", och bara servern skriver det (regeln `allow write: if false`).
  */
-export const AGENTSTATUSFALT = /** @type {const} */ (["lage", "sedan", "utkast"]);
+export const AGENTSTATUSFALT = /** @type {const} */ (["lage", "sedan", "utkast", "text"]);
+
+/**
+ * Längsta statustexten i tecken (cllp/lifehub.app#1461). `text` är det en agent säger om vad den gör ("Läser ärendet"), och vyn ritar den på
+ * statusraden i stället för "Agenten tänker". Kort med flit: det är en rad, inte ett svar.
+ */
+export const AGENTSTATUSTEXT_MAX = 200;
 
 /** Längsta utkastet i tecken. Ett svar som är längre läses färdigt ur meddelandet; utkastet är till för början. */
 export const AGENTUTKAST_MAX = 4000;
@@ -947,8 +953,11 @@ export const AGENTSTATUS_MAX_ALDER = 2 * 60 * 1000;
  * `utkast` (0.244.0) bara i läget "skriver", som en text, och högst `AGENTUTKAST_MAX` tecken: ett längre kastar i stället för att kapas
  * tyst, så att servern vet att den skickat för mycket.
  *
- * @param {{ lage: string, sedan?: number, utkast?: string }} d
- * @returns {{ lage: "tanker" | "skriver", sedan: number, utkast?: string }}
+ * `text` (cllp/lifehub.app#1461) är det en extern agent säger om vad den gör, högst `AGENTSTATUSTEXT_MAX` tecken, och vyn ritar den på raden.
+ * Den hör inte ihop med `utkast`: ett utkast är början på svaret (TALK läser upp det), en statustext är en rad om arbetet.
+ *
+ * @param {{ lage: string, sedan?: number, utkast?: string, text?: string }} d
+ * @returns {{ lage: "tanker" | "skriver", sedan: number, utkast?: string, text?: string }}
  */
 export function byggAgentstatus(d) {
   const lage = rensa(d?.lage);
@@ -958,11 +967,19 @@ export function byggAgentstatus(d) {
   const sedan = d.sedan ?? Date.now();
   if (!Number.isInteger(sedan)) throw new Error("byggAgentstatus: sedan är millisekunder, ett heltal.");
   const l = /** @type {"tanker" | "skriver"} */ (lage);
-  if (d.utkast === undefined) return Object.freeze({ lage: l, sedan });
+  /** @type {{ text?: string }} */
+  let medText = {};
+  if (d.text !== undefined) {
+    if (typeof d.text !== "string") throw new Error("byggAgentstatus: text är en text.");
+    const t = d.text.trim();
+    if (t.length > AGENTSTATUSTEXT_MAX) throw new Error(`byggAgentstatus: texten är ${t.length} tecken, högst ${AGENTSTATUSTEXT_MAX}.`);
+    if (t) medText = { text: t };
+  }
+  if (d.utkast === undefined) return Object.freeze({ lage: l, sedan, ...medText });
   if (typeof d.utkast !== "string") throw new Error("byggAgentstatus: utkast är en text.");
   if (l !== "skriver") throw new Error("byggAgentstatus: ett utkast finns bara när agenten skriver.");
   if (d.utkast.length > AGENTUTKAST_MAX) throw new Error(`byggAgentstatus: utkastet är ${d.utkast.length} tecken, högst ${AGENTUTKAST_MAX}.`);
-  return Object.freeze({ lage: l, sedan, utkast: d.utkast });
+  return Object.freeze({ lage: l, sedan, utkast: d.utkast, ...medText });
 }
 
 /**
