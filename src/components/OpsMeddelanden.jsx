@@ -36,6 +36,7 @@ import { OpsMottagare } from "./OpsMottagare.jsx";
 import { OpsSkapaRubrik } from "./OpsSkapaRubrik.jsx";
 import { OpsCountBadge } from "./counter.jsx";
 import { TalkfaltKontext, useTalkfalt } from "./useTalkfalt.js";
+import { useDetaljStod, useOpsDetaljlage } from "./detaljlage.js";
 import { TalkPrickar } from "./TalkPrickar.jsx";
 import { talkOrd } from "../lib/talk.js";
 import { vidareISamtal } from "../lib/talkrost.js";
@@ -1163,6 +1164,10 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
   // ⛔ TRÅDAR BARA NÄR KÄLLAN HAR DEM (BÖR 2): en app som inte skickat `tradar` får varken knapp, märke eller trådvy.
   const medTradar = harTradar(kalla);
   const tradId = medTradar && vald?.samtal.slag === "grupp" ? (valtTrad !== undefined ? valtTrad : egenTrad) : null;
+  // ⛔ (cllp/lifehub.app#1468) EN ÖPPEN CHATT PÅ TELEFON ÄR EN DETALJ: skalet byter bottenrad och toppkapsel mot en smal rad med tillbaka och samtalets
+  // namn (`OpsSamtal` säger vilket). Ett nytt samtal, en tråd och ett ämne har egna rader tillbaka och är inte med i den här skivan.
+  const detaljStod = useDetaljStod();
+  const detaljSamtal = Boolean(detaljStod?.smal && vald && !vald.ej && !tradId && !iAmne && !nyttLage && !nyttAmneLage && !listadAgent);
   /**
    * ⛔ TILLÄGGET GÅR BARA TILL SAMTALET DET GÄLLER, OCH BARA NÄR DET STÅR ÖPPET (0.226.0, cllp/ops-framework#592). Ett annat samtals id
    * gör ingenting: texten hör till en tråd, och i en annan tråd hade den gått till fel människor. I en tråd under gruppchatten väntar det
@@ -1440,7 +1445,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
         aria-label={nyttLage ? t.nytt : vald ? rubrikFor(vald) : t.valjSamtal}
         className={cx("min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden bg-surface md:flex md:rounded-xl", hoger ? "flex" : "hidden")}
       >
-        {hoger && !(vald && tradId) && !iAmne ? (
+        {hoger && !(vald && tradId) && !iAmne && !detaljSamtal ? (
           /* Telefon: en rad "‹ Tillbaka" överst, som SS (`ChatInboxPanel.jsx:880-892`). Läget "nytt" har samma rad.
              ⛔ INTE I EN TRÅD (0.68.0): tråden har sin egen rad tillbaka till gruppchatten, och två rader tillbaka ovanför
              varandra, till två olika ställen, är samma sorts dubblering som den dubblerade hamburgaren i #164. */
@@ -1586,6 +1591,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             meddelandeHref={meddelandeHref}
             flerOmnamnbara={flerOmnamnbara}
             talIFaltet={talIFaltet}
+            detaljTillbaka={detaljSamtal ? { onTillbaka: () => valj(null), etikett: t.tillbaka } : undefined}
             {...(iAmne && amnesAgent ? { amne: { agentnamn: namnFor(amnesAgent), onTillbaka: () => valj(null, { agent: amnesAgent }), onAndrat: lasOm } } : {})}
           />
         ) : (
@@ -2950,6 +2956,7 @@ function kontrolleraTillagg(varde, vem, medSamtal) {
  * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalens slag vars skrivfält visar det sagda i fältet. Se `OpsMeddelanden`.
  * @param {{ agentnamn: string, onTillbaka: () => void, onAndrat?: () => void }} [props.amne] (0.106.0, #386) Samtalet är ett ämne med
  *   agenten: huvudet visar ämnets rubrik och Arkivera, och en rad överst leder tillbaka till agentens samtal. Kräver `amnen` på källan.
+ * @param {{ onTillbaka: () => void, etikett: string }} [props.detaljTillbaka] (cllp/lifehub.app#1468) `OpsMeddelanden` på telefon: samtalet är en detalj och säger det till skalet (`useOpsDetaljlage`), som ritar en smal rad med tillbaka, samtalets namn och åtgärderna sök och information. Samtalets egen rubrikrad ritas då inte. Utan propen, eller utanför ett skal, är samtalet som förut.
  * @param {boolean} [props.ny] (0.106.0) Ämnet är inte skrivet än (`nyttAmne`). Ingenting läses, och första Skicka skapar samtalet och
  *   meddelandet med `skickaIAmne`. Kräver `amne`.
  * @param {(samtal: import("../lib/samtal.js").Samtal, meddelande: any) => void} [props.onSkapat] (0.106.0) Anropas när ett nytt ämne skapats.
@@ -2959,7 +2966,7 @@ function kontrolleraTillagg(varde, vem, medSamtal) {
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende] (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny. Utan den finns inte raden.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string }) => Promise<unknown>} [props.onRedigera] (cllp/lifehub.app#1156, A03) Redigera eget meddelande, se `OpsMeddelanden`. Utan den finns inte raden.
  */
-export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastTill: lastTillProp, namnFor, medlemmar, onLast, onSkickat, utkast, onOppnaTrad, tradminne, fokusRot, onFokuserad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onVisaAgent, onForslag, onGorTillArende, onRedigera, meddelandeHref, flerOmnamnbara, amne: amneProp, ny = false, onSkapat, tillagg, talIFaltet: talIFaltetProp }) {
+export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastTill: lastTillProp, namnFor, medlemmar, onLast, onSkickat, utkast, onOppnaTrad, tradminne, fokusRot, onFokuserad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onVisaAgent, onForslag, onGorTillArende, onRedigera, meddelandeHref, flerOmnamnbara, amne: amneProp, ny = false, onSkapat, tillagg, talIFaltet: talIFaltetProp, detaljTillbaka }) {
   const talIFaltet = kontrolleraTalIFaltet(talIFaltetProp, "OpsSamtal");
   kontrolleraTillagg(tillagg, "OpsSamtal: tillagg", false);
   // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
@@ -3179,6 +3186,23 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
   }, [vagikon, forberedRost]);
   const privatRad = samtal.slag === "grupp" ? t.gruppRad : samtal.slag === "projekt" ? t.projektRad : agent ? t.agentRad : t.privatRad;
   const agentId = agent && onVisaAgent ? agentDeltagare(samtal, uid, medlemmar) : "";
+  // ⛔ (cllp/lifehub.app#1468) Med `detaljTillbaka` (OpsMeddelanden på telefon) säger samtalet till skalet att det är en detalj. Skalets smala rad bär då
+  // tillbaka, samtalets namn och de två åtgärder som får plats (sök och information), och samtalets egen rubrikrad ritas inte. Mejl och tysta notiser
+  // nås inte härifrån på telefon i den här skivan.
+  const iDetalj = useOpsDetaljlage(
+    detaljTillbaka && !amne
+      ? {
+          titel: rubrik || t.samtalUtanText,
+          undertitel: privatRad,
+          onTillbaka: detaljTillbaka.onTillbaka,
+          tillbakaEtikett: detaljTillbaka.etikett,
+          atgarder: [
+            { etikett: t.sokISamtalet, ikon: <SokIkon size={20} />, onClick: () => (sok.oppen ? sok.stang() : sok.oppna()), expanded: sok.oppen },
+            { etikett: t.chattinfo, ikon: <PanelIkon size={20} />, onClick: () => setInfo((v) => !v), expanded: info },
+          ],
+        }
+      : null,
+  );
 
   return (
     <OpsSprakProvider sprak={sprak}>
@@ -3196,6 +3220,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
           <span className="min-w-0 truncate">{amne.agentnamn}</span>
         </button>
       ) : null}
+      {iDetalj ? null : (
       <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
         {amne ? (
           <>
@@ -3261,6 +3286,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
           </Verktygsknapp>
         </div>
       </header>
+      )}
       {sok.oppen ? <Sokrad sok={sok} antal={alla.length} kanFinnasAldre={historik.kanFinnasAldre} texter={t} /> : null}
       <Fastarad fasta={fasta} kalla={kalla} sid={samtal.id} laddade={alla} uid={uid} namnFor={namnFor} texter={t} />
 
