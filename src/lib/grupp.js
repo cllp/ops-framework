@@ -185,6 +185,8 @@ export const MAX_PRESENTATION = 500;
  *   adressen inte är känd, och alltid för en agent.
  * @property {string} [agentAv] Ägarens uid när medlemmen är en inbjuden agent (ADR 0002 skiva 4, cllp/lifehub.app#1415). Bara på
  *   `typ: "agent"`, och aldrig på gruppens egen agent (`agent_<grupp>`). Utelämnad annars. Ägarens namn står aldrig här, se `agentensAgare`.
+ * @property {boolean} [andraFarSkrivaPrivat] (cllp/lifehub.app#1430) Växeln "Andra i gruppen får skriva privat till agenten". Bara på en inbjuden agent (`agentAv`), av som förval
+ *   (utelämnad är av). Ägaren får alltid skriva privat till sin agent. Se `farSkrivaPrivatTillAgent`.
  */
 
 /**
@@ -339,7 +341,7 @@ export const GRUPPFALT = ["id", ...AGARGRUPPFALT, "skapadAv"];
  * roll, och vyerna för att skriva "agent för <ägaren>". Bara ägarens uid står här: namnet läses ur ägarens eget medlemskap i
  * samma grupp, så att ett namnbyte inte lämnar en gammal kopia kvar på agentens rad (regel 2).
  */
-export const MEDLEMSKAPSFALT = ["id", "userId", "groupId", "roll", "typ", "status", "namn", "bild", "epost", "agentAv"];
+export const MEDLEMSKAPSFALT = ["id", "userId", "groupId", "roll", "typ", "status", "namn", "bild", "epost", "agentAv", "andraFarSkrivaPrivat"];
 /*
  * ⛔ `mejlId` (0.234.0). CP 2026-11-16: "Inbjudan status, om den inte har svarat." och "vi måste kunna läsa mailkön". Appen sparar en referens till köns
  * rad i `mejl`: `null` när inbjudan skapas och när den skickas om, rad-id:t när brevet är köat. Utan fältet i listan hade `byggInbjudan` avvisat varje sådan rad.
@@ -903,6 +905,7 @@ export function byggMedlemskap(d) {
    */
   const epost = typ === "agent" || status === "avslutad" ? "" : rensa(rad.epost).toLowerCase();
   const agentAv = agentensAgarUid(rad.agentAv, { id, typ, userId, groupId });
+  const andraPrivat = andraFarSkrivaPrivatUr(rad.andraFarSkrivaPrivat, { id, agentAv });
   return Object.freeze({
     id,
     userId,
@@ -914,7 +917,26 @@ export function byggMedlemskap(d) {
     bild: rensa(rad.bild),
     ...(epost ? { epost } : {}),
     ...(agentAv ? { agentAv } : {}),
+    ...(andraPrivat !== undefined ? { andraFarSkrivaPrivat: andraPrivat } : {}),
   });
+}
+
+/**
+ * Prövar växeln `andraFarSkrivaPrivat` på ett medlemskap (cllp/lifehub.app#1430): ett riktigt `true` eller `false`, och bara på en inbjuden agent.
+ *
+ * ⛔ BARA EN INBJUDEN AGENT HAR EN ÄGARE SOM KAN SLÅ PÅ DEN. På en person eller på gruppens egen agent (som hör till gruppen och alltid går att skriva till) vore fältet en växel som
+ * ingenting läser, och en rad som ser inställd ut utan att vara det. Den kastar i stället för att tyst släppa fältet. ⛔ INGET ANNAT ÄN EN BOOLEAN: texten "true" hade lästs som sann av ett
+ * `Boolean()` någonstans, och en växel som ger tillträde ska aldrig vara löst typad.
+ *
+ * @param {unknown} varde
+ * @param {{ id: string, agentAv: string }} rad
+ * @returns {boolean | undefined} `undefined` när fältet saknas.
+ */
+function andraFarSkrivaPrivatUr(varde, { id, agentAv }) {
+  if (varde === undefined || varde === null) return undefined;
+  if (typeof varde !== "boolean") throw new Error(`memberships: andraFarSkrivaPrivat för "${id}" ska vara true eller false, inte ${typeof varde}.`);
+  if (!agentAv) throw new Error(`memberships: andraFarSkrivaPrivat för "${id}" finns bara för en inbjuden agent (agentAv). Gruppens egen agent går alltid att skriva till, och en person är ingen agent.`);
+  return varde;
 }
 
 /**
@@ -950,6 +972,25 @@ function agentensAgarUid(varde, { id, typ, userId, groupId }) {
  */
 export function arInbjudenAgent(m) {
   return Boolean(m) && m?.typ === "agent" && typeof m?.agentAv === "string" && m.agentAv.trim() !== "";
+}
+
+/**
+ * Får `uid` starta och föra ett privat samtal med agenten (cllp/lifehub.app#1430, CP 2026-12-17)?
+ *
+ * ⛔ GRUPPENS EGEN AGENT: alla aktiva i gruppen, som förut. ⛔ EN INBJUDEN AGENT: ägaren (`agentAv`) alltid, andra bara när växeln `andraFarSkrivaPrivat` är på. Av som förval, och bara ett
+ * riktigt `true` räknas. En agent som inte är aktiv, eller en rad som inte är en agent, ger nej. Alla i gruppen kan fortfarande nämna agenten med @ i gruppens rum: det här gäller bara det privata samtalet.
+ *
+ * ⛔ DET HÄR ÄR VAD VYERNA ERBJUDER, INTE GRÄNSEN. Gränsen är appens server (vem som väcks och vem som läser), som prövar samma sak mot raden som den står just då.
+ *
+ * @param {{ typ?: unknown, status?: unknown, agentAv?: unknown, andraFarSkrivaPrivat?: unknown } | null | undefined} agent
+ * @param {unknown} uid
+ * @returns {boolean}
+ */
+export function farSkrivaPrivatTillAgent(agent, uid) {
+  if (!agent || agent.typ !== "agent" || (agent.status ?? "aktiv") !== "aktiv") return false;
+  if (!arInbjudenAgent(agent)) return true;
+  if (typeof uid !== "string" || !uid) return false;
+  return String(agent.agentAv).trim() === uid || agent.andraFarSkrivaPrivat === true;
 }
 
 /**

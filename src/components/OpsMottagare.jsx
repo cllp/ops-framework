@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { cx } from "../lib/cx.js";
 import { GASTNAMNLOS, arGastId } from "../lib/gast.js";
-import { arInbjudenAgent } from "../lib/grupp.js";
+import { arInbjudenAgent, farSkrivaPrivatTillAgent } from "../lib/grupp.js";
 import { forvalda } from "../lib/ord.js";
 import { AgentIkon, BockIkon, GruppIkon } from "./icons.jsx";
 import { ORD_OPSGASTMOTTAGARE } from "./OpsGastMottagare.jsx";
@@ -82,8 +82,11 @@ export function OpsMottagare({
   const personer = aktiva
     .filter((m) => (m.typ ?? "person") === "person" && (lage === "arende" || m.userId !== uid))
     .sort((a, b) => personnamn(a.namn, a.userId, a.epost).text.localeCompare(personnamn(b.namn, b.userId, b.epost).text, "sv"));
-  // ⛔ Gruppens egen agent, aldrig en inbjuden (`agentAv`, ADR 0002 skiva 4): den är en persons, och man skriver inte privat till den här.
-  const agent = aktiva.find((m) => m.typ === "agent" && !arInbjudenAgent(m));
+  /*
+   * ⛔ GRUPPENS EGEN AGENT, OCH I ETT PRIVAT SAMTAL EN INBJUDEN AGENT BARA FÖR DEN SOM FÅR SKRIVA PRIVAT TILL DEN (`agentAv`, ADR 0002 skiva 4, #1430). Ett ärende tilldelas bara gruppens egen agent: en inbjuden
+   * agent är en persons, och att ge den ett ärende är ett annat beslut än att skriva till den. I ett privat samtal är ägaren alltid med, och andra när växeln `andraFarSkrivaPrivat` på agentens medlemskap är på.
+   */
+  const agenter = aktiva.filter((m) => m.typ === "agent" && (lage === "person" ? farSkrivaPrivatTillAgent(m, uid) : !arInbjudenAgent(m)));
 
   /** @type {Array<{ nyckel: string, varde: import("../lib/samtal.js").Arendemottagare, namn: string, saknas?: boolean, gast?: boolean, ikon: import("react").ReactNode }>} */
   const rader = [];
@@ -107,8 +110,8 @@ export function OpsMottagare({
       ikon: <OpsIdentity name={namn} seed={p.userId} imageUrl={p.bild || undefined} size="sm" rund />,
     });
   }
-  if (agent) {
-    rader.push({ nyckel: "agent", varde: { slag: "agent", uid: agent.userId }, namn: agent.namn || agentNamn, ikon: <OpsIdentity name={agentNamn} seed={agent.userId} size="sm" icon={AgentIkon} rund /> });
+  for (const agent of lage === "arende" ? agenter.slice(0, 1) : agenter) {
+    rader.push({ nyckel: `agent:${agent.userId}`, varde: { slag: "agent", uid: agent.userId }, namn: agent.namn || agentNamn, ikon: <OpsIdentity name={agentNamn} seed={agent.userId} size="sm" icon={AgentIkon} rund /> });
   }
 
   if (lage === "arende") {
@@ -124,7 +127,15 @@ export function OpsMottagare({
     }
   }
 
-  const vald = value ? (value.slag === "person" ? `person:${value.uid}` : value.slag === "gast" ? `gast:${value.gastId}` : value.slag) : null;
+  const vald = value
+    ? value.slag === "person"
+      ? `person:${value.uid}`
+      : value.slag === "gast"
+        ? `gast:${value.gastId}`
+        : value.slag === "agent"
+          ? `agent:${value.uid ?? agenter[0]?.userId ?? ""}`
+          : value.slag
+    : null;
 
   if (rader.length === 0) {
     return <p className="m-0 text-etikett text-ink-secondary">{tomText}</p>;
