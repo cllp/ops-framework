@@ -19,6 +19,7 @@ import { HandelseFlytta } from "./HandelseFlytta.jsx";
 import { HandelseKopiera } from "./HandelseKopiera.jsx";
 import { Ursprungsrad } from "./Ursprungsrad.jsx";
 import { Knapprad } from "./Knapprad.jsx";
+import { useOpsDetaljlage } from "./detaljlage.js";
 
 /**
  * Händelsepanelen: en händelse på en egen sida, med Tillbaka överst (0.40.0, #214).
@@ -315,12 +316,22 @@ function OpsHandelsePanelRitad({
     throw new Error("OpsHandelsePanel: händelsen kräver svar (kravSvar) men panelen fick inget `svar`. Utan det visas en händelse som frågar utan frågan, och ingen kan svara.");
   }
 
-  const kolumn = "mx-auto flex w-full max-w-4xl flex-col px-4 pt-2 pb-8 md:pt-4";
+  // ⛔ (cllp/lifehub.app#1473) EN HÄNDELSE PÅ TELEFON ÄR EN DETALJ: skalets smala rad bär tillbaka, titeln, statusen som underrad och pennan som åtgärd. Titeln
+  // står kvar i sidan för skärmläsare (`sr-only`), och statusen och pennan ritas inte två gånger.
+  const iDetalj = useOpsDetaljlage({
+    titel: handelse?.titel?.trim() ? handelse.titel : laddar ? laddarEtikett : saknasTitel,
+    undertitel: handelse?.status ? statusWords[handelse.status] || undefined : undefined,
+    onTillbaka,
+    tillbakaEtikett,
+    atgarder: handelse && onRedigera ? [{ etikett: redigeraEtikett, ikon: <AndraIkon size={20} />, onClick: onRedigera }] : [],
+  });
+
+  const kolumn = cx("mx-auto flex w-full max-w-4xl flex-col px-4 pb-8 md:pt-4", iDetalj ? "pt-3" : "pt-2");
 
   if (!handelse) {
     return (
       <section ref={ref} tabIndex={-1} aria-label={laddar ? laddarEtikett : saknasTitel} data-handelsepanel="" className={cx(kolumn, "outline-none")}>
-        <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />
+        {iDetalj ? null : <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />}
         <div className="mt-2">
           {laddar ? <OpsEmpty title={laddarEtikett} busy busyLabel={laddarEtikett} /> : <OpsEmpty title={saknasTitel} description={saknasText} />}
         </div>
@@ -362,8 +373,8 @@ function OpsHandelsePanelRitad({
   return (
     <section ref={ref} tabIndex={-1} aria-labelledby={rubrikId} data-handelsepanel="" className={cx(kolumn, "outline-none", knapprad && "min-h-full")}>
       {/* ⛔ SS `mb-2 sm:mb-4` under raden: luften bor i raden och inte i rubriken, så den följer med om raden byts. Frågetecknet till höger. */}
-      <div className="flex items-start justify-between gap-3 md:mb-2">
-        <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />
+      <div className={cx("flex items-start justify-between gap-3 md:mb-2", iDetalj && hjalptext.length === 0 && "hidden")}>
+        {iDetalj ? <span /> : <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />}
         {hjalptext.length > 0 ? (
           <div data-handelsehjalp="" className="flex min-w-0 flex-col items-end text-right">
             <OpsHelp title={null} label={hjalpEtikett}>
@@ -379,10 +390,10 @@ function OpsHandelsePanelRitad({
         {kantklass ? <span aria-hidden="true" data-handelsekant="" className={cx("my-1 w-0.75 shrink-0 self-stretch rounded-full", kantklass)} /> : null}
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-start justify-between gap-3">
-            <h1 id={rubrikId} className="m-0 min-w-0 flex-1 text-titel leading-tight text-ink wrap-anywhere md:text-sida">
+            <h1 id={rubrikId} className={cx("m-0 min-w-0 flex-1 text-titel leading-tight text-ink wrap-anywhere md:text-sida", iDetalj && "sr-only")}>
               {handelse.titel}
             </h1>
-            {handelse.status ? (
+            {handelse.status && !iDetalj ? (
               <span data-handelsestatus="" className="flex shrink-0 items-center gap-1.5 pt-0.5 text-meta font-medium text-ink-secondary">
                 <OpsStatusDot status={handelse.status} label={statusord} />
                 {/* ⛔ ORDET SYNS HÄR, och inte bara för skärmläsaren: på en egen sida finns plats. `akut` skriver `OpsStatusDot` ut själv. */}
@@ -390,9 +401,9 @@ function OpsHandelsePanelRitad({
               </span>
             ) : null}
             {/* ⛔ PENNAN STÅR I TITELRADEN, TILL HÖGER OM STATUSEN (SS `EventDetailInlinePanel.jsx:84-86`). Under md är träffytan 44 px. */}
-            {onRedigera || atgarder ? (
+            {(onRedigera && !iDetalj) || atgarder ? (
               <div className="flex shrink-0 items-center gap-1">
-                {onRedigera ? (
+                {onRedigera && !iDetalj ? (
                   <button
                     type="button"
                     data-handelse-redigera=""

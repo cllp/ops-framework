@@ -8,6 +8,7 @@ import { OpsMedlemsrad } from "./OpsMedlemsrad.jsx";
 import { OpsSwitch } from "./OpsToggle.jsx";
 import { usePersonnamn } from "./usePersonnamn.js";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
+import { useOpsDetaljlage } from "./detaljlage.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { AgentIkon, AndraIkon, KugghjulIkon, MeddelandeIkon, PersonIkon, PlatsIkon } from "./icons.jsx";
 
@@ -136,9 +137,13 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
     </button>
   ) : null;
 
+  // ⛔ (cllp/lifehub.app#1473) GRUPPENS SIDA PÅ TELEFON ÄR EN DETALJ (med `onTillbaka`): skalets smala rad bär tillbaka och gruppens namn, och sidans egen
+  // "Tillbaka" ritas inte. Märket och namnet under står kvar, det är sidans innehåll.
+  const iDetalj = useOpsDetaljlage(typeof onTillbaka === "function" ? { titel: namn.trim() ? namn : t.tillbaka, onTillbaka, tillbakaEtikett: t.tillbaka } : null);
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-col px-4 pt-6 pb-6 sm:px-5" data-gruppsida="">
-      {onTillbaka ? (
+    <div className={cx("mx-auto flex w-full max-w-3xl min-w-0 flex-col px-4 pb-6 sm:px-5", iDetalj ? "pt-3" : "pt-6")} data-gruppsida="">
+      {onTillbaka && !iDetalj ? (
         <TillbakaKnapp onClick={onTillbaka} etikett={t.tillbaka} className="mb-3 shrink-0 self-start" />
       ) : null}
 

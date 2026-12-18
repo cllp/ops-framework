@@ -16,6 +16,7 @@ import { OpsTable } from "./OpsTable.jsx";
 import { OpsSwitch } from "./OpsToggle.jsx";
 import { OpsView } from "./OpsView.jsx";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
+import { useOpsDetaljlage } from "./detaljlage.js";
 import { arInstallningslage } from "../lib/apparark.js";
 import { MAX_LANGTEXTVARDE, MAX_LANKVARDE, MAX_TEXTVARDE, validateBeskrivning, validateRad } from "../lib/beskrivenapp.js";
 import { farAndra, normaliseraAdress } from "../lib/bibliotek.js";
@@ -620,11 +621,15 @@ function Radformular({ b, lista, rad, kan, medlemmar, sprak, rubrik, onStang, on
   const skaparNamn = stampel ? namnMedVia(kapa(stampel.namn, MAX_SKAPARNAMN), stampel.via, sprak) : "";
   const skapare = skaparNamn ? fyll(t("skapadAv"), { namn: skaparNamn }) : rad ? t("skaparSaknas") : "";
 
+  // ⛔ (cllp/lifehub.app#1473) EN ÖPPEN RAD PÅ TELEFON ÄR EN DETALJ: skalets smala rad bär tillbaka till listan, radens rubrik och listans namn. Sidan ritar då
+  // varken egen "Tillbaka" eller synlig rubrik, och skaparraden står kvar.
+  const iDetalj = useOpsDetaljlage({ titel: rubrik?.trim() ? rubrik : lista.namn, undertitel: lista.namn, onTillbaka: onStang, tillbakaEtikett: t("tillbaka") });
+
   return (
     <div data-beskriven-app-rad={rad?.id ?? "ny"} className="flex min-w-0 flex-col gap-4">
       <header className="flex min-w-0 flex-col gap-3">
-        <TillbakaKnapp onClick={onStang} etikett={t("tillbaka")} className="self-start" />
-        <h1 className="m-0 min-w-0 text-rubrik text-ink wrap-anywhere">{rubrik}</h1>
+        {iDetalj ? null : <TillbakaKnapp onClick={onStang} etikett={t("tillbaka")} className="self-start" />}
+        <h1 className={cx("m-0 min-w-0 text-rubrik text-ink wrap-anywhere", iDetalj && "sr-only")}>{rubrik}</h1>
         <p className="m-0 text-meta text-ink-muted">{lista.namn}{skapare ? ` · ${skapare}` : ""}</p>
       </header>
       {!kan && rad ? <p data-beskriven-app-baralas="" className="m-0 text-meta text-ink-muted">{t("baraLas")}</p> : null}

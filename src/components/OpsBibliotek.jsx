@@ -71,6 +71,7 @@ import { useKopiera, useKortVisning } from "./useKopiera.js";
 import { ordet } from "../lib/ord.js";
 import { skaparensNamn } from "../lib/skapare.js";
 import { talkOrd } from "../lib/talk.js";
+import { useOpsDetaljlage } from "./detaljlage.js";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 import { ModulLageKnapp, OpsModulRam, kravRam } from "./OpsModulRam.jsx";
 import { OpsView } from "./OpsView.jsx";
@@ -4316,16 +4317,19 @@ function detaljMeta(post, skaparNamn, sprak) {
  * @param {{ onTillbaka: () => void, tillbakaEtikett: string, ikon: import("react").ReactNode, rubrik: string, meta?: string, markering?: import("react").ReactNode, meny?: import("react").ReactNode }} props
  */
 function BibliotekDetaljHuvud({ onTillbaka, tillbakaEtikett, ikon, rubrik, meta = "", markering = null, meny = null }) {
+  // ⛔ (cllp/lifehub.app#1473) EN ÖPPEN POST PÅ TELEFON ÄR EN DETALJ: skalets smala rad bär tillbaka och rubriken. Raden här behåller bara det skalet inte kan rita
+  // (ikonen, markeringen och menyn), och rubriken står kvar för skärmläsare.
+  const iDetalj = useOpsDetaljlage({ titel: rubrik?.trim() ? rubrik : tillbakaEtikett, onTillbaka, tillbakaEtikett });
   return (
     <header data-bibliotek-detaljhuvud="" className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 items-center gap-2">
-        <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />
+        {iDetalj ? null : <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />}
         <span className="shrink-0">{ikon}</span>
         <span className="min-w-0 flex-1" aria-hidden="true" />
         {markering}
         {meny}
       </div>
-      <h1 className="m-0 min-w-0 text-rubrik text-ink wrap-anywhere">{rubrik}</h1>
+      <h1 className={cx("m-0 min-w-0 text-rubrik text-ink wrap-anywhere", iDetalj && "sr-only")}>{rubrik}</h1>
       {meta ? <p data-bibliotek-meta="" className="m-0 text-meta text-ink-muted">{meta}</p> : null}
     </header>
   );
