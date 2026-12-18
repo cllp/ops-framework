@@ -480,9 +480,12 @@ async function chattensNattskiva() {
         krav(!/[*`]/.test(citat.text) && citat.text.includes("titta på fakturan"), `${namn}: citatet visar markdownens tecken (${citat.text}).`);
         krav(citat.text.startsWith("Bo Lind: Hej Anna!") && citat.ovanforBubbla && citat.inom, `${namn}: citatet ska stå ovanför svaret och inom loggen (${JSON.stringify(citat)}).`);
         if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `chatt-5-citat-${vp.width}.png`) });
-        const sk = await page.locator("[data-sok-samtal]").boundingBox();
+        // (cllp/lifehub.app#1468) På telefon är samtalet ett detaljläge: Sök i samtalet är en av de två åtgärderna i skalets smala rad, inte i samtalets
+        // egen rubrikrad. Samma krav på 44 px träffyta, samma sökning.
+        const sokKnapp = page.locator(telefon ? '[data-ops-detaljrad] [data-ops-detalj-atgard][aria-label="Sök i samtalet"]' : "[data-sok-samtal]");
+        const sk = await sokKnapp.boundingBox();
         krav(!!sk && sk.width >= 43.5 && sk.height >= 43.5, `${namn}: Sök i samtalet har ${sk?.width}x${sk?.height} px.`);
-        await page.locator("[data-sok-samtal]").click();
+        await sokKnapp.click();
         await page.keyboard.type("fakturan");
         await page.waitForTimeout(200);
         const sok = await page.evaluate(() => {
@@ -4991,20 +4994,43 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       const form = /** @type {HTMLElement} */ (vy.querySelector("form"));
       const lista = /** @type {HTMLElement} */ (document.querySelector("[data-samtalslista]"));
       const tillbaka = [...document.querySelectorAll("button")].find((x) => (x.textContent || "").trim() === "Tillbaka" && getComputedStyle(x).display !== "none");
+      // ⛔ (cllp/lifehub.app#1468) På telefon är en öppen chatt en DETALJ: skalets smala rad (`[data-ops-detaljrad]`) bär tillbaka, samtalets namn och
+      // samtalets slag som undertitel, och samtalets egen rubrikrad (med `[data-privat-rad]`) ritas inte. Slaget ska synas, nu i den smala raden.
+      const detalj = document.querySelector("[data-ops-detaljrad]");
+      const detaljUnder = detalj ? detalj.querySelector("[data-ops-detalj-undertitel]") : null;
+      const detaljTillbaka = detalj ? /** @type {HTMLElement | null} */ (detalj.querySelector("[data-ops-detalj-tillbaka]")) : null;
+      const slagEl = rad || detaljUnder;
+      const probe = (/** @type {string} */ hojd) => { const p = document.createElement("div"); p.style.cssText = `position:fixed;visibility:hidden;width:1px;height:${hojd}`; (document.querySelector("[data-ops-detaljlage]") || document.body).appendChild(p); const h = p.getBoundingClientRect().height; p.remove(); return h; };
       return {
-        privatRad: rad ? (rad.textContent || "").trim() : null,
-        privatSynlig: rad ? b(rad).height > 0 : false,
+        privatRad: slagEl ? (slagEl.textContent || "").trim() : null,
+        privatSynlig: slagEl ? b(slagEl).height > 0 : false,
+        detalj: detalj ? {
+          titel: (detalj.querySelector("[data-ops-detalj-titel]")?.textContent || "").trim(),
+          atgarder: detalj.querySelectorAll("[data-ops-detalj-atgard]").length,
+          sok: !!detalj.querySelector('[data-ops-detalj-atgard][aria-label="Sök i samtalet"]'),
+          tillbakaSynlig: !!detaljTillbaka && b(detaljTillbaka).width > 0,
+          egenRad: !!vy.querySelector("[data-privat-rad]"),
+        } : null,
+        bottenrad: !!document.querySelector("nav[data-ops-bottenrad]") && getComputedStyle(/** @type {Element} */ (document.querySelector("nav[data-ops-bottenrad]"))).display !== "none",
+        navH: probe("var(--bottom-nav-h)"),
+        safeBotten: probe("var(--safe-bottom, 0px)"),
         bubblor,
         formNederkant: b(form).bottom,
         vyNederkant: b(vy).bottom,
         listaSynlig: getComputedStyle(lista).display !== "none",
-        tillbaka: !!tillbaka,
+        tillbaka: !!tillbaka || !!(detaljTillbaka && b(detaljTillbaka).width > 0),
         vh: window.innerHeight,
       };
     });
-    const bottenrad = vp.width < 768 ? 64 : 0;
+    // (cllp/lifehub.app#1468) Ett öppet samtal på telefon är ett detaljläge: ingen bottenrad (0 px), skrivfältet längst ned i fönstret med den säkra ytan.
+    // I läget "nytt" nedan finns bottenraden kvar, så där räknas den (`bottenrad`).
+    let bottenrad = 0;
     matt.push(`${namn}, privat samtal: rad "${samtal.privatRad}", bubblor ${JSON.stringify(samtal.bubblor)}, skrivfältets nederkant ${samtal.formNederkant} (ytans ${samtal.vyNederkant}, fönstret ${samtal.vh}), listan ${samtal.listaSynlig ? "synlig" : "dold"}, Tillbaka ${samtal.tillbaka ? "synlig" : "saknas"}`);
-    krav(samtal.privatRad === "Bara ni två ser det här" && samtal.privatSynlig, `${namn}: samtalets huvud säger "${samtal.privatRad}", väntat "Bara ni två ser det här" synligt (CP:s beslut 1).`);
+    krav(samtal.privatRad === "Bara ni två ser det här" && samtal.privatSynlig, `${namn}: samtalets huvud säger "${samtal.privatRad}", väntat "Bara ni två ser det här" synligt (CP:s beslut 1; på telefon i den smala radens undertitel, #1468).`);
+    if (vp.width < 768) {
+      krav(!!samtal.detalj && samtal.detalj.titel.length > 0 && samtal.detalj.tillbakaSynlig && samtal.detalj.sok && samtal.detalj.atgarder === 2 && !samtal.detalj.egenRad, `${namn}: detaljläget på telefon (#1468): den smala raden ska bära samtalets namn, Tillbaka och två åtgärder (Sök i samtalet och Chattinfo) och samtalets egen rubrikrad ska inte ritas (${JSON.stringify(samtal.detalj)}).`);
+      krav(!samtal.bottenrad && samtal.navH === 0, `${namn}: detaljläget på telefon (#1468) ska inte ha någon bottenrad (finns ${samtal.bottenrad}, --bottom-nav-h ${samtal.navH}).`);
+    }
     krav(samtal.bubblor.length >= 3, `${namn}: ${samtal.bubblor.length} bubblor, väntat minst 3. Golv.`);
     for (const bu of samtal.bubblor) {
       krav(bu.bg !== bu.yta && !/rgba\(0, 0, 0, 0\)|transparent/.test(bu.bg), `${namn}: bubblan (${bu.slag}) har bakgrunden ${bu.bg} på ytan ${bu.yta}. En bubbla i samma färg som ytan är text utan bubbla (SS --color-chat-bubble-other-bg).`);
@@ -5013,16 +5039,32 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       else krav(bu.v < 60 && bu.h > bu.v, `${namn}: en annans bubbla ligger ${bu.v.toFixed(0)} px från vänster och ${bu.h.toFixed(0)} från höger, väntat till vänster.`);
     }
     krav(Math.abs(samtal.formNederkant - samtal.vyNederkant) < 1.5, `${namn}: skrivfältet slutar ${samtal.formNederkant}, samtalsytan ${samtal.vyNederkant}. Det ska ligga längst ned.`);
-    krav(samtal.formNederkant <= samtal.vh - bottenrad + 0.5, `${namn}: skrivfältet slutar ${samtal.formNederkant}, under ${samtal.vh - bottenrad} (fönstret minus bottenraden).`);
-    if (vp.width < 768) krav(!samtal.listaSynlig && samtal.tillbaka, `${namn}: på telefon ska listan döljas (${samtal.listaSynlig ? "synlig" : "dold"}) och Tillbaka synas (${samtal.tillbaka}).`);
+    // (#1468) Utan bottenrad: skrivfältet slutar högst vid fönstrets underkant minus den säkra ytan, och på telefon inte långt över den (ingen tom remsa där bottenraden satt).
+    krav(samtal.formNederkant <= samtal.vh - samtal.safeBotten + 0.5, `${namn}: skrivfältet slutar ${samtal.formNederkant}, under ${samtal.vh - samtal.safeBotten} (fönstret minus säker yta; ingen bottenrad i detaljläget).`);
+    if (vp.width < 768) krav(samtal.formNederkant >= samtal.vh - samtal.safeBotten - 40, `${namn}: skrivfältet slutar ${samtal.formNederkant}, långt över fönstrets underkant ${samtal.vh - samtal.safeBotten}. Utan bottenrad ska det ligga längst ned (#1468).`);
+    if (vp.width < 768) krav(!samtal.listaSynlig && samtal.tillbaka, `${namn}: på telefon ska listan döljas (${samtal.listaSynlig ? "synlig" : "dold"}) och Tillbaka synas, i den smala raden (${samtal.tillbaka}).`);
     krav((await over()) <= 0, `${namn}: sidan flödar över ${await over()} px horisontellt.`);
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `meddelanden-samtal-${vp.width}.png`) });
 
-    // (d) Nytt meddelande ur plusset. På telefon är det bottenradens plus (ett ark), på dator huvudets.
-    if (vp.width < 768) await page.locator('nav button[aria-label="Skapa"]').last().click();
-    else await page.getByRole("button", { name: "Skapa" }).first().click();
-    // Plussets rad, inte knappen i listans huvud: den som inte ligger i Meddelanden.
-    await page.locator('xpath=//button[normalize-space()="Nytt meddelande"][not(ancestor::*[@data-ops-meddelanden])]').last().click();
+    // (d) Nytt meddelande ur plusset. (cllp/lifehub.app#1476) Textknappen i rubrikraden är borta: "Nytt meddelande" är ett litet runt plus
+    // (`[data-nytt-meddelande]`) direkt efter switchen Alla/Olästa, och det är ingången här, på telefon och på dator. (cllp/lifehub.app#1468) På telefon
+    // är det öppna samtalet ett detaljläge utan bottenrad, så vi går först tillbaka till listan med den smala radens Tillbaka.
+    if (vp.width < 768) {
+      await page.locator("[data-ops-detalj-tillbaka]").click();
+      await page.waitForSelector("[data-nytt-meddelande]", { timeout: 4000 });
+    }
+    const plusar = await page.evaluate(() => {
+      const p = /** @type {HTMLElement | null} */ (document.querySelector("[data-nytt-meddelande]"));
+      const sw = p ? p.previousElementSibling : null;
+      const r = p ? p.getBoundingClientRect() : null;
+      const sr = sw ? sw.getBoundingClientRect() : null;
+      return { antal: document.querySelectorAll("[data-nytt-meddelande]").length, etikett: p ? p.getAttribute("aria-label") : null, rund: p && r ? parseFloat(getComputedStyle(p).borderTopLeftRadius) >= r.height / 2 - 0.5 : false, efterSwitchen: !!(r && sr && Math.abs(r.top - sr.top) < 8 && r.left >= sr.right - 0.5 && r.left - sr.right < 24), textknapp: [...document.querySelectorAll("[data-ops-meddelanden] button")].some((x) => (x.textContent || "").trim() === "Nytt meddelande") };
+    });
+    matt.push(`${namn}, plusset: ${JSON.stringify(plusar)}`);
+    krav(plusar.antal === 1 && plusar.etikett === "Nytt meddelande" && plusar.rund && plusar.efterSwitchen && !plusar.textknapp, `${namn}: Nytt meddelande ska vara ett litet runt plus precis efter switchen och ingen textknapp i rubrikraden (#1476) (${JSON.stringify(plusar)}).`);
+    await page.locator("[data-nytt-meddelande]").click();
+    // Läget "nytt" har sin egen rad tillbaka och bottenraden kvar på telefon.
+    bottenrad = vp.width < 768 ? 64 : 0;
     const nyttRegion = page.locator("[data-ops-meddelanden]").getByRole("region", { name: "Nytt meddelande" });
     await nyttRegion.waitFor({ timeout: 4000 });
     await page.waitForTimeout(150);
@@ -5049,7 +5091,8 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
           ordning: grupp && rad && form ? b(grupp).bottom <= b(rad).top + 0.5 && b(rad).bottom <= b(form).top + 0.5 : false,
           formNederkant: form ? b(form).bottom : null,
           trad: h.querySelector("[data-ops-samtal]")?.getAttribute("data-ops-samtal") ?? null,
-          tradRubrik: h.querySelector("[data-ops-samtal] h3")?.textContent ?? null,
+          // (#1468) På telefon är tråden en detalj: rubriken står i skalets smala rad (`[data-ops-detalj-titel]`), inte i samtalets egen rubrikrad.
+          tradRubrik: h.querySelector("[data-ops-samtal] h3")?.textContent ?? document.querySelector("[data-ops-detaljrad] [data-ops-detalj-titel]")?.textContent ?? null,
           bubblor: [...h.querySelectorAll("[data-meddelande]")].map((m) => (m.textContent || "").trim()),
           rader: [...document.querySelectorAll("[data-samtalsrad]")].map((r) => (r.textContent || "").trim()),
           tillbaka: !!tillbaka,
@@ -5243,7 +5286,8 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     const radfarg = await farg('[data-samtalsrad="grupp"] [role=img]');
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `ny-grupp-lista-${vp.width}.png`) });
 
-    await page.locator("[data-ops-meddelanden] button", { hasText: "Nytt meddelande" }).first().click();
+    // (cllp/lifehub.app#1476) Plusset efter switchen, inte en textknapp i rubrikraden.
+    await page.locator("[data-ops-meddelanden] [data-nytt-meddelande]").first().click();
     await page.waitForSelector("[data-ops-nytt] [role=radio]", { timeout: 4000 });
     const val = await page.evaluate(() => [...document.querySelectorAll("[data-ops-nytt] [role=radio]")].map((r) => (r.textContent || "").trim()));
     matt.push(`${namn}, Till: ${JSON.stringify(val)}`);

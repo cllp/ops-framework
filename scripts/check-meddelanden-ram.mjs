@@ -49,7 +49,12 @@ try {
    const falt = page.locator('[data-skrivfalt] textarea'); await falt.waitFor();
    await falt.fill('Ett oskickat provutkast');
    const skriv = await box(page.locator('[data-skrivfalt]'));
-   assert(skriv.bottom<=bottom+1, 'skrivfältet får inte ligga under bottenraden');
+   // (cllp/lifehub.app#1468) På telefon är ett öppet samtal ett detaljläge utan bottenrad: skrivfältet ligger längst ned i fönstret (högst 900 px, den säkra ytan är 0 här) och
+   // det ska inte finnas någon bottenrad. På dator och i listan gäller bottenraden/fönstret som förut.
+   if (width<768) {
+    assert.equal(await page.locator('[data-ops-bottenrad]').count(),0,'detaljläget ska inte rita någon bottenrad');
+    assert(skriv.bottom<=900+1&&skriv.bottom>=900-40,'skrivfältet ska ligga längst ned i fönstret utan bottenrad: '+JSON.stringify(skriv));
+   } else assert(skriv.bottom<=bottom+1, 'skrivfältet får inte ligga under bottenraden');
    if(width<768) {
     await falt.focus();
     for(const [lage,android,offset] of [['ios',false,0],['android',true,0],['ios-forskjutet',false,100]]) {

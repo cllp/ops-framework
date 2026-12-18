@@ -294,24 +294,28 @@ export const FALSKT_VV = `(() => {
  */
 function bottenrad(page) {
   return page.evaluate(() => {
-    const nav = /** @type {HTMLElement} */ (document.querySelector("nav[data-ops-bottenrad]"));
-    const stil = getComputedStyle(nav);
-    const r = nav.getBoundingClientRect();
-    const mik = nav.querySelector("button.size-14");
+    // ⛔ (cllp/lifehub.app#1468) I detaljläget på telefon (en öppen chatt) ritas ingen bottenrad alls. Då är `finns` falskt, och mätningen är den av en rad som
+    // inte finns: inte synlig, ingen höjd, ingen mikrofon, ingenting att träffa. Det är inte samma sak som att den göms av tangentbordet (`display: none`).
+    const nav = /** @type {HTMLElement | null} */ (document.querySelector("nav[data-ops-bottenrad]"));
+    const stil = nav ? getComputedStyle(nav) : null;
+    const r = nav ? nav.getBoundingClientRect() : { height: 0 };
+    const mik = nav ? nav.querySelector("button.size-14") : null;
     const m = mik ? mik.getBoundingClientRect() : { width: 0, height: 0, left: 0, top: 0 };
     // Där mikrofonens mitt satt med raden uppe: 390 px bred skärm, mitt i raden, 40 px över underkanten.
-    const traffas = nav.contains(document.elementFromPoint(window.innerWidth / 2, document.documentElement.clientHeight - 40)) ? "ja" : "";
+    const traffas = nav && nav.contains(document.elementFromPoint(window.innerWidth / 2, document.documentElement.clientHeight - 40)) ? "ja" : "";
     const main = /** @type {HTMLElement} */ (document.querySelector("main"));
     const probe = document.createElement("div");
     probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;width:1px;height:var(--bottom-nav-h)";
-    document.body.appendChild(probe);
+    // (cllp/lifehub.app#1468) I detaljläget nollas `--bottom-nav-h` på skalets rot (`[data-ops-detaljlage]`), inte på dokumentet: proben ska stå där innehållet står.
+    (document.querySelector("[data-ops-detaljlage]") || document.body).appendChild(probe);
     const navH = probe.getBoundingClientRect().height;
     probe.remove();
     return {
-      syns: stil.display !== "none" && r.height > 0,
-      display: stil.display,
+      finns: Boolean(nav),
+      syns: Boolean(stil) && /** @type {CSSStyleDeclaration} */ (stil).display !== "none" && r.height > 0,
+      display: stil ? stil.display : "none",
       hojd: r.height,
-      mikrofon: stil.display === "none" ? 0 : Math.min(m.width, m.height),
+      mikrofon: !stil || stil.display === "none" ? 0 : Math.min(m.width, m.height),
       traffas,
       mainPadding: parseFloat(getComputedStyle(main).paddingBottom) || 0,
       navH,
@@ -383,7 +387,14 @@ export async function skrivfaltet(v) {
         // (f) FÖRE tangentbordet: raden och mikrofonen syns, med fokus i fältet (en extern tangentbordsenhet krymper ingenting).
         const rad0 = await bottenrad(page);
         v.matt.push(`${namn} ${lage}: (f) fokus utan tangentbord: ${JSON.stringify(rad0)}`);
-        v.krav(rad0.hojd >= 60 && rad0.mikrofon >= 44, `${namn} ${lage}: (f) golv: bottenraden är ${rad0.hojd.toFixed(0)} px hög och mikrofonen ${rad0.mikrofon.toFixed(0)} px före tangentbordet, väntat minst 60 och 44.`);
+        // (cllp/lifehub.app#1468) Chatten är här ett detaljläge: bottenraden ritas inte alls (varken före, under eller efter tangentbordet) och skalets smala rad
+        // står i stället. Golvet är då att det är så (inte att provet tyst slutar mäta): ingen rad, `--bottom-nav-h` 0, den smala raden finns. Allt som följer
+        // om att raden göms och kommer tillbaka gäller en vy som HAR en bottenrad, och där mäts det som förut.
+        const detalj = !rad0.finns;
+        if (detalj) {
+          const smal = await page.locator("[data-ops-detaljrad]").count();
+          v.krav(smal === 1 && rad0.navH === 0 && rad0.hojd === 0, `${namn} ${lage}: (f) detaljläget (#1468): väntat ingen bottenrad (höjd ${rad0.hojd}, --bottom-nav-h ${rad0.navH}) och en smal rad (${smal} st).`);
+        } else v.krav(rad0.hojd >= 60 && rad0.mikrofon >= 44, `${namn} ${lage}: (f) golv: bottenraden är ${rad0.hojd.toFixed(0)} px hög och mikrofonen ${rad0.mikrofon.toFixed(0)} px före tangentbordet, väntat minst 60 och 44.`);
         v.krav(rad0.fokusIFalt, `${namn} ${lage}: (f) golv: skrivfältet har inte fokus (${rad0.aktivt}), så provet mäter inte fokus och krympning ihop.`);
         await bild(v, page, `skrivfalt-fore-tangentbord-${lage}-${vp.width}.png`);
         await page.evaluate(([a, f]) => /** @type {any} */ (window).__tangentbord(300, a, f), [android, forskjutning]);
@@ -414,7 +425,7 @@ export async function skrivfaltet(v) {
         await page.waitForTimeout(150);
         const rad2 = await bottenrad(page);
         v.matt.push(`${namn} ${lage}: (f) fokus lämnat, tangentbordet kvar: ${JSON.stringify(rad2)}`);
-        v.krav(rad2.syns && rad2.hojd >= 60 && rad2.mikrofon >= 44 && rad2.navH > 0, `${namn} ${lage}: (f) raden kom inte tillbaka när fokus lämnade fältet (${JSON.stringify(rad2)}).`);
+        v.krav(detalj ? !rad2.finns && rad2.navH === 0 : rad2.syns && rad2.hojd >= 60 && rad2.mikrofon >= 44 && rad2.navH > 0, `${namn} ${lage}: (f) raden kom inte tillbaka när fokus lämnade fältet (${JSON.stringify(rad2)}).`);
         // (f) Tangentbordet fälls med fokus kvar: raden är tillbaka.
         await falt.focus();
         await page.waitForTimeout(150);
@@ -424,13 +435,13 @@ export async function skrivfaltet(v) {
         await page.waitForTimeout(150);
         const rad4 = await bottenrad(page);
         v.matt.push(`${namn} ${lage}: (f) tangentbordet fällt, fokus kvar: ${JSON.stringify(rad4)}`);
-        v.krav(rad4.syns && rad4.fokusIFalt && rad4.hojd >= 60 && rad4.navH > 0, `${namn} ${lage}: (f) raden kom inte tillbaka när tangentbordet fälldes med fokus kvar (${JSON.stringify(rad4)}).`);
+        v.krav(detalj ? !rad4.finns && rad4.fokusIFalt && rad4.navH === 0 : rad4.syns && rad4.fokusIFalt && rad4.hojd >= 60 && rad4.navH > 0, `${namn} ${lage}: (f) raden kom inte tillbaka när tangentbordet fälldes med fokus kvar (${JSON.stringify(rad4)}).`);
         // (f) Krympning utan fokus (verktygsfältet, en dialog): ingenting göms.
         await falt.blur();
         await page.evaluate(([a, f]) => /** @type {any} */ (window).__tangentbord(300, a, f), [android, forskjutning]);
         await page.waitForTimeout(150);
         const rad5 = await bottenrad(page);
-        v.krav(rad5.syns, `${namn} ${lage}: (f) raden göms av en krympt viewport utan fokus i något fält (${JSON.stringify(rad5)}).`);
+        v.krav(detalj ? !rad5.finns : rad5.syns, `${namn} ${lage}: (f) raden göms av en krympt viewport utan fokus i något fält (${JSON.stringify(rad5)}).`);
         await page.evaluate(([a, f]) => /** @type {any} */ (window).__tangentbord(0, a, f), [android, forskjutning]);
       }
     }, telefon ? { kontext: IPHONE, init: FALSKT_VV } : { init: FALSKT_VV });
