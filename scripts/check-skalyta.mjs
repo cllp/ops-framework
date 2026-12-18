@@ -5058,10 +5058,11 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       const sw = p ? p.previousElementSibling : null;
       const r = p ? p.getBoundingClientRect() : null;
       const sr = sw ? sw.getBoundingClientRect() : null;
-      return { antal: document.querySelectorAll("[data-nytt-meddelande]").length, etikett: p ? p.getAttribute("aria-label") : null, rund: p && r ? parseFloat(getComputedStyle(p).borderTopLeftRadius) >= r.height / 2 - 0.5 : false, efterSwitchen: !!(r && sr && Math.abs(r.top - sr.top) < 8 && r.left >= sr.right - 0.5 && r.left - sr.right < 24), textknapp: [...document.querySelectorAll("[data-ops-meddelanden] button")].some((x) => (x.textContent || "").trim() === "Nytt meddelande") };
+      return { antal: document.querySelectorAll("[data-nytt-meddelande]").length, etikett: p ? p.getAttribute("aria-label") : null, rund: p && r ? parseFloat(getComputedStyle(p).borderTopLeftRadius) >= r.height / 2 - 0.5 : false, kvadrat: !!(r && sr && Math.abs(r.width - r.height) < 0.5 && Math.abs(r.height - sr.height) < 1), efterSwitchen: !!(r && sr && Math.abs(r.top - sr.top) < 8 && r.left >= sr.right - 0.5 && r.left - sr.right < 24), textknapp: [...document.querySelectorAll("[data-ops-meddelanden] button")].some((x) => (x.textContent || "").trim() === "Nytt meddelande") };
     });
     matt.push(`${namn}, plusset: ${JSON.stringify(plusar)}`);
-    krav(plusar.antal === 1 && plusar.etikett === "Nytt meddelande" && plusar.rund && plusar.efterSwitchen && !plusar.textknapp, `${namn}: Nytt meddelande ska vara ett litet runt plus precis efter switchen och ingen textknapp i rubrikraden (#1476) (${JSON.stringify(plusar)}).`);
+    // (#1476, iPhone 2026-12-18) Plusset ska vara lika brett som högt och lika högt som switchen. I Safari blev det en smal pill när bredden räknades ur en utsträckt höjd.
+    krav(plusar.antal === 1 && plusar.etikett === "Nytt meddelande" && plusar.rund && plusar.kvadrat && plusar.efterSwitchen && !plusar.textknapp, `${namn}: Nytt meddelande ska vara ett litet runt plus, lika högt som switchen, precis efter den och ingen textknapp i rubrikraden (#1476) (${JSON.stringify(plusar)}).`);
     await page.locator("[data-nytt-meddelande]").click();
     // Läget "nytt" har sin egen rad tillbaka och bottenraden kvar på telefon.
     bottenrad = vp.width < 768 ? 64 : 0;

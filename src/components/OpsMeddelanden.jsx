@@ -1295,7 +1295,10 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
           </div>
           {/* ⛔ (cllp/lifehub.app#1476, CP 2026-12-18) "Nytt meddelande" är ett litet runt plus precis efter switchen, där blicken redan är,
               och inte en textknapp i rubrikraden (som klippte rubriken till "Meddela…" på telefon). Samma höjd som switchen (`self-stretch`
-              och kvadratisk), svag ram, plustecknet i accent. Startar samtalet som textknappen gjorde, och visas under samma villkor (`groupId`). */}
+              och kvadratisk), svag ram, plustecknet i accent. Startar samtalet som textknappen gjorde, och visas under samma villkor (`groupId`).
+              ⛔ FAST STORLEK, INTE `aspect-square` MED `self-stretch` (CP 2026-12-18, skärmbild från iPhone): Safari räknar inte ut bredden ur en
+              utsträckt höjd, så plusset blev en smal pill där Chromium ritade en cirkel. Storleken är switchens höjd: knappens `min-h-8`
+              (2rem), ramens `p-0.5` två gånger och kanten 1 px två gånger, alltså 2,25rem + 2px. Ändras switchen ändras det här talet. */}
           {groupId ? (
             <OpsTooltip content={t.nytt} side="bottom" tone="mork">
               <button
@@ -1305,7 +1308,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                 aria-pressed={nyttLage}
                 onClick={() => valj(null, { nytt: true })}
                 className={cx(
-                  "inline-flex aspect-square shrink-0 cursor-pointer items-center justify-center self-stretch rounded-full border border-line text-accent transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "inline-flex size-[calc(2.25rem+2px)] shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-accent transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   nyttLage ? "bg-accent-subtle" : "bg-canvas",
                 )}
               >
