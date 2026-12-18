@@ -291,7 +291,9 @@ describe("Nytt meddelande som runt plus efter switchen (cllp/lifehub.app#1476)",
     expect(plus.textContent).toBe("");
     const vaxel = screen.getAllByRole("group", { name: "Meddelanden" })[0];
     expect(vaxel.nextElementSibling === plus || vaxel.nextElementSibling?.contains(plus)).toBe(true);
-    expect(plus.className).toContain("self-stretch");
+    // Fast storlek, lika hög som switchen. `aspect-square` med `self-stretch` blev en smal pill i Safari (iPhone, CP 2026-12-18).
+    expect(plus.className).toContain("size-[calc(2.25rem+2px)]");
+    expect(plus.className).not.toContain("self-stretch");
     expect(plus.className).toContain("rounded-full");
     expect(plus.className).toContain("text-accent");
     await userEvent.setup().click(plus);
