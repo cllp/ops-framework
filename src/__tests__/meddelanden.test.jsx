@@ -277,6 +277,30 @@ describe("OpsMeddelanden: modulramen", () => {
     const knapp = huvud?.querySelector("[data-modul-lage-knapp='installningar']");
     expect(knapp).toBeTruthy();
     expect([...huvud.querySelectorAll("button,a,input,select,textarea")].at(-1)).toBe(knapp);
-    expect(within(/** @type {HTMLElement} */ (huvud)).getByRole("button", { name: "Nytt meddelande" })).toBeTruthy();
+    // #1476: plusset ligger i listan efter switchen, inte i rubrikraden, så att rubriken får hela bredden.
+    expect(within(/** @type {HTMLElement} */ (huvud)).queryByRole("button", { name: "Nytt meddelande" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Nytt meddelande" })).toBeTruthy();
+  });
+});
+
+describe("Nytt meddelande som runt plus efter switchen (cllp/lifehub.app#1476)", () => {
+  it("plusset står direkt efter switchen Alla och Olästa, har samma höjd, och startar ett nytt samtal", async () => {
+    const onValj = vi.fn();
+    render(<OpsMeddelanden kalla={createSamtalskalla({ kalla: createMemorySource({}) })} uid="anna" groupId="g" gruppNamn="Alfa" medlemmar={MEDLEMMAR} onValj={onValj} />);
+    const plus = screen.getByRole("button", { name: "Nytt meddelande" });
+    expect(plus.textContent).toBe("");
+    const vaxel = screen.getAllByRole("group", { name: "Meddelanden" })[0];
+    expect(vaxel.nextElementSibling === plus || vaxel.nextElementSibling?.contains(plus)).toBe(true);
+    expect(plus.className).toContain("self-stretch");
+    expect(plus.className).toContain("rounded-full");
+    expect(plus.className).toContain("text-accent");
+    await userEvent.setup().click(plus);
+    expect(onValj).toHaveBeenCalledWith(null, { nytt: true });
+    expect(screen.getByRole("region", { name: "Nytt meddelande" })).toBeInTheDocument();
+  });
+
+  it("på engelska heter plusset New message", () => {
+    render(<OpsMeddelanden kalla={createSamtalskalla({ kalla: createMemorySource({}) })} uid="anna" groupId="g" gruppNamn="Alfa" medlemmar={MEDLEMMAR} sprak="en" />);
+    expect(screen.getByRole("button", { name: "New message" })).toBeTruthy();
   });
 });

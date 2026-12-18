@@ -303,6 +303,7 @@ export { OpsSnabbmeny } from "./components/OpsSnabbmeny.jsx";
 export { SKAPA_SNABB_ORDNING, APP_IKON, skapaSnabbPoster, apparSnabbPoster } from "./lib/snabbmeny.js";
 export { OpsSkapaI } from "./components/OpsSkapaI.jsx";
 export { useSkapaPanelStatus, useSkapaPanelKlar, DoljNarKlar, SkapaPanelArKlarKontext } from "./components/skapaPanelStatus.js";
+export { useOpsDetaljlage } from "./components/detaljlage.js";
 export { skaparFor, kontrolleraSkaparkataloger, typerAttValja, skapalaget } from "./lib/skapa.js";
 
 /*

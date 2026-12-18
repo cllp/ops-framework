@@ -1,4 +1,6 @@
 import { DoljNarKlar } from "./skapaPanelStatus.js";
+import { OpsDetaljlageKontext, useSmalSkarm } from "./detaljlage.js";
+import { OpsDetaljRad } from "./OpsDetaljRad.jsx";
 import { Children, cloneElement, Component, createContext, Fragment, isValidElement, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
@@ -2191,6 +2193,22 @@ function OpsAppShellRitad({
     window.addEventListener("scroll", las, { passive: true });
     return () => window.removeEventListener("scroll", las);
   }, [flytandeNavigering]);
+  // ⛔ DETALJLÄGET PÅ TELEFON (cllp/lifehub.app#1468). En vy som visar en detalj registrerar den via `useOpsDetaljlage` (se `detaljlage.js`). På en telefon
+  // ersätter den smala raden toppraden, och bottenraden och den flytande TALK-knappen ritas inte. På dator är allt som förut.
+  const [detalj, setDetalj] = useState(/** @type {import("./detaljlage.js").DetaljPost | null} */ (null));
+  const smalSkarm = useSmalSkarm();
+  const detaljAktiv = detalj !== null && smalSkarm;
+  const detaljStod = useMemo(
+    () => ({
+      smal: smalSkarm,
+      registrera: (/** @type {import("./detaljlage.js").DetaljPost} */ post) => {
+        setDetalj(post);
+        // Tar bara bort sin egen post: en senare detalj ska inte raderas av att en tidigare lämnar.
+        return () => setDetalj((nu) => (nu === post ? null : nu));
+      },
+    }),
+    [smalSkarm],
+  );
   const oppnaGruppanel = grupper ? () => setGruppanelOppen(true) : undefined;
   // ⛔ EN FUNKTION FÖR ATT ÖPPNA SKAPA-LISTAN PÅ TELEFON (0.176.0, cllp/lifehub.app#582). Mikrofonens långtryck, bottenradens plus utan `talk`
   // och den flytande Skapa-knappen går alla hit. Tre kopior hade kunnat glida isär i vad de öppnar.
@@ -2613,10 +2631,13 @@ function OpsAppShellRitad({
    */
   const hemgrupp = iOversikt && grupper?.oversikt?.hemgrupp && grupper.lista.some((g) => g.id === grupper.oversikt?.hemgrupp) ? grupper.oversikt.hemgrupp : null;
   const utanBottenrad = iOversikt && !hemgrupp;
+  // ⛔ cllp/lifehub.app#1468: i detaljläget finns ingen bottenrad att reservera plats för. `--bottom-nav-h` nollas på skalets rot, så att ytor som räknar
+  // sin höjd ur den (chatten, gästens yta) får hela höjden.
+  const bottenradBorta = utanBottenrad || detaljAktiv;
   // ⛔ Ej utgivet (cllp/lifehub.app#582): DEN FLYTANDE SKAPA-KNAPPEN. Propen prövas alltid (fel form kastar även när knappen inte kan ritas),
   // men knappen finns bara när det finns en bottenrad, ett plus att öppna och en lista utöver TALK: se `flytandeSkapa` i JSDoc.
   const flytandePa = flytandeSkapaPa(flytandeSkapa, activeHref);
-  const flytandeMojlig = flytandePa && !utanBottenrad && bottenPlus && Boolean(talk) && skapaListaUtomTalk;
+  const flytandeMojlig = flytandePa && !utanBottenrad && !detaljAktiv && bottenPlus && Boolean(talk) && skapaListaUtomTalk;
   /** @type {((href: string, event: any) => void) | undefined} */
   const bottenNavigera = hemgrupp && grupper
     ? (href, event) => {
@@ -2923,8 +2944,9 @@ function OpsAppShellRitad({
     <RadkallorKontext.Provider value={radkallorKontrollerade}>
     <OppnaInspelningKontext.Provider value={oppnaInspelning}>
     <KanSpelaInKontext.Provider value={kanSpelaIn}>
+    <OpsDetaljlageKontext.Provider value={detaljStod}>
     <OpsSkapaGenvagar mal={genvagMal}>
-    <div className="min-h-dvh bg-canvas">
+    <div data-ops-detaljlage={detaljAktiv ? "" : undefined} style={detaljAktiv ? /** @type {any} */ ({ "--bottom-nav-h": "0px", "--bottom-nav-overhang": "0px", "--flytande-skapa-h": "0px" }) : undefined} className="min-h-dvh bg-canvas">
       {/* ⛔ 0.31.2 (CP 2026-09-29 22:33, appen på hemskärmen, iOS standalone med `viewport-fit=cover` och `black-translucent`): HEADERN
           BÖRJAR VID SKÄRMENS ÖVERKANT OCH BÄR SJÄLV DEN SÄKRA ZONEN SOM PADDING (`top-0`, `pt-(--safe-top)`). Före 0.31.2 var den
           `top-(--safe-top)` utan padding: den satt 47 px NED, och remsan ovanför, statusfältets höjd, var otäckt, så sidan
@@ -2933,6 +2955,7 @@ function OpsAppShellRitad({
       {/* ⛔ cllp/lifehub.app#1351 (CP 2026-12-15, beslutet ca 09.50): MED DEN FLYTANDE RADEN ÄR TOPPRADEN INGET BAND. Bara kapslarna (gruppknappen och
           klungan till höger) ligger som glas ovanpå sidan, och mellan dem ritas ingenting. Har sidan rullats täcks ytan bakom huvudet och tonar ut
           på `--toning-langd` under det (`data-ops-toppton`), så att det som rullat upp inte står under kapslarna. I startläget syns ingen toning. */}
+      {detaljAktiv && detalj ? <OpsDetaljRad detalj={detalj} /> : (
       <header data-ops-topprad="" data-ops-rullad={flytandeNavigering && sidanRullad ? "" : undefined} className={cx("sticky top-0 pt-(--safe-top)", flytandeNavigering ? "bg-transparent" : "border-b border-transparent bg-surface", snabbmenyer && skapaMeny ? "z-(--z-dropdown)" : "z-(--z-chrome)")}>
         {flytandeNavigering ? <div data-ops-toppton="" aria-hidden="true" className="ops-toppton pointer-events-none absolute inset-x-0 top-0 -z-10" /> : null}
         {/*
@@ -3339,6 +3362,7 @@ function OpsAppShellRitad({
           </div>
         </div>
       </header>
+      )}
 
       {/*
         ⛔ #161, ANDRA GRANSKNINGEN: PANELEN BÖRJAR UNDER TOPPRADEN, INTE
@@ -3391,7 +3415,7 @@ function OpsAppShellRitad({
           under md där baren finns. Utan den ligger sista kortet under baren, och
           det upptäcks först när någon inte hittar sin sista rad. */}
       {/* ⛔ 0.176.0: `--flytande-skapa-h` är knappens höjd plus luft medan den syns (`OpsFlytandeSkapa`), annars 0. Under 768 px bara, där knappen finns. */}
-      <main className={utanBottenrad ? "pb-[calc(var(--safe-bottom)+var(--spelrad-h,0px))] md:pb-(--spelrad-h,0px)" : "pb-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] md:pb-(--spelrad-h,0px)"}>
+      <main className={bottenradBorta ? "pb-[calc(var(--safe-bottom)+var(--spelrad-h,0px))] md:pb-(--spelrad-h,0px)" : "pb-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] md:pb-(--spelrad-h,0px)"}>
         {/* ⛔ #159: ALLTID PÅ, se OpsFelgrans filhuvud. Ingen prop stänger av den. */}
         <OpsFelgrans felmottagare={felmottagare} rubrik={felRubrik} beskrivning={felBeskrivning} laddaOmEtikett={laddaOmEtikett}>
           {/* ⛔ 0.31.0: APPENS VY ÄR KVAR I DOM:EN, DOLD, medan skapa-panelen visas. Tillbaka återställer då exakt vyn man kom
@@ -3423,7 +3447,7 @@ function OpsAppShellRitad({
           tak. Med primaryAction rymmer baren 3 (OpsBottomNav); om smaltTak är 4
           skulle slice(smaltTak) hoppa över index 3 och göra den oåtkomlig under md. */}
       {/* ⛔ 0.112.0: INGEN BOTTENRAD I ÖVERSIKTEN (cllp/lifehub.app#319). Raden är gruppens, och översikten står utanför grupperna. */}
-      {utanBottenrad ? null : (
+      {bottenradBorta ? null : (
       <OpsBottomNav
         flytande={flytandeNavigering}
         utanMeny={flytandeNavigering}
@@ -3471,7 +3495,7 @@ function OpsAppShellRitad({
           tomText={grupper.tomText}
         />
       ) : null}
-      {flytandeNavigering && bottenAtgard && "talk" in bottenAtgard && bottenAtgard.talk && !utanBottenrad ? <div data-ops-flytande-talk="" {...{ [OVANFOR_PANEL]: "" }} className="pointer-events-auto fixed right-[calc(var(--safe-right)+1rem)] bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px)+1rem)] z-(--z-chrome) hidden md:block"><Huvudatgard atgard={bottenAtgard} langtryckText={forvalda(ORD_OPSBOTTOMNAV, sprak).langtryckText} flytande /></div> : null}
+      {flytandeNavigering && bottenAtgard && "talk" in bottenAtgard && bottenAtgard.talk && !bottenradBorta ? <div data-ops-flytande-talk="" {...{ [OVANFOR_PANEL]: "" }} className="pointer-events-auto fixed right-[calc(var(--safe-right)+1rem)] bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px)+1rem)] z-(--z-chrome) hidden md:block"><Huvudatgard atgard={bottenAtgard} langtryckText={forvalda(ORD_OPSBOTTOMNAV, sprak).langtryckText} flytande /></div> : null}
       {flytandeMojlig ? (
         <OpsFlytandeSkapa
           mojlig
@@ -3631,6 +3655,7 @@ function OpsAppShellRitad({
       ) : null}
     </div>
     </OpsSkapaGenvagar>
+    </OpsDetaljlageKontext.Provider>
     </KanSpelaInKontext.Provider>
     </OppnaInspelningKontext.Provider>
     </RadkallorKontext.Provider>
