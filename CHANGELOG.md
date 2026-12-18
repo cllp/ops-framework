@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.335.0
+
+Detaljläge på telefon (cllp/lifehub.app#1468, CP 2026-12-18). En vy som visar en detalj anropar `useOpsDetaljlage({ titel, undertitel, onTillbaka, tillbakaEtikett, atgarder })`, och då ritar `OpsAppShell` under 768 px en smal rad med tillbaka, rubrik med en rad under och högst två åtgärder, i stället för toppraden. Bottenraden, toppkapseln och den flytande TALK-knappen ritas inte, och innehållet får hela höjden. Inget streck under raden. På dator ändras inget, och utanför ett skal gör anropet ingenting. Hooket ger tillbaka om skalet faktiskt visar detaljläget, så att vyn kan dölja sin egen rubrikrad. `OpsMeddelanden` använder det för en öppen chatt: rubrik är samtalets namn, undertitel är samtalets slag, och åtgärderna är sök och information. Skrivfältet ligger längst ned där bottenraden var. Svep från vänsterkanten för att gå tillbaka och kalenderns skrollbeteende (raderna glider undan) ingår inte än.
+
+Meddelanden: "Nytt meddelande" är ett litet runt plus direkt efter switchen Alla och Olästa (cllp/lifehub.app#1476, CP 2026-12-18), i stället för en textknapp i rubrikraden. Rubriken "Meddelanden" får hela bredden och klipps inte längre till "Meddela…" på telefon. Plusset har samma höjd som switchen, svag ram och plustecknet i accentfärgen, har namnet och tipset "Nytt meddelande" ("New message" på engelska), och startar ett nytt samtal som textknappen gjorde, med samma villkor för när det visas (en grupp finns). Samma placering på dator.
+
 ## 0.334.0
 
 En inbjuden agent går att starta ett privat samtal med, som med en medlem (cllp/lifehub.app#1430). Ägaren av agenten kan alltid; andra i gruppen bara när växeln `andraFarSkrivaPrivat` på agentens medlemskap är på (av som förval). `OpsMottagare` och agentraderna i `OpsMeddelanden` visar en inbjuden agent som motpart bara för den som får, och ett ärende tilldelas fortfarande bara gruppens egen agent. Nytt fält `andraFarSkrivaPrivat` på medlemskapet (bara en riktig boolean och bara på en inbjuden agent), och ny export `farSkrivaPrivatTillAgent(agent, uid)` på båda ingångarna.
