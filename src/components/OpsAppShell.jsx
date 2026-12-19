@@ -22,7 +22,7 @@ import { OpsSpinner } from "./OpsSpinner.jsx";
 import { AppNavigeringKontext } from "./appNavigering.js";
 import { TalkfaltDiktering, TalkfaltKontext } from "./useTalkfalt.js";
 import { OpsTooltip } from "./OpsTooltip.jsx";
-import { kontrolleraSamtalet, kontrolleraSkickarText, talkForifyllt, talkKnappNamn } from "../lib/talk.js";
+import { kontrolleraAgenter, kontrolleraSamtalet, kontrolleraSkickarText, talkForifyllt, talkKnappNamn } from "../lib/talk.js";
 import { byggFasta, djupAktiv, validateFasta } from "./fasta.jsx";
 import { huvudknappKlass, huvudPlusKlass, huvudTalkKlass, radBehallare, radKlass } from "../lib/radKlass.js";
 import { rapporteraFel, registreraFelmottagare } from "../lib/felrapport.js";
@@ -1160,7 +1160,7 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
  *   Appar i bottenraden öppnar en snabbmeny rakt ovanför fliken, och ett långtryck på Appar går till Appar-sidan. Valen i Skapa är
  *   Ny händelse, Nytt ärende, Nytt meddelande och Ny grupp, bara de appen gett, och efter dem modulernas `skapa.rad` (0.234.0) i modulordning. Registreringar (Skapa app) ritas inte där.
  *   Apparna är `arkRader` ur `apparArk`: gruppens installerade kort, samma urval som Appar-vyn. Utan propen är skalet som förut.
- * @param {Omit<import("./OpsTalk.jsx").TalkVal, "onTalk"> & { mal?: ReadonlyArray<{ id: string, etikett: string }>, onMeddelande?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onPaminnelse?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onAgent?: (text: string) => void | import("../lib/talkrost.js").Talkrost | Promise<void | import("../lib/talkrost.js").Talkrost>, onAnteckning?: (text: string) => void | import("../lib/talk.js").Talkanteckningslank | Promise<void | import("../lib/talk.js").Talkanteckningslank>, tillText?: (blob: Blob, meta: { mimeType: string, sekunder: number }) => Promise<string>, onTalk: (blob: Blob, meta: { mimeType: string, sekunder: number, rapportera: (andel: number) => void, mal?: { id: string }, text?: string }) => Promise<void | import("../lib/talk.js").Talkkvitto> | void | import("../lib/talk.js").Talkkvitto }} [props.talk] TALK (0.57.0, cllp/lifehub.app#2). ⛔ (0.103.0) Bottenradens mittknapp
+ * @param {Omit<import("./OpsTalk.jsx").TalkVal, "onTalk"> & { mal?: ReadonlyArray<{ id: string, etikett: string }>, agenter?: ReadonlyArray<{ id: string, namn: string }>, agentForval?: string, onMeddelande?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onPaminnelse?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onAgent?: (text: string, agentId?: string) => void | import("../lib/talkrost.js").Talkrost | Promise<void | import("../lib/talkrost.js").Talkrost>, onAnteckning?: (text: string) => void | import("../lib/talk.js").Talkanteckningslank | Promise<void | import("../lib/talk.js").Talkanteckningslank>, tillText?: (blob: Blob, meta: { mimeType: string, sekunder: number }) => Promise<string>, onTalk: (blob: Blob, meta: { mimeType: string, sekunder: number, rapportera: (andel: number) => void, mal?: { id: string }, text?: string }) => Promise<void | import("../lib/talk.js").Talkkvitto> | void | import("../lib/talk.js").Talkkvitto }} [props.talk] TALK (0.57.0, cllp/lifehub.app#2). ⛔ (0.103.0) Bottenradens mittknapp
  *   är då en mikrofon: ett vanligt tryck spelar in, och ett långtryck öppnar skapa-listan (utan TALK-raden) när den har något.
  *   Före 0.103.0 spelade ett långtryck på plusset in och ett tryck öppnade Skapa. Huvudets plus (bred skärm, och den gamla
  *   modellen på telefon) får raden "TALK, prata in" först där ingen mikrofon står bredvid. Ljudet lämnas till `talk.onTalk`. När ett mål är valt
@@ -1173,6 +1173,7 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
  *   (0.97.0, lifehub.app#219) `onTalk` får lösa till `{ kvitto, angra? }`: fältet visar då kvittot med Ångra och Stäng i stället
  *   för Sparat. `talk.skickarText` är statusraden medan `onTalk` arbetar (förval "Sparar…"). ⛔ Den gäller bara appens mål:
  *   när ett moduls mål är valt (Biblioteket) är det modulens `spara` som arbetar, och där står förvalet.
+ *   (cllp/lifehub.app#1445) `talk.agenter` ger valen för Agent, `{ id, namn }` i ordning, och `talk.agentForval` id för förvalet (saknas det: första valet). Med dem heter knappen förvalets namn och `talk.onAgent(text, agentId)` får id:t; med fler än ett val får knappen en chevron som öppnar listan, och ett val där gäller bara den gången. Utan `talk.agenter` är det som förut: knappen heter Agent och `onAgent` får bara texten.
  *   (0.105.0) Med `talk.onAgent` lämnar Klar inte det sagda till `onTalk`. Fältet visar texten och valen Meddelande, Händelse, Ärende och
  *   Agent, med ord. Agent lämnar texten till `talk.onAgent(text)` och stänger fältet när löftet löser sig: appen tar över (lifehub.app
  *   skickar texten till chatten med agenten och öppnar den). Avvisas löftet står det sagda och valen kvar med felet, och ett nytt
@@ -1316,6 +1317,8 @@ function OpsAppShellRitad({
   }
   // ⛔ (0.226.0, cllp/ops-framework#592) Samtalet prövas också vid uppstart: kroken får det bara för appens mål.
   if (talk) kontrolleraSamtalet(talk.samtalet, "OpsAppShell (talk.samtalet)");
+  // ⛔ (cllp/lifehub.app#1445) Valen för Agent prövas vid uppstart av samma skäl som mottagarna: de ritas först när någon pratat klart.
+  if (talk) kontrolleraAgenter(talk.agenter, talk.agentForval, "OpsAppShell (talk.agenter)");
   // ⛔ MOTTAGARNA PRÖVAS VID UPPSTART. Valen ritas först när någon pratat klart, och ett fel som syns först då är för sent.
   for (const k of /** @type {const} */ (["onMeddelande", "onPaminnelse", "onAgent", "onAnteckning", "tillText"])) {
     if (talk && talk[k] !== undefined && typeof talk[k] !== "function") {
@@ -2248,6 +2251,9 @@ function OpsAppShellRitad({
     onKlick: () => (harFasta ? oppnaSkapaLista() : primaryAction?.onClick()),
     // ⛔ AGENT BARA FÖR APPENS MÅL (0.105.0). Ett fält låst till Biblioteket sparar ljudet där, och ett val hade lämnat det någon annanstans.
     onAgent: !laastTillModul && typeof talk?.onAgent === "function" ? talk.onAgent : undefined,
+    // ⛔ (cllp/lifehub.app#1445) Valen för Agent hör till valen, som Agent: ett fält låst till en moduls mål lämnar aldrig dit.
+    agenter: !laastTillModul && typeof talk?.onAgent === "function" ? talk.agenter : undefined,
+    agentForval: !laastTillModul && typeof talk?.onAgent === "function" ? talk.agentForval : undefined,
     // ⛔ (0.114.0, cllp/ops-framework#402) Anteckning och utskriften hör till valen och gäller därför bara appens mål, som Agent.
     onAnteckning: !laastTillModul && typeof talk?.onAnteckning === "function" ? talk.onAnteckning : undefined,
     tillText: !laastTillModul && typeof talk?.tillText === "function" ? talk.tillText : undefined,
@@ -3577,6 +3583,8 @@ function OpsAppShellRitad({
           onValj={setValtInspelning}
           vidare={laastTillModul ? undefined : talkVidare}
           onAgent={talkStyr.medAgent ? talkStyr.agent : undefined}
+          agenter={talkStyr.medAgent ? talkStyr.agenter : undefined}
+          agentForval={talkStyr.medAgent ? talkStyr.agentForval : undefined}
           onAnteckning={talkStyr.medAnteckning ? talkStyr.anteckning : undefined}
           samtalet={talkStyr.samtalet}
           textVantar={talkStyr.textVantar}

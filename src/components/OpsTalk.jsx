@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { MAX_SEKUNDER, SPARAT_MS, TALK_SKICKAR_TEXT, TALK_INGET_LJUD, TALK_INGET_TAL, barTystnad, TALK_TEXTFEL, TALK_ANSLUTNING_TAPPAD, ORD_TALK, igenkanningensSprak, kontrolleraSamtalet, kontrolleraSkickarText, talkFeltext, talkKvitto, talkMiljo, talkKnappNamn, talkNasta, talkOrd, webblasarensIgenkanning, arWebKit, webblasarensInspelare, skapaIgenkanningsniva, talkAnteckningsLank } from "../lib/talk.js";
+import { MAX_SEKUNDER, SPARAT_MS, TALK_SKICKAR_TEXT, TALK_INGET_LJUD, TALK_INGET_TAL, barTystnad, TALK_TEXTFEL, TALK_ANSLUTNING_TAPPAD, ORD_TALK, igenkanningensSprak, kontrolleraSamtalet, kontrolleraAgenter, agentensForval, kontrolleraSkickarText, talkFeltext, talkKvitto, talkMiljo, talkKnappNamn, talkNasta, talkOrd, webblasarensIgenkanning, arWebKit, webblasarensInspelare, skapaIgenkanningsniva, talkAnteckningsLank } from "../lib/talk.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { TALK_MAL, fangaTalkfalt, lyssnaPaTryck, tagFangst } from "../lib/talkfalt.js";
 import { OVANFOR_PANEL } from "../lib/panellager.js";
@@ -47,7 +47,7 @@ import { OpsButton } from "./OpsButton.jsx";
  *   (en tom blob och `text`). Utan text står felet med "Spela in i stället", som i TALK.
  * @property {string} [skickarText] (0.97.0) Statusraden medan det inspelade lämnas till appen. Förval `TALK_SKICKAR_TEXT`
  *   ("Sparar…"). lifehub.app skickar "Agenten arbetar…". En tom sträng eller något annat än en sträng kastar.
- * @property {(text: string) => void | import("../lib/talkrost.js").Talkrost | Promise<void | import("../lib/talkrost.js").Talkrost>} [onAgent] (0.105.0) Agent-knappen. Med den lämnar Klar inte det sagda till `onTalk`:
+ * @property {(text: string, agentId?: string) => void | import("../lib/talkrost.js").Talkrost | Promise<void | import("../lib/talkrost.js").Talkrost>} [onAgent] (0.105.0) Agent-knappen. Med den lämnar Klar inte det sagda till `onTalk`:
  *   fältet visar texten och valen Meddelande, Händelse, Ärende och Agent (läget `hort`), och Agent lämnar texten hit. Fältet stängs
  *   när löftet löser sig, eftersom appen tar över (lifehub.app öppnar chatten med agenten). Avvisas löftet står felet i fältet med
  *   Försök igen och texten kvar. (0.114.0) ⛔ VALEN STÅR ÄVEN UTAN TEXT: hördes inget (igenkänningen av, nekad eller saknas) går fältet ändå
@@ -66,6 +66,11 @@ import { OpsButton } from "./OpsButton.jsx";
  *   texten går till `onAgent`, `onTalk` eller något annat val av sig självt. Avvisas löftet (eller löser det till en tom text) står felet
  *   i fältet och valen kvar, och ett tryck på ett val försöker skriva ut igen. Utan `tillText` står valen ändå, med ett besked om att ingen
  *   text kom fram. Gäller bara med `onAgent` (utan den är beteendet som förut: ljudet går till `onTalk`).
+ * @property {ReadonlyArray<{ id: string, namn: string }>} [agenter] (cllp/lifehub.app#1445) Valen för Agent, i ordning. Appen ger den inbyggda som ett av valen. Med minst ett val heter knappen
+ *   förvalets `namn` i stället för Agent, och `onAgent` får valets `id` som andra argument. Med fler än ett får knappen en chevron (en egen tryckyta i samma knapp) som öppnar listan,
+ *   och ett val i listan skickar det sagda dit direkt, bara den här gången. Med ett eller inget val ritas ingen chevron. Utan `agenter` är det som förut: knappen heter Agent och
+ *   `onAgent` anropas med bara texten. Vågikonen går till förvalet, och Försök igen till agenten som valdes sist.
+ * @property {string} [agentForval] (cllp/lifehub.app#1445) `id` för förvalet bland `agenter`. Saknas det, eller finns det inte bland valen, är det första valet förval.
  * @property {(text: string) => void | import("../lib/talk.js").Talkanteckningslank | Promise<void | import("../lib/talk.js").Talkanteckningslank>} [onAnteckning] (0.114.0, cllp/ops-framework#402) Ett femte val bland valen efter talet,
  *   Anteckning, som ritas bara när den ges. Samma mönster som `onAgent`: fältet säger "Sparar…" medan löftet arbetar, och avvisas det står
  *   felet i fältet och valen kvar, med texten. Valen finns bara med `onAgent`.
@@ -259,7 +264,7 @@ const rd = () => {
 /**
  * @param {TalkVal & { onKlick: () => void }} val `onKlick` är det ett vanligt tryck gör, Skapa.
  */
-export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samtalet, inspelare, igenkanning, baraIgenkanning = false, skickarText, maxSekunder = MAX_SEKUNDER, upplasning }) {
+export function useTalk({ onTalk, onKlick, onAgent, agenter, agentForval, onAnteckning, tillText, samtalet, inspelare, igenkanning, baraIgenkanning = false, skickarText, maxSekunder = MAX_SEKUNDER, upplasning }) {
   if (typeof baraIgenkanning !== "boolean") {
     throw new Error(`useTalk: baraIgenkanning ska vara true eller false, fick ${baraIgenkanning === null ? "null" : typeof baraIgenkanning}.`);
   }
@@ -277,6 +282,16 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
   useRostdelen();
   const onAgentRef = useRef(onAgent);
   onAgentRef.current = onAgent;
+  // (cllp/lifehub.app#1445) Valen för Agent. Prövas här också, för kroken kan användas utan skalet.
+  kontrolleraAgenter(agenter, agentForval, "useTalk");
+  const agenterRef = useRef(agenter);
+  agenterRef.current = agenter;
+  const agentForvalRef = useRef(agentForval);
+  agentForvalRef.current = agentForval;
+  /** Agenten som valdes i listan och väntar på att få det sagda (valet gäller bara den här gången). `undefined`: förvalet. */
+  const agentValRef = useRef(/** @type {string | undefined} */ (undefined));
+  /** Agenten det sagda senast lämnades till, så att Försök igen går till samma. */
+  const senastAgentId = useRef(/** @type {string | undefined} */ (undefined));
   /** (0.227.0) Omgången får köra bara igenkänningen på WebKit utan `onAgent` (ett textfält med appens igenkänning). */
   const baraIgkRef = useRef(baraIgenkanning);
   baraIgkRef.current = baraIgenkanning;
@@ -1293,14 +1308,19 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
        * fel tar fältet tillbaka till valen med texten och felet (`agentFel`), så att personen kan välja Meddelande eller Ärende i
        * stället, och ett nytt tryck på Agent går hit igen, aldrig till `onTalk`.
        * @param {{ blob: Blob, mimeType: string, sekunder: number, text?: string }} post
+       * @param {string} [valdAgent] (cllp/lifehub.app#1445) Agenten som valdes i listan. Utan den: förvalet.
        */
-      const lamnaTillAgent = (post) => {
+      const lamnaTillAgent = (post, valdAgent) => {
         satMal("agent");
         const mottagare = onAgentRef.current;
+        // (cllp/lifehub.app#1445) Med valen får mottagaren agentens id: det valda, annars förvalet. Utan valen anropas den som förut, med bara texten.
+        const lista = agenterRef.current;
+        const agentId = lista && lista.length > 0 ? (lista.find((x) => x.id === valdAgent) ?? agentensForval(lista, agentForvalRef.current))?.id : undefined;
+        senastAgentId.current = agentId;
         return Promise.resolve()
           .then(() => {
             if (typeof mottagare !== "function") throw new Error(ORD_TALK.felAgent.sv);
-            return mottagare(post.text ?? "");
+            return agentId === undefined ? mottagare(post.text ?? "") : mottagare(post.text ?? "", agentId);
           })
           .then((svar) => {
             if (!monterad.current) return;
@@ -1412,8 +1432,11 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
           skicka({ typ: "fel", text: ORD_TALK.felIngetKvar.sv });
           return;
         }
-        if (nasta.gor === "agent") lamnaTillAgent(post);
-        else if (nasta.gor === "samtalet") lamnaTillSamtalet(post);
+        if (nasta.gor === "agent") {
+          const val = agentValRef.current;
+          agentValRef.current = undefined;
+          lamnaTillAgent(post, val);
+        } else if (nasta.gor === "samtalet") lamnaTillSamtalet(post);
         else lamnaTillAnteckning(post);
         return;
       }
@@ -1428,7 +1451,7 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
             skicka({ typ: "fel", text: ORD_TALK.felIngetKvar.sv });
             return;
           }
-          if (senastMal.current === "agent") lamnaTillAgent(post);
+          if (senastMal.current === "agent") lamnaTillAgent(post, senastAgentId.current);
           else if (senastMal.current === "samtalet") lamnaTillSamtalet(post);
           else if (senastMal.current === "anteckning") lamnaTillAnteckning(post);
           else lamna(post);
@@ -1907,10 +1930,16 @@ export function useTalk({ onTalk, onKlick, onAgent, onAnteckning, tillText, samt
     kvitto: kvitto ? { text: kvitto.text, kanAngra: Boolean(kvitto.angra), angrar: kvitto.status === "angrar", angrat: kvitto.status === "angrat", ...(kvitto.fel ? { fel: kvitto.fel } : {}), ...(kvitto.lank ? { lank: kvitto.lank } : {}) } : null,
     angra,
     /** (0.105.0) Agent i läget hört: lämnar det sagda till `onAgent`. */
-    agent: () => {
+    agent: (/** @type {string | undefined} */ agentId) => {
+      // (cllp/lifehub.app#1445) Agenten som valdes i listan, bara den här gången. Ett tryck på själva knappen ger inget id: förvalet.
+      agentValRef.current = typeof agentId === "string" ? agentId : undefined;
       forberedUpplasning();
       skicka({ typ: "agent" });
     },
+    /** (cllp/lifehub.app#1445) Valen för Agent, eller `undefined` när appen inte gav några. Knappen heter då Agent som förut. */
+    agenter: agenter && agenter.length > 0 ? agenter : undefined,
+    /** (cllp/lifehub.app#1445) `id` för förvalet bland `agenter`, eller `undefined` utan val. */
+    agentForval: agentensForval(agenter, agentForval)?.id,
     /**
      * (lifehub.app#870 skiva 4) Samtalet med röst för fältet, eller `undefined`. `steg` är vad det gör: väntar på svaret, läser upp eller
      * lyssnar igen. `onStoppa` stoppar uppläsningen och lyssnar.
@@ -2098,7 +2127,9 @@ const FELKNAPP = "inline-flex min-h-12 min-w-12 flex-1 cursor-pointer items-cent
  *   valt?: string | null,
  *   onValj?: (id: string) => void,
  *   vidare?: TalkVidare,
- *   onAgent?: () => void,
+ *   onAgent?: (agentId?: string) => void,
+ *   agenter?: ReadonlyArray<{ id: string, namn: string }>,
+ *   agentForval?: string,
  *   onAnteckning?: () => void,
  *   samtalet?: TalkSamtalVy,
  *   textVantar?: boolean,
@@ -2111,7 +2142,7 @@ const FELKNAPP = "inline-flex min-h-12 min-w-12 flex-1 cursor-pointer items-cent
  *   rost?: TalkRostVy,
  *   onSamtal?: () => void,
  * }} props `medText`, `skickarText`, `kvitto` och `onAngra` (0.97.0) kommer ur `useTalk` med samma namn (`onAngra` är `angra`).
- *   `vidare` och `onAgent` (0.105.0: `useTalk().agent`) går som de är till `OpsInspelning`, liksom `onAnteckning` (`useTalk().anteckning`),
+ *   `vidare` och `onAgent` (0.105.0: `useTalk().agent`) går som de är till `OpsInspelning`, liksom `agenter` och `agentForval` (cllp/lifehub.app#1445: `useTalk().agenter`, `.agentForval`), liksom `onAnteckning` (`useTalk().anteckning`),
  *   `textVantar`, `utskriftFel` och `onSkrivUt` (0.114.0: `useTalk().textVantar`, `.utskriftFel`, `.skrivUt`). `samtalet` (0.226.0) är
  *   `useTalk().samtalet`.
  *
