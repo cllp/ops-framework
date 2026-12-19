@@ -80,30 +80,24 @@ async function provaVy({ detalj, oversikt, titel, tillbakaEtikett = "Tillbaka", 
 }
 
 describe("detaljläget i ramverkets vyer (#1473)", () => {
-  it("en händelse: titeln i den smala raden, statusen som underrad och pennan som åtgärd", async () => {
+  it("en händelse: titeln i den smala raden och ingen egen Tillbaka, medan rubriken, statusen och pennan står kvar i sidan", async () => {
     const handelse = { id: "h1", titel: "Repetition", status: "pagar", datum: "2026-12-20" };
-    const onRedigera = vi.fn();
     matchMedia(true);
     render(
       <Skal>
-        <OpsHandelsePanel handelse={handelse} onTillbaka={() => {}} onRedigera={onRedigera} statusWords={{ pagar: "Pågår" }} />
+        <OpsHandelsePanel handelse={handelse} onTillbaka={() => {}} onRedigera={() => {}} statusWords={{ pagar: "Pågår" }} />
       </Skal>,
     );
     const rad = await raden();
     expect(within(rad).getByText("Repetition")).toBeTruthy();
-    expect(within(rad).getByText("Pågår")).toBeTruthy();
-    fireEvent.click(within(rad).getByRole("button", { name: "Redigera" }));
-    expect(onRedigera).toHaveBeenCalledTimes(1);
-    // Pennan och statusen ritas inte en andra gång i sidan.
-    expect(document.querySelector("[data-handelse-redigera]")).toBeNull();
-    expect(document.querySelector("[data-handelsestatus]")).toBeNull();
+    expect(document.querySelector("[data-handelse-redigera]")).not.toBeNull();
+    expect(document.querySelector("[data-handelsestatus]")).not.toBeNull();
     cleanup();
     await provaVy({
       detalj: (onTillbaka) => <OpsHandelsePanel handelse={handelse} onTillbaka={onTillbaka} statusWords={{ pagar: "Pågår" }} />,
       oversikt: <p>Listan</p>,
       titel: "Repetition",
     });
-    expect(tillbaka()).toHaveLength(1);
   });
 
   it("en händelse som laddas eller saknas säger det i den smala raden", async () => {

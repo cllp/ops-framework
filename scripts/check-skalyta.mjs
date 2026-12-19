@@ -2000,7 +2000,9 @@ for (const bredd of [768, 834, 900, 1023, 1024]) {
       const huvud = document.querySelector("[data-bibliotek-detaljhuvud]");
       if (!huvud) return { finns: false };
       const rad = huvud.firstElementChild;
-      const tillbaka = [...(rad?.querySelectorAll("button") || [])].find((b) => (b.textContent || "").trim() === "Tillbaka");
+      // (cllp/lifehub.app#1473) På telefon är den öppna posten en detalj: pilen står i skalets smala rad, och rubriken står kvar i sidan för skärmläsare.
+      const iDetalj = !!document.querySelector("[data-ops-detaljrad]");
+      const tillbaka = iDetalj ? document.querySelector("[data-ops-detaljrad] [data-ops-detalj-tillbaka]") : [...(rad?.querySelectorAll("button") || [])].find((b) => (b.textContent || "").trim() === "Tillbaka");
       const ikon = rad?.querySelector("[data-bibliotek-ikon]");
       const meny = [...(rad?.querySelectorAll("button") || [])].find((b) => (b.getAttribute("aria-label") || "").startsWith("Åtgärder"));
       const rubrik = huvud.querySelector("h1");
@@ -2018,8 +2020,8 @@ for (const bredd of [768, 834, 900, 1023, 1024]) {
         meny: !!meny,
         rubrik: rubrik?.textContent || "",
         fontPx: stil ? parseFloat(stil.fontSize) : 0,
-        chromeRad: sammaRad(tr, ir) && sammaRad(tr, mr),
-        rubrikEgen: rr && tr ? rr.top >= tr.bottom - 1 : false,
+        chromeRad: iDetalj ? sammaRad(ir, mr) : sammaRad(tr, ir) && sammaRad(tr, mr),
+        rubrikEgen: iDetalj ? !!rr : rr && tr ? rr.top >= tr.bottom - 1 : false,
         penna,
         dok: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
@@ -5097,7 +5099,9 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
           tradRubrik: h.querySelector("[data-ops-samtal] h3")?.textContent ?? document.querySelector("[data-ops-detaljrad] [data-ops-detalj-titel]")?.textContent ?? null,
           bubblor: [...h.querySelectorAll("[data-meddelande]")].map((m) => (m.textContent || "").trim()),
           rader: [...document.querySelectorAll("[data-samtalsrad]")].map((r) => (r.textContent || "").trim()),
-          tillbaka: !!tillbaka,
+          // (cllp/lifehub.app#1473) På telefon är läget "nytt" en detalj: pilen står i skalets smala rad.
+          tillbaka: !!tillbaka || !!document.querySelector("[data-ops-detaljrad] [data-ops-detalj-tillbaka]"),
+          bottenradBorta: !!document.querySelector("[data-ops-detaljrad]"),
           vh: window.innerHeight,
         };
       });
@@ -5114,7 +5118,8 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     // ⛔ 0.68.0 (omgranskningen av PR 268, A6): raden följer valet och finns inte innan något är valt. Förut krävdes "Bara ni två
     // ser det här" här, före valet, vilket var fel om "Hela gruppen" som nu står först. Raden efter valet provas i jsdom.
     krav(ny.rad === null, `${namn}: innan något är valt ska ingen rad säga vem som ser samtalet (fick "${ny.rad}").`);
-    krav(ny.formNederkant !== null && Math.abs(ny.formNederkant - ny.hoger.nederkant) < 1.5 && ny.formNederkant <= ny.vh - bottenrad + 0.5, `${namn}: skrivfältet slutar ${ny.formNederkant}, panelen ${ny.hoger.nederkant}, fönstret minus bottenraden ${ny.vh - bottenrad}. Det ska ligga längst ned och synas.`);
+    const nyBotten = ny.bottenradBorta ? 0 : bottenrad;
+    krav(ny.formNederkant !== null && Math.abs(ny.formNederkant - ny.hoger.nederkant) < 1.5 && ny.formNederkant <= ny.vh - nyBotten + 0.5, `${namn}: skrivfältet slutar ${ny.formNederkant}, panelen ${ny.hoger.nederkant}, fönstret minus bottenraden ${ny.vh - nyBotten}. Det ska ligga längst ned och synas.`);
     krav((await over()) <= 0, `${namn}, Nytt meddelande: sidan flödar över ${await over()} px horisontellt.`);
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `nytt-meddelande-${vp.width}.png`) });
 
@@ -6347,7 +6352,9 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   const matPanel = () => page.evaluate(() => {
     const p = /** @type {HTMLElement} */ (document.querySelector("[data-handelsepanel]"));
     const r = (/** @type {Element | null} */ e) => (e ? e.getBoundingClientRect() : null);
-    const tillbaka = /** @type {HTMLElement | null} */ (p.querySelector("button"));
+    // (cllp/lifehub.app#1473) På telefon är händelsen en detalj: Tillbaka står i skalets smala rad (en ikonknapp med namnet i aria-label).
+    const iShell = !!document.querySelector("[data-ops-detaljrad]");
+    const tillbaka = /** @type {HTMLElement | null} */ (document.querySelector("[data-ops-detaljrad] [data-ops-detalj-tillbaka]") ?? p.querySelector("button"));
     const h1 = p.querySelector("h1");
     const del = {
       tillbaka: r(tillbaka), h1: r(h1), kant: r(p.querySelector("[data-handelsekant]")), meta: r(p.querySelector("[data-handelsemeta]")), info: r(p.querySelector("[data-handelseinfo]")), datum: r(p.querySelector("[data-handelsedatum]")),
@@ -6364,7 +6371,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       if (el.scrollWidth - el.clientWidth > 1 && getComputedStyle(el).overflow !== "visible") klippta.push({ el: `${el.tagName} scrollWidth ${el.scrollWidth} > clientWidth ${el.clientWidth}`, over: el.scrollWidth - el.clientWidth });
     }
     return {
-      del, klippta, atMatt, h1Text: h1 ? (h1.textContent || "").trim() : "", tillbakaText: tillbaka ? (tillbaka.textContent || "").trim() : "",
+      del, klippta, atMatt, h1Text: h1 ? (h1.textContent || "").trim() : "", tillbakaText: tillbaka ? (tillbaka.textContent || tillbaka.getAttribute("aria-label") || "").trim() : "", iShell,
       over: document.documentElement.scrollWidth - document.documentElement.clientWidth, vw: window.innerWidth, panelLeft: p.getBoundingClientRect().left,
       harSvar: !!p.querySelector("[data-ops-svar]"), harPlats: !!p.querySelector("[data-handelseplats]"), harBeskrivning: !!p.querySelector("[data-handelsebeskrivning]"),
     };
@@ -6425,7 +6432,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       // ⛔ 0.327.0 (lifehub.app#1346, CP:s skiss för detaljpanelen): rubriken står 15 px in efter typens kant (kanten 3 px och luft 12). Kolumnens
       // vänsterkant är då KANTENS, och Tillbaka mäts mot den med samma tolerans som förut mot rubriken (12). Rubrikens indrag mäts för sig.
       const kolumn = d.kant ?? d.h1;
-      krav(d.tillbaka.left <= p.panelLeft + 24 && d.tillbaka.left >= p.panelLeft - 12 && Math.abs(d.tillbaka.left - kolumn.left) <= 12, `${namn}: Tillbaka står inte till vänster i kolumnen (vänsterkant ${d.tillbaka.left.toFixed(1)}, kolumnens ${kolumn.left.toFixed(1)}, panelens ${p.panelLeft.toFixed(1)}).`);
+      krav(p.iShell || (d.tillbaka.left <= p.panelLeft + 24 && d.tillbaka.left >= p.panelLeft - 12 && Math.abs(d.tillbaka.left - kolumn.left) <= 12), `${namn}: Tillbaka står inte till vänster i kolumnen (vänsterkant ${d.tillbaka.left.toFixed(1)}, kolumnens ${kolumn.left.toFixed(1)}, panelens ${p.panelLeft.toFixed(1)}).`);
       if (d.kant) krav(Math.abs(d.h1.left - d.kant.left - 15) <= 1, `${namn}: rubriken står ${(d.h1.left - d.kant.left).toFixed(1)} px in efter typens kant, väntat 15 (CP:s skiss, lifehub.app#1346).`);
     }
     const ordning = [["Tillbaka", d.tillbaka], ["rubriken", d.h1], ["typraden", d.meta], ["informationsrutan", d.info], ["beskrivningen", d.beskrivning], ["svaren", d.svar]];
@@ -6459,7 +6466,9 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     await page.waitForTimeout(250);
     krav(await panelOppen() && adress() === "mote", `${namn}: webbläsarens framåt öppnade inte panelen igen (adress ${adress()}).`);
     await ga("?handelse=finns-inte");
-    krav(await page.getByText("Händelsen finns inte").count() === 1 && await page.getByRole("button", { name: "Tillbaka" }).count() === 1, `${namn}: ett id som inte finns ger inte "Händelsen finns inte" med en Tillbaka-knapp.`);
+    // (cllp/lifehub.app#1473) På telefon bär skalets smala rad pilen, och den registreras en ritning efter panelen.
+    if (vp.width < 768) await page.locator("[data-ops-detaljrad] [data-ops-detalj-tillbaka]").waitFor({ timeout: 4000 });
+    krav(await page.locator("[data-handelsepanel]").getByText("Händelsen finns inte").count() === 1 && await page.getByRole("button", { name: "Tillbaka" }).count() === 1, `${namn}: ett id som inte finns ger inte "Händelsen finns inte" med en Tillbaka-knapp.`);
 
     // ── (a), (d) Kalendern: dagpanelens rad och snabbtitten ───────────────────────────────────────────────────────
     await ga();
@@ -6892,25 +6901,30 @@ for (const [namn, vp] of /** @type {const} */ ([["tilläggen 390 px", { width: 3
     krav(s.over <= 0 && !!s.sek && s.sek.r <= vp.width, `${namn}: sidan flödar över ${s.over} px, eller sektionen går utanför fönstret.`);
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `handelse-sektion-${vp.width}.png`), fullPage: true });
 
-    await page.getByRole("button", { name: "Skapa", exact: true }).last().click();
-    await page.waitForSelector('[data-tillagg="omrostning:ny"]', { timeout: 3000 }).catch(() => {});
-    const p = await page.evaluate(() => {
-      const knapp = (/** @type {string} */ t) => [...document.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === t && b.getBoundingClientRect().height > 0);
-      const ny = knapp("Ny händelse");
-      const atg = knapp("Ny datumomröstning");
-      const r = (/** @type {Element | undefined} */ e) => (e ? { t: e.getBoundingClientRect().top, b: e.getBoundingClientRect().bottom, h: e.getBoundingClientRect().height, r: e.getBoundingClientRect().right } : null);
-      return { ny: r(ny), atg: r(atg), grupp: atg ? atg.closest("[data-tillagg]")?.getAttribute("aria-label") ?? null : null, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
-    });
-    matt.push(`${namn}, plusset: Ny händelse ${JSON.stringify(p.ny)}, Ny datumomröstning ${JSON.stringify(p.atg)}`);
-    krav(!!p.ny && !!p.atg && p.atg.t >= p.ny.b - 1 && p.atg.t - p.ny.b < 12, `${namn}: åtgärden ${p.atg ? `börjar ${p.atg.t.toFixed(0)}` : "saknas"} och Ny händelse ${p.ny ? `slutar ${p.ny.b.toFixed(0)}` : "saknas"}. Väntat raden direkt under Ny händelse.`);
-    // Telefonens ark kräver 44 px. Skrivbordets popover har 40 px rader, och åtgärden ska då vara lika hög som Ny händelse.
-    krav(!!p.atg && !!p.ny && p.atg.h >= (vp.width < 768 ? 43.5 : p.ny.h - 0.5) && p.atg.r <= vp.width, `${namn}: åtgärdens rad är ${p.atg ? `${p.atg.h.toFixed(0)} px hög och slutar ${p.atg.r.toFixed(0)}` : "borta"}, väntat ${vp.width < 768 ? "minst 44 px" : "lika hög som Ny händelse"} och inom skärmen.`);
-    krav(p.grupp === "Ny datumomröstning", `${namn}: åtgärdens grupp heter ${JSON.stringify(p.grupp)}, väntat manifestets etikett.`);
-    if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `plus-atgard-${vp.width}.png`) });
-    await page.getByRole("button", { name: "Ny datumomröstning" }).click();
-    await page.waitForTimeout(300);
-    const efter = await page.evaluate(() => ({ tryck: /** @type {any} */ (window).__nyRostning ?? 0, kvar: [...document.querySelectorAll('[data-tillagg="omrostning:ny"]')].some((e) => e.getBoundingClientRect().height > 0) }));
-    krav(efter.tryck === 1 && !efter.kvar, `${namn}: efter trycket anropades åtgärden ${efter.tryck} gånger${efter.kvar ? " och menyn står kvar" : ""}, väntat en gång och stängd meny.`);
+    // (cllp/lifehub.app#1473) På telefon är händelsen en detalj: bottenraden med plusset är borta, så plusmenyn finns inte att öppna härifrån. Åtgärden mäts på dator.
+    const harPlus = (await page.getByRole("button", { name: "Skapa", exact: true }).count()) > 0;
+    if (vp.width < 768) krav(!harPlus, `${namn}: på telefon ska händelsen vara ett detaljläge utan plus i bottenraden (#1473), men Skapa finns.`);
+    if (harPlus) {
+      await page.getByRole("button", { name: "Skapa", exact: true }).last().click();
+      await page.waitForSelector('[data-tillagg="omrostning:ny"]', { timeout: 3000 }).catch(() => {});
+      const p = await page.evaluate(() => {
+        const knapp = (/** @type {string} */ t) => [...document.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === t && b.getBoundingClientRect().height > 0);
+        const ny = knapp("Ny händelse");
+        const atg = knapp("Ny datumomröstning");
+        const r = (/** @type {Element | undefined} */ e) => (e ? { t: e.getBoundingClientRect().top, b: e.getBoundingClientRect().bottom, h: e.getBoundingClientRect().height, r: e.getBoundingClientRect().right } : null);
+        return { ny: r(ny), atg: r(atg), grupp: atg ? atg.closest("[data-tillagg]")?.getAttribute("aria-label") ?? null : null, over: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      matt.push(`${namn}, plusset: Ny händelse ${JSON.stringify(p.ny)}, Ny datumomröstning ${JSON.stringify(p.atg)}`);
+      krav(!!p.ny && !!p.atg && p.atg.t >= p.ny.b - 1 && p.atg.t - p.ny.b < 12, `${namn}: åtgärden ${p.atg ? `börjar ${p.atg.t.toFixed(0)}` : "saknas"} och Ny händelse ${p.ny ? `slutar ${p.ny.b.toFixed(0)}` : "saknas"}. Väntat raden direkt under Ny händelse.`);
+      // Telefonens ark kräver 44 px. Skrivbordets popover har 40 px rader, och åtgärden ska då vara lika hög som Ny händelse.
+      krav(!!p.atg && !!p.ny && p.atg.h >= (vp.width < 768 ? 43.5 : p.ny.h - 0.5) && p.atg.r <= vp.width, `${namn}: åtgärdens rad är ${p.atg ? `${p.atg.h.toFixed(0)} px hög och slutar ${p.atg.r.toFixed(0)}` : "borta"}, väntat ${vp.width < 768 ? "minst 44 px" : "lika hög som Ny händelse"} och inom skärmen.`);
+      krav(p.grupp === "Ny datumomröstning", `${namn}: åtgärdens grupp heter ${JSON.stringify(p.grupp)}, väntat manifestets etikett.`);
+      if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `plus-atgard-${vp.width}.png`) });
+      await page.getByRole("button", { name: "Ny datumomröstning" }).click();
+      await page.waitForTimeout(300);
+      const efter = await page.evaluate(() => ({ tryck: /** @type {any} */ (window).__nyRostning ?? 0, kvar: [...document.querySelectorAll('[data-tillagg="omrostning:ny"]')].some((e) => e.getBoundingClientRect().height > 0) }));
+      krav(efter.tryck === 1 && !efter.kvar, `${namn}: efter trycket anropades åtgärden ${efter.tryck} gånger${efter.kvar ? " och menyn står kvar" : ""}, väntat en gång och stängd meny.`);
+    }
     krav(fel.length === 0, `${namn}: sidan kastade: ${fel[0]}`);
   } catch (e) {
     krav(false, `${namn}: provet avbröts (${String(/** @type {Error} */ (e).message).split("\n")[0]}).`);
@@ -7361,7 +7375,8 @@ for (const bredd of [390, 820, 1280]) {
         const syns = (el) => Boolean(el) && getComputedStyle(/** @type {Element} */ (el)).display !== "none" && /** @type {HTMLElement} */ (el).getBoundingClientRect().height > 0;
         const lista = document.querySelector("[data-installningslista]");
         const panel = document.querySelector("[data-installningspanel]");
-        const tillbaka = panel ? [...panel.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Tillbaka") ?? null : null;
+        // (cllp/lifehub.app#1473) Under 768 px är en öppen undersida en detalj: pilen står i skalets smala rad (en ikonknapp med namnet i aria-label).
+        const tillbaka = panel ? document.querySelector("[data-ops-detaljrad] [data-ops-detalj-tillbaka]") ?? [...panel.querySelectorAll("button")].find((b) => (b.textContent || "").trim() === "Tillbaka") ?? null : null;
         const rader = [...document.querySelectorAll("[data-installningslista] li > button")].map((b) => {
           const r = b.getBoundingClientRect();
           const rub = /** @type {HTMLElement} */ (b.querySelector("[data-radrubrik]"));
@@ -7415,6 +7430,8 @@ for (const bredd of [390, 820, 1280]) {
 
     await page.locator('[data-sektion="handelsetyper"]').click();
     await page.locator("[data-installningspanel]").waitFor({ timeout: 4000 });
+    // (cllp/lifehub.app#1473) Skalets smala rad registreras en ritning efter panelen: vänta in den på telefon innan pilen mäts.
+    if (bredd < 768) await page.locator("[data-ops-detaljrad] [data-ops-detalj-tillbaka]").waitFor({ timeout: 4000 });
     const panel = await las();
     matt.push(`inställningarna ${bredd} px, panelen: lista ${panel.listaSyns ? "synlig" : "dold"}, tillbaka ${panel.tillbakaSyns ? `${panel.tillbakaHojd} px` : "dold"}, fokus ${panel.fokus}, rubriker ${JSON.stringify(panel.rubriker)}, överflöde ${panel.over} px`);
     krav(panel.panelSyns, `inställningarna ${bredd}: panelen syns inte efter ett tryck på raden.`);
