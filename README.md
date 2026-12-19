@@ -4399,3 +4399,7 @@ valda flikens yta, Verktyg-kortet och en rullning 1 px i taget i Kalendern och I
 ## En version per utgivningsomgång
 
 Arbetsgrenen lämnar ett eget fragment i `changelog/kommande/<ärende>.md`, utan att ändra version eller `CHANGELOG.md`. `check-utgivningsgren` i `npm run check` jämför de tre versionsfälten och ändringsloggen med PR:ens verkliga bas och fäller direkta ändringar. På main får utgivaren köra `npm run stampla -- X.Y.Z` för att samla fragmenten och synka versionerna inför befintliga Publish. De tidigare vakterna för låsversion och utgivna taggrubriker står kvar. Se [ändringsfragmenten](changelog/README.md) för arbetssättet.
+
+### TALK och källvarningar
+
+`npm run check:talk-kallfel` mäter mot byggd dist att varningen inte täcker TALK, att hela arket ryms eller rullar och att varje knapp går att nå. Provet kör 390 × 667, 390 × 400 och 1280 × 800 i ljust och mörkt läge. `node scripts/check-talk-kallfel.mjs --html=<byggd-före-sida>` provar samma krav mot en äldre byggd sida. Det används för att bevisa rött före rättningen.

@@ -173,7 +173,7 @@ export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
             desktop finns ingen bottenrad, så då räcker den säkra ytan. */}
         {/* ⛔ OVANFÖR EN ÖPPEN PANEL (cllp/lifehub.app#1218): en modal gör resten av sidan otryckbar (`pointer-events: none` på kroppen), så en varning som lades medan dialogen var öppen
             gick inte att stänga, och ett tryck på dess kryss räknades som ett tryck utanför och stängde dialogen. Märket sitter på viewporten, `pointer-events-auto` på varje varning och INTE på viewporten: den är fixed och full bredd, och med auto hade en tom viewport svalt tryck på allt under den. */}
-        <Toast.Viewport {...{ [OVANFOR_PANEL]: "" }} className="fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
+        <Toast.Viewport data-ops-toast-viewport="" {...{ [OVANFOR_PANEL]: "" }} className="[body:has([data-ops-talk])_&]:bottom-auto [body:has([data-ops-talk])_&]:top-(--safe-top) fixed bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--flytande-skapa-h,0px))] right-0 z-(--z-toast) flex w-full max-w-sm flex-col gap-2 p-4 md:bottom-[calc(var(--safe-bottom)+var(--spelrad-h,0px))]" />
       </Toast.Provider>
     </ToastContext.Provider>
   );
