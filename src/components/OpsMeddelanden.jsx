@@ -48,7 +48,7 @@ import { useTangentbordTackt } from "../lib/tangentbord.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
 import { agentId as gruppensAgentId, agentensAgare, arInbjudenAgent, farSkrivaPrivatTillAgent } from "../lib/grupp.js";
-import { AgentIkon, AndraIkon, BockIkon, KopieraIkon, OmrostningIkon, ArkiveraIkon, TaFramIkon, BildIkon, FastIkon, FilIkon, KameraIkon, MappIkon, MejlIkon, NotisIkon, PanelIkon, StoppIkon, TystIkon, ChevronHogerIkon, ChevronNedIkon, CiteraIkon, ChevronVansterIkon, GruppIkon, KryssIkon, LasIkon, LeendeIkon, LjudvagIkon, MeddelandeIkon, PlusIkon, SkickaIkon, SokIkon, TradIkon, ArendePlusIkon } from "./icons.jsx";
+import { AgentIkon, AndraIkon, BockIkon, KopieraIkon, OmrostningIkon, ArkiveraIkon, TaFramIkon, BildIkon, FastIkon, FilIkon, KameraIkon, MappIkon, MejlIkon, NotisIkon, PanelIkon, MerIkon, StoppIkon, TystIkon, ChevronHogerIkon, ChevronNedIkon, CiteraIkon, ChevronVansterIkon, GruppIkon, KryssIkon, LasIkon, LeendeIkon, LjudvagIkon, MeddelandeIkon, PlusIkon, SkickaIkon, SokIkon, TradIkon, ArendePlusIkon } from "./icons.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 
 /**
@@ -306,6 +306,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [samtalMed] Agentlistans namn för skärmläsaren. `{namn}` byts mot agentens namn. Förval "Samtal med {namn}".
  * @property {string} [arkivera] Förval "Arkivera".
  * @property {string} [taFram] Förval "Ta fram".
+ * @property {string} [mer] Förval "Mer". (cllp/lifehub.app#1473) Namnet på ⋮-knappen i tråden på telefon, och på menyn med trådens övriga åtgärder.
  * @property {string} [visaArkiverade] Förval "Visa arkiverade".
  * @property {string} [doljArkiverade] Förval "Dölj arkiverade".
  * @property {string} [ingaArkiverade] Förval "Inga arkiverade samtal.".
@@ -520,6 +521,7 @@ const ORD_MEDDELANDEN = {
   samtalMed: { sv: "Samtal med {namn}", en: "Conversations with {namn}" },
   arkivera: { sv: "Arkivera", en: "Archive" },
   taFram: { sv: "Ta fram", en: "Restore" },
+  mer: { sv: "Mer", en: "More" },
   visaArkiverade: { sv: "Visa arkiverade", en: "Show archived" },
   doljArkiverade: { sv: "Dölj arkiverade", en: "Hide archived" },
   ingaArkiverade: { sv: "Inga arkiverade samtal.", en: "No archived conversations." },
@@ -4155,6 +4157,40 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   // ⛔ PENNAN BARA FÖR DE TRE SOM FÅR (lifehub.app#1156, B13): den som startade tråden, den som skrev roten och admin, samma tre som `opsFarDopaOmTrad`.
   // En penna som reglerna sedan nekar hade varit ett löfte vyn inte kan hålla.
   const farDopaOm = Boolean(trad) && (trad?.skapadAv === uid || rot?.av === uid || arAdmin === true);
+  /*
+   * ⛔ (cllp/lifehub.app#1473, CP 2026-12-19) TRÅDEN ÄR EN DETALJ PÅ TELEFON. Skalets smala rad bär tillbaka (trådens egen väg: `onStang`), trådens namn och
+   * två platser. Tråden har sex åtgärder och raden rymmer två, så platserna är Sök och ⋮ Mer. Mer öppnar den vanliga åtgärdsmenyn (`OpsAtgardsblad`) med de
+   * fem andra: byt namn, minne, mejl, tysta och info, med samma handlingar och villkor som verktygsraden har på dator. En åtgärd som inte visas där
+   * (ingen rätt att döpa om, ingen minneadress, ingen mejladress, ingen tystning i källan) finns inte i menyn heller. På dator, och utanför ett skal, är tråden som förut.
+   */
+  const [merVid, setMerVid] = useState(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
+  const merKnapp = useRef(/** @type {HTMLElement | null} */ (null));
+  const oppnaMer = () => {
+    const rad = document.querySelector("[data-ops-detaljrad]");
+    const knapp = rad ? [...rad.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === t.mer) ?? null : null;
+    merKnapp.current = knapp;
+    const r = knapp?.getBoundingClientRect();
+    setMerVid({ x: r ? r.left + r.width / 2 : 0, y: r ? r.bottom : 0, rad });
+  };
+  /** @type {import("./OpsAtgardsblad.jsx").Atgard[]} */
+  const merPoster = [
+    ...(farDopaOm ? [{ id: "dop", etikett: t.dopOm, ikon: <AndraIkon size={16} />, onValj: () => { setUtkastNamn(namn); setRedigerar(true); } }] : []),
+    ...(minneHref ? [{ id: "minne", etikett: t.minnet, onValj: () => location.assign(minneHref) }] : []),
+    ...(post ? [{ id: "mejl", etikett: t.mejl, ikon: <MejlIkon size={16} />, onValj: () => location.assign(post) }] : []),
+    ...(harTyst(kalla) ? [{ id: "tyst", etikett: tyst ? t.notiserTysta : t.tystaNotiser, ikon: tyst ? <TystIkon size={16} /> : <NotisIkon size={16} />, onValj: vaxlaTyst }] : []),
+    { id: "info", etikett: t.chattinfo, ikon: <PanelIkon size={16} />, onValj: () => setInfo((v) => !v) },
+  ];
+  // Utan `onStang` har tråden ingen väg tillbaka att ge skalet, och då är den som förut.
+  const iDetalj = useOpsDetaljlage(typeof onStang !== "function" ? null : {
+    titel: namn,
+    undertitel: t.tradRad,
+    onTillbaka: onStang,
+    tillbakaEtikett: t.tillbaka,
+    atgarder: [
+      { etikett: t.sokISamtalet, ikon: <SokIkon size={20} />, onClick: () => (sok.oppen ? sok.stang() : sok.oppna()), expanded: sok.oppen },
+      { etikett: t.mer, ikon: <MerIkon size={20} />, onClick: oppnaMer, expanded: merVid !== null },
+    ],
+  });
   /** @param {string} tradId @returns {((m: import("../lib/samtal.js").Meddelande & { id: string }, text: string) => Promise<unknown>) | undefined} */
   const redigeraI = (tradId) => (onRedigera ? (m, text) => onRedigera({ samtal: samtal.id, trad: tradId, meddelande: m.id, text }) : undefined);
   /** @param {import("../lib/samtal.js").Meddelande & { id: string }} m */
@@ -4282,6 +4318,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   return (
     <OpsSprakProvider sprak={sprak}>
     <div data-ops-trad="" className="relative flex min-h-0 flex-1 flex-col">
+      {iDetalj ? null : (
       <button
         type="button"
         data-tillbaka-chatten=""
@@ -4291,8 +4328,11 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
         <ChevronVansterIkon size={14} />
         <span className="min-w-0 truncate">{gruppNamn}</span>
       </button>
+      )}
+      <OpsAtgardsblad baraKnapp utanKnapp namn={namn} poster={iDetalj ? merPoster : []} oppnadVid={iDetalj ? merVid : null} onOppnadVid={() => setMerVid(null)} aterFokus={merKnapp} />
       <div className={cx("flex min-h-0 flex-1", info ? "flex-col md:flex-row" : "flex-col")}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {iDetalj && !redigerar ? null : (
       <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
         <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-faint text-accent">
           <TradIkon size={18} />
@@ -4402,6 +4442,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
           </>
         )}
       </header>
+      )}
       {sok.oppen ? <Sokrad sok={sok} antal={historik.alla.length} kanFinnasAldre={historik.kanFinnasAldre} texter={t} /> : null}
 
       <div className="relative flex min-h-0 flex-1 flex-col">
