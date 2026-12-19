@@ -4,6 +4,7 @@ import { kantFyllning, kantKlass } from "../lib/kant.js";
 import { postklasser } from "../lib/kalenderfarg.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { ChevronNedIkon } from "./icons.jsx";
+import { IKON_FOR } from "./ikonlexikon.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 
@@ -63,6 +64,8 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  * @param {ReadonlyArray<Listradsknapp>} [props.knappar] Knapparna för nästa steg i den utfällda raden. Den första är ifylld.
  * @param {import("react").ReactNode} [props.under] Det som alltid syns under meta-raden, utan att raden fälls ut (appens åtgärd, svar på en inbjudan).
  * @param {import("react").ReactNode} [props.efterUtfallning] Det ramverket själv lägger sist i utfällningen (en postens ursprung).
+ * @param {{ etikett: string, onOppna: () => void }} [props.oppna] (cllp/lifehub.app#1489) Detaljen: en knapp med pilen snett uppåt (`IKON_FOR.oppna`) bredvid fällknappen, bara när raden är utfälld.
+ *   Samma träffyta (44 px) och fokusring som fällknappen. Ett tryck på den fäller inte ihop raden och startar inget långtryck (`RadGester`). `etikett` är knappens namn för skärmläsare ("Öppna").
  * @param {boolean} [props.forvaltOppen] Raden börjar utfälld.
  * @param {(oppen: boolean) => void} [props.onVaxla] Anropas när raden fälls ut eller ihop. För en app som monterar det tunga i utfällningen först när
  *   raden öppnats (en fillista som annars hade prenumererat per rad).
@@ -93,6 +96,7 @@ function OpsListradRitad({
   knappar = [],
   under,
   efterUtfallning,
+  oppna,
   forvaltOppen = false,
   onVaxla,
   omslag,
@@ -194,6 +198,21 @@ function OpsListradRitad({
               <span data-listrad-etikett="" className="rounded-full px-2 py-0.5 text-liten whitespace-nowrap text-ink-secondary ring-1 ring-line ring-inset">
                 {etikett}
               </span>
+            ) : null}
+            {harUtfallning && oppen && oppna ? (
+              <button
+                type="button"
+                data-listrad-oppna=""
+                onClick={oppna.onOppna}
+                aria-label={oppna.etikett}
+                className={cx(
+                  "pointer-events-auto -my-2.5 flex size-11 cursor-pointer items-center justify-center rounded-md text-ink-muted",
+                  "transition-colors duration-(--duration-fast) ease-standard hover:text-ink",
+                  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+                )}
+              >
+                <IKON_FOR.oppna size={16} aria-hidden="true" />
+              </button>
             ) : null}
             {harUtfallning ? (
               <button
