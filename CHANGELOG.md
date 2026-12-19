@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.336.0
+
+Detaljläget på telefon gäller nu varje vy som öppnar en detalj, inte bara gruppchatten (cllp/lifehub.app#1473, del av #1468). Under `md` byter skalet bottenraden och TALK mot den smala raden med tillbaka, rubrik och högst två åtgärder i: det privata samtalet med en agent (öppet ämne, agentens lista och nytt samtal), läget Nytt meddelande, en händelse, en öppen post i Biblioteket, en inställningars undersida, ett avsnitt i en agents inställningar, en öppen rad i en beskriven app, en gruppsida och en vald dag i kalendern. Vyerna ritar då ingen egen "Tillbaka". På dator ändras ingenting.
+
+`OpsListrad` får den valfria propen `oppna: { etikett, onOppna }`. Den ritar en knapp med pilen snett uppåt (`IKON_FOR.oppna`) bredvid fällknappen när raden är utfälld, med samma träffyta på 44 px och samma fokusring. Ett tryck på knappen fäller inte ihop raden och startar inget långtryck i `OpsRadGester`. Appen använder den för att öppna ett ärende eller ett inlägg på en egen sida (cllp/lifehub.app#1489).
+
 ## 0.335.1
 
 Meddelanden: plusset för "Nytt meddelande" är runt också på iPhone (cllp/lifehub.app#1476, CP 2026-12-18). I Safari blev det en smal pill, eftersom bredden räknades ur en utsträckt höjd som Safari inte använder. Plusset har nu en fast storlek, lika hög som switchen Alla och Olästa.
