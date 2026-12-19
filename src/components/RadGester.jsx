@@ -31,6 +31,8 @@ export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
     hogerklick: true,
     utanMus: true,
     haptik: true,
+    // Ett tryck på en rads egen öppna-knapp (`OpsListrad`, `oppna`) är inget tryck på raden (cllp/lifehub.app#1489).
+    hoppaOver: (mal) => mal instanceof Element && Boolean(mal.closest("[data-listrad-oppna]")),
   });
   /** @param {any} e */
   const minnsPunkt = (e) => {

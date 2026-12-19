@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { LANGTRYCK_MS } from "../lib/apparark.js";
 import { OpsListrad, OpsListradLista } from "../components/OpsListrad.jsx";
 import { RadGester as OpsRadGester } from "../components/RadGester.jsx";
 import { OpsEventList } from "../components/OpsEventList.jsx";
@@ -289,5 +290,53 @@ describe("Detaljpanelen utan rutor och streck", () => {
     const knappar = within(knapprad).getAllByRole("link");
     expect(knappar.map((k) => k.textContent)).toEqual(["Öppna i Ekonomi"]);
     expect(knappar[0]).toHaveClass("bg-accent");
+  });
+});
+
+describe("OpsListrad: oppna (cllp/lifehub.app#1489)", () => {
+  const rita = (/** @type {() => void} */ onOppna) =>
+    render(
+      <OpsListradLista ariaLabel="Prov">
+        <OpsRadGester namn="Rad" poster={[{ id: "a", etikett: "Åtgärd", onValj: () => {} }]}>
+          <OpsListrad som="div" namn="Rad" titel="Rad" utfallning="Text" oppna={{ etikett: "Öppna", onOppna }} />
+        </OpsRadGester>
+      </OpsListradLista>,
+    );
+
+  it("knappen syns bara när raden är utfälld, med 44 px träffyta, och anropar onOppna", () => {
+    const onOppna = vi.fn();
+    const { container } = rita(onOppna);
+    expect(container.querySelector("[data-listrad-oppna]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Visa detaljer för Rad" }));
+    const knapp = screen.getByRole("button", { name: "Öppna" });
+    expect(knapp).toHaveClass("size-11", "focus-visible:outline-accent");
+    fireEvent.click(knapp);
+    expect(onOppna).toHaveBeenCalledTimes(1);
+    // Raden är fortfarande utfälld: ett tryck på knappen fäller inte ihop den.
+    expect(container.querySelector("[data-listrad]")?.hasAttribute("data-oppen")).toBe(true);
+  });
+
+  it("ett tryck på knappen startar inget långtryck, men ett tryck på raden gör det", async () => {
+    rita(() => {});
+    fireEvent.click(screen.getByRole("button", { name: "Visa detaljer för Rad" }));
+    const langt = (/** @type {Element} */ mal) => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      fireEvent.pointerDown(mal, { pointerType: "touch", button: 0, clientX: 5, clientY: 5 });
+      act(() => vi.advanceTimersByTime(LANGTRYCK_MS + 50));
+      vi.useRealTimers();
+    };
+    langt(screen.getByRole("button", { name: "Öppna" }));
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    langt(screen.getByText("Text"));
+    expect(await screen.findByRole("menuitem", { name: "Åtgärd" })).toBeTruthy();
+  });
+
+  it("utan propen finns ingen knapp", () => {
+    const { container } = render(
+      <OpsListradLista ariaLabel="Prov">
+        <OpsListrad namn="Rad" titel="Rad" utfallning="Text" forvaltOppen />
+      </OpsListradLista>,
+    );
+    expect(container.querySelector("[data-listrad-oppna]")).toBeNull();
   });
 });
