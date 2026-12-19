@@ -48,6 +48,10 @@ try {
    await page.locator('[data-samtalsrad="grupp"]').click();
    const falt = page.locator('[data-skrivfalt] textarea'); await falt.waitFor();
    await falt.fill('Ett oskickat provutkast');
+   // ⛔ VÄNTA TILLS DETALJLÄGET SATT SIG (cllp/lifehub.app#1473). Detaljläget registreras i en effekt efter att samtalet ritats, så bottenraden står kvar en kort stund
+   // och skrivfältet ligger då ovanför den. Mätt i CI 2026-12-19: skrivfältets underkant 742 i stället för cirka 900, en gång av flera. Provet väntar därför på läget
+   // det ska mäta (ingen bottenrad, skrivfältet nere) innan det mäter, och faller fortfarande om läget aldrig kommer.
+   if (width<768) await page.waitForFunction(() => !document.querySelector('[data-ops-bottenrad]') && (document.querySelector('[data-skrivfalt]')?.getBoundingClientRect().bottom ?? 0) >= innerHeight-40, null, { timeout: 5000 }).catch(() => {});
    const skriv = await box(page.locator('[data-skrivfalt]'));
    // (cllp/lifehub.app#1468) På telefon är ett öppet samtal ett detaljläge utan bottenrad: skrivfältet ligger längst ned i fönstret (högst 900 px, den säkra ytan är 0 här) och
    // det ska inte finnas någon bottenrad. På dator och i listan gäller bottenraden/fönstret som förut.

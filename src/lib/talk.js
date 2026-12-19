@@ -86,6 +86,7 @@ export const ORD_TALK = {
   valPaminnelse: { sv: "Påminnelse", en: "Reminder" },
   valArende: { sv: "Ärende", en: "Case" },
   valAgent: { sv: "Agent", en: "Agent" },
+  valjAgent: { sv: "Välj agent", en: "Choose agent" },
   valAnteckning: { sv: "Anteckning", en: "Note" },
   nagotAnnat: { sv: "Något annat", en: "Something else" },
   fortsattMed: { sv: "Fortsätt med {namn}", en: "Continue with {namn}" },
@@ -213,6 +214,50 @@ export function kontrolleraSamtalet(varde, vem) {
   if (fel.length) {
     throw new Error(`${vem}: ${fel.join(", ")}. Samtalet tar emot det sagda, och ett samtal utan namn eller mottagare hade varken gått att känna igen eller gjort något.`);
   }
+}
+
+/**
+ * Kastar när `agenter` är satt men inte har formen `{ id, namn }[]`, eller när `agentForval` inte är en sträng. EN kontroll för kroken och skalet
+ * (cllp/lifehub.app#1445): skalet prövar den vid uppstart, eftersom valet ritas först när någon pratat klart, och ett fel som syns först då är för sent.
+ * @param {unknown} agenter
+ * @param {unknown} agentForval
+ * @param {string} vem Namnet i felet, till exempel "useTalk".
+ */
+export function kontrolleraAgenter(agenter, agentForval, vem) {
+  /** @type {string[]} */
+  const fel = [];
+  if (agenter !== undefined) {
+    if (!Array.isArray(agenter)) fel.push(`agenter ska vara en lista, fick ${agenter === null ? "null" : typeof agenter}`);
+    else {
+      const sedda = new Set();
+      for (const a of agenter) {
+        const rad = /** @type {Record<string, unknown> | null} */ (a && typeof a === "object" ? a : null);
+        if (!rad || typeof rad.id !== "string" || !rad.id || typeof rad.namn !== "string" || !rad.namn.trim()) {
+          fel.push("varje agent ska vara { id, namn } med två strängar som inte är tomma");
+          break;
+        }
+        if (sedda.has(rad.id)) {
+          fel.push(`agenternas id ska vara unika, "${rad.id}" finns två gånger`);
+          break;
+        }
+        sedda.add(rad.id);
+      }
+    }
+  }
+  if (agentForval !== undefined && typeof agentForval !== "string") fel.push(`agentForval ska vara ett id (en sträng), fick ${agentForval === null ? "null" : typeof agentForval}`);
+  if (fel.length) {
+    throw new Error(`${vem}: ${fel.join(", ")}. Knappen Agent bär förvalets namn och listan bär valen, och ett val utan id eller namn hade inte gått att skicka till eller känna igen.`);
+  }
+}
+
+/**
+ * Agenten som Agent-knappen skickar till när inget annat valts: `agentForval` om den finns bland valen, annars den första. `undefined` utan val.
+ * @param {ReadonlyArray<{ id: string, namn: string }> | undefined} agenter
+ * @param {string | undefined} agentForval
+ */
+export function agentensForval(agenter, agentForval) {
+  if (!agenter || agenter.length === 0) return undefined;
+  return agenter.find((a) => a.id === agentForval) ?? agenter[0];
 }
 
 /**
