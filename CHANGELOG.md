@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.337.0
+
+TALK: knappen Agent efter talet bär förvalets namn, till exempel "Claude", och ett tryck skickar det sagda dit direkt. Med fler än ett val står en chevron i samma knapp (en egen tryckyta, ingen linje emellan) som öppnar en lista, och ett val i listan skickar det sagda till just den agenten, bara den gången. Appen ger valen med `talk.agenter` (`{ id, namn }`, i ordning) och förvalet med `talk.agentForval` (id, annars första valet), och `talk.onAgent(text, agentId)` får id:t som andra argument. Utan `talk.agenter` är allt som förut: knappen heter Agent och `onAgent` får bara texten. Ramverket har ingen egen inställningsyta för TALK (kugghjulet går till appen via `talk.onInstallningar`), så raden "Agent i TALK" och `onAgentForval` hör till appens egna inställningar (cllp/lifehub.app#1445).
+
+Tråden under en gruppchatt går in i detaljläget på telefon (cllp/lifehub.app#1473). Skalets smala rad bär Tillbaka, trådens namn och två platser: Sök och ⋮ Mer. Mer öppnar en meny med de fem andra åtgärderna, byt namn, minne, mejl, tysta och info, med samma handlingar och villkor som verktygsraden har på dator, och en åtgärd som inte visas där visas inte i menyn heller. Trådens egen rubrikrad och Tillbaka ritas inte dubbelt. På dator är tråden som förut. Texten "Mer" finns som `mer` i meddelandetexterna, på svenska och engelska.
+
 ## 0.336.0
 
 Detaljläget på telefon gäller nu varje vy som öppnar en detalj, inte bara gruppchatten (cllp/lifehub.app#1473, del av #1468). Under `md` byter skalet bottenraden och TALK mot den smala raden med tillbaka, rubrik och högst två åtgärder i: det privata samtalet med en agent (öppet ämne, agentens lista och nytt samtal), läget Nytt meddelande, en händelse, en öppen post i Biblioteket, en inställningars undersida, ett avsnitt i en agents inställningar, en öppen rad i en beskriven app, en gruppsida och en vald dag i kalendern. Vyerna ritar då ingen egen "Tillbaka". På dator ändras ingenting.
