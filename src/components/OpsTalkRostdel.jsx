@@ -48,7 +48,7 @@ export { ROST_INGET_TAL_MS, ROST_MAX_VARV, ROST_SVAR_MAX_MS, ROST_TYSTNAD_MS, SL
  *
  * @param {Parameters<typeof import("./OpsTalk.jsx").OpsTalk>[0]} props
  */
-export function OpsTalkYta({ lage, fel, niva, sekunder = 0, tak = MAX_SEKUNDER, framsteg = null, kanIgen = false, text = "", textFel = "", ansluterIgen = false, medText = false, skickarText = TALK_SKICKAR_TEXT, kvitto = null, onAngra, onSkicka, onAvbryt, onIgen = () => {}, onTillatMikrofon, onInstallningar, marke, mal = [], valt = null, onValj, vidare, onAgent, onAnteckning, samtalet, textVantar, utskriftFel, onSkrivUt, kanSpelaIStallet, onSpelaIStallet, onLank, vy, rost, onSamtal }) {
+export function OpsTalkYta({ lage, fel, niva, sekunder = 0, tak = MAX_SEKUNDER, framsteg = null, kanIgen = false, text = "", textFel = "", ansluterIgen = false, medText = false, skickarText = TALK_SKICKAR_TEXT, kvitto = null, onAngra, onSkicka, onAvbryt, onIgen = () => {}, onTillatMikrofon, onInstallningar, marke, mal = [], valt = null, onValj, vidare, onAgent, agenter, agentForval, onAnteckning, samtalet, textVantar, utskriftFel, onSkrivUt, kanSpelaIStallet, onSpelaIStallet, onLank, vy, rost, onSamtal }) {
   /*
    * ⛔ ALDRIG UNDER TANGENTBORDET (0.232.0, cllp/ops-framework#602). CP 2026-11-16 om fältikonen: TALK "hamnade lite på olika platser". Ytan står
    * `fixed` mot layoutfönstrets underkant, och på iOS ligger tangentbordet över den delen utan att layoutfönstret krymper. Är tangentbordet uppe
@@ -102,6 +102,8 @@ export function OpsTalkYta({ lage, fel, niva, sekunder = 0, tak = MAX_SEKUNDER, 
               onValj={onValj}
               vidare={vidare}
               onAgent={onAgent}
+              agenter={agenter}
+              agentForval={agentForval}
               onAnteckning={onAnteckning}
               samtalet={samtalet}
               textVantar={textVantar}

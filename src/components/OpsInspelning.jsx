@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AVBRYT_FRAGA_SEKUNDER, TALK_SKICKAR_TEXT, ORD_TALK, kanBeOmMikrofon, kanSpelaInIgen, talkOrd, talkTextPa, talkUnderlag } from "../lib/talk.js";
+import { AVBRYT_FRAGA_SEKUNDER, TALK_SKICKAR_TEXT, ORD_TALK, agentensForval, kontrolleraAgenter, kanBeOmMikrofon, kanSpelaInIgen, talkOrd, talkTextPa, talkUnderlag } from "../lib/talk.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { formateraTid } from "../lib/ljudspelare.js";
 import { rapporteraFel } from "../lib/felrapport.js";
-import { AgentIkon, AnteckningIkon, ArendePlusIkon, BockIkon, HandelsePlusIkon, KopieraIkon, KryssIkon, KugghjulIkon, HogtalareAvIkon, HogtalareIkon, LjudvagIkon, KlockaIkon, MeddelandeIkon, MikrofonIkon, StoppIkon, TradIkon } from "./icons.jsx";
+import { AgentIkon, AnteckningIkon, ArendePlusIkon, BockIkon, ChevronNedIkon, HandelsePlusIkon, KopieraIkon, KryssIkon, KugghjulIkon, HogtalareAvIkon, HogtalareIkon, LjudvagIkon, KlockaIkon, MeddelandeIkon, MikrofonIkon, StoppIkon, TradIkon } from "./icons.jsx";
 import { OpsTooltip } from "./OpsTooltip.jsx";
+import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { useKopiera } from "./useKopiera.js";
 import { talkBekraftelse } from "../lib/talkrost.js";
 import { OpsSpinner } from "./OpsSpinner.jsx";
@@ -86,7 +87,15 @@ const VALEN = /** @type {const} */ ([
  * innehåller det synliga ordet går inte att säga åt en röststyrning, och det gäller på båda språken.
  */
 
-const INSPELNING_PROPS = ["lage", "fel", "niva", "sekunder", "tak", "framsteg", "kanIgen", "text", "textFel", "ansluterIgen", "medText", "skickarText", "kvitto", "onAngra", "onKlar", "onAvbryt", "onIgen", "onStart", "onTillatMikrofon", "onInstallningar", "marke", "mal", "valt", "onValj", "vidare", "onAgent", "onAnteckning", "samtalet", "textVantar", "utskriftFel", "onSkrivUt", "kanSpelaIStallet", "onSpelaIStallet", "onLank", "klarEtikett", "vy", "rost", "onSamtal"];
+const INSPELNING_PROPS = ["lage", "fel", "niva", "sekunder", "tak", "framsteg", "kanIgen", "text", "textFel", "ansluterIgen", "medText", "skickarText", "kvitto", "onAngra", "onKlar", "onAvbryt", "onIgen", "onStart", "onTillatMikrofon", "onInstallningar", "marke", "mal", "valt", "onValj", "vidare", "onAgent", "agenter", "agentForval", "onAnteckning", "samtalet", "textVantar", "utskriftFel", "onSkrivUt", "kanSpelaIStallet", "onSpelaIStallet", "onLank", "klarEtikett", "vy", "rost", "onSamtal"];
+
+/**
+ * ⛔ AGENT SOM DELAD KNAPP (cllp/lifehub.app#1445): ett tryck på namnet skickar till förvalet, chevronen bredvid är en egen tryckyta i samma knapp som öppnar listan.
+ * Ingen linje mellan dem (CP vill inte ha avdelande streck): knappen är en enda yta och de två trycken skiljs av var man trycker. Fokusringen ritas inåt, så att den
+ * inte klipps av knappens runda kant.
+ */
+const VAL_DELAD = "flex min-h-12 min-w-0 items-stretch overflow-hidden rounded-full bg-hover text-etikett font-medium text-ink";
+const VAL_DELAD_TRYCK = "inline-flex min-h-12 cursor-pointer items-center justify-center hover:bg-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-disabled:cursor-default aria-disabled:opacity-60";
 
 /**
  * ⛔ VALET "FORTSÄTT MED" ÄR DET FÖRVALDA (0.226.0, cllp/ops-framework#592): hela raden och accentfärgen, så att det syns som det man
@@ -147,7 +156,11 @@ const NAGOT_ANNAT = "inline-flex min-h-11 shrink-0 cursor-pointer items-center r
  * @param {(id: string) => void} [props.onValj]
  * @param {import("./OpsTalk.jsx").TalkVidare} [props.vidare] (0.103.0, 0.105.0) Mottagarna av valen Meddelande, Händelse och Ärende i läget `hort`. Ett tryck lämnar
  *   underlaget (`talkUnderlag`) till mottagaren och stänger fältet. Kastar mottagaren står felet i fältet och det sagda finns kvar.
- * @param {() => void} [props.onAgent] (0.105.0) Agent i läget `hort` (`useTalk().agent`). Utan den ritas ingen Agent.
+ * @param {(agentId?: string) => void} [props.onAgent] (0.105.0) Agent i läget `hort` (`useTalk().agent`). Utan den ritas ingen Agent. (cllp/lifehub.app#1445) Med ett val i listan får den
+ *   valets id, och ett tryck på själva knappen anropar den utan id (förvalet).
+ * @param {ReadonlyArray<{ id: string, namn: string }>} [props.agenter] (cllp/lifehub.app#1445) Valen för Agent (`useTalk().agenter`). Knappen bär förvalets namn, och med fler än ett val
+ *   står en chevron i knappen som öppnar listan. Utan val heter knappen Agent.
+ * @param {string} [props.agentForval] (cllp/lifehub.app#1445) `id` för förvalet bland `agenter` (`useTalk().agentForval`). Saknas det är det första valet förval.
  * @param {() => void} [props.onAnteckning] (0.114.0) Anteckning i läget `hort` (`useTalk().anteckning`). Utan den ritas ingen Anteckning.
  * @param {import("./OpsTalk.jsx").TalkSamtalVy} [props.samtalet] (0.226.0, cllp/ops-framework#592) Samtalet (`useTalk().samtalet`). Med `direkt` står raden
  *   (`rad`) och Något annat medan man pratar, och i läget `hort` ritas ingen meny: det sagda går till samtalet som ett tryck på valet.
@@ -175,7 +188,7 @@ export function OpsInspelning(props) {
   if (okanda.length > 0) {
     throw new Error(`OpsInspelning: okända props ${okanda.join(", ")}. Tillåtna: ${INSPELNING_PROPS.join(", ")}.`);
   }
-  const { lage, fel, niva, sekunder, tak, framsteg, kanIgen, text = "", textFel = "", ansluterIgen = false, medText = false, skickarText = TALK_SKICKAR_TEXT, kvitto = null, onAngra, onKlar, onAvbryt, onIgen, onStart, onTillatMikrofon, onInstallningar, marke, mal = [], valt = null, onValj, vidare, onAgent, onAnteckning, samtalet: samtaletProp, textVantar = false, utskriftFel = "", onSkrivUt, kanSpelaIStallet = false, onSpelaIStallet, onLank, klarEtikett: klarEtikettProp, vy, rost, onSamtal } = props;
+  const { lage, fel, niva, sekunder, tak, framsteg, kanIgen, text = "", textFel = "", ansluterIgen = false, medText = false, skickarText = TALK_SKICKAR_TEXT, kvitto = null, onAngra, onKlar, onAvbryt, onIgen, onStart, onTillatMikrofon, onInstallningar, marke, mal = [], valt = null, onValj, vidare, onAgent, agenter: agenterProp, agentForval, onAnteckning, samtalet: samtaletProp, textVantar = false, utskriftFel = "", onSkrivUt, kanSpelaIStallet = false, onSpelaIStallet, onLank, klarEtikett: klarEtikettProp, vy, rost, onSamtal } = props;
   if (onSamtal !== undefined && typeof onSamtal !== "function") {
     throw new Error(`OpsInspelning: onSamtal ska vara en funktion, fick ${onSamtal === null ? "null" : typeof onSamtal}. Vågikonen utan mottagare hade inte gjort något.`);
   }
@@ -189,6 +202,7 @@ export function OpsInspelning(props) {
       throw new Error(`OpsInspelning: vidare ska vara { meddelande?, handelse?, paminnelse?, arende? } med funktioner, fel i: ${felaktiga.join(", ")}. Ett val vars mottagare inte går att anropa hade inte gjort något.`);
     }
   }
+  kontrolleraAgenter(agenterProp, agentForval, "OpsInspelning");
   if (onAgent !== undefined && typeof onAgent !== "function") {
     throw new Error(`OpsInspelning: onAgent ska vara en funktion, fick ${onAgent === null ? "null" : typeof onAgent}. Agent utan mottagare hade inte gjort något.`);
   }
@@ -317,6 +331,18 @@ export function OpsInspelning(props) {
    * Valen som ritas: bara de med en mottagare. ⛔ (0.114.0) OCKSÅ UTAN TEXT: ljud utan text ger ändå valen, direkt, och texten fylls i
    * när appens utskrift svarat. Förut krävdes en text, och utan den lämnades ljudet till appen som valde åt personen.
    */
+  // (cllp/lifehub.app#1445) Valen för Agent: knappen bär förvalets namn, och med fler än ett val står en chevron i knappen.
+  const agenter = agenterProp && agenterProp.length > 0 ? agenterProp : undefined;
+  const agentForvalet = agentensForval(agenter, agentForval);
+  const flerAgenter = (agenter?.length ?? 0) > 1;
+  /** Chevronens ankare: listan öppnas vid den, och fokus går dit när den stängs. @type {{ current: HTMLButtonElement | null }} */
+  const agentChevron = useRef(null);
+  /** Var listan öppnades (chevronen, med dess högerkant), eller `null` när den är stängd. */
+  const [agentLista, setAgentLista] = useState(/** @type {{ x: number, y: number, rad: Element } | null} */ (null));
+  /** Listan var öppen när trycket på chevronen började: ett tryck utanför stänger den före klicket, och klicket ska då stänga och inte öppna igen. */
+  const listanVarOppen = useRef(false);
+  /** Agenten som valdes i listan och väntar på texten (valet gäller bara den här gången). `undefined`: förvalet. */
+  const agentVal = useRef(/** @type {string | undefined} */ (undefined));
   const val = hort ? VALEN.filter((x) => (x.nyckel === "agent" ? typeof onAgent === "function" : x.nyckel === "anteckning" ? typeof onAnteckning === "function" : typeof vidare?.[x.nyckel] === "function")) : [];
   /**
    * Ett tryck på Meddelande, Händelse eller Ärende. ⛔ MOTTAGAREN FÖRST, STÄNGNINGEN SEDAN: kastar mottagaren (ett formulär som inte
@@ -343,7 +369,13 @@ export function OpsInspelning(props) {
   /** Utför ett val när texten finns. @param {"meddelande" | "handelse" | "paminnelse" | "arende" | "anteckning" | "agent" | "samtalet"} nyckel */
   const utfor = (nyckel) => {
     if (nyckel === "samtalet") samtalet?.onValj();
-    else if (nyckel === "agent") onAgent?.();
+    else if (nyckel === "agent") {
+      const id = agentVal.current;
+      agentVal.current = undefined;
+      // Utan val i listan anropas den som förut, utan argument.
+      if (id === undefined) onAgent?.();
+      else onAgent?.(id);
+    }
     else if (nyckel === "anteckning") onAnteckning?.();
     else lamnaVidare(nyckel);
   };
@@ -369,6 +401,16 @@ export function OpsInspelning(props) {
       return;
     }
     setVidareFel(ORD_TALK.felIngenText.sv);
+  };
+  /** (cllp/lifehub.app#1445) Ett val i agentlistan: det sagda går till just den agenten, bara den här gången. @param {string} id */
+  const valjAgent = (id) => {
+    agentVal.current = id;
+    valj("agent");
+  };
+  /** Ett tryck på själva Agent-knappen: förvalet. */
+  const valjForvalAgent = () => {
+    agentVal.current = undefined;
+    valj("agent");
   };
   // Texten kom medan ett val väntade: lämna den nu. Valet glöms först, så att det aldrig lämnas två gånger.
   useEffect(() => {
@@ -648,6 +690,64 @@ export function OpsInspelning(props) {
               </button>
             ) : null}
             {val.map((x, i) => {
+              // ⛔ (cllp/lifehub.app#1445) Agent bär förvalets namn, och med fler än ett val är den en delad knapp med chevron. Utan val är den som förut.
+              if (x.nyckel === "agent" && agentForvalet) {
+                const ensamAgent = i === val.length - 1 && val.length % 2 === 1;
+                return (
+                  <div key={x.nyckel} className={ensamAgent ? `${VAL_DELAD} col-span-2` : VAL_DELAD}>
+                    <button
+                      ref={i === 0 && !samtalet ? forstaVal : undefined}
+                      type="button"
+                      data-talk-valt="agent"
+                      aria-busy={vantarVal === "agent" || undefined}
+                      onClick={valjForvalAgent}
+                      className={`${VAL_DELAD_TRYCK} min-w-0 flex-1 gap-2 ${flerAgenter ? "pl-3 pr-2" : "px-3"}`}
+                    >
+                      <AgentIkon size={18} />
+                      <span className="min-w-0 truncate">{agentForvalet.namn}</span>
+                    </button>
+                    {flerAgenter ? (
+                      <>
+                        <button
+                          ref={agentChevron}
+                          type="button"
+                          data-talk-agentlista=""
+                          aria-label={o("valjAgent")}
+                          aria-haspopup="menu"
+                          aria-expanded={agentLista !== null}
+                          onPointerDown={() => {
+                            listanVarOppen.current = agentLista !== null;
+                          }}
+                          onClick={(e) => {
+                            const var_ = listanVarOppen.current;
+                            listanVarOppen.current = false;
+                            if (var_ || agentLista !== null) {
+                              setAgentLista(null);
+                              return;
+                            }
+                            const r = e.currentTarget.getBoundingClientRect();
+                            setAgentLista({ x: r.right, y: r.top, rad: e.currentTarget });
+                          }}
+                          className={`${VAL_DELAD_TRYCK} min-w-11 pr-1 pl-1`}
+                        >
+                          <ChevronNedIkon size={18} />
+                        </button>
+                        <OpsAtgardsblad
+                          namn={o("valjAgent")}
+                          baraKnapp
+                          utanKnapp
+                          poster={(agenter ?? []).map((a) => ({ id: a.id, etikett: a.namn, onValj: () => valjAgent(a.id) }))}
+                          oppnadVid={agentLista}
+                          onOppnadVid={(oppen) => {
+                            if (!oppen) setAgentLista(null);
+                          }}
+                          aterFokus={agentChevron}
+                        />
+                      </>
+                    ) : null}
+                  </div>
+                );
+              }
               const Ikon = x.nyckel === "meddelande" ? MeddelandeIkon : x.nyckel === "handelse" ? HandelsePlusIkon : x.nyckel === "paminnelse" ? KlockaIkon : x.nyckel === "arende" ? ArendePlusIkon : x.nyckel === "anteckning" ? AnteckningIkon : AgentIkon;
               // ⛔ Ett udda antal val (fem med Anteckning) låter det sista ta hela raden, så att rutnätet inte lämnar ett hål.
               const ensam = i === val.length - 1 && val.length % 2 === 1;
