@@ -14,6 +14,7 @@ import { DATUM_EJ_SATT } from "../lib/handelsemodell.js";
 import { MAX_KALENDERRAMAR, ORD_KALENDERRAMAR, kalenderRamarAlla } from "../lib/kalenderramar.js";
 import { forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
+import { useOpsDetaljlage } from "./detaljlage.js";
 import { useKalenderSynlighet, webblasarlagring } from "../lib/useKalenderSynlighet.js";
 import { useHandelseOppnare } from "../lib/handelsekontext.js";
 import { useLangtryck } from "./useLangtryck.js";
@@ -1306,6 +1307,18 @@ function Veckorubrik({ veckodagar, locale, arIdagsVecka, onForra, onNasta, onIda
   );
 }
 
+/**
+ * (cllp/lifehub.app#1473) Dagens ord i detaljläget på telefon: den smala raden bär datum, antal poster och en väg tillbaka till rutnätet.
+ * @type {Record<"tillbaka" | "ingen" | "en" | "flera" | "dagar", { sv: string, en: string }>}
+ */
+const ORD_DAGLAGE = {
+  tillbaka: { sv: "Tillbaka", en: "Back" },
+  ingen: { sv: "Inga poster", en: "No entries" },
+  en: { sv: "1 post", en: "1 entry" },
+  flera: { sv: "{n} poster", en: "{n} entries" },
+  dagar: { sv: "{n} dagar", en: "{n} days" },
+};
+
 /** Nyckeln veckonumrens val sparas under, per enhet. */
 export const VECKONUMMER_NYCKEL = "ops-kalender-veckonummer";
 
@@ -1856,6 +1869,20 @@ export function OpsCalendar({
     [veckoOversikt, veckodagar, chosen, byKey],
   );
   const panelOppen = days.length > 0;
+  // ⛔ (cllp/lifehub.app#1473) EN VALD DAG PÅ TELEFON ÄR EN DETALJ: dagpanelen flyter över rutnätet och skalet byter bottenrad mot en smal rad med datum, antal
+  // poster och tillbaka (som rensar urvalet). Veckolägets översikt är inget urval och räknas inte, den har inget att gå tillbaka från.
+  const dagSp = String(locale).toLowerCase().startsWith("en") ? "en" : "sv";
+  const dagPoster = new Set(days.flatMap((d) => d.entries.map((e) => e.id))).size;
+  useOpsDetaljlage(
+    panelOppen && !veckoOversikt
+      ? {
+          titel: days.length > 1 ? ORD_DAGLAGE.dagar[dagSp].replace("{n}", String(days.length)) : dateText(days[0].dayKey, locale),
+          undertitel: dagPoster === 0 ? ORD_DAGLAGE.ingen[dagSp] : dagPoster === 1 ? ORD_DAGLAGE.en[dagSp] : ORD_DAGLAGE.flera[dagSp].replace("{n}", String(dagPoster)),
+          onTillbaka: () => setValda([]),
+          tillbakaEtikett: ORD_DAGLAGE.tillbaka[dagSp],
+        }
+      : null,
+  );
   // ⛔ PLATSEN ÖPPNAS AV DAGPANELEN ELLER SNABBTITTEN (0.73.0, bolag-ops#568). Luften under rutnätet och Idag-knappens läge läser samma höjd.
   const platsOppen = panelOppen || titt !== null;
 

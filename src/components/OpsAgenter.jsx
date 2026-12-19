@@ -16,6 +16,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsSwitch } from "./OpsToggle.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
+import { useOpsDetaljlage } from "./detaljlage.js";
 
 /**
  * Modulen Agenter (0.90.0).
@@ -643,6 +644,9 @@ function AgentFalt(props) {
     onNavigate?.(href, { preventDefault() {}, stopPropagation() {} });
   };
   const visningsnamn = installning?.namn || vald.namn || "Agent";
+  // ⛔ (cllp/lifehub.app#1473) ETT AVSNITT PÅ TELEFON ÄR EN DETALJ: skalets smala rad bär tillbaka till översikten, avsnittets namn och agentens namn som underrad.
+  const avsnittsnamn = avsnitt === "om" ? t("om") : avsnitt === "kan" ? t("kan") : avsnitt === "kunskap" ? t("kunskap") : avsnitt === "modell" ? t("modellAvsnitt") : "";
+  const iDetalj = useOpsDetaljlage(avsnittsnamn ? { titel: avsnittsnamn, undertitel: visningsnamn, onTillbaka: () => ga(""), tillbakaEtikett: t("tillbaka") } : null);
   const rollText = installning?.roll || t("ingenRoll");
   const okandModell = Boolean(props.modell && (props.modell.id || props.modell.namn) && !modellIdFranProp);
   const sparaModell = (/** @type {string} */ id) => {
@@ -732,10 +736,10 @@ function AgentFalt(props) {
 
   return (
     <div data-agent-avsnitt={avsnitt} className="flex flex-col gap-4">
-      <TillbakaKnapp etikett={t("tillbaka")} onClick={() => ga("")} />
+      {iDetalj ? null : <TillbakaKnapp etikett={t("tillbaka")} onClick={() => ga("")} />}
       {besked}
       {avsnitt === "om" ? (
-        <AvsnittsYta titel={t("om")} hjalp={t("omHjalp")}>
+        <AvsnittsYta dold={iDetalj} titel={t("om")} hjalp={t("omHjalp")}>
           {farAndra ? (
             <>
               <OpsField label={t("namn")} hint={t("namnHint")}>
@@ -763,7 +767,7 @@ function AgentFalt(props) {
         </AvsnittsYta>
       ) : null}
       {avsnitt === "kan" ? (
-        <AvsnittsYta titel={t("kan")} hjalp={t("kanHjalp")}>
+        <AvsnittsYta dold={iDetalj} titel={t("kan")} hjalp={t("kanHjalp")}>
           {props.verktyg.length === 0 ? <p className="m-0 text-etikett text-ink">{t("ingaVerktyg")}</p> : null}
           {props.verktyg.map((v, i) => {
             const text = verktygsText(v, t);
@@ -790,7 +794,7 @@ function AgentFalt(props) {
         </AvsnittsYta>
       ) : null}
       {avsnitt === "kunskap" ? (
-        <AvsnittsYta titel={t("kunskap")} hjalp={t("kunskapHjalp")}>
+        <AvsnittsYta dold={iDetalj} titel={t("kunskap")} hjalp={t("kunskapHjalp")}>
         {farAndra ? (
           <>
             <OpsField label={t("instruktioner")} hint={t("instruktionerHint")}>
@@ -919,7 +923,7 @@ function AgentFalt(props) {
         </AvsnittsYta>
       ) : null}
       {avsnitt === "modell" ? (
-        <AvsnittsYta titel={t("modellAvsnitt")} hjalp={t("modellHjalp")}>
+        <AvsnittsYta dold={iDetalj} titel={t("modellAvsnitt")} hjalp={t("modellHjalp")}>
           <ModellValjare
             t={t}
             sprak={sprak}
@@ -998,13 +1002,14 @@ function AvsnittsRad({ href, titel, hint, onNavigate }) {
  * @param {object} props
  * @param {string} props.titel
  * @param {string} props.hjalp
+ * @param {boolean} [props.dold] Skalets smala rad bär rubriken (detaljläget på telefon): den står kvar för skärmläsare men ritas inte.
  * @param {import("react").ReactNode} props.children
  */
-function AvsnittsYta({ titel, hjalp, children }) {
+function AvsnittsYta({ titel, hjalp, dold = false, children }) {
   return (
     <section className="flex flex-col gap-4 rounded-xl bg-surface p-4">
       <header className="flex flex-col gap-1">
-        <h2 className="m-0 text-rubrik text-ink">{titel}</h2>
+        <h2 className={dold ? "sr-only" : "m-0 text-rubrik text-ink"}>{titel}</h2>
         <p className="m-0 text-etikett text-ink-muted">{hjalp}</p>
       </header>
       {children}

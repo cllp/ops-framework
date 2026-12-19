@@ -123,12 +123,15 @@ export async function amnen(v) {
       v.krav(rader.some((r) => r.text.startsWith("Resan till Stockholm")), `${namn}: rubriken agenten satt syns inte i listan (${JSON.stringify(rader)}).`);
       await bild(v, page, `amnen-lista-${vp.width}.png`);
       await page.locator("[data-amnesrad]").first().click();
-      await page.locator("[data-amnesrubrik]").waitFor({ timeout: 4000 });
-      const huvud = await ruta(page, "[data-amnesrubrik]");
-      const tillbaka = await ruta(page, "[data-tillbaka-agent]");
+      // (cllp/lifehub.app#1473) På telefon är ett öppet ämne en detalj: rubriken och pilen står i skalets smala rad (pilen är en ikonknapp med namnet i aria-label).
+      const telefon = vp.width < 768;
+      const rubrikVal = telefon ? "[data-ops-detaljrad] [data-ops-detalj-titel]" : "[data-amnesrubrik]";
+      await page.locator(rubrikVal).waitFor({ timeout: 4000 });
+      const huvud = await ruta(page, rubrikVal);
+      const tillbaka = telefon ? await ruta(page, "[data-ops-detaljrad] [data-ops-detalj-tillbaka]") : await ruta(page, "[data-tillbaka-agent]");
       v.matt.push(`${namn}: ämnets huvud ${JSON.stringify(huvud?.text)}, tillbaka ${tillbaka?.h.toFixed(0)} px`);
       v.krav(Boolean(huvud && huvud.text.length > 0 && huvud.r <= vp.width + 0.5), `${namn}: ämnets rubrik saknas i huvudet (${JSON.stringify(huvud)}).`);
-      v.krav(Boolean(tillbaka && tillbaka.h >= 43.5 && tillbaka.text === "Hugo"), `${namn}: raden tillbaka till agenten är ${JSON.stringify(tillbaka)}, väntat "Hugo" och minst 44 px.`);
+      v.krav(Boolean(tillbaka && tillbaka.h >= 43.5 && (telefon || tillbaka.text === "Hugo")), `${namn}: raden tillbaka till agenten är ${JSON.stringify(tillbaka)}, väntat ${telefon ? "skalets pil" : '"Hugo"'} och minst 44 px.`);
       await bild(v, page, `amnen-samtal-${vp.width}.png`);
     });
   }

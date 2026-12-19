@@ -19,6 +19,7 @@ import { HandelseFlytta } from "./HandelseFlytta.jsx";
 import { HandelseKopiera } from "./HandelseKopiera.jsx";
 import { Ursprungsrad } from "./Ursprungsrad.jsx";
 import { Knapprad } from "./Knapprad.jsx";
+import { useOpsDetaljlage } from "./detaljlage.js";
 
 /**
  * Händelsepanelen: en händelse på en egen sida, med Tillbaka överst (0.40.0, #214).
@@ -315,12 +316,20 @@ function OpsHandelsePanelRitad({
     throw new Error("OpsHandelsePanel: händelsen kräver svar (kravSvar) men panelen fick inget `svar`. Utan det visas en händelse som frågar utan frågan, och ingen kan svara.");
   }
 
-  const kolumn = "mx-auto flex w-full max-w-4xl flex-col px-4 pt-2 pb-8 md:pt-4";
+  // ⛔ (cllp/lifehub.app#1473) EN HÄNDELSE PÅ TELEFON ÄR EN DETALJ: skalets smala rad bär tillbaka och titeln, och panelen ritar ingen egen "Tillbaka". Den stora rubriken,
+  // statusen och pennan står kvar i sidan: de är händelsens innehåll (CP:s skiss, lifehub.app#1346), inte navigering.
+  const iDetalj = useOpsDetaljlage({
+    titel: handelse?.titel?.trim() ? handelse.titel : laddar ? laddarEtikett : saknasTitel,
+    onTillbaka,
+    tillbakaEtikett,
+  });
+
+  const kolumn = cx("mx-auto flex w-full max-w-4xl flex-col px-4 pb-8 md:pt-4", iDetalj ? "pt-3" : "pt-2");
 
   if (!handelse) {
     return (
       <section ref={ref} tabIndex={-1} aria-label={laddar ? laddarEtikett : saknasTitel} data-handelsepanel="" className={cx(kolumn, "outline-none")}>
-        <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />
+        {iDetalj ? null : <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />}
         <div className="mt-2">
           {laddar ? <OpsEmpty title={laddarEtikett} busy busyLabel={laddarEtikett} /> : <OpsEmpty title={saknasTitel} description={saknasText} />}
         </div>
@@ -362,8 +371,8 @@ function OpsHandelsePanelRitad({
   return (
     <section ref={ref} tabIndex={-1} aria-labelledby={rubrikId} data-handelsepanel="" className={cx(kolumn, "outline-none", knapprad && "min-h-full")}>
       {/* ⛔ SS `mb-2 sm:mb-4` under raden: luften bor i raden och inte i rubriken, så den följer med om raden byts. Frågetecknet till höger. */}
-      <div className="flex items-start justify-between gap-3 md:mb-2">
-        <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />
+      <div className={cx("flex items-start justify-between gap-3 md:mb-2", iDetalj && hjalptext.length === 0 && "hidden")}>
+        {iDetalj ? <span /> : <TillbakaKnapp onClick={onTillbaka} etikett={tillbakaEtikett} className="self-start" />}
         {hjalptext.length > 0 ? (
           <div data-handelsehjalp="" className="flex min-w-0 flex-col items-end text-right">
             <OpsHelp title={null} label={hjalpEtikett}>

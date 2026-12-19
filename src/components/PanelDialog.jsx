@@ -1,5 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { cx } from "../lib/cx.js";
+import { OpsDetaljlageKontext } from "./detaljlage.js";
 import { PANEL, skyddaOvanforPanel, usePanelRegistrering } from "../lib/panellager.js";
 
 /**
@@ -52,7 +53,8 @@ export function PanelDialog({ oppen, onStang, titel, children, markor = {} }) {
           )}
         >
           <Dialog.Title className="sr-only">{titel}</Dialog.Title>
-          {children}
+          {/* ⛔ (cllp/lifehub.app#1473) EN MODAL ÄR INGEN DETALJ I SKALET: den ligger över sidan med bottenraden och TALK kvar under sig. En händelsepanel i en modal ska inte byta skalets lägen. */}
+          <OpsDetaljlageKontext.Provider value={null}>{children}</OpsDetaljlageKontext.Provider>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

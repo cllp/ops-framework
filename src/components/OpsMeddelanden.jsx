@@ -1168,6 +1168,10 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
   // namn (`OpsSamtal` säger vilket). Ett nytt samtal, en tråd och ett ämne har egna rader tillbaka och är inte med i den här skivan.
   const detaljStod = useDetaljStod();
   const detaljSamtal = Boolean(detaljStod?.smal && vald && !vald.ej && !tradId && !iAmne && !nyttLage && !nyttAmneLage && !listadAgent);
+  // (cllp/lifehub.app#1473) Läget "nytt" och agentens lista över samtal är också detaljer på telefon: skalets smala rad bär tillbaka till inkorgen, och vyns egen rubrikrad
+  // och "Tillbaka" ritas inte. Ett öppet ämne och ett nytt ämne säger det själva (`OpsSamtal`, via `amne.onTillbaka`). Tråden är kvar med sin egen rad tillbaka.
+  const detaljLista = Boolean(detaljStod?.smal && groupId && (nyttLage || listadAgent));
+  const detaljListaVag = detaljLista ? { onTillbaka: () => valj(null), etikett: t.tillbaka } : undefined;
   /**
    * ⛔ TILLÄGGET GÅR BARA TILL SAMTALET DET GÄLLER, OCH BARA NÄR DET STÅR ÖPPET (0.226.0, cllp/ops-framework#592). Ett annat samtals id
    * gör ingenting: texten hör till en tråd, och i en annan tråd hade den gått till fel människor. I en tråd under gruppchatten väntar det
@@ -1463,7 +1467,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
         aria-label={nyttLage ? t.nytt : vald ? rubrikFor(vald) : t.valjSamtal}
         className={cx("min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden bg-surface md:flex md:rounded-xl", hoger ? "flex" : "hidden")}
       >
-        {hoger && !(vald && tradId) && !iAmne && !detaljSamtal ? (
+        {hoger && !(vald && tradId) && !iAmne && !detaljSamtal && !detaljLista ? (
           /* Telefon: en rad "‹ Tillbaka" överst, som SS (`ChatInboxPanel.jsx:880-892`). Läget "nytt" har samma rad.
              ⛔ INTE I EN TRÅD (0.68.0): tråden har sin egen rad tillbaka till gruppchatten, och två rader tillbaka ovanför
              varandra, till två olika ställen, är samma sorts dubblering som den dubblerade hamburgaren i #164. */
@@ -1492,6 +1496,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             groupId={groupId}
             medlemmar={medlemmar}
             texter={t}
+            detalj={detaljListaVag}
             onOppnat={(s, text) => {
               // Ett samtal i en grupp som inte längre visas når aldrig hit: `NyttSamtal` monteras om per grupp (`key`), och en
               // avmonterad gör ingenting med svaret (`monterad`). En egen gruppkontroll här var grön utan sig själv i varje prov
@@ -1537,6 +1542,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             onValj={(sid) => valj(sid)}
             onNytt={() => valj(null, { nytt: "agent", agent: listadAgent })}
             onAndrat={lasOm}
+            detalj={detaljListaVag}
           />
         ) : vald && tradId ? (
           <OpsTrad
@@ -1769,9 +1775,10 @@ function agentensSenasteLasta(rader, uid) {
  *
  * `underrad` (ADR 0002 skiva 4) är raden under namnet: "gruppens agent", eller "agent för <ägaren>" för en inbjuden agent. Tom: ingen rad.
  *
- * @param {{ kalla: any, uid: string, groupId: string, agent: string, agentnamn: string, underrad?: string, marke: import("react").ReactNode, rader: ReadonlyArray<any>, texter: Required<Meddelandetexter>, locale: string, onValj: (sid: string) => void, onNytt: () => void, onAndrat?: () => void }} props
+ * @param {{ kalla: any, uid: string, groupId: string, agent: string, agentnamn: string, underrad?: string, marke: import("react").ReactNode, rader: ReadonlyArray<any>, texter: Required<Meddelandetexter>, locale: string, onValj: (sid: string) => void, onNytt: () => void, onAndrat?: () => void, detalj?: { onTillbaka: () => void, etikett: string } }} props `detalj` (cllp/lifehub.app#1473): på telefon, skalets smala rad bär tillbaka och agentens namn, och samtalets egen rubrikrad ritas inte.
  */
-function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke, rader, texter: t, locale, onValj, onNytt, onAndrat }) {
+function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke, rader, texter: t, locale, onValj, onNytt, onAndrat, detalj }) {
+  const iDetalj = useOpsDetaljlage(detalj ? { titel: agentnamn || t.agent, undertitel: underrad ?? t.gruppensAgent, onTillbaka: detalj.onTillbaka, tillbakaEtikett: detalj.etikett } : null);
   const [arkiv, setArkiv] = useState(/** @type {{ oppen: boolean, rader: any[] | null, fel: string | null }} */ ({ oppen: false, rader: null, fel: null }));
   const nu = Date.now();
   // ⛔ 0.141.0: "Ta fram" väntar på servern innan raden flyttar sig. Knappen visar det (snurra, aria-busy) och låser alla "Ta fram" så ett andra tryck inte startar ett till.
@@ -1844,6 +1851,7 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
   };
   return (
     <div data-agentens-samtal={agent} className="flex min-h-0 flex-1 flex-col">
+      {iDetalj ? null : (
       <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
         {marke}
         <div className="min-w-0 flex-1">
@@ -1856,6 +1864,7 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
           ) : null}
         </div>
       </header>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
         <button
           type="button"
@@ -1921,9 +1930,10 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
  *
  * ⛔ `tillTillagg` (0.310.0) ÄR APPENS: den står överst under Till, före listan, och ramverket varken läser eller styr den.
  *
- * @param {{ kalla: ReturnType<typeof import("../data/samtalskalla.js").createSamtalskalla>, uid: string, groupId: string, medlemmar: ReadonlyArray<Medlemsrad>, texter: Required<Meddelandetexter>, gruppMarke: import("react").ReactNode, onOppnat: (samtal: import("../lib/samtal.js").Samtal, text: string) => void, utkast?: string, tillTillagg?: import("react").ReactNode }} props
+ * @param {{ kalla: ReturnType<typeof import("../data/samtalskalla.js").createSamtalskalla>, uid: string, groupId: string, medlemmar: ReadonlyArray<Medlemsrad>, texter: Required<Meddelandetexter>, gruppMarke: import("react").ReactNode, onOppnat: (samtal: import("../lib/samtal.js").Samtal, text: string) => void, utkast?: string, tillTillagg?: import("react").ReactNode, detalj?: { onTillbaka: () => void, etikett: string } }} props `detalj` (cllp/lifehub.app#1473): på telefon säger läget "nytt" att det är en detalj, och skalets smala rad bär tillbaka och rubriken.
  */
-function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onOppnat, utkast = "", tillTillagg = null }) {
+function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onOppnat, utkast = "", tillTillagg = null, detalj }) {
+  const iDetalj = useOpsDetaljlage(detalj ? { titel: t.nytt, onTillbaka: detalj.onTillbaka, tillbakaEtikett: detalj.etikett } : null);
   const [mottagare, setMottagare] = useState(/** @type {import("../lib/samtal.js").Mottagare | null} */ (null));
   const [text, setTextState] = useState(utkast);
   // ⛔ Texten läses ur en ref när samtalet öppnats, inte ur stängningen: det man skrev MEDAN `oppnaPrivat` pågick följer med.
@@ -1970,9 +1980,11 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
 
   return (
     <div data-ops-nytt="" aria-busy={oppnar || undefined} className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 items-center border-b border-line px-3 py-2.5">
-        <OpsSkapaRubrik variant="chatt">{t.nytt}</OpsSkapaRubrik>
-      </header>
+      {iDetalj ? null : (
+        <header className="flex shrink-0 items-center border-b border-line px-3 py-2.5">
+          <OpsSkapaRubrik variant="chatt">{t.nytt}</OpsSkapaRubrik>
+        </header>
+      )}
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 py-3">
         {fel && !fel.falt ? (
           <OpsBanner tone="danger" title={t.oppnaFel}>
@@ -3206,17 +3218,24 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
   // ⛔ (cllp/lifehub.app#1468) Med `detaljTillbaka` (OpsMeddelanden på telefon) säger samtalet till skalet att det är en detalj. Skalets smala rad bär då
   // tillbaka, samtalets namn och de två åtgärder som får plats (sök och information), och samtalets egen rubrikrad ritas inte. Mejl och tysta notiser
   // nås inte härifrån på telefon i den här skivan.
+  // (cllp/lifehub.app#1473) Ett ämne med en agent, det privata samtalet, är också en detalj: dess väg tillbaka är redan känd (`amne.onTillbaka`, agentens lista), så
+  // det behöver ingen `detaljTillbaka`. Skalet har bara två åtgärder: ett öppet ämne får Arkivera (eller Ta fram) och sök, eftersom arkivet är hur ämnen städas
+  // undan. Chattinfo nås inte från ett ämne på telefon. Ett ämne som inte är skrivet än (`arNy`) har ingenting att arkivera: bara sök.
+  const detaljVag = amne ? { onTillbaka: amne.onTillbaka, etikett: t.tillbaka } : detaljTillbaka;
+  const sokAtgard = { etikett: t.sokISamtalet, ikon: <SokIkon size={20} />, onClick: () => (sok.oppen ? sok.stang() : sok.oppna()), expanded: sok.oppen };
   const iDetalj = useOpsDetaljlage(
-    detaljTillbaka && !amne
+    detaljVag
       ? {
-          titel: rubrik || t.samtalUtanText,
-          undertitel: privatRad,
-          onTillbaka: detaljTillbaka.onTillbaka,
-          tillbakaEtikett: detaljTillbaka.etikett,
-          atgarder: [
-            { etikett: t.sokISamtalet, ikon: <SokIkon size={20} />, onClick: () => (sok.oppen ? sok.stang() : sok.oppna()), expanded: sok.oppen },
-            { etikett: t.chattinfo, ikon: <PanelIkon size={20} />, onClick: () => setInfo((v) => !v), expanded: info },
-          ],
+          titel: rubrik || (amne ? t.nyttSamtal : t.samtalUtanText),
+          undertitel: amne ? (arkiv ? t.arkiveratRad : `${amne.agentnamn}, ${t.agentRad}`) : privatRad,
+          onTillbaka: detaljVag.onTillbaka,
+          tillbakaEtikett: detaljVag.etikett,
+          atgarder: amne
+            ? [
+                ...(arNy ? [] : [{ etikett: arkiv ? t.taFram : t.arkivera, ikon: arkiv ? <TaFramIkon size={20} /> : <ArkiveraIkon size={20} />, onClick: vaxlaArkiv, pressed: arkiv }]),
+                sokAtgard,
+              ]
+            : [sokAtgard, { etikett: t.chattinfo, ikon: <PanelIkon size={20} />, onClick: () => setInfo((v) => !v), expanded: info }],
         }
       : null,
   );
@@ -3225,8 +3244,8 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
     <OpsSprakProvider sprak={sprak}>
     <div data-ops-samtal={samtal.slag} data-amne={amne ? (arNy ? "ny" : samtal.id) : undefined} className={cx("relative flex min-h-0 flex-1", info ? "flex-col md:flex-row" : "flex-col")}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      {amne ? (
-        /* ⛔ TILLBAKA TILL AGENTENS SAMTAL (0.106.0), på telefon och dator, som tråden har sin rad till gruppchatten. */
+      {amne && !iDetalj ? (
+        /* ⛔ TILLBAKA TILL AGENTENS SAMTAL (0.106.0), på telefon och dator, som tråden har sin rad till gruppchatten. På telefon är det skalets smala rad (#1473). */
         <button
           type="button"
           data-tillbaka-agent=""

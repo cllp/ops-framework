@@ -7,6 +7,7 @@ import { OpsButton } from "./OpsButton.jsx";
 import { OpsModal } from "./OpsModal.jsx";
 import { SIDRUBRIK_KLASS } from "./OpsTillbaka.jsx";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
+import { useOpsDetaljlage } from "./detaljlage.js";
 
 /**
  * Inställningarna: en lista med sektioner, och varje sektion i en egen panel med tillbaka-pil (0.69.0, #274).
@@ -542,6 +543,9 @@ function OpsInstallningarRitad({
   if (vald && !aktiv) {
     utvecklingsvarning(`OpsInstallningar: ingen sektion har id "${vald}", så listan ritas. Det är rätt för en gammal länk, men kommer id:t från appens egen kod är det felstavat.`);
   }
+  // ⛔ (cllp/lifehub.app#1473) EN ÖPPEN UNDERSIDA PÅ TELEFON ÄR EN DETALJ: skalets smala rad bär tillbaka till listan och sidans rubrik. Sidans egen
+  // "Tillbaka" ritas inte då, och rubriken står kvar för skärmläsare och fokus.
+  const iDetalj = useOpsDetaljlage(aktiv ? { titel: aktiv.rubrik, onTillbaka: () => onValj(null), tillbakaEtikett } : null);
   const Sidtagg = rubriktagg(kontrolleraRubrikniva(rubrikniva));
   const sidrubrikId = useId();
   const panelrubrikId = useId();
@@ -607,9 +611,11 @@ function OpsInstallningarRitad({
           aria-labelledby={panelrubrikId}
           className="flex min-w-0 flex-col gap-5 rounded-xl bg-surface p-4 sm:p-6"
         >
-          <div className="-mt-1 lg:hidden">
-            <TillbakaKnapp onClick={() => onValj(null)} etikett={tillbakaEtikett} />
-          </div>
+          {iDetalj ? null : (
+            <div className="-mt-1 lg:hidden">
+              <TillbakaKnapp onClick={() => onValj(null)} etikett={tillbakaEtikett} />
+            </div>
+          )}
           {/* ⛔ RUBRIKEN ÄR ETT DIREKT BARN TILL HEADER, också med en åtgärd bredvid: ett rutnät i stället för en extra rad runt rubriken.
               Skalets mätning (`check-skalyta`, `header > h*`) läser panelens rubriknivå så, och en omslutande div gjorde nivån osynlig. */}
           <header className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
@@ -617,7 +623,7 @@ function OpsInstallningarRitad({
               id={panelrubrikId}
               ref={panelrubrik}
               tabIndex={-1}
-              className="m-0 min-w-0 font-display text-titel leading-tight tracking-tight text-ink outline-none"
+              className={cx("m-0 min-w-0 font-display text-titel leading-tight tracking-tight text-ink outline-none", iDetalj && "sr-only")}
             >
               {aktiv.rubrik}
             </Sidtagg>
