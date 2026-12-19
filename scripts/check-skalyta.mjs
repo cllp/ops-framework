@@ -5223,15 +5223,19 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       const vy = /** @type {HTMLElement} */ (document.querySelector("[data-ops-trad]"));
       const panel = /** @type {HTMLElement} */ (vy.closest("section"));
       const lista = /** @type {HTMLElement} */ (document.querySelector("[data-samtalslista]"));
-      const tillbaka = /** @type {HTMLElement} */ (vy.querySelector("[data-tillbaka-chatten]"));
+      // ⛔ (cllp/lifehub.app#1473) På telefon är tråden ett detaljläge: tillbaka, namnet och raden om vem som ser tråden står i skalets detaljrad, inte i tråden.
+      const detaljrad = document.querySelector("[data-ops-detaljrad]");
+      const tillbaka = /** @type {HTMLElement} */ (detaljrad ? detaljrad.querySelector("[data-ops-detalj-tillbaka]") : vy.querySelector("[data-tillbaka-chatten]"));
       const rot = /** @type {HTMLElement} */ (vy.querySelector("[data-rotmeddelande]"));
       const alla = [...vy.querySelectorAll("[data-meddelande]")];
       const svar = alla.filter((m) => !rot.contains(m));
       const form = /** @type {HTMLElement} */ (vy.querySelector("form"));
       return {
-        rubrik: vy.querySelector("[data-tradnamn]")?.textContent ?? null,
-        rad: vy.querySelector("[data-privat-rad]")?.textContent?.trim() ?? null,
-        tillbaka: { text: (tillbaka.textContent || "").trim(), h: b(tillbaka).height, overst: Math.abs(b(tillbaka).top - b(panel).top) < 1.5 },
+        rubrik: (detaljrad ? detaljrad.querySelector("[data-ops-detalj-titel]") : vy.querySelector("[data-tradnamn]"))?.textContent ?? null,
+        rad: (detaljrad ? detaljrad.querySelector("[data-ops-detalj-undertitel]") : vy.querySelector("[data-privat-rad]"))?.textContent?.trim() ?? null,
+        detalj: Boolean(detaljrad),
+        bottenrad: Boolean(document.querySelector("[data-ops-bottenrad]")),
+        tillbaka: { text: ((detaljrad ? tillbaka.getAttribute("aria-label") : tillbaka.textContent) || "").trim(), h: b(tillbaka).height, overst: detaljrad ? b(tillbaka).top < 80 : Math.abs(b(tillbaka).top - b(panel).top) < 1.5 },
         rotForeSvar: svar.length > 0 && b(rot).bottom <= b(svar[0]).top + 0.5,
         svar: svar.length,
         formNederkant: b(form).bottom,
@@ -5240,11 +5244,13 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
         vh: window.innerHeight,
       };
     });
-    const bottenrad = vp.width < 768 ? 64 : 0;
+    // På telefon är tråden ett detaljläge utan bottenrad (cllp/lifehub.app#1473), så skrivfältet når fönstrets nederkant.
+    const bottenrad = 0;
+    if (vp.width < 768) krav(trad.detalj && !trad.bottenrad, `${namn}: tråden ska vara ett detaljläge utan bottenrad på telefon (${JSON.stringify({ detalj: trad.detalj, bottenrad: trad.bottenrad })}).`);
     matt.push(`${namn}, tråden: ${JSON.stringify(trad)}`);
     krav(!!trad.rubrik && trad.rubrik.startsWith("Kan du sammanfatta budgeten"), `${namn}: trådens rubrik är "${trad.rubrik}", väntat namnet ur rotmeddelandet utan @Agent.`);
     krav(trad.rad === "Alla i gruppen ser tråden", `${namn}: raden om vem som ser tråden är "${trad.rad}".`);
-    krav(trad.tillbaka.overst && trad.tillbaka.text.includes("Claes Philip Staiger"), `${namn}: raden tillbaka till gruppchatten ska stå överst i panelen (${JSON.stringify(trad.tillbaka)}).`);
+    krav(trad.tillbaka.overst && (vp.width < 768 ? trad.tillbaka.text.length > 0 : trad.tillbaka.text.includes("Claes Philip Staiger")), `${namn}: raden tillbaka till gruppchatten ska stå överst (${JSON.stringify(trad.tillbaka)}).`);
     krav(trad.rotForeSvar && trad.svar >= 3, `${namn}: rotmeddelandet ska stå före svaren (${trad.rotForeSvar}), och minst 3 svar (${trad.svar}). Golv.`);
     krav(Math.abs(trad.formNederkant - trad.panelNederkant) < 1.5 && trad.formNederkant <= trad.vh - bottenrad + 0.5, `${namn}: skrivfältet slutar ${trad.formNederkant}, panelen ${trad.panelNederkant}, fönstret minus bottenraden ${trad.vh - bottenrad}.`);
     if (vp.width >= 1024) {
@@ -5255,7 +5261,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     krav((await over()) <= 0, `${namn}: sidan flödar över ${await over()} px horisontellt.`);
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `trad-oppen-${vp.width}.png`) });
 
-    await page.locator("[data-tillbaka-chatten]").click();
+    await page.locator(vp.width < 768 ? "[data-ops-detaljrad] [data-ops-detalj-tillbaka]" : "[data-tillbaka-chatten]").click();
     await page.waitForSelector('[data-ops-samtal="grupp"]', { timeout: 4000 });
     krav((await page.locator("[data-ops-trad]").count()) === 0, `${namn}: raden tillbaka ska leda till gruppchatten.`);
   } catch (e) {
