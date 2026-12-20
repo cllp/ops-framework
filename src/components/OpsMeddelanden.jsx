@@ -2107,6 +2107,7 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
                 type="button"
                 role={kanFlera ? "checkbox" : "radio"}
                 aria-checked={vald}
+                aria-label={visat}
                 onClick={() => vaxlaMottagare(m.userId)}
                 className={cx(
                   "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-base px-2 py-1.5 text-left text-etikett",

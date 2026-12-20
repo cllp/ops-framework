@@ -4915,9 +4915,10 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
 //         ingen dialog och ingen skapa-panel (`[data-skapa-panel]`, `[data-skapa-knappar]`) finns, och vid 1280 står listan kvar till vänster med
 //         samma bredd som förut (vid 390 ersätter läget listan, och "Tillbaka" syns);
 //       - minst två att välja med 44 px träffyta, ingen rad om vem som ser samtalet innan något är valt (0.68.0), och
-//         skrivfältet längst ned i panelen och inom fönstret ovanför bottenraden;
-//       - ett val öppnar tråden direkt (`[data-ops-samtal]` med personens namn) innan något är skrivet, och efter Skicka står
-//         raden i listan och bubblan i tråden UTAN någon `focus`-händelse. Listan står kvar vid 1280 hela vägen.
+//         (#1492) inget skrivfält förrän en mottagare är vald;
+//       - efter valet ligger skrivfältet längst ned i panelen och inom fönstret ovanför bottenraden, och samtalet öppnas
+//         först när man skickar. Efter Skicka står raden i listan och bubblan i tråden UTAN någon `focus`-händelse.
+//         Listan står kvar vid 1280 hela vägen.
 // Ingen horisontell överflödning någonstans. Golv: minst 2 rader i listan och minst 3 bubblor i samtalet.
 for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   const { page, context } = await oppna("meddelanden", vp);
@@ -5118,24 +5119,27 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     // ⛔ 0.68.0 (omgranskningen av PR 268, A6): raden följer valet och finns inte innan något är valt. Förut krävdes "Bara ni två
     // ser det här" här, före valet, vilket var fel om "Hela gruppen" som nu står först. Raden efter valet provas i jsdom.
     krav(ny.rad === null, `${namn}: innan något är valt ska ingen rad säga vem som ser samtalet (fick "${ny.rad}").`);
-    const nyBotten = ny.bottenradBorta ? 0 : bottenrad;
-    krav(ny.formNederkant !== null && Math.abs(ny.formNederkant - ny.hoger.nederkant) < 1.5 && ny.formNederkant <= ny.vh - nyBotten + 0.5, `${namn}: skrivfältet slutar ${ny.formNederkant}, panelen ${ny.hoger.nederkant}, fönstret minus bottenraden ${ny.vh - nyBotten}. Det ska ligga längst ned och synas.`);
+    // (#1492) Inget skrivfält förrän en mottagare är vald.
+    krav(ny.formNederkant === null, `${namn}: innan något är valt ska inget skrivfält synas (fick ${ny.formNederkant}).`);
     krav((await over()) <= 0, `${namn}, Nytt meddelande: sidan flödar över ${await over()} px horisontellt.`);
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `nytt-meddelande-${vp.width}.png`) });
 
-    // Valet öppnar tråden direkt. Cecilia har inget samtal med Anna, så det skapas nu.
+    // (#1492) Valet visar skrivfältet. Samtalet öppnas först när man skickar. Cecilia har inget samtal med Anna, så det skapas då.
     const raderFore = ny.rader.length;
     await nyttRegion.getByRole("radio", { name: "Cecilia Berg" }).click();
-    await page.waitForSelector('[data-ops-samtal="personer"]', { timeout: 4000 });
+    await nyttRegion.locator("form").waitFor({ timeout: 4000 });
     await page.waitForTimeout(150);
     const vald = await matHoger();
     matt.push(`${namn}, Cecilia vald: ${JSON.stringify(vald)}`);
-    krav(vald.trad === "personer" && vald.tradRubrik === "Cecilia Berg", `${namn}: valet ska öppna tråden med Cecilia direkt (tråd ${vald.trad}, rubrik "${vald.tradRubrik}").`);
-    if (vp.width >= 1024) krav(vald.lista.synlig, `${namn}: listan ska stå kvar när tråden öppnats.`);
+    krav(vald.trad === null && vald.formNederkant !== null, `${namn}: valet ska visa skrivfältet och inte öppna tråden än (tråd ${vald.trad}, skrivfält ${vald.formNederkant}).`);
+    const nyBotten = vald.bottenradBorta ? 0 : bottenrad;
+    krav(Math.abs(vald.formNederkant - vald.hoger.nederkant) < 1.5 && vald.formNederkant <= vald.vh - nyBotten + 0.5, `${namn}: skrivfältet slutar ${vald.formNederkant}, panelen ${vald.hoger.nederkant}, fönstret minus bottenraden ${vald.vh - nyBotten}. Det ska ligga längst ned och synas.`);
+    if (vp.width >= 1024) krav(vald.lista.synlig, `${namn}: listan ska stå kvar när mottagaren är vald.`);
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `nytt-vald-${vp.width}.png`) });
 
-    await page.locator("[data-ops-samtal] textarea").fill("Hej Cecilia, har du sett protokollet?");
-    await page.locator("[data-ops-samtal] form button[type=submit]").click();
+    await nyttRegion.locator("textarea").fill("Hej Cecilia, har du sett protokollet?");
+    await nyttRegion.locator("form button[type=submit]").click();
+    await page.waitForSelector('[data-ops-samtal="personer"]', { timeout: 4000 });
     // ⛔ INGEN focus-HÄNDELSE. Det var den enda vägen som fick raden att synas i 0.60.0 (#263).
     await page.waitForFunction((n) => document.querySelectorAll("[data-samtalsrad]").length > n, raderFore, { timeout: 4000 }).catch(() => {});
     await page.waitForTimeout(150);
@@ -5277,8 +5281,8 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
 //   - gruppchattens rad står ÖVERST med gruppens namn och märket "Grupp", och agentsamtalet under (golv: 2 rader);
 //   - vid 1280 heter den valda gruppen i sidopanelen samma sak som gruppchatten (omgranskningen av PR 268, A6);
 //   - "Nytt meddelande" visar "Hela gruppen" som första val under Till, med samma färg på märket som gruppchattens rad, och
-//     ingen rad om vem som ser samtalet innan något är valt; valet öppnar gruppchatten med raden
-//     "Alla i gruppen ser det som skrivs här." i det tomma läget;
+//     ingen rad om vem som ser samtalet innan något är valt; valet visar skrivfältet, och Skicka öppnar gruppchatten med raden
+//     "Alla i gruppen ser det som skrivs här." i det tomma läget om inget skrivits, annars meddelandet;
 //   - ett skickat meddelande står i gruppchatten och i radens utdrag; ingen horisontell överflödning.
 for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   const { page, context } = await oppna("meddelanden-ny-grupp", vp);
@@ -5311,13 +5315,10 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     krav((await page.locator("[data-ops-nytt] [data-privat]").count()) === 0, `${namn}: innan något är valt ska ingen rad säga vem som ser samtalet.`);
     if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `ny-grupp-till-${vp.width}.png`) });
     await page.locator("[data-ops-nytt] [role=radio]").first().click();
-    await page.waitForSelector('[data-ops-samtal="grupp"] [data-tomrad]', { timeout: 4000 });
-    const tom = await page.evaluate(() => (document.querySelector('[data-ops-samtal="grupp"] [data-tomrad]')?.textContent || "").trim());
-    krav(tom === "Alla i gruppen ser det som skrivs här.", `${namn}: gruppchattens tomma läge ska säga att alla i gruppen ser det som skrivs (fick "${tom}").`);
-    if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `ny-grupp-tom-${vp.width}.png`) });
-
-    await page.locator('[data-ops-samtal="grupp"] textarea').fill("Hej alla, nu finns gruppchatten.");
-    await page.keyboard.press("Enter");
+    await page.waitForSelector("[data-ops-nytt] form", { timeout: 4000 });
+    krav((await page.locator('[data-ops-samtal="grupp"]').count()) === 0, `${namn}: valet av Hela gruppen ska visa skrivfältet och inte öppna gruppchatten än.`);
+    await page.locator("[data-ops-nytt] textarea").fill("Hej alla, nu finns gruppchatten.");
+    await page.locator("[data-ops-nytt] form button[type=submit]").click();
     await page.waitForSelector('[data-ops-samtal="grupp"] [data-meddelande]', { timeout: 4000 });
     krav((await page.locator('[data-ops-samtal="grupp"] [role=log]', { hasText: "nu finns gruppchatten" }).count()) === 1, `${namn}: meddelandet ska stå i gruppchatten.`);
     krav((await over()) <= 0, `${namn}: sidan flödar över ${await over()} px horisontellt.`);

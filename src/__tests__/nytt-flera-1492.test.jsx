@@ -42,6 +42,7 @@ describe("Nytt meddelande med flera (#1492)", () => {
     expect(screen.getByText("Välj en eller flera. Skrivfältet kommer när du valt.")).toBeInTheDocument();
     expect(screen.getByText("ny@exempel.se")).toBeInTheDocument();
     expect(screen.getByText("AI")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Claude" })).toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(screen.getByRole("checkbox", { name: "Bo Lind" }));
     await user.click(screen.getByRole("checkbox", { name: "Cecilia Berg" }));
