@@ -57,6 +57,8 @@ import { AGENTSTATUS_ID, FASTA_TAK, OMROSTNINGSROSTTAK, OMROSTNINGSVALTAK, REAKT
  *   `oppnaAmne`, `sattRubrik` och `arkivera`, och översikten hoppar över arkiverade ämnen. ⛔ INGET FÖRVAL: utan det finns ett
  *   agentsamtal per person, som förut. Samma val som till `samtalsregelfragment({ amnen: true })`, som släpper in den fjärde delen i
  *   nyckeln, `rubrik` och `arkiverad`.
+ * @param {boolean} [konfig.flera] (cllp/lifehub.app#1492) `true` slår på samtal med tre eller fler: `oppnaFlera` och `sattSamtalsnamn`. ⛔ INGET FÖRVAL. Samma val som till
+ *   `samtalsregelfragment({ flera: true })`.
  * @param {boolean} [konfig.projekt] (0.215.0, cllp/lifehub.app#760 skiva 2) `true` slår på projektens chattar: `oppnaProjekt`, och `lista` och `oversikt` tar med gruppens
  *   projektchattar (en tredje fråga, `slag: "projekt"`). ⛔ INGET FÖRVAL: utan det finns inga projektchattar i källan, som förut. Samma val som till
  *   `samtalsregelfragment({ projekt: true })`, som släpper in nyckeln och läsningen. ⛔ EN PROJEKTCHATT UTAN MEDDELANDEN STÅR INTE I `oversikt`: raden härleds ur att
@@ -70,7 +72,7 @@ import { AGENTSTATUS_ID, FASTA_TAK, OMROSTNINGSROSTTAK, OMROSTNINGSVALTAK, REAKT
  * @param {() => number} [konfig.klocka] Förval `Date.now`. Prov byter den.
  */
 export function createSamtalskalla(konfig) {
-  const { kalla, samtal = "samtal", meddelanden = "meddelanden", last = "last", tradar, status, reaktioner, omrostningsval, omrostningsroster, omnamnanden, citat, fasta, bilagor, bilagaSamling, tyst, amnen, projekt, levandeInkorg, sida = 50, klocka = Date.now } = konfig ?? /** @type {any} */ ({});
+  const { kalla, samtal = "samtal", meddelanden = "meddelanden", last = "last", tradar, status, reaktioner, omrostningsval, omrostningsroster, omnamnanden, citat, fasta, bilagor, bilagaSamling, tyst, amnen, projekt, flera, levandeInkorg, sida = 50, klocka = Date.now } = konfig ?? /** @type {any} */ ({});
   if (!kalla || typeof kalla.list !== "function") {
     throw new Error("createSamtalskalla: kalla krävs, en datakälla (createFirestoreSource, createMemorySource).");
   }
@@ -89,6 +91,7 @@ export function createSamtalskalla(konfig) {
   if (citat !== undefined && typeof citat !== "boolean") throw new Error("createSamtalskalla: citat är true eller utelämnat.");
   if (amnen !== undefined && amnen !== true) throw new Error("createSamtalskalla: amnen är true eller utelämnat.");
   if (projekt !== undefined && projekt !== true) throw new Error("createSamtalskalla: projekt är true eller utelämnat.");
+  if (flera !== undefined && flera !== true) throw new Error("createSamtalskalla: flera är true eller utelämnat.");
   if (levandeInkorg !== undefined && levandeInkorg !== true) throw new Error("createSamtalskalla: levandeInkorg är true eller utelämnat.");
   if (bilagor !== undefined && bilagor !== true) throw new Error("createSamtalskalla: bilagor är true eller utelämnat.");
   if (bilagor === true && bilagaSamling === undefined) throw new Error("createSamtalskalla: bilagor: true kräver bilagaSamling, samlingsnamnet för filerna. Samma namn som till samtalsregelfragment.");
@@ -260,6 +263,28 @@ export function createSamtalskalla(konfig) {
      */
     const finns = (await lista({ groupId, uid })).find((x) => x.id === s.id);
     return finns ?? skapaEllerHamta(s, uid);
+  }
+
+  /**
+   * (#1492) Ett samtal med tre eller fler, nyckeln `<grupp>|flera|<sorterade uid>`. Högst ett per mängd deltagare och grupp.
+   * @param {{ groupId: string, uid: string, deltagare: ReadonlyArray<string>, rubrik?: string | null }} d
+   */
+  async function oppnaFlera({ groupId, uid, deltagare, rubrik }) {
+    if (flera !== true) throw new Error("samtalskalla.oppnaFlera: källan har inte samtal med flera (flera: true).");
+    const alla = [...new Set([uid, ...(deltagare ?? [])])];
+    const s = byggSamtal({ groupId, slag: "flera", deltagare: alla, skapadAv: uid, skapad: klocka(), rubrik });
+    const finns = (await lista({ groupId, uid })).find((x) => x.id === s.id);
+    return finns ?? skapaEllerHamta(s, uid);
+  }
+
+  /**
+   * (#1492) Sätter eller tar bort namnet på ett samtal med flera. Tomt eller `null` tar bort namnet, och då visas deltagarna.
+   * @param {string} sid @param {string | null} rubrik
+   */
+  async function sattSamtalsnamn(sid, rubrik) {
+    if (flera !== true) throw new Error("samtalskalla.sattSamtalsnamn: källan har inte samtal med flera (flera: true).");
+    const r = kravAmnesrubrik(rubrik, "samtalskalla.sattSamtalsnamn");
+    return kalla.update(samtal, sid, { rubrik: r ?? FALT_BORT });
   }
 
   /**
@@ -1220,6 +1245,7 @@ export function createSamtalskalla(konfig) {
   // ⛔ (0.215.0, #760) SOM OMRÖSTNINGARNA: spridningen står som `{}` för kompilatorn, och typen nås genom `harProjekt(kalla)`. Med en spridning till blev den härledda typen för lång för
   // deklarationsfilen (TS7056 i `npm pack`, mätt 2026-11-11 i `samtalskalla.js` och i `OpsMeddelanden.jsx`). I körningen är `oppnaProjekt` där som vanligt.
   const projektfunktioner = /** @type {{}} */ (projekt === true ? { oppnaProjekt } : {});
+  const flerafunktioner = /** @type {{}} */ (flera === true ? { flera: true, oppnaFlera, sattSamtalsnamn } : {});
 
   return Object.freeze({
     lista,
@@ -1244,6 +1270,7 @@ export function createSamtalskalla(konfig) {
     ...tystfunktioner,
     ...amnesfunktioner,
     ...projektfunktioner,
+    ...flerafunktioner,
     ...inkorgsfunktioner,
     ...(omnamnanden === true ? { omnamnanden: true } : {}),
     ...(citat === true ? { citat: true } : {}),
@@ -1379,6 +1406,16 @@ export function harAmnen(kalla) {
  */
 export function harProjekt(kalla) {
   return Boolean(kalla) && typeof (/** @type {any} */ (kalla).oppnaProjekt) === "function";
+}
+
+/**
+ * Har källan samtal med tre eller fler, alltså har appen slagit på dem med `flera: true`? (#1492)
+ * @template {object} K
+ * @param {K | null | undefined} kalla
+ * @returns {kalla is K & { oppnaFlera: (d: { groupId: string, uid: string, deltagare: ReadonlyArray<string>, rubrik?: string | null }) => Promise<import("../lib/samtal.js").Samtal>, sattSamtalsnamn: (sid: string, rubrik: string | null) => Promise<any> }}
+ */
+export function harFlera(kalla) {
+  return Boolean(kalla) && typeof (/** @type {any} */ (kalla).oppnaFlera) === "function";
 }
 
 /**

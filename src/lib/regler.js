@@ -56,7 +56,7 @@ import { GRUPPKULOR_FORM } from "./gruppfarg.js";
 import { AVVECKLADE_KALENDERFALT, DATUMFORM, KALENDERFALT, KALENDERFARGER, KALENDERPOSTFALT, MAX_KALENDERID, MAX_KALENDERIKON, MAX_KALENDERNAMN, MAX_POSTBESKRIVNING, MAX_POSTPLATS, MAX_POSTTITEL, MINKALENDERFALT, TIDPUNKTSFORM } from "./kalendrar.js";
 import { DELTAGANDEFALT, DELTAGARIDFORM, UTFALLSFALT } from "./deltagande.js";
 import { KOMMENTARBILAGAFALT, KOMMENTARBILAGA_TYPER, KOMMENTARFALT, LASMARKESFALT, MAX_BILAGENAMN, MAX_HANDELSEKOMMENTAR, MAX_KOMMENTARBILAGA, SVARSFALT, SVARSVAL } from "./handelsemodell.js";
-import { AMNESFALT, DIREKTSAMTAL, AMNES_REGEL, BILAGA_TRADSKILJE, BILAGEMARKEFALT, FASTFALT, MAX_ALTERNATIVTEXT, MAX_AMNESRUBRIK, MAX_FRAGA, GRUPPSAMTAL, LASTFALT, MAX_MEDDELANDE, MAX_NAMNER, MAX_TRADNAMN, MAX_UIDLANGD, MEDDELANDEFALT, NAMNERFALT, NAMNER_ALLA, OMROSTNINGFALT, OMROSTNINGSROSTFALT, OMROSTNINGSVALFALT, OMROSTNINGSVAL_REGEL, REAKTIONSFALT, SVARPAFALT, REAKTIONSKODER, SAMTALSAVGRANSARE, SAMTALSFALT, TRADFALT, PROJEKTSAMTAL, undersamlingskrock } from "./samtal.js";
+import { AMNESFALT, DIREKTSAMTAL, AMNES_REGEL, BILAGA_TRADSKILJE, BILAGEMARKEFALT, FASTFALT, MAX_ALTERNATIVTEXT, MAX_AMNESRUBRIK, MAX_FRAGA, GRUPPSAMTAL, LASTFALT, MAX_MEDDELANDE, MAX_NAMNER, MAX_TRADNAMN, MAX_UIDLANGD, MEDDELANDEFALT, NAMNERFALT, NAMNER_ALLA, OMROSTNINGFALT, OMROSTNINGSROSTFALT, OMROSTNINGSVALFALT, OMROSTNINGSVAL_REGEL, REAKTIONSFALT, SVARPAFALT, REAKTIONSKODER, SAMTALSAVGRANSARE, SAMTALSFALT, TRADFALT, PROJEKTSAMTAL, FLERASAMTAL, MIN_FLERA_DELTAGARE, MAX_FLERA_DELTAGARE, undersamlingskrock } from "./samtal.js";
 
 /**
  * @typedef {object} Samlingsnamn
@@ -1196,7 +1196,7 @@ export function tradskiljeTeckenklass(t) {
  * ⛔ VARJE NY UNDERSAMLING ÄR EN NY NYCKEL, UTAN FÖRVAL (`tradar` 0.68.0, `status` #273). En app som inte skickar nyckeln får
  * byte för byte samma regeltext som innan nyckeln fanns, och det mäts mot fixturerna i `rules/__fixturer__/`.
  *
- * @param {{ samtal?: string, meddelanden?: string, last?: string, tradar?: string, status?: string, reaktioner?: string, omrostningsval?: string, omrostningsroster?: string, omnamnanden?: boolean, citat?: boolean, fasta?: string, bilagor?: boolean, bilagaSamling?: string, tyst?: string, amnen?: boolean, projekt?: boolean, medlemskap?: string, direkt?: boolean }} [namn]
+ * @param {{ samtal?: string, meddelanden?: string, last?: string, tradar?: string, status?: string, reaktioner?: string, omrostningsval?: string, omrostningsroster?: string, omnamnanden?: boolean, citat?: boolean, fasta?: string, bilagor?: boolean, bilagaSamling?: string, tyst?: string, amnen?: boolean, projekt?: boolean, flera?: boolean, medlemskap?: string, direkt?: boolean }} [namn]
  * @returns {string}
  */
 export function samtalsregelfragment(namn = {}) {
@@ -1230,6 +1230,8 @@ export function samtalsregelfragment(namn = {}) {
   const amnen = namn.amnen === true;
   if (namn.projekt !== undefined && namn.projekt !== true) throw new Error("samtalsregelfragment: projekt är true eller utelämnat.");
   const projekt = namn.projekt === true;
+  if (namn.flera !== undefined && namn.flera !== true) throw new Error("samtalsregelfragment: flera är true eller utelämnat.");
+  const flera = namn.flera === true;
   // Taggens form i regelns `matches`, som är en hel matchning: ankarna tas bort ur ramverkets uttryck, så att formen har ETT hem.
   const projekttagg = PROJEKTTAGGFORM.source.replace(/^\^/, "").replace(/\$$/, "");
   if (namn.bilagor !== undefined && namn.bilagor !== true) throw new Error("samtalsregelfragment: bilagor är true eller utelämnat.");
@@ -1255,7 +1257,7 @@ export function samtalsregelfragment(namn = {}) {
   const utanDeltagare = SAMTALSFALT.filter((f) => f !== "deltagare");
 
   // ⛔ Versionsraden nämner bara det appen slagit på, så att en app utan de nya nycklarna får samma text som förut.
-  const version = ["0.34.0", ...(tradar ? ["trådar 0.68.0"] : []), ...(status ? ["agentens status"] : []), ...(reaktioner ? ["reaktioner"] : []), ...(omrostningsval ? ["omröstningar"] : []), ...(omnamnanden ? ["omnämnanden"] : []), ...(citat ? ["citat"] : []), ...(fasta ? ["fästa"] : []), ...(bilagor ? ["bilagor"] : []), ...(tyst ? ["tysta notiser"] : []), ...(amnen ? ["ämnen"] : []), ...(projekt ? ["projekt 0.215.0"] : [])].join(", ");
+  const version = ["0.34.0", ...(tradar ? ["trådar 0.68.0"] : []), ...(status ? ["agentens status"] : []), ...(reaktioner ? ["reaktioner"] : []), ...(omrostningsval ? ["omröstningar"] : []), ...(omnamnanden ? ["omnämnanden"] : []), ...(citat ? ["citat"] : []), ...(fasta ? ["fästa"] : []), ...(bilagor ? ["bilagor"] : []), ...(tyst ? ["tysta notiser"] : []), ...(amnen ? ["ämnen"] : []), ...(projekt ? ["projekt 0.215.0"] : []), ...(flera ? ["flera #1492"] : [])].join(", ");
   // ⛔ Utan `bilagor` är de två raderna ordagrant de som stod här förut, så fixturen för 0.67.0 består.
   // Med `bilagor` prövas MÄRKET på meddelandet. Filens `dataUrl` prövas på bilagedokumentet, inte här.
   // ⛔ MÄRKET HAR SIN FIL, OCH ID:T KAN BÄRA EN (granskningen av PR 307). Ett märke utan fil hade gett en bubbla som säger
@@ -1306,6 +1308,36 @@ export function samtalsregelfragment(namn = {}) {
     }`;
   // ⛔ ÄMNEN (0.106.0, #386): en gren till i nyckeln och en uppdatering av två fält. Utan nyckeln är texten byte för byte densamma.
   // Avgränsaren står i en teckenklass i `split`, eftersom `split` tar ett reguljärt uttryck och "|" ensamt är ett alternativ.
+  const fleraMedlem = (/** @type {number} */ i) =>
+    `(d.deltagare.size() <= ${i} || ((opsArAktivTyp(d.deltagare[${i}], d.groupId, 'person') || opsArAktivTyp(d.deltagare[${i}], d.groupId, 'agent')) && d.deltagare[${i}] is string && !d.deltagare[${i}].matches('.*[${SAMTALSAVGRANSARE}].*') && d.deltagare[${i}] != '${FLERASAMTAL}' && d.deltagare[${i}] != '${GRUPPSAMTAL}' && d.deltagare[${i}] != '${PROJEKTSAMTAL}' && sid.split('[${SAMTALSAVGRANSARE}]')[${i + 2}] == d.deltagare[${i}]${i > 0 ? ` && d.deltagare[${i - 1}] < d.deltagare[${i}]` : ""}))`;
+  const flerafunktioner = flera
+    ? `    // (#1492) Ett samtal med tre eller fler: nyckeln är gruppen, "flera" och de sorterade uid:na. Regeln kan inte joina, så varje plats prövas för sig.
+    function opsFleraNyckel(sid, d) {
+      return d.deltagare is list
+        && d.deltagare.size() >= ${MIN_FLERA_DELTAGARE}
+        && d.deltagare.size() <= ${MAX_FLERA_DELTAGARE}
+        && sid.split('[${SAMTALSAVGRANSARE}]').size() == d.deltagare.size() + 2
+        && sid.split('[${SAMTALSAVGRANSARE}]')[0] == d.groupId
+        && sid.split('[${SAMTALSAVGRANSARE}]')[1] == '${FLERASAMTAL}'
+        && ${Array.from({ length: MAX_FLERA_DELTAGARE }, (_, i) => fleraMedlem(i)).join("\n        && ")};
+    }
+
+    function opsGiltigtSamtalsnamn(d) {
+      return !('rubrik' in d) || (d.rubrik is string && d.rubrik.size() > 0 && d.rubrik.size() <= ${MAX_AMNESRUBRIK} && !d.rubrik.matches('^\\\\s.*') && !d.rubrik.matches('.*\\\\s$'));
+    }
+
+    // Deltagarna byter namn. Gruppchatt, projektchatt och tvåmannasamtal gör det inte via den här vägen.
+    function opsFleraNamnandring(fore, d) {
+      return opsInloggad()
+        && fore.slag == '${FLERASAMTAL}'
+        && request.auth.uid in fore.deltagare
+        && opsArAktivTyp(request.auth.uid, fore.groupId, 'person')
+        && d.diff(fore).affectedKeys().hasOnly(["rubrik"])
+        && opsGiltigtSamtalsnamn(d);
+    }
+
+`
+    : "";
   const amnesfunktioner = amnen
     ? `    // Ämnen med agenten (0.106.0): nyckeln är paret, och för ett ämne paret och ett ämnesid. Bara ett ämne bär rubrik vid skapelsen.
     function opsSamtalsnyckelMedAmne(sid, d) {
@@ -1635,7 +1667,7 @@ ${direkt ? `
     // En tid i millisekunder nära serverns klocka.
 ${nuRegelfunktion("opsNu")}
 
-${tradfunktioner}${reaktionsfunktion}${omrostningsfunktioner}${namnerfunktion}${citatfunktion}${bilagefunktion}${amnesfunktioner}    // Ett nytt samtal: nyckeln härledd, skaparen en person i gruppen, i ett privat samtal båda aktiva medlemmar.
+${tradfunktioner}${reaktionsfunktion}${omrostningsfunktioner}${namnerfunktion}${citatfunktion}${bilagefunktion}${amnesfunktioner}${flerafunktioner}    // Ett nytt samtal: nyckeln härledd, skaparen en person i gruppen, i ett privat samtal båda aktiva medlemmar.
     function opsNyttSamtal(sid, d) {
       return opsInloggad()
         && d.skapadAv == request.auth.uid
@@ -1662,14 +1694,19 @@ ${tradfunktioner}${reaktionsfunktion}${omrostningsfunktioner}${namnerfunktion}${
             && ${amnen ? `opsSamtalsnyckelMedAmne(sid, d)` : `sid == d.groupId + '${A}' + d.deltagare[0] + '${A}' + d.deltagare[1]`}
             && (d.slag == 'personer'
               ? opsArAktivTyp(d.deltagare[0], d.groupId, 'person') && opsArAktivTyp(d.deltagare[1], d.groupId, 'person')
-              : opsArAktivTyp(d.deltagare[0], d.groupId, 'agent') || opsArAktivTyp(d.deltagare[1], d.groupId, 'agent')))
+              : opsArAktivTyp(d.deltagare[0], d.groupId, 'agent') || opsArAktivTyp(d.deltagare[1], d.groupId, 'agent')))${flera ? `
+          || (d.slag == '${FLERASAMTAL}'
+            && d.keys().hasOnly([${lista([...SAMTALSFALT, "rubrik"])}])
+            && request.auth.uid in d.deltagare
+            && opsFleraNyckel(sid, d)
+            && opsGiltigtSamtalsnamn(d))` : ""}
         );
     }
 
     match /${samtal}/{sid} {
       allow read: if opsInloggad() && opsFarLasaSamtal(resource.data);
       allow create: if opsNyttSamtal(sid, request.resource.data);
-      ${amnen ? `allow update: if opsAmnesandring(resource.data, request.resource.data);
+      ${amnen || flera ? `allow update: if ${[amnen ? "opsAmnesandring(resource.data, request.resource.data)" : null, flera ? "opsFleraNamnandring(resource.data, request.resource.data)" : null].filter(Boolean).join(" || ")};
       allow delete: if false;` : "allow update, delete: if false;"}
 
       match /${meddelanden}/{mid} {
