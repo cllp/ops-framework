@@ -472,7 +472,8 @@ describe("gruppvyn länkar, och formuläret har inga agentfält", () => {
     expect(screen.getByRole("link", { name: "Agenter" }).getAttribute("href")).toBe("/agenter");
     expect(document.querySelector("[data-agenter-lank]")).toBeTruthy();
     expect(screen.queryByRole("switch", { name: /Agenten är på/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Skriv till Agent/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Åtgärder för Agent" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Skriv till Agent" }));
     expect(onSkrivTillAgent).toHaveBeenCalledWith("agent_g1");
     unmount();
 

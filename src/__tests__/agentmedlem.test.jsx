@@ -149,7 +149,7 @@ describe("OpsGruppSida: agenten i medlemslistan", () => {
     const rad = screen.getByText("Agent").closest("[data-agentrad]");
     expect(rad).not.toBeNull();
     expect(within(/** @type {HTMLElement} */ (rad)).getByText("AI")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /Medlemmar \(2\)/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Medlemmar inklusive AI \(2\)/ })).toBeTruthy();
   });
 
   it("ägaren stänger av agenten med en strömbrytare, och ingen knapp tar bort den", () => {
@@ -179,7 +179,8 @@ describe("OpsGruppSida: agenten i medlemslistan", () => {
   it("vem som helst i gruppen startar ett privat samtal med agenten från listan", () => {
     const onSkrivTillAgent = vi.fn();
     render(<OpsGruppSida grupp={{ ...G, roll: "medlem" }} medlemmar={MEDLEMMAR} agenter={AKTIV} onSkrivTillAgent={onSkrivTillAgent} />);
-    fireEvent.click(screen.getByRole("button", { name: "Skriv till Agent" }));
+    fireEvent.click(screen.getByRole("button", { name: "Åtgärder för Agent" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Skriv till Agent" }));
     expect(onSkrivTillAgent).toHaveBeenCalledWith("agent_g1");
   });
 });

@@ -10,10 +10,11 @@ import { usePersonnamn } from "./usePersonnamn.js";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 import { useOpsDetaljlage } from "./detaljlage.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
-import { AgentIkon, AndraIkon, KugghjulIkon, MeddelandeIkon, PersonIkon, PlatsIkon } from "./icons.jsx";
+import { AgentIkon, AndraIkon, KugghjulIkon, PersonIkon, PlatsIkon } from "./icons.jsx";
 
 /** (0.286.0, cllp/ops-framework#676) Kugghjulets namn, förvalet när appen inte ger `installningarEtikett`. */
 const ORD_OPSGRUPPSIDA = {
+  medlemmarMedAi: { sv: "Medlemmar inklusive AI", en: "Members including AI" },
   installningar: { sv: "Gruppens inställningar", en: "Group settings" },
 };
 
@@ -59,7 +60,8 @@ const ORD_OPSGRUPPSIDA = {
  * @param {ReadonlyArray<import("../lib/gruppmedlemmar.js").Gruppmedlem>} [props.medlemmar] Ur `medlemsinfo`.
  * @param {ReadonlyArray<import("../lib/gruppmedlemmar.js").Gruppagent>} [props.agenter] Ur `medlemsinfo` (lifehub.app#47).
  * @param {(b: { userId: string, status: "aktiv" | "avstangd" }) => void} [props.onVaxlaAgent] Ägarens strömbrytare. Ritas bara för `roll` agare.
- * @param {(id: string) => void} [props.onSkrivTillAgent] Öppnar ett privat samtal med agenten. Utelämnad: ingen knapp.
+ * @param {(a: import("../lib/gruppmedlemmar.js").Gruppagent) => ReadonlyArray<import("./OpsAtgardsblad.jsx").Atgard>} [props.agentAtgarder] Appens åtgärder per agent, till exempel Ta bort ur gruppen. Samma meny som Skriv till, aldrig en separat rad.
+ * @param {(id: string) => void} [props.onSkrivTillAgent] Menyvalet Skriv till öppnar ett privat samtal med agenten. Utelämnad: inget sådant menyval.
  * @param {ReadonlyArray<{ icon: import("react").ReactNode, label: string, onClick: () => void }>} [props.snabbval] Appens egna genvägar, max tre per rad.
  * @param {() => void} [props.onTillbaka] Utelämnad: ingen tillbaka-rad.
  * @param {() => void} [props.onRedigera] Ritar Redigera-knappen, men bara för `roll` agare eller admin.
@@ -70,7 +72,7 @@ const ORD_OPSGRUPPSIDA = {
  *   alla roller. Utelämnad: inget kugghjul och raden som förut. En tom sträng kastar.
  * @param {string} [props.installningarEtikett] (0.286.0, #676) Kugghjulets namn för skärmläsaren. Förval "Gruppens inställningar" / "Group settings".
  * @param {string} [props.sprak]
- * @param {{ tillbaka?: string, redigera?: string, redigeraGrupp?: string, medlemmar?: string, inga?: string, agare?: string, admin?: string, ort?: string, ai?: string, gast?: string, konto?: string, avstangd?: string, agentPa?: string, agentPaHjalp?: string, skrivTill?: string, agenter?: string, online?: string }} [props.etiketter]
+ * @param {{ tillbaka?: string, redigera?: string, redigeraGrupp?: string, medlemmar?: string, medlemmarMedAi?: string, inga?: string, agare?: string, admin?: string, ort?: string, ai?: string, gast?: string, konto?: string, avstangd?: string, agentPa?: string, agentPaHjalp?: string, skrivTill?: string, agenter?: string, online?: string }} [props.etiketter]
  * @param {import("react").ReactNode} [props.fore] (0.114.0) Ritas efter snabbvalen och FÖRE medlemslistan, så att appen kan visa gruppens läge överst.
  *   `children` ligger kvar under medlemmarna som förut. Utelämnad: ingenting ritas, och sidan är som förut.
  * @param {boolean} [props.visaAdress] (0.324.0) UTGÅTT (0.333.0, lifehub.app#1456): alla ser varandras adresser (CP 2026-12-15, #1357), och en rad utan namn har adressen som namn.
@@ -87,10 +89,10 @@ const ORD_OPSGRUPPSIDA = {
  * @param {import("react").ReactNode} [props.medlemsknapp] (#870 punkt 13) En knapp i medlemmarnas rubrikrad, till exempel Bjud in.
  * @param {import("react").ReactNode} [props.underMedlemmar] (#870 punkt 13) Det som hör till medlemmarna och ska stå direkt under dem, inne i samma
  *   sektion: väntande inbjudningar och gäster. ⛔ Rob 2026-11-17: "Inbjudningarna och medlemmar hamnar för långt ifrån varandra." `children`
- *   står kvar efter sektionen, för det som inte är medlemmar.
+ *   står kvar efter sektionen, för det som inte är medlemmar. Riktiga medlems- och agentrader lämnas i medlemmar och agenter så att rubrikens antal och formen följer listan.
  * @param {import("react").ReactNode} [props.children] Appens egna sektioner under medlemmarna.
  */
-export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, visaAdress: _utgangen = false, medlemsAtgarder, medlemsknapp, underMedlemmar, children }) {
+export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, visaAdress: _utgangen = false, medlemsAtgarder, agentAtgarder, medlemsknapp, underMedlemmar, children }) {
   const personnamn = usePersonnamn();
   const sprakKontext = useOpsSprak();
   if (!grupp || typeof grupp.id !== "string" || !grupp.id) {
@@ -109,6 +111,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
     throw new Error("OpsGruppSida: online ska vara en mängd av userId (Set), eller utelämnas. Utan has() går det inte att veta vem som är online, och en lista som låtsades sortera hade sett rätt ut.");
   }
   const t = { tillbaka: "Tillbaka", redigera: "Redigera", redigeraGrupp: "Redigera grupp", medlemmar: "Medlemmar", inga: "Inga medlemmar", ort: "Ort", agentPa: "Agenten är på", agentPaHjalp: "Avstängd svarar den inte, varken i gruppchatten eller privat.", skrivTill: "Skriv till", agenter: "Agenter", online: "online", ...(etiketter ?? {}) };
+  const medlemsrubrik = agenter.length > 0 ? (etiketter?.medlemmarMedAi ?? ordet(ORD_OPSGRUPPSIDA, "medlemmarMedAi", sprak ?? sprakKontext)) : t.medlemmar;
   const namn = text(grupp.namn, sprak);
   const kanRedigera = typeof onRedigera === "function" && (grupp.roll === "agare" || grupp.roll === "admin");
   const installningarNamn = installningarEtikett ?? ordet(ORD_OPSGRUPPSIDA, "installningar", sprak ?? sprakKontext);
@@ -203,7 +206,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
         <div className={cx("mb-2 flex items-center justify-between gap-3", medlemsknapp ? "min-h-11" : null)}>
           <h2 id="gruppsida-medlemmar" className="m-0 flex items-center gap-1.5 text-sektion uppercase text-ink-muted">
             <PersonIkon size={14} />
-            {`${t.medlemmar} (${medlemmar.length + agenter.length})`}
+            {`${medlemsrubrik} (${medlemmar.length + agenter.length})`}
           </h2>
           {medlemsknapp ? <div data-gruppsida-medlemsknapp="" className="shrink-0">{medlemsknapp}</div> : null}
         </div>
@@ -254,9 +257,14 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
             {agenter.map((a) => {
               const namnet = a.namn || "Agent";
               const aktiv = a.status === "aktiv";
+              const atgarder = [
+                ...(aktiv && onSkrivTillAgent ? [{ id: "skriv-till-agent", etikett: `${t.skrivTill} ${namnet}`, onValj: () => onSkrivTillAgent(a.id) }] : []),
+                ...(agentAtgarder ? agentAtgarder(a) : []),
+              ];
               return (
                 <li key={a.id} data-agentrad={a.status} className="flex flex-col gap-1">
-                  <div className="flex min-h-11 w-full items-center gap-3 rounded-base p-2">
+                  <div className="flex items-center gap-1">
+                    <div className="flex min-h-11 w-full min-w-0 flex-1 items-center gap-3 rounded-base p-2">
                     <OpsMedlemsrad
                       name={namnet}
                       seed={a.id}
@@ -269,17 +277,8 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
                       sprak={sprak}
                   etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
                     />
-                    {aktiv && onSkrivTillAgent ? (
-                      <button
-                        type="button"
-                        onClick={() => onSkrivTillAgent(a.id)}
-                        aria-label={`${t.skrivTill} ${namnet}`}
-                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border border-line px-3 py-1.5 text-etikett text-ink-secondary transition-colors hover:bg-raised hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      >
-                        <MeddelandeIkon size={16} />
-                        <span className="max-sm:hidden">{t.skrivTill}</span>
-                      </button>
-                    ) : null}
+                    </div>
+                    {atgarder.length > 0 ? <OpsAtgardsblad baraKnapp namn={namnet} poster={atgarder} /> : null}
                   </div>
                   {kanVaxlaAgent ? (
                     <div className="pl-2">
