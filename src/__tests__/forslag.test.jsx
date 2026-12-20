@@ -225,6 +225,9 @@ describe("förslagen i chatten", () => {
     const skicka = vi.fn((/** @type {any[]} */ ...x) => s.skicka(...x));
     render(<OpsMeddelanden kalla={{ ...s, skicka }} uid="anna" groupId="g" gruppNamn="G" medlemmar={MEDLEMMAR} nytt nyttUtkast="Boka rep med bandet" />);
     await vanta();
+    // (#1492) Skrivfältet kommer först när en mottagare är vald. Utkastet väntar och syns då.
+    expect(screen.queryByDisplayValue("Boka rep med bandet")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Bo Ek" }));
     expect(/** @type {HTMLTextAreaElement} */ (screen.getByDisplayValue("Boka rep med bandet"))).toBeTruthy();
     expect(skicka).not.toHaveBeenCalled();
   });

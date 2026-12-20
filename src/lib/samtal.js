@@ -57,7 +57,7 @@ import { byggVia } from "./skapare.js";
  * som läser inbjudan i varje anrop). En lista på samtalet hade varit en andra sanning om vilka som är med, och den hade glidit isär första gången någon gick med i gruppen eller fick sin inbjudan återkallad.
  * CP 2026-11-11 sa kör på förslaget i lifehub.app#760: "Varje projekt får en egen chatt ... Gruppens medlemmar och projektets gäster är med. En gäst i projektet når bara den chatten och aldrig gruppens."
  */
-export const SAMTALSSLAG = /** @type {const} */ (["grupp", "personer", "agent", "projekt"]);
+export const SAMTALSSLAG = /** @type {const} */ (["grupp", "personer", "agent", "projekt", "flera"]);
 
 /**
  * ⛔ DIREKTSAMTALET (cllp/lifehub.app#946 skiva 1): två personer i samma hubb som inte behöver dela en grupp. CP 2026-11-23: "Kan vara en stor förening och jag vill skapa kontakt med en annan på
@@ -83,6 +83,22 @@ export const arDelatSamtal = (slag) => slag === "grupp" || slag === "projekt";
 
 /** (0.215.0) Projektchattens nyckeldel efter gruppen: `<grupp>|projekt|<tagg>`. ⛔ Inget uid får heta så (`kravUid`), annars hade ett personsamtal kunnat ta en projektchatts nyckel. */
 export const PROJEKTSAMTAL = "projekt";
+
+/**
+ * (cllp/lifehub.app#1492) Ett samtal med tre eller fler deltagare. Nyckeln är `<grupp>|flera|<uid>|<uid>|…` med uid:na sorterade.
+ * ⛔ EGEN NYCKELDEL, INTE BARA FLER UID:N. En nyckel med fyra delar är redan ett ämne med agenten (`g|a|b|a_…`). Utan `flera` hade
+ * `g|a|b|c` kunnat läsas som båda. Inget uid får heta `flera` (`kravUid`).
+ */
+export const FLERASAMTAL = "flera";
+
+/** Minst tre deltagare: den som startar och två till. Två personer är ett `personer`-samtal, som förut. */
+export const MIN_FLERA_DELTAGARE = 3;
+
+/**
+ * Högst sex deltagare. Regeln prövar varje deltagares medlemskap med `get`, och Firestore räknar unika uppslag.
+ * Sex ryms under taket tillsammans med skaparens eget medlemskap, och regelfilens vikt i lifehub.app (#1492).
+ */
+export const MAX_FLERA_DELTAGARE = 6;
 
 /** Fälten ett samtal får bära. `deltagare` bara för `personer` och `agent`. */
 export const SAMTALSFALT = /** @type {const} */ (["groupId", "slag", "deltagare", "skapad", "skapadAv"]);
@@ -173,6 +189,9 @@ function kravUid(uid, vem) {
   }
   // ⛔ (0.215.0) Ett uid som heter "projekt" hade gett ett personsamtal med en projektchatts nyckel, `<grupp>|projekt|<tagg>`.
   if (u === PROJEKTSAMTAL) throw new Error(`${vem}: uid "${u}" är projektchattens nyckeldel och kan inte vara en deltagare.`);
+  // ⛔ (#1492) Ett uid som heter "flera" hade gett ett personsamtal samma form som ett samtal med tre eller fler.
+  if (u === FLERASAMTAL) throw new Error(`${vem}: uid "${u}" är nyckeldelen för ett samtal med flera och kan inte vara en deltagare.`);
+  if (u === GRUPPSAMTAL) throw new Error(`${vem}: uid "${u}" är gruppchattens nyckeldel och kan inte vara en deltagare.`);
   return u;
 }
 
@@ -201,7 +220,7 @@ function kravGruppUtanAvgransare(groupId, vem) {
 /**
  * Samtalets nyckel, härledd ur gruppen och deltagarna.
  *
- * @param {{ groupId: string, slag: "grupp" | "personer" | "agent" | "projekt", deltagare?: ReadonlyArray<string>, amne?: string | null, tagg?: string }} d `amne` (0.106.0, #386): ett ämne med agenten, nyckelns fjärde del.
+ * @param {{ groupId: string, slag: "grupp" | "personer" | "agent" | "projekt" | "flera", deltagare?: ReadonlyArray<string>, amne?: string | null, tagg?: string }} d `amne` (0.106.0, #386): ett ämne med agenten, nyckelns fjärde del.
  *   `tagg` (0.215.0): projektets tagg, bara för `projekt` (`PROJEKTTAGGFORM`).
  * @returns {string}
  */
@@ -218,6 +237,10 @@ export function samtalsnyckel(d) {
   if (d.slag === "grupp") {
     if (d.amne !== undefined && d.amne !== null) throw new Error("samtalsnyckel: gruppchatten har inga ämnen. Ett ämne är ett samtal med agenten.");
     return `${groupId}${SAMTALSAVGRANSARE}${GRUPPSAMTAL}`;
+  }
+  if (d.slag === "flera") {
+    if (d.amne !== undefined && d.amne !== null) throw new Error("samtalsnyckel: ett samtal med flera har inga ämnen.");
+    return [groupId, FLERASAMTAL, ...sorteradeFlera(d.deltagare, "samtalsnyckel")].join(SAMTALSAVGRANSARE);
   }
   if (d.slag !== "personer" && d.slag !== "agent") {
     throw new Error(`samtalsnyckel: slaget "${d.slag}" finns inte. Giltiga: ${SAMTALSSLAG.join(", ")}.`);
@@ -365,14 +388,47 @@ function sorteradePar(deltagare, vem) {
 }
 
 /**
+ * Deltagarna i ett samtal med tre eller fler, sorterade som regelns `<`.
+ * @param {unknown} deltagare
+ * @param {string} vem
+ * @returns {string[]}
+ */
+export function sorteradeFlera(deltagare, vem = "sorteradeFlera") {
+  if (!Array.isArray(deltagare) || deltagare.length < MIN_FLERA_DELTAGARE) {
+    throw new Error(`${vem}: minst ${MIN_FLERA_DELTAGARE} deltagare krävs i ett samtal med flera.`);
+  }
+  if (deltagare.length > MAX_FLERA_DELTAGARE) {
+    throw new Error(`${vem}: högst ${MAX_FLERA_DELTAGARE} deltagare i ett samtal med flera.`);
+  }
+  const ut = deltagare.map((u) => kravUid(u, vem));
+  const sedda = new Set(ut);
+  if (sedda.size !== ut.length) throw new Error(`${vem}: samma person två gånger är inget samtal.`);
+  return [...ut].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/**
+ * Namnet som visas för ett samtal med flera: det satta namnet, annars de andra deltagarnas namn, som i skissen (#1492).
+ * @param {{ slag?: unknown, rubrik?: unknown, deltagare?: ReadonlyArray<string> } | null | undefined} samtal
+ * @param {string} uid
+ * @param {(uid: string) => string} namnFor
+ * @returns {string}
+ */
+export function fleraSamtalsnamn(samtal, uid, namnFor) {
+  const satt = typeof samtal?.rubrik === "string" ? samtal.rubrik.trim() : "";
+  if (satt) return satt.slice(0, MAX_AMNESRUBRIK);
+  const andra = (samtal?.deltagare ?? []).filter((d) => d !== uid);
+  return andra.map((d) => namnFor(d)).filter(Boolean).join(", ");
+}
+
+/**
  * @typedef {object} Samtal
  * @property {string} id
  * @property {string} groupId
- * @property {"grupp" | "personer" | "agent" | "projekt"} slag
- * @property {ReadonlyArray<string>} [deltagare] Sorterade. Bara `personer` och `agent`.
+ * @property {"grupp" | "personer" | "agent" | "projekt" | "flera"} slag
+ * @property {ReadonlyArray<string>} [deltagare] Sorterade. `personer`, `agent` och `flera`.
  * @property {number} skapad Millisekunder sedan 1970.
  * @property {string} skapadAv
- * @property {string} [rubrik] (0.106.0) Bara på ett agentsamtal, och bara när någon satt en.
+ * @property {string} [rubrik] (0.106.0) På ett agentsamtal, och (#1492) på ett samtal med flera, bara när någon satt en.
  * @property {boolean} [arkiverad] (0.106.0) Bara på ett agentsamtal, när personen arkiverat ämnet.
  */
 
@@ -407,6 +463,14 @@ export function byggSamtal(d) {
       throw new Error("byggSamtal: gruppchatten har inga deltagare. Alla aktiva medlemmar deltar, och en lista hade varit en andra sanning om vilka det är.");
     }
     const s = { groupId, slag: /** @type {const} */ ("grupp"), skapad, skapadAv };
+    return Object.freeze({ id: samtalsnyckel(s), ...s });
+  }
+  if (slag === "flera") {
+    if (d.amne !== undefined && d.amne !== null) throw new Error("byggSamtal: ett samtal med flera har inga ämnen.");
+    const deltagare = sorteradeFlera(d.deltagare, "byggSamtal");
+    if (!deltagare.includes(skapadAv)) throw new Error("byggSamtal: den som skapar ett samtal med flera måste vara en av deltagarna.");
+    const rubrik = kravAmnesrubrik(d.rubrik, "byggSamtal");
+    const s = { groupId, slag: /** @type {const} */ ("flera"), deltagare: Object.freeze(deltagare), skapad, skapadAv, ...(rubrik ? { rubrik } : {}) };
     return Object.freeze({ id: samtalsnyckel(s), ...s });
   }
   const deltagare = sorteradePar(d.deltagare, "byggSamtal");
@@ -537,7 +601,7 @@ export function olastaI(meddelanden, lastTill, uid) {
  * @returns {string | null}
  */
 export function motpart(samtal, uid) {
-  if (!samtal || samtal.slag === "grupp" || samtal.slag === "projekt") return null;
+  if (!samtal || samtal.slag === "grupp" || samtal.slag === "projekt" || samtal.slag === "flera") return null;
   return (samtal.deltagare ?? []).find((d) => d !== uid) ?? null;
 }
 
@@ -558,7 +622,7 @@ export function motpart(samtal, uid) {
  *
  * (0.215.0) `<grupp>|projekt|<tagg>` är ett projekts chatt: `{ groupId, slag: "projekt", tagg }`. Prövas FÖRE paret: ett par sorteras, och "projekt" kommer före en tagg som börjar på q till z.
  *
- * @returns {{ groupId: string, slag: "grupp" } | { groupId: string, slag: "projekt", tagg: string } | { groupId: string, deltagare: [string, string], amne?: string } | null} `null` när id:t inte är en samtalsnyckel.
+ * @returns {{ groupId: string, slag: "grupp" } | { groupId: string, slag: "projekt", tagg: string } | { groupId: string, slag: "flera", deltagare: string[] } | { groupId: string, deltagare: [string, string], amne?: string } | null} `null` när id:t inte är en samtalsnyckel.
  */
 export function delaSamtalsnyckel(id, groupId) {
   if (typeof groupId === "string") kravGruppUtanAvgransare(groupId, "delaSamtalsnyckel");
@@ -569,6 +633,14 @@ export function delaSamtalsnyckel(id, groupId) {
   if (delar[0].startsWith("~")) return null;
   if (delar.length === 2 && delar[1] === GRUPPSAMTAL) return { groupId: delar[0], slag: "grupp" };
   if (delar[1] === PROJEKTSAMTAL) return delar.length === 3 && PROJEKTTAGGFORM.test(delar[2]) ? { groupId: delar[0], slag: "projekt", tagg: delar[2] } : null;
+  if (delar[1] === FLERASAMTAL) {
+    const deltagare = delar.slice(2);
+    if (deltagare.length < MIN_FLERA_DELTAGARE || deltagare.length > MAX_FLERA_DELTAGARE) return null;
+    if (new Set(deltagare).size !== deltagare.length) return null;
+    for (let i = 1; i < deltagare.length; i += 1) if (!(deltagare[i - 1] < deltagare[i])) return null;
+    if (deltagare.some((u) => u === FLERASAMTAL || u === GRUPPSAMTAL || u === PROJEKTSAMTAL || u.includes(SAMTALSAVGRANSARE))) return null;
+    return { groupId: delar[0], slag: "flera", deltagare };
+  }
   if ((delar.length !== 3 && delar.length !== 4) || delar[1] === delar[2]) return null;
   // ⛔ Bara en nyckel som `samtalsnyckel` hade kunnat skriva: paret sorterat. Annars är det inget samtals id.
   if (!(delar[1] < delar[2])) return null;
@@ -1504,7 +1576,7 @@ export function agentenNamnd(meddelande, agentUid, medlemmar) {
  * två sanningar (regel 2). Ett handskrivet omnämnande ger alltså ingen väckningsrad, som före 0.234.0, men aldrig en falsk.
  * En avstängd agent skriver sin rad utan status, och nämns den väcks inget här.
  *
- * @param {{ samtal: { slag?: unknown } | null | undefined, meddelande: { av?: unknown, namner?: unknown } | null | undefined, medlemmar?: ReadonlyArray<{ userId: string, typ?: string, status?: string }> }} d
+ * @param {{ samtal: { slag?: unknown, deltagare?: unknown } | null | undefined, meddelande: { av?: unknown, namner?: unknown } | null | undefined, medlemmar?: ReadonlyArray<{ userId: string, typ?: string, status?: string }> }} d
  * @returns {boolean}
  */
 export function vackerAgenten({ samtal, meddelande, medlemmar = [] }) {
@@ -1513,6 +1585,13 @@ export function vackerAgenten({ samtal, meddelande, medlemmar = [] }) {
   const agenter = (medlemmar ?? []).filter((m) => m && m.typ === "agent" && typeof m.userId === "string" && m.userId);
   if (agenter.some((a) => a.userId === av)) return false;
   if (samtal?.slag === "agent") return true;
+  // (#1492) En agent som är deltagare i ett samtal med flera vaknar på varje meddelande, som i sitt eget agentsamtal.
+  // Nämns en agent som inte är med, vaknar den som i gruppchatten.
+  if (samtal?.slag === "flera") {
+    const deltagare = Array.isArray(samtal.deltagare) ? samtal.deltagare : [];
+    if (agenter.some((a) => (a.status ?? "aktiv") === "aktiv" && deltagare.includes(a.userId))) return true;
+    return agenter.some((a) => (a.status ?? "aktiv") === "aktiv" && agentenNamnd(meddelande, a.userId, medlemmar));
+  }
   if (samtal?.slag !== "grupp") return false;
   return agenter.some((a) => (a.status ?? "aktiv") === "aktiv" && agentenNamnd(meddelande, a.userId, medlemmar));
 }
