@@ -179,10 +179,15 @@ const datumEjSattOrd = (locale) => (String(locale).toLowerCase().startsWith("en"
  * går att rulla fram ovanför den. 0.36.0:s montage jämförde mot en SS-sida renderad ur webbkällan och missade detta;
  * förebilden är nu en skärmbild av SS-appen.
  *
- * ⛔ INVERTERADE KORT MED `ops-contrast-panel`, alltså samma yta som laborera-popovern
- * och sifferbubblan. Den klassen remappar bläck, linjer och accent, så korten
- * håller kontrast i både ljust och mörkt läge utan en enda egen hex.
+ * ⛔ DAGPANELENS BUBBLOR FÖLJER TEMATS YTOR (cllp/lifehub.app#1548). Till den rättelsen
+ * var de inverterade med `ops-contrast-panel`: mörka kort i ljust läge och vita kort
+ * i mörkt. Hover på listraden (`bg-hover`) följde sidans mörka hover medan texten
+ * redan var ompekad till mörkt bläck, så den markerade raden blev oläsbar. Ytan är
+ * nu `bg-raised` med `text-ink`, samma som övriga kort, i båda lägena.
  */
+
+/** Dagpanelens kort, piller och stängknapp: temats upphöjda yta, inte den inverterade. */
+const DAGPANEL_YTA = "bg-raised text-ink shadow-md";
 
 /*
  * ⛔ VECKODAGARNA STOD HÄR SOM SJU STRÄNGAR. Nu kommer de ur `Intl`, som kan dem
@@ -245,18 +250,17 @@ function Datumpiller({ dayKey, onTaBort, order, locale }) {
       data-datumpiller=""
       style={{ animationDelay: `${order * SVEPSTEG}ms` }}
       /*
-       * ⛔ shrink-0 OCH MARGINAL FÖR KRYSSET (bolag-ops#556). Pillren stod i samma flex-rad som
-       * stängkrysset med `ml-auto`, och utan `shrink-0` klämdes de ihop så att texten och de
-       * absolutplacerade kryssen överlappade varandra. Marginalen tar höjd för kryssets
-       * utstick (`-top-3.5 -right-3.5`, samma som SS `DayDetailPanel.js`).
+       * ⛔ shrink-0 (bolag-ops#556). Pillren stod i samma flex-rad som stängkrysset med `ml-auto`,
+       * och utan `shrink-0` klämdes de ihop så att texten överlappade. Krysset sitter inne i
+       * pillret (cllp/lifehub.app#1548) och behöver ingen marginal för ett utstick.
        */
-      // ⛔ pr-6 OCH INTE px-3.5 (0.53.0): krysset står i hörnet och täckte slutet av datumet ("12 oktobe"), syns på CP:s
-      // skärmbild 2026-10-04. Mätt i check-skalyta: textens högerkant ligger till vänster om märket.
-      className={cx("ops-contrast-panel relative mr-2 mb-1 inline-flex shrink-0 animate-svep items-center rounded-full bg-contrast-panel py-1.5 pl-3.5 text-etikett font-semibold text-ink shadow-md", onTaBort ? "pr-6" : "pr-3.5")}
+      // ⛔ pr-8 NÄR KRYSSET FINNS: datumet ska sluta till vänster om märket. Mätt i check-skalyta.
+      className={cx("relative mr-2 mb-1 inline-flex shrink-0 animate-svep items-center rounded-full py-1.5 pl-3.5 text-etikett font-semibold", DAGPANEL_YTA, onTaBort ? "pr-8" : "pr-3.5")}
     >
       {text}
-      {/* ⛔ KRYSSET ÄR ETT RUNT MÄRKE I PILLRETS HÖRN (0.37.0), som SS-appen (`DayDetailPanel.js`, top -8, right -8, 20 px), 44 px
-          träffyta runt märket. ⛔ BARA NÄR FLERA DAGAR ÄR VALDA (0.322.1, lifehub.app#1338, mac2023:s svep 2026-12-15: "två
+      {/* ⛔ KRYSSET SITTER INNE I PILLRET, lodrätt centrerat (cllp/lifehub.app#1548). 0.37.0 lät det sticka ut ur hörnet
+          med en ring i sidans canvasfärg, som i mörkt läge blev en hård mörk ram. Träffytan är fortfarande 44 px.
+          ⛔ BARA NÄR FLERA DAGAR ÄR VALDA (0.322.1, lifehub.app#1338, mac2023:s svep 2026-12-15: "två
           stängknappar samtidigt"). Med en dag gör pillrets kryss exakt samma sak som panelens stängkryss, och två knappar med samma
           verkan får läsaren att leta efter skillnaden. 0.37.0 följde SS-appen här; förebilden är ett golv, inte ett tak (regel 13). */}
       {onTaBort ? (
@@ -264,10 +268,10 @@ function Datumpiller({ dayKey, onTaBort, order, locale }) {
         type="button"
         onClick={() => onTaBort(dayKey)}
         aria-label={`Ta bort ${text}`}
-        className="absolute -top-3.5 -right-3.5 flex size-11 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-contrast-panel text-ink ring-2 ring-canvas">
-          <KryssIkon size={10} />
+        <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-ink">
+          <KryssIkon size={12} />
         </span>
       </button>
       ) : null}
@@ -485,7 +489,7 @@ function Postrulle({ children }) {
  * sidomarginal, och drar man 300 px till en kolumn återstår 62 px per dagsruta. Vid 1024 px blir samma räkning 99 px.
  * Och det är förebildens egen regel: en stående surfplatta får telefonens krom (`compactTouchChrome`).
  *
- * ⛔ ANTALET OCH SKAPA-RUTAN ÄR SS `CalendarView.jsx:302-321`: två kvadrater i den inverterade ytan, "N poster" och
+ * ⛔ ANTALET OCH SKAPA-RUTAN ÄR SS `CalendarView.jsx:302-321`: två kvadrater på temats upphöjda yta, "N poster" och
  * "+ Skapa". Skapa-rutan finns bara när appen skickat `onSkapa`: en ruta som inte gör något är värre än ingen.
  *
  * ⛔ TOMT ÄR ETT SVAR (punkt 5). En vald dag utan poster säger "Inga poster", och antalet står som noll.
@@ -540,7 +544,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
        * pillren ihop i stället för att bryta rad, och CP:s bild visade överlappande bubblor.
        * Pillren wrappas i sin egen behållare; stängkrysset står fast till höger.
        */}
-      <div className="flex items-start gap-2 pt-3.5">
+      <div className="flex items-center gap-2">
         <div data-datumpiller-rad="" className="flex min-w-0 flex-1 flex-wrap content-start gap-x-1 gap-y-2">
           {days.map((d, i) => (
             <Datumpiller key={d.dayKey} dayKey={d.dayKey} onTaBort={oversikt || !flera ? null : onTaBort} order={i} locale={locale} />
@@ -554,8 +558,9 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
           onClick={onClose}
           aria-label={`Stäng ${title}`}
           className={cx(
-            "ops-contrast-panel flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-contrast-panel text-ink shadow-md",
-            "hover:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full",
+            DAGPANEL_YTA,
+            "hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
           )}
         >
           <KryssIkon size={14} />
@@ -565,7 +570,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
 
       {/* ⛔ KALENDRARNA MED RAM, när några inte får plats på dagen (0.151.0): lagerbrickan säger "+N", och här står vilka. En rad per dag, med datum när flera dagar är valda. */}
       {days.some((d) => ramarForDag(d.dayKey)) ? (
-        <div data-ramar-rader="" className="ops-contrast-panel flex flex-col gap-1 rounded-xl bg-contrast-panel px-3 py-2 text-ink shadow-md">
+        <div data-ramar-rader="" className={cx("flex flex-col gap-1 rounded-xl px-3 py-2", DAGPANEL_YTA)}>
           {days.map((d) => {
             const r = ramarForDag(d.dayKey);
             return r ? <RamarRad key={d.dayKey} lista={r} sprak={String(locale).toLowerCase().startsWith("en") ? "en" : "sv"} dag={flera ? dateText(d.dayKey, locale) : undefined} /> : null;
@@ -574,7 +579,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
       ) : null}
       {/* ⛔ SS-appens rad: bubblan med posterna till vänster (flex 3) och antalet och Skapa till höger (flex 1). */}
       <div className="flex gap-2">
-        <div data-postbubbla="" className="ops-contrast-panel flex min-h-30 min-w-0 flex-3 flex-col justify-center rounded-xl bg-contrast-panel p-3 text-ink shadow-md">
+        <div data-postbubbla="" className={cx("flex min-h-30 min-w-0 flex-3 flex-col justify-center rounded-xl p-3", DAGPANEL_YTA)}>
           {antal === 0 ? (
             <p className="m-0 py-2 text-meta text-ink-muted">Inga poster {flera ? "de valda dagarna" : "den här dagen"}.</p>
           ) : (
@@ -608,7 +613,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <div data-dagantal="" className="ops-contrast-panel flex min-h-24 flex-1 flex-col items-center justify-center rounded-xl bg-contrast-panel text-ink shadow-md">
+          <div data-dagantal="" className={cx("flex min-h-24 flex-1 flex-col items-center justify-center rounded-xl", DAGPANEL_YTA)}>
             <span className="text-titel leading-none tabular-nums">{antal}</span>
             <span className="mt-1 text-mikro uppercase tracking-wide text-ink-secondary">{antal === 1 ? "post" : "poster"}</span>
           </div>
@@ -617,7 +622,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
               type="button"
               onClick={onSkapa}
               aria-label={flera ? `Skapa för ${days.length} valda dagar` : `Skapa den ${title}`}
-              className="ops-contrast-panel flex min-h-20 cursor-pointer flex-col items-center justify-center rounded-xl bg-contrast-panel text-ink shadow-md hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className={cx("flex min-h-20 cursor-pointer flex-col items-center justify-center rounded-xl hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", DAGPANEL_YTA)}
             >
               <PlusIkon size={20} />
               <span className="mt-0.5 text-mikro uppercase tracking-wide">Skapa</span>
@@ -628,7 +633,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
       {/* ⛔ LAGRENS BUBBLA, EN EGEN UNDER RADEN (plats för F6). CP 2026-09-30: "Och det är en separat bubbla för lager." Den
           ritas bara när den har innehåll. */}
       {lager ? (
-        <div data-lagerbubbla="" className="ops-contrast-panel rounded-xl bg-contrast-panel p-3 text-ink shadow-md">
+        <div data-lagerbubbla="" className={cx("rounded-xl p-3", DAGPANEL_YTA)}>
           {lager}
         </div>
       ) : null}

@@ -2221,6 +2221,8 @@
     --color-raised: #3a3530;
     --color-sunken: #1f1c18;
     --color-surface: #2a2520;
+    /* Hover följde sidans yta och blev mörk text på mörk rad i det inverterade läget (cllp/lifehub.app#1548). */
+    --color-hover: #3a3530;
     --color-success: var(--dark-success);
     --color-danger: var(--dark-danger);
     --color-accent: var(--dark-accent);
@@ -2245,6 +2247,7 @@
       --color-raised: #ffffff;
       --color-sunken: #f0ede8;
       --color-surface: #f8f7f4;
+      --color-hover: #f0ede6;
       --color-success: #3f7a55;
       --color-danger: #a33a30;
       --color-accent: #9a9588;
@@ -2267,6 +2270,7 @@
     --color-raised: #ffffff;
     --color-sunken: #f0ede8;
     --color-surface: #f8f7f4;
+    --color-hover: #f0ede6;
     --color-success: #3f7a55;
     --color-danger: #a33a30;
     --color-accent: #9a9588;
@@ -2289,6 +2293,7 @@
     --color-raised: #3a3530;
     --color-sunken: #1f1c18;
     --color-surface: #2a2520;
+    --color-hover: #3a3530;
     --color-success: var(--dark-success);
     --color-danger: var(--dark-danger);
     --color-accent: var(--dark-accent);
