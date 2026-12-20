@@ -213,7 +213,8 @@ describe("⛔ gruppchatten finns innan någon har skrivit i den (CP 2026-10-06)"
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Nytt meddelande" }));
     const val = within(screen.getByRole("radiogroup", { name: "Till" })).getAllByRole("radio");
-    expect(val.map((r) => r.textContent)).toEqual(["Hela gruppen", "Ops-agenten"]);
+    expect(val.map((r) => r.querySelector(".truncate")?.textContent)).toEqual(["Hela gruppen", "Ops-agenten"]);
+    expect(val[1].textContent).toContain("AI");
     await user.click(val[0]);
     await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
     await user.click(screen.getByRole("button", { name: "Skicka" }));

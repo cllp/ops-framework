@@ -23,6 +23,7 @@ import { splitInline, utanLankar } from "../lib/markdown.js";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
+import { OpsPill } from "./OpsPill.jsx";
 import { NAMN_SAKNAS } from "../lib/personnamn.js";
 import { namnMedVia } from "../lib/skapare.js";
 import { usePersonnamn } from "./usePersonnamn.js";
@@ -2116,6 +2117,7 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
                   {m.typ === "agent" ? <OpsIdentity name={visat} seed={m.userId} size="sm" icon={AgentIkon} rund /> : <OpsIdentity name={visat} seed={m.userId} imageUrl={m.bild || undefined} size="sm" rund />}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{visat}</span>
+                {m.typ === "agent" ? <OpsPill tone="info">AI</OpsPill> : null}
                 {vald || kanFlera ? (
                   <span className={cx("flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full", vald ? "bg-accent text-on-accent" : "border border-line")}>
                     {vald ? <BockIkon size={14} /> : null}
@@ -2877,7 +2879,8 @@ function omnamnandeFor(kalla, slag, medlemmar, uid, namnFor, fler, deltagare) {
     finns.add(o.userId);
     kandidater.push({ uid: o.userId, namn: o.namn?.trim() || namnFor(o.userId), typ: o.typ ?? "agent" });
   }
-  return { kandidater, alla: true };
+  // (#1492) @alla hör till gruppens rum. I ett samtal med flera når ett @ bara deltagarna, och @alla hade lovat hela gruppen.
+  return { kandidater, alla: slag !== "flera" };
 }
 
 /**

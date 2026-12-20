@@ -10,6 +10,8 @@ const MEDLEMMAR = [
   { userId: "anna", namn: "Anna Ek", typ: "person", status: "aktiv" },
   { userId: "bo", namn: "Bo Lind", typ: "person", status: "aktiv" },
   { userId: "cecilia", namn: "Cecilia Berg", typ: "person", status: "aktiv" },
+  { userId: "ny", namn: "", epost: "ny@exempel.se", typ: "person", status: "aktiv" },
+  { userId: "agent_1", namn: "Claude", typ: "agent", status: "aktiv", agentAv: "anna" },
 ];
 
 function Vy({ kalla }) {
@@ -38,6 +40,8 @@ describe("Nytt meddelande med flera (#1492)", () => {
     render(<Vy kalla={samtal} />);
     expect(screen.queryByRole("textbox", { name: "Skriv ett meddelande" })).toBeNull();
     expect(screen.getByText("Välj en eller flera. Skrivfältet kommer när du valt.")).toBeInTheDocument();
+    expect(screen.getByText("ny@exempel.se")).toBeInTheDocument();
+    expect(screen.getByText("AI")).toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(screen.getByRole("checkbox", { name: "Bo Lind" }));
     await user.click(screen.getByRole("checkbox", { name: "Cecilia Berg" }));

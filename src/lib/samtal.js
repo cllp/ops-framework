@@ -417,7 +417,7 @@ export function fleraSamtalsnamn(samtal, uid, namnFor) {
   const satt = typeof samtal?.rubrik === "string" ? samtal.rubrik.trim() : "";
   if (satt) return satt.slice(0, MAX_AMNESRUBRIK);
   const andra = (samtal?.deltagare ?? []).filter((d) => d !== uid);
-  return andra.map((d) => namnFor(d) || d).join(", ");
+  return andra.map((d) => namnFor(d)).filter(Boolean).join(", ");
 }
 
 /**
