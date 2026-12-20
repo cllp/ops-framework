@@ -3,6 +3,7 @@ import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsPill } from "./OpsPill.jsx";
+import { OpsAgentVaken } from "./OpsAgentVaken.jsx";
 
 /**
  * Ordet på pillren, på båda språken (lifehub.app#1457: inga fraser utan språkhantering). Appens `etiketter` vinner alltid.
@@ -43,10 +44,12 @@ const ORD_OPSMEDLEMSRAD = {
  * @param {boolean} [props.laddar] Namnet hämtas: dämpat.
  * @param {boolean} [props.saknas] Namnet saknas (reserv ritad): märks med `data-namn-saknas`.
  * @param {import("react").ReactNode} [props.avatarTillagg] Läggs över avatarens hörn, till exempel online-pricken.
+ * @param {unknown} [props.agentDok] (cllp/lifehub.app#1543 skiva a) Agentens statusdokument. Samma källa som chattens statusrad.
+ * @param {boolean} [props.agentVackt] Sant bara när väckningen är känd. Utelämnad: ingen svag punkt.
  * @param {string} [props.sprak] Språket för förvalen. Utelämnat: `useOpsSprak()`.
  * @param {{ ai?: string, agare?: string, admin?: string, gast?: string, konto?: string, avstangd?: string }} [props.etiketter]
  */
-export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, avatarTillagg, sprak, etiketter }) {
+export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, avatarTillagg, agentDok = null, agentVackt = false, sprak, etiketter }) {
   const sprakKontext = useOpsSprak();
   const t = { ...forvalda(ORD_OPSMEDLEMSRAD, sprak ?? sprakKontext), ...definierade(etiketter ?? {}) };
   const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" rund={agent || undefined} />;
@@ -63,13 +66,23 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
-          <span
-            className={cx("min-w-0 truncate text-etikett", laddar || avstangd ? "text-ink-muted" : "text-ink")}
-            data-namn-saknas={saknas && !laddar ? "" : undefined}
-            data-namn-laddas={laddar ? "" : undefined}
-          >
-            {name}
-          </span>
+          {agent ? (
+            <span
+              className={cx("min-w-0 text-etikett", laddar || avstangd ? "text-ink-muted" : "text-ink")}
+              data-namn-saknas={saknas && !laddar ? "" : undefined}
+              data-namn-laddas={laddar ? "" : undefined}
+            >
+              <OpsAgentVaken namn={name} dok={agentDok} vackt={agentVackt} sprak={sprak} />
+            </span>
+          ) : (
+            <span
+              className={cx("min-w-0 truncate text-etikett", laddar || avstangd ? "text-ink-muted" : "text-ink")}
+              data-namn-saknas={saknas && !laddar ? "" : undefined}
+              data-namn-laddas={laddar ? "" : undefined}
+            >
+              {name}
+            </span>
+          )}
           {agent ? (
             <span className="shrink-0" data-pill="ai">
               <OpsPill tone="accent" size="liten">{t.ai}</OpsPill>

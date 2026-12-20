@@ -5,6 +5,8 @@ import { lankarI } from "../lib/markdown.js";
 import { BilagaVisning } from "./BilagaVisning.jsx";
 import { BildIkon, FilIkon, GruppIkon, LankIkon, KryssIkon } from "./icons.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
+import { OpsAgentVaken } from "./OpsAgentVaken.jsx";
+import { statusDokForAgent, agentenArVackt } from "../lib/agentvaken.js";
 import { OpsTabs, OpsTabPanel } from "./OpsTabs.jsx";
 import { forvalda } from "../lib/ord.js";
 
@@ -58,8 +60,11 @@ export const CHATTINFO_TEXTER = /** @type {Record<keyof typeof ORD_CHATTINFO, st
  * @param {(uid: string) => string} props.namnFor
  * @param {() => void} props.onStang
  * @param {typeof CHATTINFO_TEXTER} props.texter
+ * @param {{ dok?: unknown, alla?: ReadonlyArray<{ id?: string }> | null } | null} [props.agentStatus] Statusdokumenten, samma källa som chattens statusrad.
+ * @param {ReadonlySet<string> | ReadonlyArray<string> | null} [props.agentVackta] Agenter som är väckta. Utelämnad: ingen svag punkt.
+ * @param {string} [props.groupId]
  */
-export function OpsChattinfo({ medlemmar = [], bilagor = null, bilagorFler = false, bilagorFel = null, meddelanden = [], aldreFinns = false, namnFor, onStang, texter: t }) {
+export function OpsChattinfo({ medlemmar = [], bilagor = null, bilagorFler = false, bilagorFel = null, meddelanden = [], aldreFinns = false, namnFor, onStang, texter: t, agentStatus = null, agentVackta = null, groupId }) {
   const [flik, setFlik] = useState("medlemmar");
   const personer = medlemmar ?? [];
   const filer = bilagor ?? [];
@@ -106,7 +111,17 @@ export function OpsChattinfo({ medlemmar = [], bilagor = null, bilagorFler = fal
               {personer.map((p) => (
                 <li key={p.userId} data-chattinfo-medlem={p.userId} className="flex items-center gap-2">
                   <OpsIdentity name={namnFor(p.userId)} seed={p.userId} imageUrl={p.bild} size="sm" rund />
-                  <span className="min-w-0 truncate text-etikett text-ink">{namnFor(p.userId)}</span>
+                  {p.typ === "agent" ? (
+                    <span className="min-w-0 flex-1 text-etikett text-ink">
+                      <OpsAgentVaken
+                        namn={namnFor(p.userId)}
+                        dok={statusDokForAgent(p.userId, { dok: agentStatus?.dok, alla: agentStatus?.alla, groupId })}
+                        vackt={agentenArVackt(agentVackta, p.userId)}
+                      />
+                    </span>
+                  ) : (
+                    <span className="min-w-0 truncate text-etikett text-ink">{namnFor(p.userId)}</span>
+                  )}
                 </li>
               ))}
             </ul>
