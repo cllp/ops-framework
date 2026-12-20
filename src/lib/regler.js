@@ -1309,9 +1309,18 @@ export function samtalsregelfragment(namn = {}) {
   // ⛔ ÄMNEN (0.106.0, #386): en gren till i nyckeln och en uppdatering av två fält. Utan nyckeln är texten byte för byte densamma.
   // Avgränsaren står i en teckenklass i `split`, eftersom `split` tar ett reguljärt uttryck och "|" ensamt är ett alternativ.
   const fleraMedlem = (/** @type {number} */ i) =>
-    `(d.deltagare.size() <= ${i} || ((opsArAktivTyp(d.deltagare[${i}], d.groupId, 'person') || opsArAktivTyp(d.deltagare[${i}], d.groupId, 'agent')) && d.deltagare[${i}] is string && !d.deltagare[${i}].matches('.*[${SAMTALSAVGRANSARE}].*') && d.deltagare[${i}] != '${FLERASAMTAL}' && d.deltagare[${i}] != '${GRUPPSAMTAL}' && d.deltagare[${i}] != '${PROJEKTSAMTAL}' && sid.split('[${SAMTALSAVGRANSARE}]')[${i + 2}] == d.deltagare[${i}]${i > 0 ? ` && d.deltagare[${i - 1}] < d.deltagare[${i}]` : ""}))`;
+    `(d.deltagare.size() <= ${i} || (opsArAktivPersonEllerAgent(d.deltagare[${i}], d.groupId) && !d.deltagare[${i}].matches('.*[${SAMTALSAVGRANSARE}].*') && sid.split('[${SAMTALSAVGRANSARE}]')[${i + 2}] == d.deltagare[${i}]${i > 0 ? ` && d.deltagare[${i - 1}] < d.deltagare[${i}]` : ""}))`;
   const flerafunktioner = flera
     ? `    // (#1492) Ett samtal med tre eller fler: nyckeln är gruppen, "flera" och de sorterade uid:na. Regeln kan inte joina, så varje plats prövas för sig.
+    // En läsning per deltagare: person eller agent, inte två opsArAktivTyp som läser samma medlemskap två gånger.
+    function opsArAktivPersonEllerAgent(uid, gid) {
+      let m = get(opsMedlemskapFor(uid, gid));
+      return uid is string
+        && m != null
+        && m.data.status == 'aktiv'
+        && (m.data.typ == 'person' || m.data.typ == 'agent');
+    }
+
     function opsFleraNyckel(sid, d) {
       return d.deltagare is list
         && d.deltagare.size() >= ${MIN_FLERA_DELTAGARE}

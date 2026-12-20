@@ -95,10 +95,10 @@ export const FLERASAMTAL = "flera";
 export const MIN_FLERA_DELTAGARE = 3;
 
 /**
- * Högst åtta deltagare. Regeln prövar varje deltagares medlemskap med `get`, och Firestore räknar unika uppslag.
- * Åtta ryms under taket tillsammans med skaparens eget medlemskap.
+ * Högst sex deltagare. Regeln prövar varje deltagares medlemskap med `get`, och Firestore räknar unika uppslag.
+ * Sex ryms under taket tillsammans med skaparens eget medlemskap, och regelfilens vikt i lifehub.app (#1492).
  */
-export const MAX_FLERA_DELTAGARE = 8;
+export const MAX_FLERA_DELTAGARE = 6;
 
 /** Fälten ett samtal får bära. `deltagare` bara för `personer` och `agent`. */
 export const SAMTALSFALT = /** @type {const} */ (["groupId", "slag", "deltagare", "skapad", "skapadAv"]);

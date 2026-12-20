@@ -11,7 +11,7 @@ describe("samtal med flera (#1492)", () => {
     expect(delaSamtalsnyckel("g|a|b|c")).toBeNull();
   });
 
-  it("byggSamtal kräver tre till åtta deltagare och att skaparen är med", () => {
+  it("byggSamtal kräver tre till sex deltagare och att skaparen är med", () => {
     const s = byggSamtal({ groupId: "g", slag: "flera", deltagare: ["b", "a", "c"], skapadAv: "a", skapad: 1, rubrik: "  Kök  " });
     expect(s).toMatchObject({ id: "g|flera|a|b|c", slag: "flera", deltagare: ["a", "b", "c"], rubrik: "Kök" });
     expect(() => byggSamtal({ groupId: "g", slag: "flera", deltagare: ["a", "b"], skapadAv: "a" })).toThrow(/minst 3/);
@@ -45,6 +45,7 @@ describe("samtal med flera (#1492)", () => {
   it("utan flera: true är regeltexten som förut, med den finns grenen", () => {
     expect(samtalsregelfragment()).not.toContain("opsFleraNyckel");
     expect(samtalsregelfragment({ flera: true })).toContain("opsFleraNyckel");
+    expect(samtalsregelfragment({ flera: true })).toContain("opsArAktivPersonEllerAgent");
     expect(samtalsregelfragment({ flera: true })).toContain("opsFleraNamnandring");
   });
 });
