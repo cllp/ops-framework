@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { useRef } from "react";
 
 import { useFullHeight } from "../lib/fullHeight.js";
@@ -36,4 +36,15 @@ describe("useFullHeight följer elementet, inte bara ref-objektet (#525)", () =>
     expect(yta?.getAttribute("data-yta")).toBe("b");
     expect(yta?.getAttribute("data-topp")).toBe("300px");
   });
+});
+
+it('#1472 mäter nytt toppläge vid layoutbesked och avslutad navigeringsövergång utan resize',async()=>{
+ let topp=100;
+ vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockImplementation(function(){return {top:topp,bottom:topp+10,left:0,right:0,width:20,height:10,x:0,y:topp,toJSON(){}};});
+ const {container}=render(<><header data-ops-topprad=""/><Yta nyckel="a"/></>);
+ expect(container.querySelector('[data-yta]').getAttribute('data-topp')).toBe('100px');
+ topp=40;act(()=>window.dispatchEvent(new Event('ops-layout')));
+ await waitFor(()=>expect(container.querySelector('[data-yta]').getAttribute('data-topp')).toBe('40px'));
+ topp=10;fireEvent.transitionEnd(container.querySelector('header'),{propertyName:'margin-bottom'});
+ await waitFor(()=>expect(container.querySelector('[data-yta]').getAttribute('data-topp')).toBe('10px'));
 });

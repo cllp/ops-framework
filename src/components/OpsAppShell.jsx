@@ -1,3 +1,4 @@
+import { meddelaFullhojdsLayout } from "../lib/fullHeight.js";
 import { usePanelOppen } from "../lib/panellager.js";
 import { OpsSkrollNavigeringKontext, useSkrollNavigering } from "./navigeringVidSkroll.js";
 import { DoljNarKlar } from "./skapaPanelStatus.js";
@@ -2205,6 +2206,7 @@ function OpsAppShellRitad({
   const detaljAktiv = detalj !== null && smalSkarm;
   const skrollPanelOppen = usePanelOppen();
   const skrollNavigering = useSkrollNavigering(smalSkarm, skrollPanelOppen || detaljAktiv || merOppen || arkOppen || gruppanelOppen || skapaMeny || apparMeny || skapaBottenOppen);
+  useEffect(() => { meddelaFullhojdsLayout(); }, [skrollNavigering.dold]);
   const detaljStod = useMemo(
     () => ({
       smal: smalSkarm,

@@ -233,6 +233,14 @@ export function useFullHeight(ref) {
 
     measure();
     window.addEventListener("resize", planera);
+    window.addEventListener("ops-layout", planera);
+    // #1472: en marginalövergång flyttar toppen även när min-h-dvh håller body/parent lika stora.
+    // Mät slutgeometrin, inte bara första bildrutan. Reduced motion får sitt besked direkt från skalet.
+    const overgick = (/** @type {Event} */ event) => {
+      if(event.target instanceof Element && event.target.matches('[data-ops-topprad],[data-ops-bottenrad]')) planera();
+    };
+    document.addEventListener('transitionend', overgick, true);
+    document.addEventListener('transitioncancel', overgick, true);
     window.addEventListener("orientationchange", planera);
     const vv = window.visualViewport;
     vv?.addEventListener("resize", planera);
@@ -249,6 +257,9 @@ export function useFullHeight(ref) {
 
     return () => {
       window.removeEventListener("resize", planera);
+      window.removeEventListener("ops-layout", planera);
+      document.removeEventListener('transitionend', overgick, true);
+      document.removeEventListener('transitioncancel', overgick, true);
       window.removeEventListener("orientationchange", planera);
       vv?.removeEventListener("resize", planera);
       vv?.removeEventListener("scroll", planera);
@@ -272,4 +283,9 @@ export function useFullHeight(ref) {
     // Kalenderns månadslista). Nu dras höjden bort ur ytans marginal och läggs som luft inuti den, så att sista raden kommer fram ovanför plusset.
     "--fullhojd-plus": mat.rad ? "var(--flytande-skapa-h, 0px)" : "0px",
   });
+}
+
+/** Geometrier kan flyttas utan att någon observerad storlek ändras (#1472). Skalet meddelar efter layoutbyte, även utan animation. */
+export function meddelaFullhojdsLayout(){
+ if(typeof window!=='undefined')window.dispatchEvent(new Event('ops-layout'));
 }
