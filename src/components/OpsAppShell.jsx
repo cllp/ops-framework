@@ -1,3 +1,4 @@
+import { usePanelOppen } from "../lib/panellager.js";
 import { OpsSkrollNavigeringKontext, useSkrollNavigering } from "./navigeringVidSkroll.js";
 import { DoljNarKlar } from "./skapaPanelStatus.js";
 import { OpsDetaljlageKontext, useSmalSkarm } from "./detaljlage.js";
@@ -2202,7 +2203,8 @@ function OpsAppShellRitad({
   const [detalj, setDetalj] = useState(/** @type {import("./detaljlage.js").DetaljPost | null} */ (null));
   const smalSkarm = useSmalSkarm();
   const detaljAktiv = detalj !== null && smalSkarm;
-  const skrollNavigering = useSkrollNavigering(smalSkarm, detaljAktiv || merOppen || arkOppen || gruppanelOppen || skapaMeny || apparMeny || skapaBottenOppen);
+  const skrollPanelOppen = usePanelOppen();
+  const skrollNavigering = useSkrollNavigering(smalSkarm, skrollPanelOppen || detaljAktiv || merOppen || arkOppen || gruppanelOppen || skapaMeny || apparMeny || skapaBottenOppen);
   const detaljStod = useMemo(
     () => ({
       smal: smalSkarm,
