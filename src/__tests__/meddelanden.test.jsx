@@ -120,7 +120,8 @@ describe("OpsMeddelanden: inkorgen", () => {
     const nytt = screen.getByRole("region", { name: "Nytt meddelande" });
     // Ingen rad om vem som ser samtalet innan något är valt (0.68.0, omgranskningen av PR 268, A6).
     expect(nytt.querySelector("[data-privat]")).toBeNull();
-    expect(within(nytt).getByRole("textbox", { name: "Skriv ett meddelande" })).toBeInTheDocument();
+    expect(within(nytt).queryByRole("textbox", { name: "Skriv ett meddelande" })).toBeNull();
+    expect(within(nytt).getByText("Välj mottagare. Skrivfältet kommer när du valt.")).toBeInTheDocument();
   });
 
   it("utan grupp finns ingen knapp Nytt meddelande, och läget nytt öppnas inte", () => {
@@ -135,6 +136,9 @@ describe("OpsMeddelanden: inkorgen", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Nytt meddelande" }));
     await user.click(screen.getByRole("radio", { name: "Bo Lind" }));
+    expect(screen.getByRole("textbox", { name: "Skriv ett meddelande" })).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     const trad = await waitFor(() => /** @type {HTMLElement} */ (document.querySelector('[data-ops-samtal="personer"]')));
     expect(await within(trad).findByText("Kan du titta på fakturan?")).toBeInTheDocument();
     await user.type(within(trad).getByRole("textbox", { name: "Skriv ett meddelande" }), "Ja, jag tittar{Enter}");
@@ -209,8 +213,11 @@ describe("⛔ gruppchatten finns innan någon har skrivit i den (CP 2026-10-06)"
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Nytt meddelande" }));
     const val = within(screen.getByRole("radiogroup", { name: "Till" })).getAllByRole("radio");
-    expect(val.map((r) => r.textContent)).toEqual(["Hela gruppen", "Ops-agenten"]);
+    expect(val.map((r) => r.querySelector(".truncate")?.textContent)).toEqual(["Hela gruppen", "Ops-agenten"]);
+    expect(val[1].textContent).toContain("AI");
     await user.click(val[0]);
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     await waitFor(() => expect(document.querySelector('[data-ops-samtal="grupp"]')).not.toBeNull());
     expect(await screen.findByRole("log", { name: "Philip Staiger AB" })).toBeInTheDocument();
   });
@@ -235,6 +242,8 @@ describe("⛔ gruppchatten finns innan någon har skrivit i den (CP 2026-10-06)"
     expect(hela.querySelector("[role=img]")?.getAttribute("aria-label")).toBe("Philip Staiger AB");
     await user.click(hela);
     expect(document.querySelector("[data-privat]")?.textContent).toBe("Alla i gruppen ser det här");
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     slapp(undefined);
     await waitFor(() => expect(document.querySelector('[data-ops-samtal="grupp"]')).not.toBeNull());
   });

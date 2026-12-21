@@ -9,6 +9,16 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.338.0
+
+Nytt meddelande visar inget skrivfält förrän minst en mottagare är vald (cllp/lifehub.app#1492). De valda står som namn, och med `flera: true` på källan och i samtalsreglerna går det att välja flera. Två eller fler valda blir ett eget samtal med just dem, nyckeln `<grupp>|flera|<sorterade uid>`. Ett sådant samtal kan få ett valfritt namn när det startas och i efterhand av deltagarna. Utan namn visas de andra deltagarnas namn. Gruppchatt, projektchatt och tvåmannasamtal byter inte namn via den vägen. Namnet trimmas och får vara högst 80 tecken, i klienten och i reglerna. Högst sex deltagare, så att reglernas uppslag och vikt ryms. Agenter i Till bär AI-märket, och radens namn är fortfarande agentens namn.
+
+@-listan i chatten visar alla medlemmar och agenter i gruppen när man skriver @, utan att kapa vid sex rader. Listan rullar när den är högre än ytan. En gemensam vakenpunkt visar när en agent arbetar, med statusraden under namnet, och en svagare punkt när agenten är väckt men ännu inte satt status. Samma punkt står i @-listan, medlemslistan och samtalets rubrik. En agent i vila har ingen punkt och går att nämna som förut (cllp/lifehub.app#1543 skiva a).
+
+Kalenderbubblan följer temats ytor i både ljust och mörkt läge: datumpiller, händelsekort, antal, Skapa och stängknapp använder samma upphöjda yta och textfärg som övriga kort. En hovrad eller utfälld händelserad behåller läsbar kontrast. Stängkryssen på datumpillren sitter inne i pillret, lodrätt centrerade och utan utstickande ram (cllp/lifehub.app#1548).
+
+Omröstningskortet är en egen komponent, `OpsOmrostning` (cllp/lifehub.app#438). Chattens kort ritar den, och datumomröstningen kan använda samma kort: frågan, alternativen med stapel, ansikten och "+N", och fältet "Nytt alternativ" som tar hela raden vid smal bredd.
+
 ## 0.337.0
 
 TALK: knappen Agent efter talet bär förvalets namn, till exempel "Claude", och ett tryck skickar det sagda dit direkt. Med fler än ett val står en chevron i samma knapp (en egen tryckyta, ingen linje emellan) som öppnar en lista, och ett val i listan skickar det sagda till just den agenten, bara den gången. Appen ger valen med `talk.agenter` (`{ id, namn }`, i ordning) och förvalet med `talk.agentForval` (id, annars första valet), och `talk.onAgent(text, agentId)` får id:t som andra argument. Utan `talk.agenter` är allt som förut: knappen heter Agent och `onAgent` får bara texten. Ramverket har ingen egen inställningsyta för TALK (kugghjulet går till appen via `talk.onInstallningar`), så raden "Agent i TALK" och `onAgentForval` hör till appens egna inställningar (cllp/lifehub.app#1445).

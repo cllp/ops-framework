@@ -232,6 +232,8 @@ describe("Nytt meddelande: agenten går att välja, som en person", () => {
     expect(screen.queryByText("Bara ni två ser det här")).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "Agent" }));
     expect(screen.getByText("Bara du och agenten ser det här")).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), { target: { value: "Hej" } });
+    fireEvent.click(screen.getByRole("button", { name: "Skicka" }));
     await waitFor(() => expect(onValj).toHaveBeenCalledWith(id, undefined));
     expect(kalla.oppnaPrivat).toHaveBeenCalledWith({ groupId: "g1", uid: UID, annan: "agent_g1", slag: "agent" });
   });

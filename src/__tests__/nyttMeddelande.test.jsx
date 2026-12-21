@@ -93,12 +93,12 @@ describe("⛔ Nytt meddelande i skalet: tråden öppnas bredvid listan och samta
     // Raden under Till följer valet: ingen rad före valet (0.68.0), med agenten vald samma ord som trådens huvud sedan bär.
     expect(document.querySelector("[data-privat]")).toBeNull();
     await user.click(screen.getByRole("radio", { name: "Agent" }));
-    // Valet öppnar tråden direkt, innan något är skrivet.
+    expect(screen.getByText("Bara du och agenten ser det här")).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "vilka ärenden är öppna?");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     await waitFor(() => expect(document.querySelector("[data-ops-samtal]")).not.toBeNull());
     expect(document.querySelector("[data-privat-rad]")?.textContent).toBe("Bara du och agenten ser det här");
     expect(lista()).toBeInTheDocument();
-    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "vilka ärenden är öppna?");
-    await user.click(screen.getByRole("button", { name: "Skicka" }));
     // Gruppchatten står alltid överst (0.68.0), agentsamtalet under.
     await waitFor(() => expect(document.querySelectorAll("[data-samtalsrad]")).toHaveLength(2));
     expect(document.querySelector('[data-samtalsrad="agent"]')).not.toBeNull();
@@ -197,6 +197,8 @@ describe("⛔ agenten med ett befintligt samtal ger samma samtal, ingen ny skape
     render(<Vald />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("radio", { name: "Agent" }));
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     await waitFor(() => expect(onValj).toHaveBeenLastCalledWith(fore.id, undefined));
     const trad = await waitFor(() => /** @type {HTMLElement} */ (document.querySelector('[data-ops-samtal="agent"]')));
     expect(await within(trad).findByText("Förra veckans fråga")).toBeInTheDocument();
@@ -221,6 +223,8 @@ describe("⛔ listan står kvar i DOM:en under hela flödet (#263)", () => {
     observer.observe(document.body, { childList: true, subtree: true, attributes: true });
     await user.click(screen.getAllByRole("button", { name: "Nytt meddelande" })[0]);
     await user.click(screen.getByRole("radio", { name: "Bo Lind" }));
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     await waitFor(() => expect(document.querySelector('[data-ops-samtal="personer"]')).not.toBeNull());
     await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej Bo");
     await user.click(screen.getByRole("button", { name: "Skicka" }));
@@ -244,17 +248,17 @@ describe("⛔ listan står kvar i DOM:en under hela flödet (#263)", () => {
     expect(screen.getByText("Välj ett samtal")).toBeInTheDocument();
   });
 
-  it("text skriven före valet följer med in i tråden, och Skicka utan mottagare säger vad som saknas", async () => {
+  it("inget skrivfält förrän en mottagare är vald, och utkastet står i fältet när valet är gjort", async () => {
     const kalla = createSamtalskalla({ kalla: createMemorySource({}) });
     render(<App kalla={kalla} />);
     await gruppradFinns();
     const user = userEvent.setup();
     await user.click(screen.getAllByRole("button", { name: "Nytt meddelande" })[0]);
-    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej{Enter}");
-    expect(screen.getByText("Välj vem meddelandet ska till.")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Skriv ett meddelande" })).toBeNull();
+    expect(screen.getByText("Välj mottagare. Skrivfältet kommer när du valt.")).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: "Bo Lind" }));
-    const trad = await waitFor(() => /** @type {HTMLElement} */ (document.querySelector('[data-ops-samtal="personer"]')));
-    expect(within(trad).getByRole("textbox", { name: "Skriv ett meddelande" })).toHaveValue("Hej");
+    expect(screen.getByRole("textbox", { name: "Skriv ett meddelande" })).toBeInTheDocument();
+    expect(document.querySelector('[data-ops-samtal="personer"]')).toBeNull();
   });
 
   it("ett fel när samtalet öppnas står i läget nytt, och ingenting försvinner tyst", async () => {
@@ -263,6 +267,8 @@ describe("⛔ listan står kvar i DOM:en under hela flödet (#263)", () => {
     render(<OpsMeddelanden kalla={/** @type {any} */ (felande)} uid="anna" groupId="g" gruppNamn="Alfa" medlemmar={MEDLEMMAR} nytt />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("radio", { name: "Bo Lind" }));
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     expect(await screen.findByText("Nätet är nere")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Nytt meddelande" })).toBeInTheDocument();
     await act(async () => {});
@@ -295,6 +301,8 @@ describe("⛔ laggIn mot en källa som aldrig svarar med det nya samtalet (#263,
     await user.click(screen.getAllByRole("button", { name: "Nytt meddelande" })[0]);
     const lasningarFore = oversikt.mock.calls.length;
     await user.click(screen.getByRole("radio", { name: "Bo Lind" }));
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     await waitFor(() => expect(raderna()).toHaveLength(2));
     expect(raderna().some((r) => r.includes("Bo Lind"))).toBe(true);
     // Källan har läst om efter valet och svarat utan samtalet. Raden står kvar.
@@ -326,12 +334,13 @@ describe("⛔ laggIn mot en källa som aldrig svarar med det nya samtalet (#263,
     const user = userEvent.setup();
     await user.click(screen.getAllByRole("button", { name: "Nytt meddelande" })[0]);
     const falt = () => screen.getByRole("textbox", { name: "Skriv ett meddelande" });
-    await user.type(falt(), "Hej ");
     await user.click(screen.getByRole("radio", { name: "Bo Lind" }));
+    await user.type(falt(), "Hej ");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     await user.type(falt(), "Bo");
     await act(async () => slapp());
     const trad = await waitFor(() => /** @type {HTMLElement} */ (document.querySelector('[data-ops-samtal="personer"]')));
-    expect(within(trad).getByRole("textbox", { name: "Skriv ett meddelande" })).toHaveValue("Hej Bo");
+    expect(within(trad).getByText("Hej Bo")).toBeInTheDocument();
   });
 
   it("filtret Olästa och sökningen nollas när ett samtal startas, så att det nya samtalet syns", async () => {
@@ -343,6 +352,8 @@ describe("⛔ laggIn mot en källa som aldrig svarar med det nya samtalet (#263,
     await user.type(screen.getByRole("searchbox", { name: "Sök i meddelanden" }), "xyz");
     await user.click(screen.getAllByRole("button", { name: "Nytt meddelande" })[0]);
     await user.click(screen.getByRole("radio", { name: "Bo Lind" }));
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     await waitFor(() => expect(raderna().some((r) => r.includes("Bo Lind"))).toBe(true));
     expect(screen.getByRole("button", { name: "Alla" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("searchbox", { name: "Sök i meddelanden" })).toHaveValue("");
@@ -389,6 +400,8 @@ describe("⛔ gruppbyte medan oppnaPrivat pågår (#263, granskningen, tredje va
       const user = userEvent.setup();
       if (!styrt) await user.click(screen.getAllByRole("button", { name: "Nytt meddelande" })[0]);
       await user.click(screen.getByRole("radio", { name: "Bo Lind" }));
+      await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+      await user.click(screen.getByRole("button", { name: "Skicka" }));
       rerender(<OpsMeddelanden {...props} groupId="h" />);
       await waitFor(() => expect(raderna().join()).toContain("Bara i h"));
       gLangsam = true;
@@ -417,15 +430,10 @@ describe("⛔ gruppbyte medan oppnaPrivat pågår (#263, granskningen, tredje va
     await gruppradFinns();
     const user = userEvent.setup();
     await user.click(screen.getAllByRole("button", { name: "Nytt meddelande" })[0]);
-    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Utkast");
     await user.click(screen.getByRole("radio", { name: "Bo Lind" }));
-    const falt = await waitFor(() => {
-      const f = document.querySelector('[data-ops-samtal="personer"] textarea');
-      if (!f) throw new Error("ingen tråd");
-      return f;
-    });
-    expect(falt).toHaveValue("Utkast");
-    await user.type(/** @type {HTMLElement} */ (falt), "{Enter}");
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Utkast");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
+    await waitFor(() => expect(raderna()[1]).toContain("Utkast"));
     await waitFor(() => expect(raderna()[1]).toContain("Utkast"));
     await act(async () => {});
     expect(document.querySelector('[data-ops-samtal="personer"] textarea')).toHaveValue("");
@@ -464,6 +472,8 @@ describe("⛔ skydden i läget nytt, ett prov per skydd (#263, granskningen, fj�
     const user = userEvent.setup();
     await user.click(screen.getAllByRole("button", { name: "Nytt meddelande" })[0]);
     await user.click(screen.getByRole("radio", { name: "Bo Lind" }));
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     await user.click(screen.getByRole("button", { name: "Tillbaka" }));
     await act(async () => styr.slapp());
     await act(async () => {});
@@ -477,6 +487,8 @@ describe("⛔ skydden i läget nytt, ett prov per skydd (#263, granskningen, fj�
     const { rerender } = render(<OpsMeddelanden {...props} groupId="g" />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("radio", { name: "Bo Lind" }));
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     rerender(<OpsMeddelanden {...props} groupId="h" />);
     await act(async () => styr.kasta(new Error("Nätet är nere")));
     await act(async () => {});
@@ -489,6 +501,8 @@ describe("⛔ skydden i läget nytt, ett prov per skydd (#263, granskningen, fj�
     render(<OpsMeddelanden kalla={/** @type {any} */ (kalla)} uid="anna" groupId="g" gruppNamn="X" medlemmar={MED} nytt />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("radio", { name: "Bo Lind" }));
+    await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
+    await user.click(screen.getByRole("button", { name: "Skicka" }));
     await user.click(screen.getByRole("radio", { name: "Cecilia Berg" }));
     expect(oppnaPrivat).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("radio", { name: "Bo Lind" })).toHaveAttribute("aria-checked", "true");

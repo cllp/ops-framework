@@ -13,6 +13,7 @@ import { OpsPill } from "./OpsPill.jsx";
 import { OpsSelect } from "./OpsSelect.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { usePersonnamn } from "./usePersonnamn.js";
+import { OpsAgentVaken } from "./OpsAgentVaken.jsx";
 
 /** (ADR 0002 skiva 4) Raden under en inbjuden agents namn. `{namn}` byts mot ägarens namn. */
 const ORD_OPSMEDLEMMAR = {
@@ -87,6 +88,8 @@ const ORD_OPSMEDLEMMAR = {
  * @param {number} [props.gaster.nu] Bara för prov.
  * @param {string} [props.mejlNotMedGast] Raden under E-post när `gaster` finns. Förval ur ordboken (`ORD_OPSGASTLISTA.medlemsNotMedGast`).
  * @param {string} [props.sprak] Språket för gästdelens ord. Utelämnat: ur `OpsSprakProvider`.
+ * @param {Readonly<Record<string, { dok?: unknown, vackt?: boolean }>>} [props.agentLage] (cllp/lifehub.app#1543 skiva a) Status och väckning per
+ *   agent uid. Utelämnad: ingen punkt. `vackt` gissas aldrig.
  */
 export function OpsMedlemmar({
   medlemmar,
@@ -115,6 +118,7 @@ export function OpsMedlemmar({
   gaster,
   mejlNotMedGast,
   sprak: sprakProp,
+  agentLage,
 }) {
   if (typeof migUid !== "string" || !migUid) {
     throw new Error("OpsMedlemmar: migUid krävs. Utan den vet vyn inte vilken rad som är ens egen, och skyddet mot att ta bort sig själv blir en gissning.");
@@ -237,12 +241,16 @@ export function OpsMedlemmar({
                 <OpsIdentity name={visningsnamn} seed={medlemskap.userId} imageUrl={medlemskap.bild || undefined} size="sm" />
                 {agare ? (
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className={cx("truncate", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>
-                      {visningsnamn}
+                    <span className={cx("min-w-0", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>
+                      <OpsAgentVaken namn={visningsnamn} dok={agentLage?.[medlemskap.userId]?.dok ?? null} vackt={agentLage?.[medlemskap.userId]?.vackt === true} sprak={sprakProp} />
                     </span>
                     <span data-agent-for={agare.userId} className="truncate text-meta text-ink-muted">
                       {agentFor.replace("{namn}", agareNamn)}
                     </span>
+                  </span>
+                ) : agent ? (
+                  <span className={cx("min-w-0 flex-1", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>
+                    <OpsAgentVaken namn={visningsnamn} dok={agentLage?.[medlemskap.userId]?.dok ?? null} vackt={agentLage?.[medlemskap.userId]?.vackt === true} sprak={sprakProp} />
                   </span>
                 ) : (
                   <span className={cx("min-w-0 flex-1 truncate", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>

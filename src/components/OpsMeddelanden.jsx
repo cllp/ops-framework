@@ -11,9 +11,9 @@ import { readAttachment, sizeText } from "../lib/file.js";
 import { TEXTFIL_FRAN, textSomBilaga } from "../lib/textfil.js";
 import { arGastId } from "../lib/gast.js";
 import { arRelativAppadress } from "../lib/applank.js";
-import { AGENTSTATUS_ID, AGENTSTATUSTEXT_MAX, AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, agentenNamnd, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, kanRedigeras, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
+import { AGENTSTATUS_ID, AGENTSTATUSTEXT_MAX, AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_AMNESRUBRIK, MAX_FLERA_DELTAGARE, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, agentenNamnd, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, fleraSamtalsnamn, kanRedigeras, kravAmnesrubrik, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
 import { SVARAR_INTE, useSamtal } from "../data/useSamtal.jsx";
-import { harAmnen, harBilagor, harCitat, harFasta, harOmnamnanden, harOmrostningar, harProjekt, harReaktioner, harStatus, harTradar, harTyst } from "../data/samtalskalla.js";
+import { harAmnen, harBilagor, harCitat, harFasta, harFlera, harOmnamnanden, harOmrostningar, harProjekt, harReaktioner, harStatus, harTradar, harTyst } from "../data/samtalskalla.js";
 import { BilagaVisning } from "./BilagaVisning.jsx";
 import { KopieraBilagaKnapp } from "./BilageKopiering.jsx";
 import { CHATTINFO_TEXTER, ORD_CHATTINFO, OpsChattinfo } from "./OpsChattinfo.jsx";
@@ -23,6 +23,8 @@ import { splitInline, utanLankar } from "../lib/markdown.js";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
+import { OpsOmrostning } from "./OpsOmrostning.jsx";
+import { OpsPill } from "./OpsPill.jsx";
 import { NAMN_SAKNAS } from "../lib/personnamn.js";
 import { namnMedVia } from "../lib/skapare.js";
 import { usePersonnamn } from "./usePersonnamn.js";
@@ -32,7 +34,6 @@ import { RadGester } from "./RadGester.jsx";
 import { arInstallningslage } from "../lib/apparark.js";
 import { ModulLageKnapp, OpsModulRam, kravRam } from "./OpsModulRam.jsx";
 import { OpsHubTillbaka, VYHUVUD_KLASS, VYIKON_KLASS, VYRUBRIK_KLASS } from "./OpsTillbaka.jsx";
-import { OpsMottagare } from "./OpsMottagare.jsx";
 import { OpsSkapaRubrik } from "./OpsSkapaRubrik.jsx";
 import { OpsCountBadge } from "./counter.jsx";
 import { TalkfaltKontext, useTalkfalt } from "./useTalkfalt.js";
@@ -42,6 +43,8 @@ import { talkOrd } from "../lib/talk.js";
 import { vidareISamtal } from "../lib/talkrost.js";
 import { REAKTIONSVY, reaktionsnamnPa } from "./reaktionsvy.js";
 import { OpsForslag } from "./OpsForslag.jsx";
+import { OpsAgentVaken } from "./OpsAgentVaken.jsx";
+import { agentVakenLage, statusDokForAgent, agentenArVackt } from "../lib/agentvaken.js";
 import { forslagUrData } from "../lib/forslag.js";
 import { rapporteraFel } from "../lib/felrapport.js";
 import { useTangentbordTackt } from "../lib/tangentbord.js";
@@ -150,6 +153,14 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [skickaFel] (0.107.0) Rubriken när ett meddelande inte gick att skicka. Förval "Meddelandet kunde inte skickas".
  * @property {string} [till] Mottagarväljarens etikett i läget "nytt". Förval "Till".
  * @property {string} [valjMottagare] Felet när man skickar i läget "nytt" utan att ha valt någon. Förval "Välj vem meddelandet ska till.".
+ * @property {string} [valjHint] (#1492) Raden när ingen mottagare är vald och flera går att välja. Förval "Välj en eller flera. Skrivfältet kommer när du valt."
+ * @property {string} [valjHintEn] (#1492) Samma rad när bara en mottagare går att välja.
+ * @property {string} [fleraRad] (#1492) `{n}` byts mot antalet deltagare. Förval "Bara ni {n} ser samtalet."
+ * @property {string} [skrivTill] (#1492) Platstexten i skrivfältet. `{namn}` är de valda.
+ * @property {string} [namnValfritt] (#1492) Fältet för ett valfritt namn på ett samtal med tre eller fler.
+ * @property {string} [namnForLangt] (#1492) `{n}` är taket.
+ * @property {string} [sparaNamn] (#1492) Knappen som sparar namnet i efterhand.
+ * @property {string} [flera] (#1492) Etiketten för ett samtal med flera. Förval "Flera".
  * @property {string} [oppnaFel] Rubriken när samtalet inte kunde öppnas. Förval "Samtalet kunde inte öppnas".
  * @property {string} [ingenAnnan] När det inte finns någon att skriva till. Förval "Det finns ingen annan i gruppen att skriva till.".
  * @property {string} [helaGruppen] (0.68.0) Raden under Till som öppnar gruppchatten. Förval "Hela gruppen".
@@ -388,6 +399,14 @@ const ORD_MEDDELANDEN = {
   skickaFel: { sv: "Meddelandet kunde inte skickas", en: "The message could not be sent" },
   till: { sv: "Till", en: "To" },
   valjMottagare: { sv: "Välj vem meddelandet ska till.", en: "Choose who the message is for." },
+  valjHint: { sv: "Välj en eller flera. Skrivfältet kommer när du valt.", en: "Choose one or more. The writing field appears when you have chosen." },
+  valjHintEn: { sv: "Välj mottagare. Skrivfältet kommer när du valt.", en: "Choose a recipient. The writing field appears when you have chosen." },
+  fleraRad: { sv: "Bara ni {n} ser samtalet.", en: "Only the {n} of you see this conversation." },
+  skrivTill: { sv: "Skriv till {namn}", en: "Write to {namn}" },
+  namnValfritt: { sv: "Namn (valfritt)", en: "Name (optional)" },
+  namnForLangt: { sv: "Namnet får vara högst {n} tecken.", en: "The name can be at most {n} characters." },
+  sparaNamn: { sv: "Spara namn", en: "Save name" },
+  flera: { sv: "Flera", en: "Several" },
   oppnaFel: { sv: "Samtalet kunde inte öppnas", en: "The conversation could not be opened" },
   ingenAnnan: { sv: "Det finns ingen annan i gruppen att skriva till.", en: "There is no one else in the group to write to." },
   helaGruppen: { sv: "Hela gruppen", en: "The whole group" },
@@ -957,7 +976,7 @@ export function texterPa(sprak, texter) {
  *   före listan med Hela gruppen och medlemmarna. Till exempel appens rad "Sök person", som hittar någon utanför gruppen på en hel adress.
  *   ⛔ RAMVERKET VET INTE VAD RADEN GÖR: den söker, visar och öppnar själv. Ramverket ger bara platsen, så att raden står där CP pekade
  *   (lifehub.app#946, 2026-11-23: "ett sökfält överst i den listan") och inte ovanför hela Meddelanden. Utan den är läget som förut.
- * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalen vars skrivfält
+ * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt" | "flera">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalen vars skrivfält
  *   visar det sagda i fältet: mikrofonen i fältet ritar ljudvågen och texten medan man pratar, i stället för TALK:s yta, och Klar skriver in det.
  *   ⛔ INGENTING SKICKAS: personen trycker Skicka själv. Samma omgång och igenkänning som TALK (skalets `useTalk`), så det kräver ett skal med
  *   TALK och valen, som mikrofonen. En tråd följer sitt samtals slag. Förval tom: mikrofonen öppnar TALK:s yta, som före 0.252.0.
@@ -1087,6 +1106,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
       const tagg = projekttaggUr(r.samtal.id, r.samtal.groupId) ?? "";
       return (projektnamn ? projektnamn(tagg) : null) || tagg;
     }
+    if (r.samtal.slag === "flera") return fleraSamtalsnamn(r.samtal, uid, namnFor);
     return namnFor(r.motpart ?? "");
   };
   const nu = Date.now();
@@ -1127,7 +1147,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
         // (0.215.0) Projektens chattar efter gruppens: rum för flera, som gruppchatten.
         ...visade.filter((r) => r.samtal.slag === "projekt").map((r) => ({ typ: /** @type {const} */ ("rad"), r })),
         ...visadeAgentposter,
-        ...visade.filter((r) => r.samtal.slag === "personer").map((r) => ({ typ: /** @type {const} */ ("rad"), r })),
+        ...visade.filter((r) => r.samtal.slag === "personer" || r.samtal.slag === "flera").map((r) => ({ typ: /** @type {const} */ ("rad"), r })),
       ]
     : visade.map((r) => ({ typ: /** @type {const} */ ("rad"), r }));
   /*
@@ -1146,6 +1166,11 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
     if ("slag" in d && d.slag === "grupp") return { samtal: { id: valdId, groupId: d.groupId, slag: "grupp", skapad: 0, skapadAv: "" }, senaste: null, olasta: 0, lastTill: 0, motpart: null, ej: true };
     // (0.215.0) Ett projekts chatt ur adressen: `oppnaProjekt` ger den som finns, eller skapar den, som gruppchatten.
     if ("slag" in d && d.slag === "projekt") return { samtal: { id: valdId, groupId: d.groupId, slag: "projekt", skapad: 0, skapadAv: "" }, senaste: null, olasta: 0, lastTill: 0, motpart: null, ej: true };
+    // (#1492) Ett samtal med flera ur adressen: deltagarna står i nyckeln, och det finns ingen motpart.
+    if ("slag" in d && d.slag === "flera") {
+      if (!d.deltagare.includes(uid)) return null;
+      return { samtal: { id: valdId, groupId: d.groupId, slag: "flera", deltagare: d.deltagare, skapad: 0, skapadAv: "" }, senaste: null, olasta: 0, lastTill: 0, motpart: null, ej: true };
+    }
     if (!("deltagare" in d)) return null;
     if (!d.deltagare.includes(uid)) return null;
     const annan = d.deltagare[0] === uid ? d.deltagare[1] : d.deltagare[0];
@@ -1217,12 +1242,13 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
   const markeFor = (r, storlek) => {
     if (r.samtal.slag === "grupp") return <OpsIdentity name={gruppNamn} seed={groupId ?? "grupp"} size={storlek} icon={GruppIkon} />;
     if (r.samtal.slag === "projekt") return <OpsIdentity name={rubrikFor(r)} seed={r.samtal.id} size={storlek} icon={MappIkon} />;
+    if (r.samtal.slag === "flera") return <OpsIdentity name={rubrikFor(r)} seed={r.samtal.id} size={storlek} icon={GruppIkon} />;
     const m = namn.get(r.motpart ?? "");
     if (r.samtal.slag === "agent") return <OpsIdentity name={m?.namn || t.agent} seed={r.motpart ?? "agent"} size={storlek} icon={AgentIkon} rund />;
     return <OpsIdentity name={namnFor(r.motpart ?? "")} seed={r.motpart ?? ""} imageUrl={m?.bild || undefined} size={storlek} rund />;
   };
   /** @param {typeof rader[number]} r */
-  const slagetFor = (r) => (r.samtal.slag === "grupp" ? t.grupp : r.samtal.slag === "projekt" ? t.projekt : r.samtal.slag === "agent" ? t.agent : t.privat);
+  const slagetFor = (r) => (r.samtal.slag === "grupp" ? t.grupp : r.samtal.slag === "projekt" ? t.projekt : r.samtal.slag === "agent" ? t.agent : r.samtal.slag === "flera" ? t.flera : t.privat);
   // Samma modulram i visning och inställningar håller rubrikens ankare stilla.
   // Samtalets egen rullyta mäts till skalets botten i stället för att dra
   // fasta höjder från fönstret. Utan modul behålls den fristående chatten.
@@ -1924,11 +1950,8 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
 /**
  * Läget "nytt" i högerpanelen (0.63.0, #263): Till överst, med raden om vem som ser samtalet, och trådens skrivfält längst ned.
  *
- * ⛔ VALET ÖPPNAR SAMTALET DIREKT, innan något är skrivet, som SS "Starta chatt" (`ChatInboxPanel.jsx:1091-1124`, `:477-505`).
- * `oppnaPrivat` ger samma samtal som förra gången (nyckeln är härledd), så ett befintligt samtal öppnas med sin historik och
- * inget nytt skapas. Det första meddelandet skrivs sedan i trådens eget skrivfält, och man står kvar i tråden.
- *
- * ⛔ DET MAN SKRIVIT INNAN VALET FÖLJER MED, och ett Skicka utan mottagare säger vad som saknas i stället för att inte göra något.
+ * ⛔ (#1492) INGET SKRIVFÄLT FÖRRÄN NÅGON ÄR VALD. Valet öppnar inte samtalet direkt: de valda står som namn, skrivfältet kommer,
+ * och Skicka öppnar eller skapar samtalet. `oppnaPrivat` och `oppnaFlera` ger samma samtal som förra gången (nyckeln är härledd).
  *
  * ⛔ `tillTillagg` (0.310.0) ÄR APPENS: den står överst under Till, före listan, och ramverket varken läser eller styr den.
  *
@@ -1936,15 +1959,18 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
  */
 function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onOppnat, utkast = "", tillTillagg = null, detalj }) {
   const iDetalj = useOpsDetaljlage(detalj ? { titel: t.nytt, onTillbaka: detalj.onTillbaka, tillbakaEtikett: detalj.etikett } : null);
-  const [mottagare, setMottagare] = useState(/** @type {import("../lib/samtal.js").Mottagare | null} */ (null));
+  const kanFlera = harFlera(kalla);
+  const personnamn = usePersonnamn();
+  const [gruppVald, setGruppVald] = useState(false);
+  const [valda, setValda] = useState(/** @type {string[]} */ ([]));
+  const [namn, setNamn] = useState("");
   const [text, setTextState] = useState(utkast);
-  // ⛔ Texten läses ur en ref när samtalet öppnats, inte ur stängningen: det man skrev MEDAN `oppnaPrivat` pågick följer med.
   const textNu = useRef(utkast);
   const setText = (/** @type {string} */ v) => {
     textNu.current = v;
     setTextState(v);
   };
-  const [fel, setFel] = useState(/** @type {{ falt?: "till", text: string } | null} */ (null));
+  const [fel, setFel] = useState(/** @type {{ falt?: "till" | "namn", text: string } | null} */ (null));
   const [oppnar, setOppnar] = useState(false);
   const tillId = useId();
   const monterad = useRef(true);
@@ -1955,35 +1981,75 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
     };
   }, []);
 
-  /** @param {import("../lib/samtal.js").Mottagare} m */
-  const oppna = async (m) => {
-    // Spärren först: ett andra val medan det första öppnas byter inte mottagare under ett samtal som redan är på väg.
+  const namnFor = (/** @type {string} */ id) => {
+    const m = (medlemmar ?? []).find((x) => x.userId === id);
+    return personnamn(m?.namn, id, m?.epost).text;
+  };
+  const harVal = gruppVald || valda.length > 0;
+  const deltagare = 1 + valda.length;
+  const valdaNamn = valda.map(namnFor);
+  const skrivNamn = gruppVald ? t.helaGruppen : valdaNamn.length <= 1 ? (valdaNamn[0] ?? "") : `${valdaNamn.slice(0, -1).join(", ")} och ${valdaNamn[valdaNamn.length - 1]}`;
+
+  /** @param {string} id */
+  const vaxlaMottagare = (id) => {
     if (oppnar) return;
-    setMottagare(m);
-    if (m.slag !== "grupp" && ((m.slag !== "person" && m.slag !== "agent") || !m.uid)) return;
+    setFel(null);
+    setGruppVald(false);
+    setValda((f) => {
+      if (f.includes(id)) return f.filter((x) => x !== id);
+      if (!kanFlera) return [id];
+      if (f.length + 1 >= MAX_FLERA_DELTAGARE) return f;
+      return [...f, id];
+    });
+  };
+
+  const oppna = async () => {
+    if (oppnar) return;
+    if (!harVal) {
+      setFel({ falt: "till", text: t.valjMottagare });
+      return;
+    }
+    let rubrik = null;
+    if (kanFlera && !gruppVald && valda.length >= 2) {
+      try {
+        rubrik = kravAmnesrubrik(namn, "NyttSamtal");
+      } catch (e) {
+        setFel({ falt: "namn", text: t.namnForLangt.replace("{n}", String(MAX_AMNESRUBRIK)) });
+        return;
+      }
+    }
     setFel(null);
     setOppnar(true);
     try {
-      // ⛔ "Hela gruppen" (0.68.0) öppnar gruppchatten, och skapar den om ingen har skrivit i den än.
-      const s =
-        m.slag === "grupp"
-          ? await kalla.oppnaGrupp({ groupId, uid })
-          : await kalla.oppnaPrivat(m.slag === "agent" ? { groupId, uid, annan: m.uid ?? "", slag: "agent" } : { groupId, uid, annan: m.uid });
-      // ⛔ Avmonterad under öppnandet, t.ex. för att man tryckte Tillbaka: tråden öppnas inte bakom ryggen på en som ångrade sig.
+      /** @type {import("../lib/samtal.js").Samtal} */
+      let s;
+      if (gruppVald) s = await kalla.oppnaGrupp({ groupId, uid });
+      else if (valda.length === 1) {
+        const m = (medlemmar ?? []).find((x) => x.userId === valda[0]);
+        s = await kalla.oppnaPrivat(m?.typ === "agent" ? { groupId, uid, annan: valda[0], slag: "agent" } : { groupId, uid, annan: valda[0] });
+      } else if (kanFlera && harFlera(kalla)) s = await kalla.oppnaFlera({ groupId, uid, deltagare: valda, rubrik });
+      else throw new Error(t.valjMottagare);
       if (!monterad.current) return;
-      onOppnat(s, textNu.current);
+      const ut = textNu.current;
+      if (ut.trim()) await kalla.skicka(s.id, { text: ut, av: uid });
+      if (!monterad.current) return;
+      onOppnat(s, "");
     } catch (e) {
-      // Ingen kontroll av `monterad` här: en setState på en avmonterad komponent gör ingenting i React 18, så en kontroll
-      // hade inte gått att se falla (samma skäl som gruppkontrollen i `onOppnat`, fjärde varvet av granskningen av PR 264).
       setFel({ text: e instanceof Error ? e.message : String(e) });
       setOppnar(false);
     }
   };
 
+  const aktiva = (medlemmar ?? []).filter((m) => m && m.userId && (m.status ?? "aktiv") === "aktiv");
+  const personer = aktiva
+    .filter((m) => (m.typ ?? "person") === "person" && m.userId !== uid)
+    .sort((a, b) => personnamn(a.namn, a.userId, a.epost).text.localeCompare(personnamn(b.namn, b.userId, b.epost).text, "sv"));
+  const agenter = aktiva.filter((m) => m.typ === "agent" && farSkrivaPrivatTillAgent(m, uid));
+
   return (
     <div data-ops-nytt="" aria-busy={oppnar || undefined} className="flex min-h-0 flex-1 flex-col">
       {iDetalj ? null : (
-        <header className="flex shrink-0 items-center border-b border-line px-3 py-2.5">
+        <header className="flex shrink-0 items-center px-3 py-2.5">
           <OpsSkapaRubrik variant="chatt">{t.nytt}</OpsSkapaRubrik>
         </header>
       )}
@@ -1997,33 +2063,116 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
           {t.till}
         </span>
         {tillTillagg ? <div data-ops-till-tillagg="">{tillTillagg}</div> : null}
-        <OpsMottagare lage="person" helaGruppen={t.helaGruppen} gruppMarke={gruppMarke} medlemmar={medlemmar} uid={uid} value={mottagare} onChange={/** @type {(m: import("../lib/samtal.js").Arendemottagare) => void} */ (/** @type {unknown} */ (oppna))} ariaLabel={t.till} tomText={t.ingenAnnan} />
-        {/*
-          ⛔ RADEN FÖLJER VALET, OCH FINNS INTE INNAN NÅGOT ÄR VALT (0.68.0, omgranskningen av PR 268, A6). Förut stod "Bara ni två
-          ser det här" redan innan valet, med "Hela gruppen" först under Till var det fel om det som låg närmast till hands.
-          Valet öppnar samtalet direkt, och samtalets huvud säger sedan samma sak.
-        */}
-        {mottagare ? (
-          <p data-privat="" className="m-0 flex items-center gap-1.5 text-meta text-ink-secondary">
-            {mottagare.slag !== "grupp" ? <LasIkon size={14} /> : null}
-            <span>{mottagare.slag === "grupp" ? t.gruppRad : mottagare.slag === "agent" ? t.agentRad : t.privatRad}</span>
-          </p>
+        {valda.length ? (
+          <div data-valda="" className="flex flex-wrap gap-2">
+            {valda.map((id) => (
+              <span key={id} className="inline-flex items-center gap-1.5 rounded-full bg-accent-subtle px-3 py-1 text-meta font-medium text-ink">
+                {namnFor(id)}
+                <button type="button" aria-label={namnFor(id)} onClick={() => vaxlaMottagare(id)} className="inline-flex cursor-pointer text-ink-muted">
+                  <KryssIkon size={14} />
+                </button>
+              </span>
+            ))}
+          </div>
         ) : null}
-        {fel?.falt === "till" ? (
+        <div role={kanFlera ? "group" : "radiogroup"} aria-labelledby={tillId} className="flex flex-col gap-0.5">
+          <button
+            type="button"
+            role={kanFlera ? "checkbox" : "radio"}
+            aria-checked={gruppVald}
+            onClick={() => {
+              if (oppnar) return;
+              setFel(null);
+              setValda([]);
+              setGruppVald((v) => !v);
+            }}
+            className={cx(
+              "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-base px-2 py-1.5 text-left text-etikett",
+              gruppVald ? "bg-accent-faint font-medium text-ink" : "text-ink hover:bg-raised",
+            )}
+          >
+            <span aria-hidden="true" className="inline-flex shrink-0">
+              {gruppMarke}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{t.helaGruppen}</span>
+            {gruppVald || kanFlera ? (
+              <span className={cx("flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full", gruppVald ? "bg-accent text-on-accent" : "border border-line")}>
+                {gruppVald ? <BockIkon size={14} /> : null}
+              </span>
+            ) : null}
+          </button>
+          {[...personer, ...agenter].map((m) => {
+            const vald = valda.includes(m.userId);
+            const visat = m.typ === "agent" ? m.namn || t.agent : personnamn(m.namn, m.userId, m.epost).text;
+            return (
+              <button
+                key={m.userId}
+                type="button"
+                role={kanFlera ? "checkbox" : "radio"}
+                aria-checked={vald}
+                aria-label={visat}
+                onClick={() => vaxlaMottagare(m.userId)}
+                className={cx(
+                  "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-base px-2 py-1.5 text-left text-etikett",
+                  vald ? "bg-accent-faint font-medium text-ink" : "text-ink hover:bg-raised",
+                )}
+              >
+                <span aria-hidden="true" className="inline-flex shrink-0">
+                  {m.typ === "agent" ? <OpsIdentity name={visat} seed={m.userId} size="sm" icon={AgentIkon} rund /> : <OpsIdentity name={visat} seed={m.userId} imageUrl={m.bild || undefined} size="sm" rund />}
+                </span>
+                <span className="min-w-0 flex-1 truncate">{visat}</span>
+                {m.typ === "agent" ? <OpsPill tone="info">AI</OpsPill> : null}
+                {vald || kanFlera ? (
+                  <span className={cx("flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full", vald ? "bg-accent text-on-accent" : "border border-line")}>
+                    {vald ? <BockIkon size={14} /> : null}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+        {!personer.length && !agenter.length ? <p className="m-0 text-etikett text-ink-secondary">{t.ingenAnnan}</p> : null}
+        {harVal ? (
+          <p data-privat="" className="m-0 flex items-center gap-1.5 text-meta text-ink-secondary">
+            {!gruppVald ? <LasIkon size={14} /> : null}
+            <span>
+              {gruppVald ? t.gruppRad : valda.length >= 2 ? t.fleraRad.replace("{n}", String(deltagare)) : (medlemmar ?? []).find((x) => x.userId === valda[0])?.typ === "agent" ? t.agentRad : t.privatRad}
+            </span>
+          </p>
+        ) : (
+          <p data-valj-hint="" className="m-0 text-meta text-ink-muted">
+            {kanFlera ? t.valjHint : t.valjHintEn}
+          </p>
+        )}
+        {kanFlera && !gruppVald && valda.length >= 2 ? (
+          <label className="flex flex-col gap-1 text-meta text-ink-secondary">
+            {t.namnValfritt}
+            <input
+              value={namn}
+              onChange={(e) => setNamn(e.target.value)}
+              maxLength={MAX_AMNESRUBRIK}
+              className="min-h-11 rounded-base bg-raised px-3 text-etikett text-ink"
+            />
+          </label>
+        ) : null}
+        {fel?.falt === "till" || fel?.falt === "namn" ? (
           <p role="alert" className="m-0 text-meta text-danger">
             {fel.text}
           </p>
         ) : null}
       </div>
-      <Skrivfalt
-        text={text}
-        setText={setText}
-        skickar={oppnar}
-        texter={t}
-        onSkicka={() => {
-          if (!mottagare) setFel({ falt: "till", text: t.valjMottagare });
-        }}
-      />
+      {harVal ? (
+        <Skrivfalt
+          text={text}
+          setText={setText}
+          skickar={oppnar}
+          texter={t}
+          platstext={t.skrivTill.replace("{namn}", skrivNamn)}
+          onSkicka={() => {
+            void oppna();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -2033,9 +2182,6 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
  * @property {ReadonlyArray<{ uid: string, namn: string, typ: string }>} kandidater Aktiva medlemmar utom en själv: personer och agenten.
  * @property {boolean} alla Om "@alla" erbjuds (gruppchatten och trådar).
  */
-
-/** Hur många förslag @-listan visar. */
-const MAX_FORSLAG = 6;
 
 /**
  * Skrivfältets tak i höjd, i pixlar (0.106.0, #386 skiva 5). Ungefär sex rader i 16 px. Över det rullar fältet inuti sig självt.
@@ -2078,7 +2224,7 @@ const SKILJETECKEN = /^[.,:;!?)\]}…]$/u;
  *
  * `onSkicka` får `{ namner }` (de omnämnda) och skickar fältets text.
  *
- * @param {{ text: string, setText: (t: string) => void, skickar: boolean, onSkicka: (extra?: { namner?: string[] }) => void | Promise<void>, texter: Required<Meddelandetexter>, fokus?: boolean, omnamnande?: Omnamnande | null, fokusNyckel?: string, onEscape?: () => void, platstext?: string, onBifoga?: (filer: File[], slag: "bild" | "foto" | "fil") => void, onOmrostning?: () => void, franBiblioteket?: Franbiblioteket, harBilaga?: boolean, kamera?: "okand" | "ja" | "nej", agentArbetar?: boolean, onStoppaAgent?: () => void, maxTecken?: number, ram?: boolean, onRostSamtal?: () => void, rostUpptagen?: boolean, onTextfil?: (text: string) => boolean, talIFaltet?: boolean }} props `onRostSamtal` (CP 2026-11-18): vågikonen, ett röstsamtal med agenten. Bara i ett agentsamtal i ett skal med TALK.
+ * @param {{ text: string, setText: (t: string) => void, skickar: boolean, onSkicka: (extra?: { namner?: string[] }) => void | Promise<void>, texter: Required<Meddelandetexter>, fokus?: boolean, omnamnande?: Omnamnande | null, fokusNyckel?: string, onEscape?: () => void, platstext?: string, onBifoga?: (filer: File[], slag: "bild" | "foto" | "fil") => void, onOmrostning?: () => void, franBiblioteket?: Franbiblioteket, harBilaga?: boolean, kamera?: "okand" | "ja" | "nej", agentArbetar?: boolean, onStoppaAgent?: () => void, maxTecken?: number, ram?: boolean, onRostSamtal?: () => void, rostUpptagen?: boolean, onTextfil?: (text: string) => boolean, talIFaltet?: boolean, agentStatus?: { dok?: unknown, alla?: ReadonlyArray<{ id?: string }> | null } | null, agentVackta?: ReadonlySet<string> | ReadonlyArray<string> | null, groupId?: string | null }} props `onRostSamtal` (CP 2026-11-18): vågikonen, ett röstsamtal med agenten. Bara i ett agentsamtal i ett skal med TALK.
  *   `talIFaltet` (0.252.0, cllp/lifehub.app#915): mikrofonen visar omgången i fältet, med ljudvågen och texten medan man pratar, Avbryt och Klar, i stället
  *   för på TALK:s yta. Klar skriver in det sagda i fältet, och personen trycker Skicka själv. Samma omgång och igenkänning som TALK (`TalkfaltDiktering`).
  *   `onOmrostning` (cllp/lifehub.app#438): raden "Omröstning" i pluset. Med den ritas pluset också utan `onBifoga`.
@@ -2092,7 +2238,7 @@ const SKILJETECKEN = /^[.,:;!?)\]}…]$/u;
  *   skärmbilder av gästens chatt: "Du kan ta bort ett streck mellan här också vid chatten. avdelaren." och från telefonen: "Även i telefon finns det extra horisontella strecket som
  *   inte behövs. Sedan kanske skrivfältet kan vara lika brett som chattramen?"
  */
-export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus = false, omnamnande = null, fokusNyckel, onEscape, platstext, onBifoga, onOmrostning, franBiblioteket, harBilaga = false, kamera = "nej", agentArbetar = false, onStoppaAgent, maxTecken = MAX_MEDDELANDE, ram = true, onRostSamtal, rostUpptagen = false, onTextfil, talIFaltet = false }) {
+export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus = false, omnamnande = null, fokusNyckel, onEscape, platstext, onBifoga, onOmrostning, franBiblioteket, harBilaga = false, kamera = "nej", agentArbetar = false, onStoppaAgent, maxTecken = MAX_MEDDELANDE, ram = true, onRostSamtal, rostUpptagen = false, onTextfil, talIFaltet = false, agentStatus = null, agentVackta = null, groupId = null }) {
   const skrivfaltRef = useRef(/** @type {HTMLFormElement | null} */ (null));
   const undan = useUndanMikrofonen(skrivfaltRef);
   const senasteText = useRef(text);
@@ -2118,9 +2264,13 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
     const q = fraga.q.toLocaleLowerCase("sv");
     const personer = omnamnande.kandidater.filter((k) => k.namn.toLocaleLowerCase("sv").split(/\s+/).some((d) => d.startsWith(q)) || k.namn.toLocaleLowerCase("sv").startsWith(q));
     const alla = omnamnande.alla && t.allaNamn.toLocaleLowerCase("sv").startsWith(q) ? [{ uid: "alla", namn: t.allaNamn, typ: "alla" }] : [];
-    return [...personer, ...alla].slice(0, MAX_FORSLAG);
+    return [...personer, ...alla];
   }, [omnamnande, fraga, t.allaNamn]);
   const oppen = forslag.length > 0;
+  useEffect(() => {
+    if (!oppen) return;
+    document.getElementById(`${listId}-${aktiv}`)?.scrollIntoView({ block: "nearest" });
+  }, [aktiv, oppen, listId]);
   useEffect(() => {
     if (fokusNyckel) ruta.current?.focus({ preventScroll: true });
   }, [fokusNyckel]);
@@ -2251,7 +2401,7 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
           skriver, och platstexten säger vad. Fokus syns med fokusringen (`focus-within:outline`), inte med en kant som byter färg. Samma pill i appens chatt och i gästens. */}
       <div data-skrivruta="" className="flex min-h-11 min-w-0 flex-1 items-end rounded-3xl bg-hover focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-accent">
       {oppen ? (
-        <ul id={listId} role="listbox" aria-label={t.namnForslag} data-omnamnande="" className="absolute bottom-full left-3 z-10 mb-1 max-w-[calc(100%-1.5rem)] min-w-56 list-none overflow-hidden rounded-card border border-line bg-surface p-1 shadow-md">
+        <ul id={listId} role="listbox" aria-label={t.namnForslag} data-omnamnande="" className="absolute bottom-full left-3 z-10 mb-1 max-h-72 max-w-[calc(100%-1.5rem)] min-w-56 list-none overflow-y-auto rounded-card border border-line bg-surface p-1 shadow-md">
           {forslag.map((k, i) => (
             <li
               key={k.uid}
@@ -2266,7 +2416,16 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
               className={cx("flex min-h-11 cursor-pointer items-center gap-2 rounded-base px-2 text-etikett text-ink", i === aktiv ? "bg-hover" : "")}
             >
               <span className="text-ink-muted">{k.typ === "agent" ? <AgentIkon size={14} /> : k.typ === "alla" ? <GruppIkon size={14} /> : "@"}</span>
-              <span className="min-w-0 truncate">{k.namn}</span>
+              {k.typ === "agent" ? (
+                <OpsAgentVaken
+                  namn={k.namn}
+                  dok={statusDokForAgent(k.uid, { dok: agentStatus?.dok, alla: agentStatus?.alla, groupId })}
+                  vackt={agentenArVackt(agentVackta, k.uid)}
+                  texter={{ tanker: t.agentTanker, skriver: t.agentSkriver, vaknar: t.agentVaknar }}
+                />
+              ) : (
+                <span className="min-w-0 truncate">{k.namn}</span>
+              )}
             </li>
           ))}
         </ul>
@@ -2717,13 +2876,16 @@ function Bibliotekvaljare({ kalla, texter: t, onStang, onValt, onLank }) {
  * @param {unknown} kalla @param {string} slag @param {ReadonlyArray<Medlemsrad> | undefined} medlemmar @param {string} uid
  * @param {(uid: string) => string} namnFor
  * @param {ReadonlyArray<Omnamnbar>} [fler]
+ * @param {ReadonlyArray<string>} [deltagare]
  * @returns {Omnamnande | null}
  */
-function omnamnandeFor(kalla, slag, medlemmar, uid, namnFor, fler) {
+function omnamnandeFor(kalla, slag, medlemmar, uid, namnFor, fler, deltagare) {
   // (0.215.0) Omnämnanden i gruppchatten och i ett projekts chatt: rum för flera. Kandidaterna är gruppens medlemmar, aldrig projektets gäster (en gäst har inget uid att nämna).
-  if (!harOmnamnanden(kalla) || !arDelatSamtal(slag)) return null;
+  // (#1492) Ett samtal med flera är också ett rum: bara deltagarna går att nämna, så att ett @ inte når någon utanför samtalet.
+  if (!harOmnamnanden(kalla) || (!arDelatSamtal(slag) && slag !== "flera")) return null;
+  const iSamtalet = slag === "flera" ? new Set(deltagare ?? []) : null;
   const kandidater = (medlemmar ?? [])
-    .filter((m) => m && m.userId !== uid && (m.status ?? "aktiv") === "aktiv")
+    .filter((m) => m && m.userId !== uid && (m.status ?? "aktiv") === "aktiv" && (!iSamtalet || iSamtalet.has(m.userId)))
     .map((m) => ({ uid: m.userId, namn: namnFor(m.userId), typ: m.typ ?? "person" }));
   const finns = new Set([uid, ...kandidater.map((k) => k.uid)]);
   for (const o of fler ?? []) {
@@ -2731,7 +2893,8 @@ function omnamnandeFor(kalla, slag, medlemmar, uid, namnFor, fler) {
     finns.add(o.userId);
     kandidater.push({ uid: o.userId, namn: o.namn?.trim() || namnFor(o.userId), typ: o.typ ?? "agent" });
   }
-  return { kandidater, alla: true };
+  // (#1492) @alla hör till gruppens rum. I ett samtal med flera når ett @ bara deltagarna, och @alla hade lovat hela gruppen.
+  return { kandidater, alla: slag !== "flera" };
 }
 
 /**
@@ -2909,20 +3072,20 @@ function agentDeltagare(samtal, uid, medlemmar) {
 }
 
 /** (0.252.0, cllp/lifehub.app#915) Samtalens slag, som `talIFaltet` får nämna. */
-const TAL_I_FALTET_SLAG = Object.freeze(["grupp", "personer", "agent", "projekt"]);
+const TAL_I_FALTET_SLAG = Object.freeze(["grupp", "personer", "agent", "projekt", "flera"]);
 
 /**
  * `talIFaltet` prövad (0.252.0, cllp/lifehub.app#915): en lista med samtalens slag, eller ingenting. ⛔ ETT OKÄNT SLAG KASTAR: ett felstavat
  * "agen" hade annars gett en mikrofon som tyst öppnar TALK:s yta, alltså precis det som appen bad om att slippa.
  * @param {unknown} varde @param {string} vem
- * @returns {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt">}
+ * @returns {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt" | "flera">}
  */
 function kontrolleraTalIFaltet(varde, vem) {
   if (varde === undefined) return [];
   if (!Array.isArray(varde)) throw new Error(`${vem}: talIFaltet ska vara en lista med samtalens slag (${TAL_I_FALTET_SLAG.join(", ")}), fick ${varde === null ? "null" : typeof varde}.`);
   const okanda = varde.filter((v) => !TAL_I_FALTET_SLAG.includes(v));
   if (okanda.length) throw new Error(`${vem}: talIFaltet känner inte igen ${okanda.map((v) => JSON.stringify(v)).join(", ")}. Slagen är ${TAL_I_FALTET_SLAG.join(", ")}.`);
-  return /** @type {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt">} */ (varde);
+  return /** @type {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt" | "flera">} */ (varde);
 }
 
 /**
@@ -2984,7 +3147,7 @@ function kontrolleraTillagg(varde, vem, medSamtal) {
  * @param {(agent: { id: string, namn: string }) => void} [props.onVisaAgent] (0.90.0) Gör namn och ikon i ett agentsamtal till en knapp.
  * @param {MeddelandeHref} [props.meddelandeHref] (lifehub.app#712) Appens väg till ett meddelande, för "Kopiera länk" i menyn. Ramverket känner aldrig appens rutter. Utan den finns inte raden.
  * @param {ReadonlyArray<Omnamnbar>} [props.flerOmnamnbara] (lifehub.app#723) Fler som går att nämna med @, utöver de aktiva medlemmarna: appens API-agenter, vars medlemskap står som "avslutad". De läggs bara till @-listan och påverkar aldrig agentval, mottagare eller medlemslistor. Nämnandet skrivs som vanligt i `namner` (id). Utan den är listan exakt som förut.
- * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalens slag vars skrivfält visar det sagda i fältet. Se `OpsMeddelanden`.
+ * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt" | "flera">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalens slag vars skrivfält visar det sagda i fältet. Se `OpsMeddelanden`.
  * @param {{ agentnamn: string, onTillbaka: () => void, onAndrat?: () => void }} [props.amne] (0.106.0, #386) Samtalet är ett ämne med
  *   agenten: huvudet visar ämnets rubrik och Arkivera, och en rad överst leder tillbaka till agentens samtal. Kräver `amnen` på källan.
  * @param {{ onTillbaka: () => void, etikett: string }} [props.detaljTillbaka] (cllp/lifehub.app#1468) `OpsMeddelanden` på telefon: samtalet är en detalj och säger det till skalet (`useOpsDetaljlage`), som ritar en smal rad med tillbaka, samtalets namn och åtgärderna sök och information. Samtalets egen rubrikrad ritas då inte. Utan propen, eller utanför ett skal, är samtalet som förut.
@@ -3063,6 +3226,11 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
   const reakt = useReaktioner(harReaktioner(las) ? las : null, samtal.id, undefined, uid);
   // ⛔ (cllp/lifehub.app#438) Omröstningar bara i samtalet, inte i en tråd: reglerna har ingen väg dit i skiva 1.
   const omr = useOmrostningar(harOmrostningar(las) ? las : null, samtal.id, uid);
+  const [byterNamn, setByterNamn] = useState(false);
+  const [namnUtkast, setNamnUtkast] = useState("");
+  const [namnFel, setNamnFel] = useState(/** @type {string | null} */ (null));
+  const [spararNamn, setSpararNamn] = useState(false);
+  const kanBytaNamn = samtal.slag === "flera" && harFlera(kalla);
   const [nyOmrostning, setNyOmrostning] = useState(false);
   // ⛔ Citat bara utanför gruppchatten (regeln kräver det): där är tråden svaret.
   const medCitat = harCitat(kalla) && samtal.slag !== "grupp";
@@ -3215,8 +3383,9 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
   useEffect(() => {
     if (vagikon) forberedRost?.();
   }, [vagikon, forberedRost]);
-  const privatRad = samtal.slag === "grupp" ? t.gruppRad : samtal.slag === "projekt" ? t.projektRad : agent ? t.agentRad : t.privatRad;
-  const agentId = agent && onVisaAgent ? agentDeltagare(samtal, uid, medlemmar) : "";
+  const privatRad = samtal.slag === "grupp" ? t.gruppRad : samtal.slag === "projekt" ? t.projektRad : agent ? t.agentRad : samtal.slag === "flera" ? t.fleraRad.replace("{n}", String((samtal.deltagare ?? []).length)) : t.privatRad;
+  const samtalsAgent = agent ? agentDeltagare(samtal, uid, medlemmar) : "";
+  const agentId = agent && onVisaAgent ? samtalsAgent : "";
   // ⛔ (cllp/lifehub.app#1468) Med `detaljTillbaka` (OpsMeddelanden på telefon) säger samtalet till skalet att det är en detalj. Skalets smala rad bär då
   // tillbaka, samtalets namn och de två åtgärder som får plats (sök och information), och samtalets egen rubrikrad ritas inte. Mejl och tysta notiser
   // nås inte härifrån på telefon i den här skivan.
@@ -3229,7 +3398,15 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
     detaljVag
       ? {
           titel: rubrik || (amne ? t.nyttSamtal : t.samtalUtanText),
-          undertitel: amne ? (arkiv ? t.arkiveratRad : `${amne.agentnamn}, ${t.agentRad}`) : privatRad,
+          undertitel: (() => {
+            const bas = amne ? (arkiv ? t.arkiveratRad : `${amne.agentnamn}, ${t.agentRad}`) : privatRad;
+            if (!samtalsAgent) return bas;
+            const dok = statusDokForAgent(samtalsAgent, { dok: agentlage.dok, alla: agentlage.alla, groupId: samtal.groupId });
+            const v = agentVakenLage({ dok, vackt: agentenArVackt(vakna.vackta, samtalsAgent) });
+            if (v.lage === "arbetar") return v.text || t.agentTanker;
+            if (v.lage === "vackt") return t.agentVaknar;
+            return bas;
+          })(),
           onTillbaka: detaljVag.onTillbaka,
           tillbakaEtikett: detaljVag.etikett,
           atgarder: amne
@@ -3269,6 +3446,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
                 <LasIkon size={10} />
                 <span className="truncate">{arkiv ? t.arkiveratRad : `${amne.agentnamn}, ${t.agentRad}`}</span>
               </p>
+              <AgentVakenIRubrik medlemmar={medlemmar} namnFor={namnFor} agentlage={agentlage} vackta={vakna.vackta} groupId={samtal.groupId} baraUid={samtalsAgent || undefined} texter={t} />
             </div>
           </>
         ) : agentId ? (
@@ -3286,6 +3464,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
                 <LasIkon size={10} />
                 <span>{privatRad}</span>
               </p>
+              <AgentVakenIRubrik medlemmar={medlemmar} namnFor={namnFor} agentlage={agentlage} vackta={vakna.vackta} groupId={samtal.groupId} baraUid={samtalsAgent} texter={t} />
             </span>
           </button>
         ) : (
@@ -3297,6 +3476,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
                 {!arDelatSamtal(samtal.slag) ? <LasIkon size={10} /> : null}
                 <span>{privatRad}</span>
               </p>
+              <AgentVakenIRubrik medlemmar={medlemmar} namnFor={namnFor} agentlage={agentlage} vackta={vakna.vackta} groupId={samtal.groupId} baraUid={samtalsAgent} texter={t} />
             </div>
           </>
         )}
@@ -3316,6 +3496,19 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
               {tyst ? <TystIkon size={16} /> : <NotisIkon size={16} />}
             </Verktygsknapp>
           ) : null}
+          {kanBytaNamn ? (
+            <Verktygsknapp
+              etikett={t.dopOm}
+              dataAttr="dop"
+              onClick={() => {
+                setNamnUtkast(typeof samtal.rubrik === "string" ? samtal.rubrik : "");
+                setNamnFel(null);
+                setByterNamn(true);
+              }}
+            >
+              <AndraIkon size={16} />
+            </Verktygsknapp>
+          ) : null}
           <Verktygsknapp etikett={t.sokISamtalet} dataAttr="sok" expanded={sok.oppen} onClick={() => (sok.oppen ? sok.stang() : sok.oppna())}>
             <SokIkon size={16} />
           </Verktygsknapp>
@@ -3325,6 +3518,48 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
         </div>
       </header>
       )}
+      {byterNamn && kanBytaNamn && harFlera(kalla) ? (
+        <form
+          data-byter-namn=""
+          className="flex shrink-0 flex-col gap-2 px-3 py-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (spararNamn) return;
+            let rent = null;
+            try {
+              rent = kravAmnesrubrik(namnUtkast, "OpsSamtal");
+            } catch {
+              setNamnFel(t.namnForLangt.replace("{n}", String(MAX_AMNESRUBRIK)));
+              return;
+            }
+            setSpararNamn(true);
+            setNamnFel(null);
+            void kalla.sattSamtalsnamn(samtal.id, rent).then(
+              () => {
+                setByterNamn(false);
+                setSpararNamn(false);
+              },
+              (/** @type {unknown} */ err) => {
+                setNamnFel(err instanceof Error ? err.message : String(err));
+                setSpararNamn(false);
+              },
+            );
+          }}
+        >
+          <label className="flex flex-col gap-1 text-meta text-ink-secondary">
+            {t.namnValfritt}
+            <input value={namnUtkast} onChange={(e) => setNamnUtkast(e.target.value)} maxLength={MAX_AMNESRUBRIK} className="min-h-11 rounded-base bg-raised px-3 text-etikett text-ink" />
+          </label>
+          {namnFel ? (
+            <p role="alert" className="m-0 text-meta text-danger">
+              {namnFel}
+            </p>
+          ) : null}
+          <OpsButton type="submit" busy={spararNamn} busyLabel={t.sparaNamn}>
+            {t.sparaNamn}
+          </OpsButton>
+        </form>
+      ) : null}
       {sok.oppen ? <Sokrad sok={sok} antal={alla.length} kanFinnasAldre={historik.kanFinnasAldre} texter={t} /> : null}
       <Fastarad fasta={fasta} kalla={kalla} sid={samtal.id} laddade={alla} uid={uid} namnFor={namnFor} texter={t} />
 
@@ -3389,7 +3624,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
           namnFor={namnFor}
           medlemmar={medlemmar}
           locale={locale}
-          visaNamn={arDelatSamtal(samtal.slag)}
+          visaNamn={arDelatSamtal(samtal.slag) || samtal.slag === "flera"}
           efter={
             medTradar
               ? (m) => {
@@ -3487,7 +3722,10 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
         onSkicka={skicka}
         texter={t}
         fokus={utkast !== undefined}
-        omnamnande={omnamnandeFor(kalla, samtal.slag, medlemmar, uid, namnFor, flerOmnamnbara)}
+        omnamnande={omnamnandeFor(kalla, samtal.slag, medlemmar, uid, namnFor, flerOmnamnbara, samtal.deltagare)}
+        agentStatus={agentlage}
+        agentVackta={vakna.vackta}
+        groupId={samtal.groupId}
         fokusNyckel={[svarPa?.id, tillaggFokus].filter(Boolean).join("|") || undefined}
         onEscape={svarPa ? () => setSvarPa(null) : undefined}
         platstext={samtal.slag === "grupp" ? t.skrivGrupp : samtal.slag === "projekt" ? t.skrivProjekt : samtal.slag === "agent" ? t.skrivAgent : t.skriv}
@@ -3516,6 +3754,9 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
             namnFor={namnFor}
             onStang={() => setInfo(false)}
             texter={t}
+            agentStatus={agentlage}
+            agentVackta={vakna.vackta}
+            groupId={samtal.groupId}
           />
         </div>
       ) : null}
@@ -4048,7 +4289,7 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
  * @param {(agent: { id: string, namn: string }) => void} [props.onVisaAgent] (0.90.0) Agentens avatar i tråden öppnar inställningarna.
  * @param {MeddelandeHref} [props.meddelandeHref] (lifehub.app#712) Appens väg till ett meddelande, för "Kopiera länk" i menyn. Ramverket känner aldrig appens rutter. Utan den finns inte raden.
  * @param {ReadonlyArray<Omnamnbar>} [props.flerOmnamnbara] (lifehub.app#723) Fler som går att nämna med @, utöver de aktiva medlemmarna: appens API-agenter, vars medlemskap står som "avslutad". De läggs bara till @-listan och påverkar aldrig agentval, mottagare eller medlemslistor. Nämnandet skrivs som vanligt i `namner` (id). Utan den är listan exakt som förut.
- * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalens slag vars skrivfält visar det sagda i fältet. Se `OpsMeddelanden`.
+ * @param {ReadonlyArray<"grupp" | "personer" | "agent" | "projekt" | "flera">} [props.talIFaltet] (0.252.0, cllp/lifehub.app#915) Samtalens slag vars skrivfält visar det sagda i fältet. Se `OpsMeddelanden`.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende] (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny. Utan den finns inte raden.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string }) => Promise<unknown>} [props.onRedigera] (cllp/lifehub.app#1156, A03) Redigera eget meddelande, se `OpsMeddelanden`. Roten bär `trad: ""`
  *   (den står i gruppchatten), svaren trådens id. Utan den finns inte raden.
@@ -4397,6 +4638,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
                 <GruppIkon size={10} />
                 <span>{t.tradRad}</span>
               </p>
+              <AgentVakenIRubrik medlemmar={medlemmar} namnFor={namnFor} agentlage={agentlage} vackta={vakna.vackta} groupId={samtal.groupId} texter={t} />
             </div>
             {farDopaOm ? (
               <button
@@ -4483,7 +4725,10 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
         onSkicka={skicka}
         texter={t}
         fokus
-        omnamnande={omnamnandeFor(kalla, samtal.slag, medlemmar, uid, namnFor, flerOmnamnbara)}
+        omnamnande={omnamnandeFor(kalla, samtal.slag, medlemmar, uid, namnFor, flerOmnamnbara, samtal.deltagare)}
+        agentStatus={agentlage}
+        agentVackta={vakna.vackta}
+        groupId={samtal.groupId}
         platstext={t.skrivTrad}
         onBifoga={bilage.onBifoga}
         onTextfil={bilage.onTextfil}
@@ -4507,6 +4752,9 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
             namnFor={namnFor}
             onStang={() => setInfo(false)}
             texter={t}
+            agentStatus={agentlage}
+            agentVackta={vakna.vackta}
+            groupId={samtal.groupId}
           />
         </div>
       ) : null}
@@ -4543,6 +4791,39 @@ function Agentrad({ lage, vaknar = null, texter: t, medlemmar }) {
         <EnAgentrad key={r.id} lage={{ dok: r, alla: [], fel: null }} vaknar={null} texter={t} namn={namnet(r.id)} av={r.id} />
       ))}
     </>
+  );
+}
+
+/**
+ * Vakenpunkten i samtalets rubrik. Samma komponent som i @-listan och medlemslistan.
+ * @param {{ medlemmar?: ReadonlyArray<{ userId: string, typ?: string, status?: string }>, namnFor: (uid: string) => string, agentlage: { dok?: unknown, alla?: ReadonlyArray<{ id?: string }> | null }, vackta?: ReadonlySet<string> | null, groupId?: string, baraUid?: string, texter: Required<Meddelandetexter> }} props
+ */
+function AgentVakenIRubrik({ medlemmar, namnFor, agentlage, vackta, groupId, baraUid, texter: t }) {
+  const uidn = baraUid
+    ? [baraUid]
+    : (medlemmar ?? []).filter((m) => m?.typ === "agent" && (m.status ?? "aktiv") === "aktiv" && typeof m.userId === "string").map((m) => m.userId);
+  const rader = uidn
+    .filter(Boolean)
+    .map((uid) => {
+      const dok = statusDokForAgent(uid, { dok: agentlage?.dok, alla: agentlage?.alla, groupId });
+      const vackt = agentenArVackt(vackta, uid);
+      return { uid, dok, vackt, namn: namnFor(uid), lage: agentVakenLage({ dok, vackt }).lage };
+    })
+    .filter((r) => r.lage !== "vila");
+  if (rader.length === 0) return null;
+  return (
+    <div data-agent-vaken-rubrik="" className="mt-0.5 flex min-w-0 flex-col gap-0.5">
+      {rader.map((r) => (
+        <OpsAgentVaken
+          key={r.uid}
+          namn={baraUid ? "" : r.namn}
+          visaNamn={!baraUid}
+          dok={r.dok}
+          vackt={r.vackt}
+          texter={{ tanker: t.agentTanker, skriver: t.agentSkriver, vaknar: t.agentVaknar }}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -4651,7 +4932,7 @@ function useAgentstatusdok(kalla, sid, tid) {
  * ⛔ VILLKORET ÄR SERVERNS (`vackerAgenten`): agentsamtalet, och gruppchatten och dess trådar när agenten är nämnd.
  *
  * @param {{ lage: ReturnType<typeof useAgentstatusdok>, alla: ReadonlyArray<{ id: string, av: string }>, medlemmar: ReadonlyArray<{ userId: string, typ?: string, status?: string }> | undefined, samtal: { slag?: unknown, deltagare?: unknown, groupId?: unknown }, uid: string }} p
- * @returns {{ vaknar: { fel: boolean } | null, skickat: (m: { av?: unknown, namner?: unknown }) => void }}
+ * @returns {{ vaknar: { fel: boolean } | null, vackta: Set<string>, skickat: (m: { av?: unknown, namner?: unknown }) => void }}
  */
 function useAgentVaknar({ lage, alla, medlemmar, samtal, uid }) {
   const [vaknar, setVaknar] = useState(/** @type {{ sedan: number, sedda: Set<string>, vackta: Set<string>, fel: boolean } | null} */ (null));
@@ -4694,7 +4975,7 @@ function useAgentVaknar({ lage, alla, medlemmar, samtal, uid }) {
     const h = setTimeout(() => setVaknar((v) => (v ? { ...v, fel: true } : v)), Math.max(0, vaknar.sedan + AGENTSTATUS_MAX_ALDER - Date.now()));
     return () => clearTimeout(h);
   }, [vaknar]);
-  return { vaknar: vaknar ? { fel: vaknar.fel } : null, skickat };
+  return { vaknar: vaknar ? { fel: vaknar.fel } : null, vackta: vaknar && !vaknar.fel ? vaknar.vackta : new Set(), skickat };
 }
 
 /** Närmare slutet än så räknas som att stå vid slutet, i pixlar (0.106.0, #386 skiva 4). Ungefär en bubbla. */
@@ -5077,9 +5358,6 @@ function Reaktionschips({ m, egen, reakt, texter: t }) {
  * ett vanligt meddelande får inte ett enda element till (`check:skalyta` 47 (6), taket 26 per meddelande).
  */
 
-/** Så många ansikten per alternativ, sedan "+N". CP 2026-10-22: "som ansikten och +N när de inte får plats". */
-const OMROSTNING_ANSIKTEN = 3;
-
 /**
  * Omröstningarna i ett samtal: de egna skrivningarna, och vad varje kort behöver för att läsa sin egen omröstning (`useOmrostning`).
  *
@@ -5206,9 +5484,6 @@ function Omrostningslage({ omr, texter: t }) {
   );
 }
 
-/** @param {number} n @param {Required<Meddelandetexter>} t */
-const rostantal = (n, t) => (n === 1 ? t.omrostningRost : t.omrostningRoster).replace("{n}", String(n));
-
 /**
  * En text för formuläret eller kortet: trimmad, och felet med användarens ord, eller `null` när den går att skicka.
  * ⛔ SAMMA TAK SOM MODELLEN (`MAX_FRAGA`, `MAX_ALTERNATIVTEXT`), och ingen tyst kapning: fältet har inget `maxLength`, och för lång
@@ -5226,146 +5501,26 @@ const omrostningstextFel = (text, max, t) => (text.trim().length > max ? t.omros
  * @param {{ m: { id: string, text: string }, omr: ReturnType<typeof useOmrostningar>, namnFor: (uid: string) => string, bildFor: (uid: string) => string | undefined, texter: Required<Meddelandetexter> }} props
  */
 function Omrostningskort({ m, omr, namnFor, bildFor, texter: t }) {
-  const rubrikId = useId();
-  const faltId = useId();
-  const felId = useId();
   const las = useOmrostning(omr, m.id);
   const s = las.summa;
-  const [laggerTill, setLaggerTill] = useState(false);
-  const [nytt, setNytt] = useState("");
-  const [fel, setFel] = useState(/** @type {string | null} */ (null));
-  const [arbetar, setArbetar] = useState(false);
   // ⛔ (#742) Bara när listan är läst och hel: taket och dubbletten prövas mot den, och en ofullständig lista är fel underlag.
   const kanLaggaTill = las.laddad && !las.valFler && s.alternativ.length < MAX_ALTERNATIV;
-  const langdFel = omrostningstextFel(nytt, MAX_ALTERNATIVTEXT, t);
-  const stangFalt = () => {
-    setLaggerTill(false);
-    setNytt("");
-    setFel(null);
-  };
-  const spara = async () => {
-    const text = nytt.trim();
-    if (!text || langdFel || arbetar) return;
-    if (s.alternativ.some((a) => jamforbar(a.text) === jamforbar(text))) {
-      setFel(t.alternativFinnsRedan);
-      return;
-    }
-    setArbetar(true);
-    try {
-      await omr.laggTill(m.id, text, s.alternativ.map((a) => a.text));
-      stangFalt();
-    } catch {
-      setFel(t.alternativFel);
-    } finally {
-      setArbetar(false);
-    }
-  };
   return (
-    <div data-omrostning={m.id} className="flex w-72 max-w-full flex-col gap-2 rounded-2xl bg-hover p-3 text-ink">
-      {/* Frågan är kortets rubrik: en h3, så att den som läser med skärmläsare hoppar mellan omröstningarna som mellan rubriker. */}
-      <h3 id={rubrikId} data-omrostning-fraga="" className="m-0 text-etikett font-semibold wrap-anywhere">
-        {m.text}
-      </h3>
-      <div role="group" aria-labelledby={rubrikId} className="flex flex-col gap-1.5">
-        {las.laddad && s.alternativ.length === 0 ? <p data-omrostning-tom="" className="m-0 text-liten text-ink-muted">{t.omrostningUtanAlternativ}</p> : null}
-        {s.alternativ.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            data-omrostningsval={a.id}
-            aria-pressed={a.egen}
-            aria-label={`${a.text}, ${rostantal(a.antal, t)}${a.egen ? `, ${t.duHarRostat}` : ""}`}
-            onClick={() => omr.rosta(m.id, a.id, s.egetVal)}
-            className={cx(
-              "relative flex min-h-11 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-xl border bg-surface px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              a.egen ? "border-accent" : "border-transparent hover:bg-canvas",
-            )}
-          >
-            {/* Stapeln: andelen av dem som röstat, som Facebooks. En röst per person, så staplarna blir tillsammans hela. Bredden är ett mått, ingen färg (closed-api). */}
-            <span aria-hidden="true" data-stapel="" className="absolute inset-y-0 left-0 bg-accent-faint" style={{ width: `${s.antalRostande ? Math.round((a.antal / s.antalRostande) * 100) : 0}%` }} />
-            <span aria-hidden="true" className={cx("relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border", a.egen ? "border-accent bg-accent text-accent-contrast" : "border-line-strong")}>
-              {a.egen ? <BockIkon size={12} /> : null}
-            </span>
-            <span aria-hidden="true" className="relative min-w-0 flex-1 text-etikett wrap-anywhere">{a.text}</span>
-            {a.roster.length ? (
-              <span aria-hidden="true" data-ansikten="" className="relative flex shrink-0 items-center -space-x-1.5 [&>*]:rounded-full [&>*]:ring-2 [&>*]:ring-surface">
-                {a.roster.slice(0, OMROSTNING_ANSIKTEN).map((u) => (
-                  <OpsIdentity key={u} name={namnFor(u)} seed={u} imageUrl={bildFor(u)} size="xs" rund />
-                ))}
-                {a.roster.length > OMROSTNING_ANSIKTEN ? <span data-fler-ansikten="" className="inline-flex size-5 items-center justify-center bg-sunken text-mikro font-medium text-ink-secondary">+{a.roster.length - OMROSTNING_ANSIKTEN}</span> : null}
-              </span>
-            ) : null}
-            <span aria-hidden="true" data-antal="" className="relative shrink-0 text-meta tabular-nums text-ink-secondary">{a.antal}</span>
-          </button>
-        ))}
-        {kanLaggaTill && !laggerTill ? (
-          <button
-            type="button"
-            data-lagg-till-alternativ=""
-            onClick={() => setLaggerTill(true)}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-etikett text-accent hover:bg-accent-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <PlusIkon size={16} />
-            {t.laggTillAlternativ}
-          </button>
-        ) : null}
-        {/* ⛔ FÄLTET TAR RADEN, KNAPPARNA STÅR UNDER (cllp/lifehub.app#742, QA 2026-11-10 v1.0.1160). Fältet, "Lägg till alternativ" och krysset stod på en
-            rad i kortets 264 px, och fältet fick det som blev över: 52 px vid 390 px, mot de cirka 178 px platshållaren behöver. Nu bryts formuläret, fältet
-            får hela raden (`basis-full`) och knapparna nästa rad. Mätt i `check:skalyta` avsnitt 64. */}
-        {laggerTill ? (
-          <form
-            data-nytt-alternativ=""
-            className="flex flex-wrap items-center gap-1.5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              spara();
-            }}
-          >
-            <label htmlFor={faltId} className="sr-only">{t.nyttAlternativ}</label>
-            <input
-              id={faltId}
-              value={nytt}
-              autoFocus
-              aria-invalid={Boolean(fel || langdFel) || undefined}
-              aria-describedby={fel || langdFel ? felId : undefined}
-              placeholder={t.nyttAlternativ}
-              onChange={(e) => {
-                setNytt(e.target.value);
-                setFel(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  stangFalt();
-                }
-              }}
-              className="min-h-11 min-w-0 basis-full rounded-xl border border-line bg-surface px-3 text-etikett text-ink outline-none focus-visible:border-accent"
-            />
-            <button type="submit" disabled={!nytt.trim() || Boolean(langdFel) || arbetar} aria-busy={arbetar || undefined} className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-accent px-3 text-meta font-medium text-accent-contrast hover:bg-accent-hover disabled:cursor-default disabled:opacity-60">
-              {t.laggTillAlternativ}
-            </button>
-            <button type="button" onClick={stangFalt} aria-label={t.avbryt} className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-ink-secondary hover:bg-canvas">
-              <KryssIkon size={16} />
-            </button>
-          </form>
-        ) : null}
-        {laggerTill && (fel || langdFel) ? (
-          <p id={felId} role="alert" data-alternativfel="" className="m-0 text-liten text-danger">{fel ?? langdFel}</p>
-        ) : null}
-      </div>
-      <p data-omrostning-antal="" className="m-0 text-liten text-ink-muted">{t.omrostningRostat.replace("{n}", String(s.antalRostande))}</p>
-      {/* ⛔ (#742) Läsfelet och taket står i kortet de gäller, inte överst i loggen. Tomt sägs, det utelämnas inte (regel 5). */}
-      {las.fel ? (
-        <p data-omrostningsfel="lasa" role="alert" className="m-0 text-liten text-danger">
-          {t.omrostningarFel}
-        </p>
-      ) : null}
-      {las.fler ? (
-        <p data-omrostning-fler="" role="status" className="m-0 text-liten text-ink-muted">
-          {t.omrostningarFler}
-        </p>
-      ) : null}
-    </div>
+    <OpsOmrostning
+      id={m.id}
+      fraga={m.text}
+      alternativ={s.alternativ}
+      antalRostande={s.antalRostande}
+      namnFor={namnFor}
+      bildFor={bildFor}
+      onRosta={(valId) => omr.rosta(m.id, valId, s.egetVal)}
+      laddad={las.laddad}
+      kanLaggaTill={kanLaggaTill}
+      onLaggTill={(text, befintliga) => omr.laggTill(m.id, text, befintliga)}
+      felLas={las.fel ? t.omrostningarFel : null}
+      fler={las.fler}
+      texter={t}
+    />
   );
 }
 

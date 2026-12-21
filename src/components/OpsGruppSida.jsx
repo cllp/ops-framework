@@ -79,6 +79,8 @@ const ORD_OPSGRUPPSIDA = {
  *   Propen tas emot men gör ingenting. Raden under namnet är `medlemmar[].undertext`.
  * @param {boolean} [props.namnLaddas] (0.240.0) Sant medan appen hämtar namn eller adresser till medlemmarna. En rad som ännu saknar båda säger då
  *   "Hämtar namn …" i stället för reserven. CP 2026-11-18: "Namn Saknas skall aldrig finnas inte ens under progress."
+ * @param {Readonly<Record<string, { dok?: unknown, vackt?: boolean }>>} [props.agentLage] (cllp/lifehub.app#1543 skiva a) Status och väckning per
+ *   agent uid. Utelämnad: agentraderna är som förut, ingen punkt. `vackt` gissas aldrig.
  * @param {ReadonlySet<string>} [props.online] (0.114.0) Vilka medlemmar (userId) som är online. Med den får varje online-medlem en grön
  *   prick på avataren med `aria-label` "<namn> online", och listan sorteras online först, sedan ägare, admin, medlem, och inom varje
  *   grupp på namn. ⛔ Utan propen är ordningen och utseendet som förut: ordningen ur `medlemmar`, ingen prick. En tom mängd är ett svar
@@ -92,7 +94,7 @@ const ORD_OPSGRUPPSIDA = {
  *   står kvar efter sektionen, för det som inte är medlemmar. Riktiga medlems- och agentrader lämnas i medlemmar och agenter så att rubrikens antal och formen följer listan.
  * @param {import("react").ReactNode} [props.children] Appens egna sektioner under medlemmarna.
  */
-export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, visaAdress: _utgangen = false, medlemsAtgarder, agentAtgarder, medlemsknapp, underMedlemmar, children }) {
+export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, visaAdress: _utgangen = false, medlemsAtgarder, agentAtgarder, medlemsknapp, underMedlemmar, agentLage, children }) {
   const personnamn = usePersonnamn();
   const sprakKontext = useOpsSprak();
   if (!grupp || typeof grupp.id !== "string" || !grupp.id) {
@@ -274,6 +276,8 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
                       roll={a.roll}
                       avstangd={!aktiv}
                       undertext={a.undertext || undefined}
+                      agentDok={agentLage?.[a.id]?.dok ?? null}
+                      agentVackt={agentLage?.[a.id]?.vackt === true}
                       sprak={sprak}
                   etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
                     />

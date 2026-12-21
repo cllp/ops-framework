@@ -151,7 +151,7 @@ function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, 
          *
          * ⛔ VALD ÄR EN MÖRK FYLLD RUTA MED LJUS TEXT, som SS-appen (`colors.accent`, som i SS är mörk, `radius.lg`, skugga
          * och `scale 1.05`). 0.36.0 fyllde med ramverkets accent, och det blev en stor olivfärgad kapsel. Den mörka ytan är
-         * ramverkets inverterade yta, samma som dagpanelens kort. Idag är en tonad ruta med en mörkare kant (SS `accent`
+         * ramverkets inverterade yta. Dagpanelens kort följer temats ytor (cllp/lifehub.app#1548). Idag är en tonad ruta med en mörkare kant (SS `accent`
          * med 4 och 30 procent), och siffran står i en mörk cirkel.
          */
         vald
