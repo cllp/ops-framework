@@ -2091,8 +2091,9 @@ export { TALK_PRICKAR, TalkPrickar };
  * `OpsTalkRostdel.jsx` lägger till tangentbordets höjd (`--talk-tangentbord`, 0.232.0). Väntan och felet medan röstdelen hämtas står på samma
  * plats, så att ytan inte hoppar när den kommer. En sträng, två användare (regel 2).
  */
+// Korta skärmar måste kunna rulla hela arket, inte bara utskriften (#1504).
 export const TALK_YTANS_PLATS =
-  "fixed inset-x-3 bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--talk-tangentbord,0px)+0.75rem)] z-(--z-dropdown) mx-auto max-w-md outline-none md:bottom-[calc(1.5rem+var(--spelrad-h,0px)+var(--talk-tangentbord,0px))]";
+  "fixed inset-x-3 bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--spelrad-h,0px)+var(--talk-tangentbord,0px)+0.75rem)] z-(--z-dropdown) mx-auto max-w-md max-h-[calc(100dvh-var(--safe-top)-var(--topbar-height)-var(--bottom-nav-h)-var(--safe-bottom)-var(--spelrad-h,0px)-var(--talk-tangentbord,0px)-2rem)] overflow-y-auto overscroll-contain outline-none md:max-h-[calc(100dvh-var(--safe-top)-var(--topbar-height)-var(--spelrad-h,0px)-var(--talk-tangentbord,0px)-3rem)] md:bottom-[calc(1.5rem+var(--spelrad-h,0px)+var(--talk-tangentbord,0px))]";
 
 /** Avbryt på felet medan röstdelen inte gick att hämta: samma form som ytans sekundära knapp med ord. */
 /** Ett löfte som redan sagt sitt. */
