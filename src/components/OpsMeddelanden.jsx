@@ -23,6 +23,7 @@ import { splitInline, utanLankar } from "../lib/markdown.js";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
+import { OpsOmrostning } from "./OpsOmrostning.jsx";
 import { OpsPill } from "./OpsPill.jsx";
 import { NAMN_SAKNAS } from "../lib/personnamn.js";
 import { namnMedVia } from "../lib/skapare.js";
@@ -5357,9 +5358,6 @@ function Reaktionschips({ m, egen, reakt, texter: t }) {
  * ett vanligt meddelande får inte ett enda element till (`check:skalyta` 47 (6), taket 26 per meddelande).
  */
 
-/** Så många ansikten per alternativ, sedan "+N". CP 2026-10-22: "som ansikten och +N när de inte får plats". */
-const OMROSTNING_ANSIKTEN = 3;
-
 /**
  * Omröstningarna i ett samtal: de egna skrivningarna, och vad varje kort behöver för att läsa sin egen omröstning (`useOmrostning`).
  *
@@ -5486,9 +5484,6 @@ function Omrostningslage({ omr, texter: t }) {
   );
 }
 
-/** @param {number} n @param {Required<Meddelandetexter>} t */
-const rostantal = (n, t) => (n === 1 ? t.omrostningRost : t.omrostningRoster).replace("{n}", String(n));
-
 /**
  * En text för formuläret eller kortet: trimmad, och felet med användarens ord, eller `null` när den går att skicka.
  * ⛔ SAMMA TAK SOM MODELLEN (`MAX_FRAGA`, `MAX_ALTERNATIVTEXT`), och ingen tyst kapning: fältet har inget `maxLength`, och för lång
@@ -5506,146 +5501,26 @@ const omrostningstextFel = (text, max, t) => (text.trim().length > max ? t.omros
  * @param {{ m: { id: string, text: string }, omr: ReturnType<typeof useOmrostningar>, namnFor: (uid: string) => string, bildFor: (uid: string) => string | undefined, texter: Required<Meddelandetexter> }} props
  */
 function Omrostningskort({ m, omr, namnFor, bildFor, texter: t }) {
-  const rubrikId = useId();
-  const faltId = useId();
-  const felId = useId();
   const las = useOmrostning(omr, m.id);
   const s = las.summa;
-  const [laggerTill, setLaggerTill] = useState(false);
-  const [nytt, setNytt] = useState("");
-  const [fel, setFel] = useState(/** @type {string | null} */ (null));
-  const [arbetar, setArbetar] = useState(false);
   // ⛔ (#742) Bara när listan är läst och hel: taket och dubbletten prövas mot den, och en ofullständig lista är fel underlag.
   const kanLaggaTill = las.laddad && !las.valFler && s.alternativ.length < MAX_ALTERNATIV;
-  const langdFel = omrostningstextFel(nytt, MAX_ALTERNATIVTEXT, t);
-  const stangFalt = () => {
-    setLaggerTill(false);
-    setNytt("");
-    setFel(null);
-  };
-  const spara = async () => {
-    const text = nytt.trim();
-    if (!text || langdFel || arbetar) return;
-    if (s.alternativ.some((a) => jamforbar(a.text) === jamforbar(text))) {
-      setFel(t.alternativFinnsRedan);
-      return;
-    }
-    setArbetar(true);
-    try {
-      await omr.laggTill(m.id, text, s.alternativ.map((a) => a.text));
-      stangFalt();
-    } catch {
-      setFel(t.alternativFel);
-    } finally {
-      setArbetar(false);
-    }
-  };
   return (
-    <div data-omrostning={m.id} className="flex w-72 max-w-full flex-col gap-2 rounded-2xl bg-hover p-3 text-ink">
-      {/* Frågan är kortets rubrik: en h3, så att den som läser med skärmläsare hoppar mellan omröstningarna som mellan rubriker. */}
-      <h3 id={rubrikId} data-omrostning-fraga="" className="m-0 text-etikett font-semibold wrap-anywhere">
-        {m.text}
-      </h3>
-      <div role="group" aria-labelledby={rubrikId} className="flex flex-col gap-1.5">
-        {las.laddad && s.alternativ.length === 0 ? <p data-omrostning-tom="" className="m-0 text-liten text-ink-muted">{t.omrostningUtanAlternativ}</p> : null}
-        {s.alternativ.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            data-omrostningsval={a.id}
-            aria-pressed={a.egen}
-            aria-label={`${a.text}, ${rostantal(a.antal, t)}${a.egen ? `, ${t.duHarRostat}` : ""}`}
-            onClick={() => omr.rosta(m.id, a.id, s.egetVal)}
-            className={cx(
-              "relative flex min-h-11 w-full cursor-pointer items-center gap-2 overflow-hidden rounded-xl border bg-surface px-3 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              a.egen ? "border-accent" : "border-transparent hover:bg-canvas",
-            )}
-          >
-            {/* Stapeln: andelen av dem som röstat, som Facebooks. En röst per person, så staplarna blir tillsammans hela. Bredden är ett mått, ingen färg (closed-api). */}
-            <span aria-hidden="true" data-stapel="" className="absolute inset-y-0 left-0 bg-accent-faint" style={{ width: `${s.antalRostande ? Math.round((a.antal / s.antalRostande) * 100) : 0}%` }} />
-            <span aria-hidden="true" className={cx("relative inline-flex size-4 shrink-0 items-center justify-center rounded-full border", a.egen ? "border-accent bg-accent text-accent-contrast" : "border-line-strong")}>
-              {a.egen ? <BockIkon size={12} /> : null}
-            </span>
-            <span aria-hidden="true" className="relative min-w-0 flex-1 text-etikett wrap-anywhere">{a.text}</span>
-            {a.roster.length ? (
-              <span aria-hidden="true" data-ansikten="" className="relative flex shrink-0 items-center -space-x-1.5 [&>*]:rounded-full [&>*]:ring-2 [&>*]:ring-surface">
-                {a.roster.slice(0, OMROSTNING_ANSIKTEN).map((u) => (
-                  <OpsIdentity key={u} name={namnFor(u)} seed={u} imageUrl={bildFor(u)} size="xs" rund />
-                ))}
-                {a.roster.length > OMROSTNING_ANSIKTEN ? <span data-fler-ansikten="" className="inline-flex size-5 items-center justify-center bg-sunken text-mikro font-medium text-ink-secondary">+{a.roster.length - OMROSTNING_ANSIKTEN}</span> : null}
-              </span>
-            ) : null}
-            <span aria-hidden="true" data-antal="" className="relative shrink-0 text-meta tabular-nums text-ink-secondary">{a.antal}</span>
-          </button>
-        ))}
-        {kanLaggaTill && !laggerTill ? (
-          <button
-            type="button"
-            data-lagg-till-alternativ=""
-            onClick={() => setLaggerTill(true)}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-etikett text-accent hover:bg-accent-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <PlusIkon size={16} />
-            {t.laggTillAlternativ}
-          </button>
-        ) : null}
-        {/* ⛔ FÄLTET TAR RADEN, KNAPPARNA STÅR UNDER (cllp/lifehub.app#742, QA 2026-11-10 v1.0.1160). Fältet, "Lägg till alternativ" och krysset stod på en
-            rad i kortets 264 px, och fältet fick det som blev över: 52 px vid 390 px, mot de cirka 178 px platshållaren behöver. Nu bryts formuläret, fältet
-            får hela raden (`basis-full`) och knapparna nästa rad. Mätt i `check:skalyta` avsnitt 64. */}
-        {laggerTill ? (
-          <form
-            data-nytt-alternativ=""
-            className="flex flex-wrap items-center gap-1.5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              spara();
-            }}
-          >
-            <label htmlFor={faltId} className="sr-only">{t.nyttAlternativ}</label>
-            <input
-              id={faltId}
-              value={nytt}
-              autoFocus
-              aria-invalid={Boolean(fel || langdFel) || undefined}
-              aria-describedby={fel || langdFel ? felId : undefined}
-              placeholder={t.nyttAlternativ}
-              onChange={(e) => {
-                setNytt(e.target.value);
-                setFel(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  stangFalt();
-                }
-              }}
-              className="min-h-11 min-w-0 basis-full rounded-xl border border-line bg-surface px-3 text-etikett text-ink outline-none focus-visible:border-accent"
-            />
-            <button type="submit" disabled={!nytt.trim() || Boolean(langdFel) || arbetar} aria-busy={arbetar || undefined} className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-accent px-3 text-meta font-medium text-accent-contrast hover:bg-accent-hover disabled:cursor-default disabled:opacity-60">
-              {t.laggTillAlternativ}
-            </button>
-            <button type="button" onClick={stangFalt} aria-label={t.avbryt} className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-ink-secondary hover:bg-canvas">
-              <KryssIkon size={16} />
-            </button>
-          </form>
-        ) : null}
-        {laggerTill && (fel || langdFel) ? (
-          <p id={felId} role="alert" data-alternativfel="" className="m-0 text-liten text-danger">{fel ?? langdFel}</p>
-        ) : null}
-      </div>
-      <p data-omrostning-antal="" className="m-0 text-liten text-ink-muted">{t.omrostningRostat.replace("{n}", String(s.antalRostande))}</p>
-      {/* ⛔ (#742) Läsfelet och taket står i kortet de gäller, inte överst i loggen. Tomt sägs, det utelämnas inte (regel 5). */}
-      {las.fel ? (
-        <p data-omrostningsfel="lasa" role="alert" className="m-0 text-liten text-danger">
-          {t.omrostningarFel}
-        </p>
-      ) : null}
-      {las.fler ? (
-        <p data-omrostning-fler="" role="status" className="m-0 text-liten text-ink-muted">
-          {t.omrostningarFler}
-        </p>
-      ) : null}
-    </div>
+    <OpsOmrostning
+      id={m.id}
+      fraga={m.text}
+      alternativ={s.alternativ}
+      antalRostande={s.antalRostande}
+      namnFor={namnFor}
+      bildFor={bildFor}
+      onRosta={(valId) => omr.rosta(m.id, valId, s.egetVal)}
+      laddad={las.laddad}
+      kanLaggaTill={kanLaggaTill}
+      onLaggTill={(text, befintliga) => omr.laggTill(m.id, text, befintliga)}
+      felLas={las.fel ? t.omrostningarFel : null}
+      fler={las.fler}
+      texter={t}
+    />
   );
 }
 

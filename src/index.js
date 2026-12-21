@@ -574,6 +574,7 @@ export { postkortFor } from "./components/bibliotekPostkortVisning.jsx";
 export { useSamtal } from "./data/useSamtal.jsx";
 export { OpsMottagare } from "./components/OpsMottagare.jsx";
 export { OpsMeddelanden, OpsSamtal, OpsMeddelandeLank, OpsTrad } from "./components/OpsMeddelanden.jsx";
+export { OpsOmrostning, OpsOmrostningAnsikten, ORD_OPSOMROSTNING, OMROSTNING_ANSIKTEN } from "./components/OpsOmrostning.jsx";
 export { OpsChattinfo } from "./components/OpsChattinfo.jsx";
 export { STATUS_TONES, statusTone } from "./lib/statusTone.js";
 export { createActivityLog, unreadCount, isUnread, unread, unreadRows, activityId, activityWindow, groupByDay, ACTIVITY_RESULTS, ACTIVITY_SECTIONS } from "./lib/aktivitet.js";
