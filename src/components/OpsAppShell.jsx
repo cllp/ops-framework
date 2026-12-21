@@ -1,3 +1,4 @@
+import { OpsSkrollNavigeringKontext, useSkrollNavigering } from "./navigeringVidSkroll.js";
 import { DoljNarKlar } from "./skapaPanelStatus.js";
 import { OpsDetaljlageKontext, useSmalSkarm } from "./detaljlage.js";
 import { OpsDetaljRad } from "./OpsDetaljRad.jsx";
@@ -2201,6 +2202,7 @@ function OpsAppShellRitad({
   const [detalj, setDetalj] = useState(/** @type {import("./detaljlage.js").DetaljPost | null} */ (null));
   const smalSkarm = useSmalSkarm();
   const detaljAktiv = detalj !== null && smalSkarm;
+  const skrollNavigering = useSkrollNavigering(smalSkarm, detaljAktiv || merOppen || arkOppen || gruppanelOppen || skapaMeny || apparMeny || skapaBottenOppen);
   const detaljStod = useMemo(
     () => ({
       smal: smalSkarm,
@@ -2951,8 +2953,9 @@ function OpsAppShellRitad({
     <OppnaInspelningKontext.Provider value={oppnaInspelning}>
     <KanSpelaInKontext.Provider value={kanSpelaIn}>
     <OpsDetaljlageKontext.Provider value={detaljStod}>
+    <OpsSkrollNavigeringKontext.Provider value={skrollNavigering.stod}>
     <OpsSkapaGenvagar mal={genvagMal}>
-    <div data-ops-detaljlage={detaljAktiv ? "" : undefined} style={detaljAktiv ? /** @type {any} */ ({ "--bottom-nav-h": "0px", "--bottom-nav-overhang": "0px", "--flytande-skapa-h": "0px" }) : undefined} className="min-h-dvh bg-canvas">
+    <div ref={skrollNavigering.rot} data-ops-skroll-vy={skrollNavigering.aktiv ? "" : undefined} data-ops-skroll-dold={skrollNavigering.dold ? "" : undefined} data-ops-detaljlage={detaljAktiv ? "" : undefined} style={detaljAktiv ? /** @type {any} */ ({ "--bottom-nav-h": "0px", "--bottom-nav-overhang": "0px", "--flytande-skapa-h": "0px" }) : undefined} className="min-h-dvh bg-canvas">
       {/* ⛔ 0.31.2 (CP 2026-09-29 22:33, appen på hemskärmen, iOS standalone med `viewport-fit=cover` och `black-translucent`): HEADERN
           BÖRJAR VID SKÄRMENS ÖVERKANT OCH BÄR SJÄLV DEN SÄKRA ZONEN SOM PADDING (`top-0`, `pt-(--safe-top)`). Före 0.31.2 var den
           `top-(--safe-top)` utan padding: den satt 47 px NED, och remsan ovanför, statusfältets höjd, var otäckt, så sidan
@@ -3663,6 +3666,7 @@ function OpsAppShellRitad({
       ) : null}
     </div>
     </OpsSkapaGenvagar>
+    </OpsSkrollNavigeringKontext.Provider>
     </OpsDetaljlageKontext.Provider>
     </KanSpelaInKontext.Provider>
     </OppnaInspelningKontext.Provider>

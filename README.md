@@ -4402,3 +4402,7 @@ valda flikens yta, Verktyg-kortet och en rullning 1 px i taget i Kalendern och I
 ## En version per utgivningsomgång
 
 Arbetsgrenen lämnar ett eget fragment i `changelog/kommande/<ärende>.md`, utan att ändra version eller `CHANGELOG.md`. `check-utgivningsgren` i `npm run check` jämför de tre versionsfälten och ändringsloggen med PR:ens verkliga bas och fäller direkta ändringar. På main får utgivaren köra `npm run stampla -- X.Y.Z` för att samla fragmenten och synka versionerna inför befintliga Publish. De tidigare vakterna för låsversion och utgivna taggrubriker står kvar. Se [ändringsfragmenten](changelog/README.md) för arbetssättet.
+
+## Navigering vid skroll på telefon
+
+`OpsCalendar navigeringVidSkroll={true}` aktiverar #1472 endast i månadsläge. Av som förval. Andra vyer kan använda den gemensamma `useOpsNavigeringVidSkroll(ref, pa)` med sin verkliga rullyta. Kräver OpsAppShell, påverkar inte dator eller detaljläge. Skalet återställer vid fokus, tangentbord, panel och vybyte. Inga kalenderbubblor byggs om. Mätning och begränsningar: [docs/qa/1472](docs/qa/1472/README.md).

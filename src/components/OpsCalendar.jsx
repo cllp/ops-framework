@@ -1,3 +1,4 @@
+import { useOpsNavigeringVidSkroll } from "./navigeringVidSkroll.js";
 import { useDraForAttHamta } from "./useDraForAttHamta.js";
 import { Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MENY_HOJD_KLASS, useMenyKant } from "./useMenyKant.js";
@@ -1400,6 +1401,7 @@ export const VECKONUMMER_NYCKEL = "ops-kalender-veckonummer";
  *   dagpanel) med Föregående, Nästa och Den här veckan, och listar veckans dagar med poster i dagpanelen tills en dag väljs. ⛔ CP godkände 18 nov ett veckoläge i gästvyn med
  *   beslutet "Återanvänd ramverkets kalendervy. Bygg ingen ny." Därför ett läge här och ingen andra kalender: filter, sök, märken och panelen är desamma i båda, och ett fel som
  *   rättas i månaden är rättat i veckan. Ett annat värde kastar, eftersom en tyst månadsvy hade sett ut som att veckan fungerade.
+ * @param {boolean} [props.navigeringVidSkroll] Telefonens navigering glider undan vid rullning i månadsvyn. Av som förval.
  * @param {boolean} [props.arsvy] (0.237.0, cllp/lifehub.app#874) En liten knapp "Visa året" i verktygsraden som fäller ut året i helskärm, ett band
  *   per kalender och dag för heldag och flera dagar. Ett tryck på en dag eller en månad stänger året och visar den här. ⛔ PÅ SOM FÖRVAL (CP 2026-11-17:
  *   "Den får vara på från början ... Ingen kommer att slå på den annars."). `arsvy={false}` tar bort knappen.
@@ -1438,6 +1440,7 @@ export function OpsCalendar({
   onSynligaManader,
   arsvy = true,
   lage = "manad",
+  navigeringVidSkroll = false,
 }) {
   if (!ariaLabel) {
     throw new Error("OpsCalendar: ariaLabel krävs. Ett rutnät med tal är osynligt för den som inte ser det.");
@@ -1890,6 +1893,7 @@ export function OpsCalendar({
   );
   // ⛔ PLATSEN ÖPPNAS AV DAGPANELEN ELLER SNABBTITTEN (0.73.0, bolag-ops#568). Luften under rutnätet och Idag-knappens läge läser samma höjd.
   const platsOppen = panelOppen || titt !== null;
+  useOpsNavigeringVidSkroll(rulleRef, navigeringVidSkroll && !arVecka && !platsOppen);
 
   useEffect(() => {
     const el = panelRef.current;

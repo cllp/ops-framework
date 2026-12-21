@@ -2645,3 +2645,26 @@
   }
 }
 /* ── SLUT GENERERAT (textstorlek) ── */
+
+/* #1472: användarstyrt opt-in på telefon. Negativ marginal frigör den uppmätta huvudhöjden. */
+@media (max-width: 47.99rem) {
+  [data-ops-skroll-vy] > [data-ops-topprad],
+  [data-ops-skroll-vy] [data-ops-bottenrad] {
+    transition: transform var(--duration-fast) var(--ease-standard), margin-bottom var(--duration-fast) var(--ease-standard), visibility 0s;
+  }
+  [data-ops-skroll-dold] > [data-ops-topprad] {
+    margin-bottom: calc(-1 * var(--ops-skroll-huvud, 0px) + var(--safe-top, 0px));
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition-delay: 0s, 0s, var(--duration-fast);
+  }
+  [data-ops-skroll-dold] [data-ops-bottenrad] {
+    transform: translateY(100%);
+    visibility: hidden;
+    transition-delay: 0s, 0s, var(--duration-fast);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ops-skroll-vy] > [data-ops-topprad],
+  [data-ops-skroll-vy] [data-ops-bottenrad] { transition: none; }
+}

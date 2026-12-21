@@ -607,3 +607,5 @@ export { OpsJobb, ORD_JOBB, jobbschemaForSteg } from "./components/OpsJobb.jsx";
 
 /** Kort dialog efter TALK, rubrik, dag och tid. Appen ger onSpara och väljer en synlig kalender. */
 export { OpsTalkPaminnelse } from "./components/OpsTalkPaminnelse.jsx";
+
+export { useOpsNavigeringVidSkroll } from "./components/navigeringVidSkroll.js";

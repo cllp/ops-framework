@@ -121,7 +121,7 @@ function synligBottenrad() {
   const nav = document.querySelector("nav[data-ops-bottenrad]");
   if (!nav) return null;
   const r = nav.getBoundingClientRect();
-  return r.height > 0 && getComputedStyle(nav).display !== "none" ? { top: r.top, flytande: arFlytande(nav) } : null;
+  return r.height > 0 && getComputedStyle(nav).display !== "none" && getComputedStyle(nav).visibility !== "hidden" ? { top: r.top, flytande: arFlytande(nav) } : null;
 }
 
 /**
