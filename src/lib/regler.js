@@ -1196,7 +1196,7 @@ export function tradskiljeTeckenklass(t) {
  * ⛔ VARJE NY UNDERSAMLING ÄR EN NY NYCKEL, UTAN FÖRVAL (`tradar` 0.68.0, `status` #273). En app som inte skickar nyckeln får
  * byte för byte samma regeltext som innan nyckeln fanns, och det mäts mot fixturerna i `rules/__fixturer__/`.
  *
- * @param {{ samtal?: string, meddelanden?: string, last?: string, tradar?: string, status?: string, reaktioner?: string, omrostningsval?: string, omrostningsroster?: string, omnamnanden?: boolean, citat?: boolean, fasta?: string, bilagor?: boolean, bilagaSamling?: string, tyst?: string, amnen?: boolean, projekt?: boolean, flera?: boolean, medlemskap?: string, direkt?: boolean }} [namn]
+ * @param {{ samtal?: string, meddelanden?: string, last?: string, tradar?: string, status?: string, vackutfall?: string, reaktioner?: string, omrostningsval?: string, omrostningsroster?: string, omnamnanden?: boolean, citat?: boolean, fasta?: string, bilagor?: boolean, bilagaSamling?: string, tyst?: string, amnen?: boolean, projekt?: boolean, flera?: boolean, medlemskap?: string, direkt?: boolean }} [namn]
  * @returns {string}
  */
 export function samtalsregelfragment(namn = {}) {
@@ -1211,6 +1211,8 @@ export function samtalsregelfragment(namn = {}) {
    */
   const tradar = namn.tradar === undefined ? null : kontrolleraNamn(namn.tradar, "tradar");
   const status = namn.status === undefined ? null : kontrolleraNamn(namn.status, "status");
+  // ⛔ Väckningens utfall (cllp/lifehub.app#1543): utan namnet är texten byte för byte den förra.
+  const vackutfall = namn.vackutfall === undefined ? null : kontrolleraNamn(namn.vackutfall, "vackutfall");
   const reaktioner = namn.reaktioner === undefined ? null : kontrolleraNamn(namn.reaktioner, "reaktioner");
   // ⛔ OMRÖSTNINGARNA (cllp/lifehub.app#438): två samlingar och ett val, utan förval. Utan dem är texten byte för byte den förra.
   const omrostningsval = namn.omrostningsval === undefined ? null : kontrolleraNamn(namn.omrostningsval, "omrostningsval");
@@ -1220,7 +1222,7 @@ export function samtalsregelfragment(namn = {}) {
   const bilagaSamling = namn.bilagaSamling === undefined ? null : kontrolleraNamn(namn.bilagaSamling, "bilagaSamling");
   const tyst = namn.tyst === undefined ? null : kontrolleraNamn(namn.tyst, "tyst");
   // ⛔ KAN 7: ett namn som är samma som en annan undersamling hade lagt två regler på samma väg. Samma prövning som källan gör.
-  undersamlingskrock({ meddelanden, last, tradar, status, reaktioner, omrostningsval, omrostningsroster, fasta, bilagaSamling, tyst }, "samtalsregelfragment");
+  undersamlingskrock({ meddelanden, last, tradar, status, vackutfall, reaktioner, omrostningsval, omrostningsroster, fasta, bilagaSamling, tyst }, "samtalsregelfragment");
   if (namn.omnamnanden !== undefined && typeof namn.omnamnanden !== "boolean") throw new Error("samtalsregelfragment: omnamnanden är true eller utelämnat.");
   const omnamnanden = namn.omnamnanden === true;
   // ⛔ Meddelandets fält: modellens tre, och `namner` bara när appen slagit på omnämnandena. Utan dem är raden densamma som förut.
@@ -1257,7 +1259,7 @@ export function samtalsregelfragment(namn = {}) {
   const utanDeltagare = SAMTALSFALT.filter((f) => f !== "deltagare");
 
   // ⛔ Versionsraden nämner bara det appen slagit på, så att en app utan de nya nycklarna får samma text som förut.
-  const version = ["0.34.0", ...(tradar ? ["trådar 0.68.0"] : []), ...(status ? ["agentens status"] : []), ...(reaktioner ? ["reaktioner"] : []), ...(omrostningsval ? ["omröstningar"] : []), ...(omnamnanden ? ["omnämnanden"] : []), ...(citat ? ["citat"] : []), ...(fasta ? ["fästa"] : []), ...(bilagor ? ["bilagor"] : []), ...(tyst ? ["tysta notiser"] : []), ...(amnen ? ["ämnen"] : []), ...(projekt ? ["projekt 0.215.0"] : []), ...(flera ? ["flera #1492"] : [])].join(", ");
+  const version = ["0.34.0", ...(tradar ? ["trådar 0.68.0"] : []), ...(status ? ["agentens status"] : []), ...(vackutfall ? ["väckningens utfall"] : []), ...(reaktioner ? ["reaktioner"] : []), ...(omrostningsval ? ["omröstningar"] : []), ...(omnamnanden ? ["omnämnanden"] : []), ...(citat ? ["citat"] : []), ...(fasta ? ["fästa"] : []), ...(bilagor ? ["bilagor"] : []), ...(tyst ? ["tysta notiser"] : []), ...(amnen ? ["ämnen"] : []), ...(projekt ? ["projekt 0.215.0"] : []), ...(flera ? ["flera #1492"] : [])].join(", ");
   // ⛔ Utan `bilagor` är de två raderna ordagrant de som stod här förut, så fixturen för 0.67.0 består.
   // Med `bilagor` prövas MÄRKET på meddelandet. Filens `dataUrl` prövas på bilagedokumentet, inte här.
   // ⛔ MÄRKET HAR SIN FIL, OCH ID:T KAN BÄRA EN (granskningen av PR 307). Ett märke utan fil hade gett en bubbla som säger
@@ -1531,6 +1533,15 @@ export function samtalsregelfragment(namn = {}) {
 `
     : "";
   // Agentens status (#273): bara läsning, servern skriver. Under en tråd läser den som får läsa tråden.
+  const vackutfallsblock = vackutfall
+    ? `
+
+      // Väckningens utfall (cllp/lifehub.app#1543): bara servern skriver (Admin SDK).
+      match /${vackutfall}/{dok} {
+        allow read: if opsISamtal(sid);
+        allow write: if false;
+      }`
+    : "";
   const statusblock = status
     ? `
 
@@ -1577,6 +1588,14 @@ export function samtalsregelfragment(namn = {}) {
           allow write: if false;
         }`
     : "";
+  const tradvackutfall = vackutfall && tradar
+    ? `
+
+        match /${vackutfall}/{dok} {
+          allow read: if opsIGruppchatten(sid);
+          allow write: if false;
+        }`
+    : "";
   const tradblock = tradar
     ? `
 
@@ -1605,7 +1624,7 @@ export function samtalsregelfragment(namn = {}) {
 ${texttak("            ", `tid + '${S}' + mid`)}
             && opsNu(request.resource.data.tid);
           allow update, delete: if false;
-        }${tradstatus}${tradreaktioner}
+        }${tradstatus}${tradvackutfall}${tradreaktioner}
       }`
     : "";
   const bilageblock = bilagaSamling
@@ -1736,7 +1755,7 @@ ${texttak("          ", "mid")}
           && request.resource.data.keys().hasOnly([${lista(LASTFALT)}])
           && request.resource.data.lastTill is int;
         allow delete: if false;
-      }${tradblock}${statusblock}${reaktionsblock}${omrostningsblock}${fastblock}${bilageblock}${tystblock}
+      }${tradblock}${statusblock}${vackutfallsblock}${reaktionsblock}${omrostningsblock}${fastblock}${bilageblock}${tystblock}
     }
 `;
 }

@@ -995,6 +995,12 @@ export function kravTradnamn(namn, vem = "kravTradnamn") {
 /** Dokumentets id under `<status>`. Ett per samtal och tråd. */
 export const AGENTSTATUS_ID = "agent";
 
+/**
+ * Serverns skäl när en väckning inte gick (cllp/lifehub.app#1543). En fast mängd: dokumentet bär aldrig fri text och aldrig något hemligt.
+ * Utfallet står i `<samtal>/{sid}/<vackutfall>/{agentens uid}` (och under en tråd), `{ utfall: "vackt" | "ej", orsak?, mid, tid }`.
+ */
+export const VACKUTFALL_ORSAKER = /** @type {const} */ (["pausad", "andra", "tak", "upptagen", "ingen-vackning", "far-inte-skriva", "fel"]);
+
 /** Agentens lägen, i den ordning de kommer. */
 export const AGENTLAGEN = /** @type {const} */ (["tanker", "skriver"]);
 

@@ -28,6 +28,8 @@ import { AGENTSTATUS_ID, FASTA_TAK, OMROSTNINGSROSTTAK, OMROSTNINGSVALTAK, REAKT
  *   och `OpsMeddelanden` ritar inga trådar. Appen slår på trådarna genom att skicka samma namn som till
  *   `samtalsregelfragment({ tradar })`. Trådens meddelanden ligger under tråden med samma namn som samtalets (`meddelanden`),
  *   eftersom de har samma form och samma regel.
+ * @param {string} [konfig.vackutfall] (cllp/lifehub.app#1543) Samlingsnamnet för väckningens utfall, `<samtal>/{sid}/<vackutfall>/{agentens uid}` och samma under en
+ *   tråd. Samma namn som till `samtalsregelfragment({ vackutfall })`. Utan det visar vyn "Agenten vaknar" som före 1543.
  * @param {string} [konfig.status] (#273) Samlingsnamnet för agentens status, `<samtal>/{sid}/<status>/agent` och samma under en
  *   tråd. ⛔ INGET FÖRVAL, samma skäl som `tradar`: utan det har källan inga statusfunktioner och vyn visar ingen statusrad.
  *   Samma namn som till `samtalsregelfragment({ status })`.
@@ -72,11 +74,11 @@ import { AGENTSTATUS_ID, FASTA_TAK, OMROSTNINGSROSTTAK, OMROSTNINGSVALTAK, REAKT
  * @param {() => number} [konfig.klocka] Förval `Date.now`. Prov byter den.
  */
 export function createSamtalskalla(konfig) {
-  const { kalla, samtal = "samtal", meddelanden = "meddelanden", last = "last", tradar, status, reaktioner, omrostningsval, omrostningsroster, omnamnanden, citat, fasta, bilagor, bilagaSamling, tyst, amnen, projekt, flera, levandeInkorg, sida = 50, klocka = Date.now } = konfig ?? /** @type {any} */ ({});
+  const { kalla, samtal = "samtal", meddelanden = "meddelanden", last = "last", tradar, status, vackutfall, reaktioner, omrostningsval, omrostningsroster, omnamnanden, citat, fasta, bilagor, bilagaSamling, tyst, amnen, projekt, flera, levandeInkorg, sida = 50, klocka = Date.now } = konfig ?? /** @type {any} */ ({});
   if (!kalla || typeof kalla.list !== "function") {
     throw new Error("createSamtalskalla: kalla krävs, en datakälla (createFirestoreSource, createMemorySource).");
   }
-  const frivilliga = Object.fromEntries(Object.entries({ tradar, status, reaktioner, omrostningsval, omrostningsroster, fasta, bilagaSamling, tyst }).filter(([, v]) => v !== undefined));
+  const frivilliga = Object.fromEntries(Object.entries({ tradar, status, vackutfall, reaktioner, omrostningsval, omrostningsroster, fasta, bilagaSamling, tyst }).filter(([, v]) => v !== undefined));
   for (const [falt, v] of Object.entries({ samtal, meddelanden, last, ...frivilliga })) {
     if (typeof v !== "string" || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(v)) {
       throw new Error(`createSamtalskalla: ${falt} "${v}" är inte ett samlingsnamn.`);
@@ -84,7 +86,7 @@ export function createSamtalskalla(konfig) {
   }
   // ⛔ KAN 7 (granskningen av PR 268): samma namn som en annan undersamling hade blandat trådar med meddelanden eller läsmärken.
   // Samma prövning för varje frivillig undersamling (#273 och framåt), med ETT hem: `undersamlingskrock` i lib/samtal.js.
-  undersamlingskrock({ meddelanden, last, tradar, status, reaktioner, omrostningsval, omrostningsroster, fasta, bilagaSamling, tyst }, "createSamtalskalla");
+  undersamlingskrock({ meddelanden, last, tradar, status, vackutfall, reaktioner, omrostningsval, omrostningsroster, fasta, bilagaSamling, tyst }, "createSamtalskalla");
   // ⛔ OMRÖSTNINGARNA ÄR TVÅ SAMLINGAR OCH ETT VAL (cllp/lifehub.app#438). Alternativ utan röster, eller röster utan alternativ, är ingen omröstning.
   if ((omrostningsval === undefined) !== (omrostningsroster === undefined)) throw new Error("createSamtalskalla: omrostningsval och omrostningsroster ges tillsammans, eller inte alls. Samma namn som till samtalsregelfragment.");
   if (omnamnanden !== undefined && typeof omnamnanden !== "boolean") throw new Error("createSamtalskalla: omnamnanden är true eller utelämnat.");
@@ -941,6 +943,26 @@ export function createSamtalskalla(konfig) {
 
   const statusfunktioner = status === undefined ? {} : { status, lasStatus, lasAllaStatus, prenumereraStatus };
 
+  /**
+   * Väckningens utfall (cllp/lifehub.app#1543): ett dokument per agent, skrivet av appens server. Bara en lyssnare: utfallet kommer efter att meddelandet
+   * skickats, så en enda läsning hade missat det. Utan `kalla.subscribe` svarar den `null`, och vyn gör som före utfallet.
+   *
+   * @param {string} sid
+   * @param {{ onData: (rader: any[]) => void, onError: (fel: Error) => void }} lyssnare
+   * @param {{ tid?: string }} [val] `tid`: trådens, annars samtalets.
+   * @returns {(() => void) | null}
+   */
+  function prenumereraVackutfall(sid, lyssnare, val = {}) {
+    kravTradForStatus(val.tid);
+    if (typeof kalla.subscribe !== "function") return null;
+    const vag = val.tid === undefined ? `${samtal}/${sid}/${vackutfall}` : `${samtal}/${sid}/${tradar}/${val.tid}/${vackutfall}`;
+    return kalla.subscribe(vag, undefined, { onData: (rader) => lyssnare.onData(rader.filter((r) => r && typeof r.id === "string")), onError: lyssnare.onError });
+  }
+
+  // Typen är tom: metoderna smalnas fram med `harVackutfall`, och den härledda typen för källan får annars inte plats (TS7056).
+  /** @type {{}} */
+  const vackutfallsfunktioner = vackutfall === undefined ? {} : { vackutfall, prenumereraVackutfall };
+
   /*
    * ══ ⛔ REAKTIONERNA (chattens nattskiva) ═════════════════════════════════════════════════════════════════════════════════
    *
@@ -1263,6 +1285,7 @@ export function createSamtalskalla(konfig) {
     sida,
     ...tradfunktioner,
     ...statusfunktioner,
+    ...vackutfallsfunktioner,
     ...reaktionsfunktioner,
     ...omrostningsfunktioner,
     ...fastfunktioner,
@@ -1313,6 +1336,22 @@ export function createSamtalskalla(konfig) {
  */
 export function harStatus(kalla) {
   return Boolean(kalla) && typeof (/** @type {any} */ (kalla).prenumereraStatus) === "function";
+}
+
+/**
+ * @typedef {object} Vackutfallsfunktioner (cllp/lifehub.app#1543) Det en samtalskälla har när appen skickat `vackutfall`.
+ * @property {string} vackutfall
+ * @property {(sid: string, lyssnare: { onData: (rader: any[]) => void, onError: (fel: Error) => void }, val?: { tid?: string }) => (() => void) | null} prenumereraVackutfall
+ */
+
+/**
+ * Säger källan hur väckningen gick, alltså har appen slagit på den med `vackutfall`?
+ * @template {object} K
+ * @param {K | null | undefined} kalla
+ * @returns {kalla is K & Vackutfallsfunktioner}
+ */
+export function harVackutfall(kalla) {
+  return Boolean(kalla) && typeof (/** @type {any} */ (kalla).prenumereraVackutfall) === "function";
 }
 
 /**
