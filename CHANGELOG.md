@@ -9,6 +9,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.339.0
+
+TALK: flytande källvarningar ligger ovanför arket i stället för över valen. Arket rullar när innehållet inte ryms på skärmen. Del av cllp/lifehub.app#1504.
+
+Gruppens medlemslista har samma åtgärdsmeny för assistenten och övriga agentrader. Skriv till är kvar i menyn och appen kan lägga till åtgärder per agent. Rubriken säger när AI ingår i antalet.
+
+Chatten säger varför en agent inte väcktes. Med `vackutfall` i samtalskällan och regelfragmentet visas "Agenten vaknar" först när appens server skrivit att väckningen gick, och annars ett kort skäl (pausad, tar inte emot väckningar från andra, taket, redan väckt med flera). Utan namnet är allt som förut. Del av cllp/lifehub.app#1543.
+
 ## 0.338.0
 
 Nytt meddelande visar inget skrivfält förrän minst en mottagare är vald (cllp/lifehub.app#1492). De valda står som namn, och med `flera: true` på källan och i samtalsreglerna går det att välja flera. Två eller fler valda blir ett eget samtal med just dem, nyckeln `<grupp>|flera|<sorterade uid>`. Ett sådant samtal kan få ett valfritt namn när det startas och i efterhand av deltagarna. Utan namn visas de andra deltagarnas namn. Gruppchatt, projektchatt och tvåmannasamtal byter inte namn via den vägen. Namnet trimmas och får vara högst 80 tecken, i klienten och i reglerna. Högst sex deltagare, så att reglernas uppslag och vikt ryms. Agenter i Till bär AI-märket, och radens namn är fortfarande agentens namn.
