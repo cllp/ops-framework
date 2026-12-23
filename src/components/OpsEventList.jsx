@@ -282,7 +282,9 @@ function OpsEventListRitad({
         const harDetaljpanel = rader && !h.handelseId && !arRadlank && Boolean(h.details || h.skapadAv || h.ursprung);
         // ⛔ Raden fylls av titelns tryckyta (`::after`), och raden själv är dess positionerade förälder. Under md är knappens egen ruta 44 px (#460),
         // men den negativa marginalen gör att raden inte växer av den: hela raden är ändå tryckytan.
-        const tacker = "after:inset-0 after:rounded-md block max-w-full truncate -my-3 md:my-0";
+        // ⛔ KNAPPENS RUTA VÄXER UPPÅT, INTE NED (cllp/lifehub.app#1640): med lika stor marginal åt båda håll gick den 9 px in i meta-radens länk, så att
+        // ett tryck nära titelns underkant kunde öppna ärendet på GitHub. Marginalerna är tillsammans lika stora som förut, och `pt-3` håller texten kvar på sin rad.
+        const tacker = "after:inset-0 after:rounded-md block max-w-full truncate pt-3 -mt-4.5 -mb-1.5 md:my-0 md:pt-0";
         const rubrik = listradnamn(h.title, ordSprak);
         const titel = h.handelseId && oppnaHandelse ? (
           <HandelseLank id={h.handelseId} oppna={oppnaHandelse} tacker="after:inset-0 after:rounded-md">
@@ -333,6 +335,8 @@ function OpsEventListRitad({
         if (url) {
           meta.push({
             id: "lank",
+            // ⛔ Numret kortas aldrig bort (cllp/lifehub.app#1640): en länk som inte syns går inte att trycka på, och dess yta hamnade under pilen.
+            fast: true,
             innehall: (
               <a
                 href={url}

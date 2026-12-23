@@ -65,7 +65,9 @@ const SLAG = [
   { slag: "sm-knapp", valjare: 'main section[data-yta="knappar"] button:not([aria-label])', min: 4 },
   { slag: "ikonknapp sm", valjare: 'main section[data-yta="knappar"] button[aria-label="Mer"]', min: 1 },
   { slag: "ta bort (kommentar)", valjare: 'section[data-yta="kommentarer"] li button', min: 1 },
-  { slag: "filbilaga", valjare: "a[download]", min: 1 },
+  // ⛔ EN FILBILAGA ÄR EN KNAPP SOM ÖPPNAR EN DIALOG (0.179.0, cllp/lifehub.app#524), inte en `a[download]`: alla typer en kommentar får bära visas,
+  // så nedladdningslänken finns först i dialogen. Väljaren följer formen; kravet att bilagan mäts står kvar (cllp/lifehub.app#1640).
+  { slag: "filbilaga", valjare: 'section[data-yta="kommentarer"] button[data-bilaga-oppna]', min: 1 },
   { slag: "toastens åtgärd", valjare: "[data-toast-atgard] button:not([aria-label])", min: 1 },
 ];
 
@@ -170,7 +172,8 @@ function matIWebblasaren({ tumme, min, overlappMin, tolerans, slag }) {
 /** Layoutbuggarna som beviset planterar: CSS ovanpå ytan. Varje bugg ska göra JUST sitt slag rött. */
 const PLANTERADE = {
   tryckyta: "main button, main a[href] { min-height: 0 !important; height: 20px !important; padding-top: 0 !important; padding-bottom: 0 !important; }",
-  overlapp: "main button[aria-expanded] { right: 60% !important; } main a[href*='/issues/'] { position: relative !important; left: -40px !important; }",
+  // ⛔ Pilen flyttas med `transform` (cllp/lifehub.app#1640): den är inte positionerad i `OpsListrad`, så `right` flyttade ingenting och beviset var blint.
+  overlapp: "main button[aria-expanded] { transform: translateX(-120px) !important; } main a[href*='/issues/'] { position: relative !important; left: -40px !important; }",
 };
 
 if (!fs.existsSync(annanDist ?? path.join(rot, "dist", "index.js"))) {
