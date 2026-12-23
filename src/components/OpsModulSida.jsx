@@ -57,9 +57,11 @@ export function OpsModulSida({ modul, activeHref, hubHref, onNavigate, sprak: sp
   const lage = modulLage([modul], activeHref);
   const aktiv = lage?.del?.id ?? null;
   const rad = useRef(/** @type {HTMLUListElement | null} */ (null));
+  // ⛔ OCKSÅ NÄR RADEN VÄXER (cllp/lifehub.app#1338). Ekonomi ritade fyra delar medan områdena lästes och tio efteråt. Den öppna hade redan rullats in, och de nya sköt ut den ur bild.
+  const raden = modul.hubb.delar.map((d) => `${d.id}:${text(d.namn, sprak)}`).join("|");
   useLayoutEffect(() => {
     rullaInAktiv(rad.current);
-  }, [aktiv]);
+  }, [aktiv, raden]);
   return (
     <OpsModulRam modul={modul} activeHref={activeHref} hubHref={hubHref} hubEtikett={hubEtikett} onNavigate={onNavigate} sprak={sprak} ram={ram} hjalpBas={hjalpBas} atgard={atgard}>
       {/* ⛔ RADENS KLASSER BOR I `modulram.js` (0.83.0), så att Bibliotekets flikrad (`OpsTabs` med `medOrd`) ser ut som den här. */}
