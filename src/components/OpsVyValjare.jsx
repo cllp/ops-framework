@@ -92,7 +92,8 @@ export function OpsVyValjare({ rubrik, vald, poster, onNavigate, menyEtikett }) 
           sideOffset={6}
           aria-label={menyNamn}
           role="menu"
-          className={cx("z-(--z-dropdown) min-w-52 max-w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto p-1", radBehallare())}
+          // (cllp/lifehub.app#1630) Aldrig högre än utrymmet: en lång lista rullar i rutan i stället för att fortsätta under skärmkanten.
+          className={cx("z-(--z-dropdown) max-h-(--radix-popover-content-available-height) min-w-52 max-w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto p-1", radBehallare())}
         >
           <div className="flex flex-col gap-0.5">
             {poster.map((p) => {
