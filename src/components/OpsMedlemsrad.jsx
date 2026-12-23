@@ -21,7 +21,7 @@ const ORD_OPSMEDLEMSRAD = {
 /**
  * En rad i en medlemslista, med EN form för människor, gäster och agenter (cllp/lifehub.app#1456).
  *
- * Avataren till vänster (en agent ritas med `OpsAgentMarke`, fyrkantig med antenn, cllp/lifehub.app#1633), sedan en kolumn: överst namnet följt av små piller, under en dämpad rad.
+ * Avataren till vänster (en människa är rund, en agent ritas med `OpsAgentMarke`, fyrkantig med antenn, cllp/lifehub.app#1633), sedan en kolumn: överst namnet följt av små piller, under en dämpad rad.
  * Raden är lodrätt centrerad mot avataren, också när bara namnet finns.
  *
  * ⛔ PILLREN BÄR ROLLEN, ALDRIG LÖS VERSALTEXT. "OWNER" och "ADMIN" stod som versaler bredvid namnet och bröt till en egen rad när en adress fanns under,
@@ -53,7 +53,7 @@ const ORD_OPSMEDLEMSRAD = {
 export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, utseende, avatarTillagg, agentDok = null, agentVackt = false, sprak, etiketter }) {
   const sprakKontext = useOpsSprak();
   const t = { ...forvalda(ORD_OPSMEDLEMSRAD, sprak ?? sprakKontext), ...definierade(etiketter ?? {}) };
-  const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" agent={agent} utseende={utseende} />;
+  const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" rund={!agent} agent={agent} utseende={utseende} />;
   const harUnder = undertext !== undefined && undertext !== null && undertext !== "" && undertext !== false;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3" data-medlemsrad-form="">
