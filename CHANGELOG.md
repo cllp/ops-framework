@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.341.0
+
+En process går att se: `OpsProcess` ritar stegen i ordning med vad som händer och vem som gör det, lodrätt på telefon och på bredden på dator. Stegen går att dra, flytta med menyn, ta bort och lägga in mellan två andra. Samma komponent för bokföring, en fest eller en deploy. Del av cllp/lifehub.app#1630.
+
 ## 0.340.0
 
 De sista avdelande strecken är borta: mellan rader i listor, tabeller och menyer, under rubrikerna i blad, paneler och chattens huvuden, bredvid chattinfo och på de publika sidorna. Luft och ytans ton skiljer delarna åt. Tabeller har varannan rad tonad. Linjer som bär information står kvar, som citatets markering och slagets färg. Del av cllp/lifehub.app#1312.
