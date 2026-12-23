@@ -4401,6 +4401,8 @@ ned och kapslarna ligger ovanpå, glaset och kontrasten på det pixel för pixel
 valda flikens yta, Verktyg-kortet och en rullning 1 px i taget i Kalendern och Idag där dokumentet inte får rulla och det fasta ska stå still
 (cllp/lifehub.app#1352). `--bilder <mapp>` sparar skärmbilderna.
 
+`scripts/check-sokfokus.mjs` (`npm run check:sokfokus`) mäter cllp/lifehub.app#1315: fokus på Sök i kalendern flyttar inte toppraden, och skalet lägger tillbaka sidan om ett tryck i ett fält högst upp flyttar den. Ett fält som ska ha fokus när det visas får `ref={fokuseraVidVisning}` (`src/lib/stillaFokus.js`) och inte `autoFocus`. Se [docs/qa/1315](docs/qa/1315/README.md).
+
 ## En version per utgivningsomgång
 
 Arbetsgrenen lämnar ett eget fragment i `changelog/kommande/<ärende>.md`, utan att ändra version eller `CHANGELOG.md`. `check-utgivningsgren` i `npm run check` jämför de tre versionsfälten och ändringsloggen med PR:ens verkliga bas och fäller direkta ändringar. På main får utgivaren köra `npm run stampla -- X.Y.Z` för att samla fragmenten och synka versionerna inför befintliga Publish. De tidigare vakterna för låsversion och utgivna taggrubriker står kvar. Se [ändringsfragmenten](changelog/README.md) för arbetssättet.
