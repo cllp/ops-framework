@@ -39,13 +39,15 @@ const ROLLORDNING = /** @type {Record<string, number>} */ ({ agare: 0, admin: 1,
  * @property {string} id Agentens userId, `agentId(groupId)` för gruppens egen.
  * @property {string} namn
  * @property {"aktiv"|"avstangd"} status
+ * @property {string} [bild] (cllp/lifehub.app#1633) Agentens egen bild, ur medlemsraden. Ritas i märket, med antennen kvar.
  * @property {boolean} [konto]
+ * @property {import("./agentutseende.js").Agentutseende} [utseende] (cllp/lifehub.app#1633) Agentens valda ikon och färg, ur medlemsraden.
  * @property {"agare"|"admin"|"medlem"|"gast"} [roll]
  * @property {string} [undertext] (0.333.0, lifehub.app#1456) `konto`: agenten har också ett inloggningskonto (pillret Konto). `roll`: en roll utöver AI (pillret Ägare, Admin eller Gäst). Raden under namnet: "Din AI", "Agent för Maja", "Gruppens nyckel". Appen vet vems agenten är; `medlemsinfo` sätter den inte.
  */
 
 /**
- * @param {ReadonlyArray<{ userId?: string, groupId?: string, roll?: string, typ?: string, status?: string, namn?: string, bild?: string, epost?: string }>} medlemskap Rader ur `memberships`.
+ * @param {ReadonlyArray<{ userId?: string, groupId?: string, roll?: string, typ?: string, status?: string, namn?: string, bild?: string, epost?: string, utseende?: import("./agentutseende.js").Agentutseende }>} medlemskap Rader ur `memberships`.
  * @param {string} [groupId] Bara den här gruppens rader. Utelämnad: alla rader räknas som EN grupp, alltså anropas funktionen med en grupps rader.
  * @returns {Medlemsinfo}
  */
@@ -69,7 +71,7 @@ export function medlemsinfo(medlemskap, groupId) {
     if (m.typ === "agent") {
       if ((m.status === "aktiv" || m.status === "avstangd") && !sedda.has(m.userId)) {
         sedda.add(m.userId);
-        agenter.push({ id: m.userId, namn: typeof m.namn === "string" ? m.namn : "", status: m.status });
+        agenter.push({ id: m.userId, namn: typeof m.namn === "string" ? m.namn : "", status: m.status, ...(m.bild ? { bild: m.bild } : {}), ...(m.utseende ? { utseende: m.utseende } : {}) });
       }
       continue;
     }

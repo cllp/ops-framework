@@ -491,6 +491,20 @@ export function AgentIkon({ size = 18 }) {
 }
 
 /**
+ * Antennen på en agents märke (cllp/lifehub.app#1633). Ritas i rutans egna koordinater och sticker ut ovanför den (29 procent av sidan), utan att ta
+ * plats i layouten. Färgen är föräldrens textfärg. ⛔ Lucide har ingen lös antenn, därför ritad här. Golven i px håller den synlig vid 20 px.
+ * @param {{ sida: number }} props
+ */
+export function AgentAntenn({ sida }) {
+  return (
+    <svg aria-hidden="true" data-agentantenn="" width={sida} height={sida} viewBox={`0 0 ${sida} ${sida}`} className="pointer-events-none absolute inset-0 overflow-visible">
+      <line x1={sida * 0.77} y1={sida * 0.08} x2={sida * 0.85} y2={-sida * 0.19} stroke="currentColor" strokeWidth={Math.max(1.5, sida * 0.06)} strokeLinecap="round" />
+      <circle cx={sida * 0.85} cy={-sida * 0.2} r={Math.max(2, sida * 0.09)} fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
  * Veckonummer (0.36.0, #179 F1). SS `CalendarViewToolbar.jsx` ritar knappen med `Hash`.
  * @param {{ size?: number }} props
  */

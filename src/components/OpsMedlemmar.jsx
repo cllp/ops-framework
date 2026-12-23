@@ -238,7 +238,7 @@ export function OpsMedlemmar({
             const kanTaBortAgent = inbjuden && !jag && Boolean(onTaBortAgent) && (medlemskap.agentAv === migUid || leder);
             return (
               <OpsListRow key={medlemskap.id}>
-                <OpsIdentity name={visningsnamn} seed={medlemskap.userId} imageUrl={medlemskap.bild || undefined} size="sm" />
+                <OpsIdentity name={visningsnamn} seed={medlemskap.userId} imageUrl={medlemskap.bild || undefined} size="sm" agent={agent} utseende={medlemskap.utseende} />
                 {agare ? (
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className={cx("min-w-0", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>

@@ -50,7 +50,7 @@ export const CHATTINFO_TEXTER = /** @type {Record<keyof typeof ORD_CHATTINFO, st
  * (`lankarI`), de lagras inte igen.
  *
  * @param {object} props
- * @param {ReadonlyArray<{ userId: string, namn?: string, bild?: string, typ?: string }>} [props.medlemmar]
+ * @param {ReadonlyArray<{ userId: string, namn?: string, bild?: string, typ?: string, utseende?: import("../lib/agentutseende.js").Agentutseende }>} [props.medlemmar]
  * @param {ReadonlyArray<{ id?: string, namn?: string, typ?: string, dataUrl?: string, tecken?: number }> | null} [props.bilagor]
  *   `null` betyder att de inte hämtats än. En tom lista betyder att det inte finns några.
  * @param {boolean} [props.bilagorFler]
@@ -110,7 +110,7 @@ export function OpsChattinfo({ medlemmar = [], bilagor = null, bilagorFler = fal
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {personer.map((p) => (
                 <li key={p.userId} data-chattinfo-medlem={p.userId} className="flex items-center gap-2">
-                  <OpsIdentity name={namnFor(p.userId)} seed={p.userId} imageUrl={p.bild} size="sm" rund />
+                  <OpsIdentity name={namnFor(p.userId)} seed={p.userId} imageUrl={p.bild} size="sm" rund agent={p.typ === "agent"} utseende={p.utseende} />
                   {p.typ === "agent" ? (
                     <span className="min-w-0 flex-1 text-etikett text-ink">
                       <OpsAgentVaken

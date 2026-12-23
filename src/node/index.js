@@ -89,6 +89,8 @@ export { PLATSFALT_FORVALTAD, FORVALTNINGSFALT, platsnyckel, platsnamnFel, byggF
  * andra sanning om vad ett meddelande är, och huvudingången drar in React. Filerna är rena.
  */
 export { AGENT_NAMN, agentId, agentMedlemskap } from "../lib/grupp.js";
+export { AGENT_IKONER, AGENT_FARGER, AGENT_FARGTOKEN, AGENT_FORVALSFARG, agentutseende } from "../lib/agentutseende.js";
+export { AGENT_IKONNAMN, AGENT_FARGNAMN } from "../lib/agentnamn.js";
 /*
  * ⛔ EN TEXTFIL I CHATTEN (0.246.0, cllp/lifehub.app#903). En lång inklistring blir en textbilaga, och agenten läser den som en del av meddelandet.
  * Servern känner igen en textbilaga med samma funktion som bubblan (`arTextbilaga`), i stället för en egen lista över vilka typer som är text.

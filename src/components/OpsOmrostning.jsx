@@ -50,15 +50,17 @@ const omrostningstextFel = (text, max, t) => (text.trim().length > max ? (t.omro
 /**
  * Ansiktena för dem som röstat, högst `OMROSTNING_ANSIKTEN` och sedan "+N".
  *
- * @param {{ roster: ReadonlyArray<string>, namnFor: (uid: string) => string, bildFor?: (uid: string) => string | undefined }} props
+ * @param {{ roster: ReadonlyArray<string>, namnFor: (uid: string) => string, bildFor?: (uid: string) => string | undefined,
+ *   agentFor?: (uid: string) => ({ utseende?: import("../lib/agentutseende.js").Agentutseende } | null) }} props `agentFor` ger ett svar för en agent och `null` för en människa.
  */
-export function OpsOmrostningAnsikten({ roster, namnFor, bildFor }) {
+export function OpsOmrostningAnsikten({ roster, namnFor, bildFor, agentFor }) {
   if (!roster.length) return null;
   return (
-    <span aria-hidden="true" data-ansikten="" className="relative flex shrink-0 items-center -space-x-1.5 [&>*]:rounded-full [&>*]:ring-2 [&>*]:ring-surface">
-      {roster.slice(0, OMROSTNING_ANSIKTEN).map((u) => (
-        <OpsIdentity key={u} name={namnFor(u)} seed={u} imageUrl={bildFor?.(u)} size="xs" rund />
-      ))}
+    <span aria-hidden="true" data-ansikten="" className="relative flex shrink-0 items-center -space-x-1.5 [&>*]:rounded-full [&>*]:ring-2 [&>*]:ring-surface [&>[data-agentmarke]]:rounded-[30%]">
+      {roster.slice(0, OMROSTNING_ANSIKTEN).map((u) => {
+        const agent = agentFor?.(u);
+        return <OpsIdentity key={u} name={namnFor(u)} seed={u} imageUrl={bildFor?.(u)} size="xs" rund agent={Boolean(agent)} utseende={agent?.utseende} />;
+      })}
       {roster.length > OMROSTNING_ANSIKTEN ? (
         <span data-fler-ansikten="" className="inline-flex size-5 items-center justify-center bg-sunken text-mikro font-medium text-ink-secondary">
           +{roster.length - OMROSTNING_ANSIKTEN}
@@ -90,6 +92,7 @@ export function OpsOmrostningAnsikten({ roster, namnFor, bildFor }) {
  *   antalRostande: number,
  *   namnFor: (uid: string) => string,
  *   bildFor?: (uid: string) => string | undefined,
+ *   agentFor?: (uid: string) => ({ utseende?: import("../lib/agentutseende.js").Agentutseende } | null),
  *   onRosta?: (alternativId: string) => void,
  *   laddad?: boolean,
  *   last?: boolean,
@@ -112,6 +115,7 @@ export function OpsOmrostning({
   antalRostande,
   namnFor,
   bildFor,
+  agentFor,
   onRosta,
   laddad = true,
   last = false,
@@ -186,7 +190,7 @@ export function OpsOmrostning({
                 </span>
               ) : null}
               <span aria-hidden="true" className="relative min-w-0 flex-1 text-etikett wrap-anywhere">{a.text}</span>
-              <OpsOmrostningAnsikten roster={roster} namnFor={namnFor} bildFor={bildFor} />
+              <OpsOmrostningAnsikten roster={roster} namnFor={namnFor} bildFor={bildFor} agentFor={agentFor} />
               <span aria-hidden="true" data-antal="" className="relative shrink-0 text-meta tabular-nums text-ink-secondary">{a.antal}</span>
             </>
           );

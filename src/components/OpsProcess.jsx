@@ -36,7 +36,7 @@ import { useKortdragning } from "./useKortdragning.js";
  * @property {string} [text] Vad som händer, en mening.
  * @property {string} [vem] Vem som gör det.
  * @property {boolean} [vemSaknas] Sant när `vem` säger att någon fattas. Raden får accentfärgen.
- * @property {import("react").ReactNode} [marke] Den som gör det, som bild: `OpsIdentity` i storleken `md`.
+ * @property {import("react").ReactNode} [marke] Den som gör det, som bild: `OpsIdentity` i storleken `md`. En agent ges `agent` och `utseende`, och ritas med antenn (cllp/lifehub.app#1633).
  * @property {import("react").ComponentType<{ size?: number }>} [ikon] En ikon på en lugn platta, när ingen person eller agent gör steget. `marke` väger tyngre.
  * @property {{ text: string, ton?: import("react").ComponentProps<typeof OpsPill>["tone"] }} [lage] Ett piller, till exempel hur många som pågår.
  * @property {import("react").ReactNode} [innehall] Något under steget, till exempel det som ligger där just nu. Ritas inte i ändra-läget.

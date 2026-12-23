@@ -23,6 +23,7 @@ import { splitInline, utanLankar } from "../lib/markdown.js";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
+import { OpsAgentMarke } from "./OpsAgentMarke.jsx";
 import { OpsOmrostning } from "./OpsOmrostning.jsx";
 import { OpsPill } from "./OpsPill.jsx";
 import { NAMN_SAKNAS } from "../lib/personnamn.js";
@@ -107,6 +108,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [epost] Medlemskapets adress (0.234.0, cllp/lifehub.app#861). Ritas inte längre som namn åt andra (0.324.0, #1334): namnet saknas visas som "Ny medlem".
  * @property {string} [typ]
  * @property {string} [status]
+ * @property {import("../lib/agentutseende.js").Agentutseende} [utseende] (cllp/lifehub.app#1633) Agentens valda ikon och färg. Saknas den ritas förvalet, med antenn.
  * @property {string} [agentAv] (ADR 0002 skiva 4, cllp/lifehub.app#1415) Ägarens uid på en inbjuden agent. En sådan agent är någons, inte gruppens: ägaren startar ett samtal med den,
  *   andra bara när `andraFarSkrivaPrivat` är på (#1430). Där en agent har sin etikett står "Namn, agent för Ägare" när ägaren är medlem.
  * @property {boolean} [andraFarSkrivaPrivat] (#1430) Växeln på en inbjuden agents medlemskap: andra i gruppen får skriva privat till agenten. Av som förval.
@@ -1259,7 +1261,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
     if (r.samtal.slag === "projekt") return <OpsIdentity name={rubrikFor(r)} seed={r.samtal.id} size={storlek} icon={MappIkon} />;
     if (r.samtal.slag === "flera") return <OpsIdentity name={rubrikFor(r)} seed={r.samtal.id} size={storlek} icon={GruppIkon} />;
     const m = namn.get(r.motpart ?? "");
-    if (r.samtal.slag === "agent") return <OpsIdentity name={m?.namn || t.agent} seed={r.motpart ?? "agent"} size={storlek} icon={AgentIkon} rund />;
+    if (r.samtal.slag === "agent" || m?.typ === "agent") return <OpsIdentity name={m?.namn || t.agent} seed={r.motpart ?? "agent"} imageUrl={m?.bild || undefined} size={storlek} agent utseende={m?.utseende} />;
     return <OpsIdentity name={namnFor(r.motpart ?? "")} seed={r.motpart ?? ""} imageUrl={m?.bild || undefined} size={storlek} rund />;
   };
   /** @param {typeof rader[number]} r */
@@ -1434,7 +1436,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                       >
                         <span className="relative shrink-0">
                           <span aria-hidden="true" className="inline-flex">
-                            <OpsIdentity name={m?.namn || t.agent} seed={post.agent} size="md" icon={AgentIkon} rund />
+                            <OpsIdentity name={m?.namn || t.agent} seed={post.agent} imageUrl={m?.bild || undefined} size="md" agent utseende={m?.utseende} />
                           </span>
                           <OpsCountBadge count={post.olasta} fler={post.olastaFler} text={t.olastaText} placement="corner" />
                         </span>
@@ -1562,7 +1564,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             agent={nyAgent}
             utkast={nyttUtkast}
             samtalsprops={{ postkort, onStoppaAgent, namnFor, medlemmar, sprak, texter: t, onBifoga, franBiblioteket, mejl, onVisaAgent, onForslag, onRedigera, meddelandeHref, flerOmnamnbara, talIFaltet }}
-            marke={<OpsIdentity name={namn.get(nyAgent)?.namn || t.agent} seed={nyAgent} size="md" icon={AgentIkon} rund />}
+            marke={<OpsIdentity name={namn.get(nyAgent)?.namn || t.agent} seed={nyAgent} imageUrl={namn.get(nyAgent)?.bild || undefined} size="md" agent utseende={namn.get(nyAgent)?.utseende} />}
             onTillbaka={() => valj(null, { agent: nyAgent })}
             onSkapat={(s, m) => {
               laggIn(s, m);
@@ -1578,7 +1580,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             agent={listadAgent}
             agentnamn={namnFor(listadAgent)}
             underrad={agentensRad(listadAgent)}
-            marke={<OpsIdentity name={namn.get(listadAgent)?.namn || t.agent} seed={listadAgent} size="md" icon={AgentIkon} rund />}
+            marke={<OpsIdentity name={namn.get(listadAgent)?.namn || t.agent} seed={listadAgent} imageUrl={namn.get(listadAgent)?.bild || undefined} size="md" agent utseende={namn.get(listadAgent)?.utseende} />}
             rader={rader.filter((r) => r.samtal.slag === "agent" && r.motpart === listadAgent)}
             texter={t}
             locale={locale}
@@ -2133,7 +2135,7 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
                 )}
               >
                 <span aria-hidden="true" className="inline-flex shrink-0">
-                  {m.typ === "agent" ? <OpsIdentity name={visat} seed={m.userId} size="sm" icon={AgentIkon} rund /> : <OpsIdentity name={visat} seed={m.userId} imageUrl={m.bild || undefined} size="sm" rund />}
+                  {m.typ === "agent" ? <OpsIdentity name={visat} seed={m.userId} imageUrl={m.bild || undefined} size="sm" agent utseende={m.utseende} /> : <OpsIdentity name={visat} seed={m.userId} imageUrl={m.bild || undefined} size="sm" rund />}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{visat}</span>
                 {m.typ === "agent" ? <OpsPill tone="info">AI</OpsPill> : null}
@@ -2430,7 +2432,9 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
               }}
               className={cx("flex min-h-11 cursor-pointer items-center gap-2 rounded-base px-2 text-etikett text-ink", i === aktiv ? "bg-hover" : "")}
             >
-              <span className="text-ink-muted">{k.typ === "agent" ? <AgentIkon size={14} /> : k.typ === "alla" ? <GruppIkon size={14} /> : "@"}</span>
+              <span aria-hidden="true" className="flex w-5 shrink-0 justify-center text-ink-muted">
+                {k.typ === "agent" ? <OpsAgentMarke name={k.namn} utseende={/** @type {any} */ (k).utseende} imageUrl={/** @type {any} */ (k).bild} size="xs" /> : k.typ === "alla" ? <GruppIkon size={14} /> : "@"}
+              </span>
               {k.typ === "agent" ? (
                 <OpsAgentVaken
                   namn={k.namn}
@@ -2879,6 +2883,8 @@ function Bibliotekvaljare({ kalla, texter: t, onStang, onValt, onLank }) {
  * @property {string} userId Det som skrivs i `namner` när personen nämns, samma sort id som en medlems.
  * @property {string} [namn] Namnet i listan. Utan det slås id:t upp som för en medlem (`namnFor`).
  * @property {string} [typ] Förval "agent".
+ * @property {import("../lib/agentutseende.js").Agentutseende} [utseende] (cllp/lifehub.app#1633) Agentens valda ikon och färg.
+ * @property {string} [bild] Agentens egen bild.
  */
 
 /**
@@ -2901,12 +2907,12 @@ function omnamnandeFor(kalla, slag, medlemmar, uid, namnFor, fler, deltagare) {
   const iSamtalet = slag === "flera" ? new Set(deltagare ?? []) : null;
   const kandidater = (medlemmar ?? [])
     .filter((m) => m && m.userId !== uid && (m.status ?? "aktiv") === "aktiv" && (!iSamtalet || iSamtalet.has(m.userId)))
-    .map((m) => ({ uid: m.userId, namn: namnFor(m.userId), typ: m.typ ?? "person" }));
+    .map((m) => ({ uid: m.userId, namn: namnFor(m.userId), typ: m.typ ?? "person", utseende: m.utseende, bild: m.bild }));
   const finns = new Set([uid, ...kandidater.map((k) => k.uid)]);
   for (const o of fler ?? []) {
     if (!o || typeof o.userId !== "string" || o.userId === "" || finns.has(o.userId)) continue;
     finns.add(o.userId);
-    kandidater.push({ uid: o.userId, namn: o.namn?.trim() || namnFor(o.userId), typ: o.typ ?? "agent" });
+    kandidater.push({ uid: o.userId, namn: o.namn?.trim() || namnFor(o.userId), typ: o.typ ?? "agent", utseende: o.utseende, bild: o.bild });
   }
   // (#1492) @alla hör till gruppens rum. I ett samtal med flera når ett @ bara deltagarna, och @alla hade lovat hela gruppen.
   return { kandidater, alla: slag !== "flera" };
@@ -4002,6 +4008,7 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
   const sprak = typeof locale === "string" && locale ? (locale.startsWith("en") ? "en" : "sv") : kontextsprak;
   const medlemsbild = (/** @type {string} */ id) => (medlemmar ?? []).find((m) => m.userId === id)?.bild || undefined;
   const medlemstyp = (/** @type {string} */ id) => (medlemmar ?? []).find((m) => m.userId === id)?.typ;
+  const medlemsutseende = (/** @type {string} */ id) => (medlemmar ?? []).find((m) => m.userId === id)?.utseende;
   /*
    * ⛔ EN INBJUDEN AGENT SÄGER VEMS DEN ÄR (ADR 0002 skiva 4, cllp/lifehub.app#1415): ", agent för Anna" efter namnet, på namnraden bredvid
    * agentens ikon. Namnet ur ägarens medlemskap, och ingenting när ägaren inte är medlem. Text i samma span som namnet, inget nytt element.
@@ -4113,12 +4120,12 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
                           data-visa-agent={m.av}
                           aria-label={`${person}, ${texter.oppnaInstallningar}`}
                           onClick={() => onVisaAgent({ id: m.av, namn: person })}
-                          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
-                          <OpsIdentity name={person} seed={m.av} size="sm" icon={AgentIkon} rund />
+                          <OpsIdentity name={person} seed={m.av} imageUrl={medlemsbild(m.av)} size="sm" agent utseende={medlemsutseende(m.av)} />
                         </button>
                       ) : (
-                        <OpsIdentity name={person} seed={m.av} size="sm" icon={AgentIkon} rund />
+                        <OpsIdentity name={person} seed={m.av} imageUrl={medlemsbild(m.av)} size="sm" agent utseende={medlemsutseende(m.av)} />
                       )
                     ) : (
                       <OpsIdentity name={person} seed={m.av} imageUrl={medlemsbild(m.av)} size="sm" rund />
@@ -4209,7 +4216,7 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
                     </span>
                   </form>
                 ) : m.omrostning && omrostning?.pa ? (
-                  <Omrostningskort m={m} omr={omrostning} namnFor={namnFor} bildFor={medlemsbild} texter={texter} />
+                  <Omrostningskort m={m} omr={omrostning} namnFor={namnFor} bildFor={medlemsbild} agentFor={(id) => (medlemstyp(id) === "agent" ? { utseende: medlemsutseende(id) } : null)} texter={texter} />
                 ) : (
                 <MedPostkort text={m.text} postkort={postkort} egen={egen} texter={texter}>
                   {(visad, kort) => (
@@ -5604,9 +5611,9 @@ const omrostningstextFel = (text, max, t) => (text.trim().length > max ? t.omros
  * ⛔ VARJE ALTERNATIV ÄR EN KNAPP med `aria-pressed` och ett namn som säger texten, antalet och om det är ditt val ("Fredag, 3 röster,
  * du har röstat"). Knappen är minst 44 px hög. Stapeln, ansiktena och siffran är `aria-hidden`: namnet säger redan samma sak.
  *
- * @param {{ m: { id: string, text: string }, omr: ReturnType<typeof useOmrostningar>, namnFor: (uid: string) => string, bildFor: (uid: string) => string | undefined, texter: Required<Meddelandetexter> }} props
+ * @param {{ m: { id: string, text: string }, omr: ReturnType<typeof useOmrostningar>, namnFor: (uid: string) => string, bildFor: (uid: string) => string | undefined, agentFor: (uid: string) => ({ utseende?: import("../lib/agentutseende.js").Agentutseende } | null), texter: Required<Meddelandetexter> }} props
  */
-function Omrostningskort({ m, omr, namnFor, bildFor, texter: t }) {
+function Omrostningskort({ m, omr, namnFor, bildFor, agentFor, texter: t }) {
   const las = useOmrostning(omr, m.id);
   const s = las.summa;
   // ⛔ (#742) Bara när listan är läst och hel: taket och dubbletten prövas mot den, och en ofullständig lista är fel underlag.
@@ -5619,6 +5626,7 @@ function Omrostningskort({ m, omr, namnFor, bildFor, texter: t }) {
       antalRostande={s.antalRostande}
       namnFor={namnFor}
       bildFor={bildFor}
+      agentFor={agentFor}
       onRosta={(valId) => omr.rosta(m.id, valId, s.egetVal)}
       laddad={las.laddad}
       kanLaggaTill={kanLaggaTill}

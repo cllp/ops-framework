@@ -383,6 +383,20 @@
   --color-identity-5: #6b4a63;
   --color-identity-6: #5a5f4a;
 
+  /* ─── Agentens märke (cllp/lifehub.app#1633) ──────────────────────────────
+   * Åtta toner som en agents ägare väljer mellan, och den vita ikonen på dem. Samma värden i båda teman: ikonen ligger på plattan och
+   * inte på ytan, så temat ändrar inte kontrasten (`check-kontrast` kräver 3:1). Numrerade som identitetstonerna, i ordningen
+   * `AGENT_FARGER`. */
+  --color-agent-1: #4d8a47;
+  --color-agent-2: #3f6f99;
+  --color-agent-3: #a04f86;
+  --color-agent-4: #b5633f;
+  --color-agent-5: #8e7a4e;
+  --color-agent-6: #2f7f7a;
+  --color-agent-7: #6d5aa8;
+  --color-agent-8: #6b6b6b;
+  --color-on-agent: #ffffff;
+
   /* ─── Gruppmärkets kulör (0.65.0, #265) ───────────────────────────────────
    * En grupp väljer bara KULÖR (0 till 359 grader). Ljusheten och mättnaden
    * står här, en gång per läge, och märket ritas som
