@@ -372,7 +372,7 @@ export function KartaInfo({ titel, beskrivning, lager, vald, uppe, onUppe, onOve
 function InfoLagerlista({ lager, texter }) {
   if (!lager.length) return <p className="m-0 text-etikett text-ink-secondary" data-karta-info-lager-tomt="">{texter.lagerTomt}</p>;
   return (
-    <ul className="m-0 flex list-none flex-col divide-y divide-line p-0" data-karta-info-lager="">
+    <ul className="m-0 flex list-none flex-col gap-1 p-0" data-karta-info-lager="">
       {lager.map((l) => (
         <li key={l.typ || "__utan-typ"} className="flex min-h-11 items-center gap-3 py-2">
           <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full" style={{ background: l.farg ? `var(--color-karta-${l.farg})` : "var(--color-accent)" }} />

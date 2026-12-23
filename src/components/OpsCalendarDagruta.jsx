@@ -475,7 +475,7 @@ function Pillerrad({ markerade, vald, ryms, dolda }) {
             // Kanten är 1 px och luften över och under 0 i stället för 1: pillret är lika högt som ett vanligt, så att veckans rutor inte växer av ett förslag.
             arPreliminar(p)
               ? cx("border border-dashed bg-transparent py-0", vald ? "border-ink text-ink" : cx("text-ink-secondary", postklasser(p).ring))
-              : cx("py-px", vald ? "bg-ink/15 text-ink" : cx("border-l-3 bg-ink-secondary/15 text-ink-secondary", postklasser(p).kant)),
+              : cx("py-px", vald ? "bg-ink/15 text-ink" : cx("border-l-3 bg-ink-secondary/15 text-ink-secondary", postklasser(p).kant)), // streck-ok: Slagets färg på pillret, information och inte en avdelare.
           )}
         >
           {p.title}

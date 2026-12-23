@@ -240,9 +240,9 @@ function Tabell({ tabell, o }) {
         <table className="w-full border-collapse text-left text-etikett">
           <tbody>
             {tabell.rader.map((rad, r) => (
-              <tr key={r}>
+              <tr key={r} className="odd:bg-hover">
                 {rad.map((c, k) => (
-                  <td key={k} className="whitespace-pre-wrap border-b border-line px-2 py-1 align-top text-ink">
+                  <td key={k} className="whitespace-pre-wrap px-2 py-1 align-top text-ink">
                     {c}
                   </td>
                 ))}

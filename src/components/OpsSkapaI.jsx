@@ -60,7 +60,7 @@ export function OpsSkapaI({
             "sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100vw---spacing(8))] sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-card sm:pb-0",
           )}
         >
-          <div className="border-b border-line px-4 py-3">
+          <div className="px-4 py-3">
             <Dialog.Title className="m-0 text-rubrik text-ink">{rubrik}</Dialog.Title>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 py-2">
@@ -85,7 +85,7 @@ export function OpsSkapaI({
             ))}
             {tom ? <p className="m-0 px-3 py-6 text-center text-etikett text-ink-muted">{tomText}</p> : null}
           </div>
-          <div className="flex justify-end border-t border-line px-2 py-2">
+          <div className="flex justify-end px-2 py-2">
             <Dialog.Close className="inline-flex min-h-11 cursor-pointer items-center rounded-base px-4 text-etikett font-medium text-ink-secondary transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
               {avbrytEtikett}
             </Dialog.Close>

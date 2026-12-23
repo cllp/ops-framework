@@ -292,14 +292,14 @@ export function OpsShareChart({ segments, ariaLabel, empty = null }) {
                   på ett id, och ett id som bara finns ibland är en trasig
                   referens i uppläsningen varje gång raden är stängd.
 
-                  ⛔ Indraget är en kantlinje och inte ett pixelmått som låtsas
+                  ⛔ Indraget är en tonad yta och inte ett pixelmått som låtsas
                   linjera med etiketten. Ett mått som "nästan" linjerar ser ut som
-                  ett fel; en linje säger "det här hör till raden ovanför". */}
+                  ett fel; ytan säger "det här hör till raden ovanför" (ingen linje, cllp/lifehub.app#1312). */}
               {harDetaljer ? (
                 <div
                   id={panelId}
                   hidden={!oppen}
-                  className={cx("mt-1 mb-2 ml-3 border-l-2 border-line pl-3 text-etikett text-ink-secondary", SVANS_MARGINAL)}
+                  className={cx("mt-1 mb-2 ml-3 rounded-md bg-hover px-3 py-2 text-etikett text-ink-secondary", SVANS_MARGINAL)}
                 >
                   {b.details}
                 </div>

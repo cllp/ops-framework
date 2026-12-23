@@ -867,12 +867,12 @@ export function OpsGastLista({ gaster, personer, platser, harRostat = [], onBjud
                   {oppen ? (
                     <>
                       {p.namn ? <span {...(personTelefon ? { "data-gast-telefon": "" } : { "data-gast-epost": "" })} className="min-w-0 text-meta text-ink-muted wrap-anywhere">{kontakt}</span> : null}
-                      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                      <ul className="m-0 flex list-none flex-col gap-3 p-0">
                         {p.inbjudningar.map((i) => {
                           const istatus = /** @type {keyof typeof STATUSTON} */ (i.status ?? "vantar");
                           const aterkallad = istatus === "aterkallad";
                           return (
-                            <li key={i.id} data-gast-inbjudan={i.id} data-gast-omfang={i.omfang.slag} data-gast-status={istatus} className="flex min-w-0 flex-col gap-2 border-t border-line pt-2">
+                            <li key={i.id} data-gast-inbjudan={i.id} data-gast-omfang={i.omfang.slag} data-gast-status={istatus} className="flex min-w-0 flex-col gap-2 pt-2">
                               <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                 <span data-gast-omfangstext="" className="min-w-0 text-etikett text-ink-secondary wrap-anywhere">{omfangText(i.omfang, i.titel)}</span>
                                 <span className="flex flex-wrap items-center gap-1">
@@ -935,7 +935,7 @@ export function OpsGastLista({ gaster, personer, platser, harRostat = [], onBjud
                         })}
                       </ul>
                       {(onAterkallaAlla && harAktiv) || onRadera || (onGorTillMedlem && !personTelefon) ? (
-                        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 pt-2">
                           {onGorTillMedlem && !personTelefon ? (
                             // (0.206.0) Bara med e-postadress: en gäst med bara telefon har ingen adress att bjuda in som medlem.
                             <OpsButton size="sm" variant="secondary" ariaLabel={t.gorTillMedlemNamn.replace("{vem}", vem)} onClick={() => (setBekraftaFel(""), setBekrafta({ slag: "medlem", gastId: p.gastId, epost: kontakt, namn: p.namn ?? "" }))}>

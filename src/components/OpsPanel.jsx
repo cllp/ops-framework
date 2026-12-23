@@ -214,7 +214,7 @@ export function OpsPanelRow({ icon, label, badge, badgeText = "", chevron, onCli
  */
 export function OpsPanelHeader({ title, onBack, backLabel = "Tillbaka", action }) {
   return (
-    <div className="flex items-center gap-1 border-b border-divider px-1 pb-1">
+    <div className="flex items-center gap-1 px-1 pb-1">
       {/* ⛔ INGEN TILLBAKAPIL PÅ ROTEN. En pil som inte går någonstans är ett
           löfte som bryts vid första trycket, och roten HAR ingen förälder. */}
       {onBack ? (
@@ -419,7 +419,7 @@ export function OpsPanel({
               ny sheet. Vyns egen rubrik står i `OpsPanelHeader` inuti, med sin
               tillbakapil bredvid sig.
             */}
-            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-3">
+            <div className="flex shrink-0 items-center justify-between gap-4 px-4 py-3">
               <Dialog.Title className="m-0 text-rubrik text-ink">{label}</Dialog.Title>
               <div className="flex shrink-0 items-center gap-0.5">
                 {/* ⛔ ROTENS `action` HAMNAR HÄR PÅ SMAL SKÄRM, se noten ovanför

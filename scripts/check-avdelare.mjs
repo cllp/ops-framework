@@ -9,7 +9,8 @@ import {granskaAvdelare} from './lib/avdelare.mjs';
 // 0.330.1, årsvyns rubrik utan streck (cllp/lifehub.app#1314): 63 till 62.
 // 0.330.1, chattens skrivfält utan streck ovanför, och inte heller Svarar på eller bilagan (CP 2026-12-16): 62 till 59.
 // #1492: läget nytt har ingen egen rubrikrad med streck på telefon, skalets detaljrad bär den: 59 till 58.
-export const TAK=58;
+// #1312, resten: listor, tabeller, menyer, blad, chattens huvuden och paneler. Kvar är bara motiverade linjer: 58 till 0.
+export const TAK=0;
 const rot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../src/components');
 const filer={};
 function las(dir){for(const d of fs.readdirSync(dir,{withFileTypes:true})){

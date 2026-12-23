@@ -334,7 +334,7 @@ export function OpsTaggFilter({ taggar, valda, onValda, extra, sprak }) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={4} collisionPadding={8} className={cx("z-(--z-dropdown) w-64 max-w-[calc(100vw-1rem)] p-2", radBehallare())}>
-          <div className="flex items-center justify-between gap-2 border-b border-line px-1 pb-2">
+          <div className="flex items-center justify-between gap-2 px-1 pb-2">
             <span className="text-meta font-medium text-ink-secondary">{o.allaTaggar}</span>
             {aktiv ? (
               <button
@@ -373,7 +373,7 @@ export function OpsTaggFilter({ taggar, valda, onValda, extra, sprak }) {
             </div>
           )}
           {extraLista.length > 0 && extra ? (
-            <div className="mt-2 border-t border-line pt-2">
+            <div className="mt-2 pt-2">
               <div className="px-1 pb-1">
                 <span className="text-meta font-medium text-ink-secondary">{extra.rubrik}</span>
               </div>

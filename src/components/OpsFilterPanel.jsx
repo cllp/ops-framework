@@ -516,7 +516,7 @@ export function OpsFilterPanel({
             ))}
 
             {sorting ? (
-              <div className="flex flex-col border-t border-line pt-2">
+              <div className="flex flex-col pt-2">
                 <p className={radRubrikKlass}>
                   {sorting.label}
                 </p>
@@ -527,7 +527,7 @@ export function OpsFilterPanel({
             {/* ⛔ Rensa syns bara när det finns något att rensa. En alltid
                 synlig knapp som inte gör något lär en att den inte gör något. */}
             {aktiva.length > 0 ? (
-              <div className="border-t border-line pt-1">
+              <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => {

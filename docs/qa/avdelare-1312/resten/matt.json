@@ -1,0 +1,709 @@
+{
+ "matt": [
+  {
+   "namn": "listor",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 9,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "listor",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 9,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "listor",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 9,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "listor",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 9,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "filter",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 9,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "filter",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 9,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "filter",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 9,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "filter",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 9,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "taggar",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "taggar",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "taggar",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "taggar",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "skapa-i",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 4,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "skapa-i",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 4,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "skapa-i",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 4,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "skapa-i",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 4,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "panel",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "panel",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "panel",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 4,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "panel",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 4,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "publik",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 6,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "publik",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 6,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "publik",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 7,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "publik",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 7,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "skelett",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 0,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "skelett",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 0,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "skelett",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 0,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "skelett",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 0,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "vaxlare",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 3,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "vaxlare",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 3,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "vaxlare",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 3,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "vaxlare",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 3,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "karta-info",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 1,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "karta-info",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 1,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "karta-info",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 1,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "karta-info",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 1,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-grupp-fasta",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 14,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-grupp-fasta",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 14,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-grupp-fasta",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 49,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-grupp-fasta",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 49,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-sok",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 17,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-sok",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 17,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-sok",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 52,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-sok",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 52,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-agent",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 8,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-agent",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 8,
+   "andrat": false,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-agent",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 44,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-agent",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 44,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chattinfo",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 27,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chattinfo",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 27,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chattinfo",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 38,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chattinfo",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 38,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "gastlista",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 20,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "gastlista",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 20,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "gastlista",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 21,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "gastlista",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 21,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "gastsida",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 19,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "gastsida",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 19,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "gastsida",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 19,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "gastsida",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 19,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "html-versioner",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 15,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "html-versioner",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 15,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "html-versioner",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 38,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "html-versioner",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 38,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "html-vy",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "html-vy",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "html-vy",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "html-vy",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 5,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "kalender-filter",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 784,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "kalender-filter",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 784,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "kalender-filter",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 798,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "kalender-filter",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 798,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "aktivitet",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 12,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "aktivitet",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 12,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "aktivitet",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 25,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "aktivitet",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 25,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "kalendrar",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 57,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "kalendrar",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 57,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "kalendrar",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 42,
+   "andrat": false,
+   "krympta": []
+  },
+  {
+   "namn": "kalendrar",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 42,
+   "andrat": false,
+   "krympta": []
+  },
+  {
+   "namn": "spelrad",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 11,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "spelrad",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 11,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "spelrad",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 11,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "spelrad",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 11,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-trad",
+   "width": 390,
+   "tema": "light",
+   "tryckytor": 8,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-trad",
+   "width": 390,
+   "tema": "dark",
+   "tryckytor": 8,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-trad",
+   "width": 1280,
+   "tema": "light",
+   "tryckytor": 34,
+   "andrat": true,
+   "krympta": []
+  },
+  {
+   "namn": "chatt-trad",
+   "width": 1280,
+   "tema": "dark",
+   "tryckytor": 34,
+   "andrat": true,
+   "krympta": []
+  }
+ ],
+ "fel": []
+}

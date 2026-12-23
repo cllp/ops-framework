@@ -394,7 +394,7 @@ function Redigerare({ utkast, setUtkast, upptagen, fel, ny, onAvbryt, onSpara })
   const sprak = useOpsSprak();
   const Ikon = kalenderIkonKomponent(utkast.ikon);
   return (
-    <div data-kalenderredigerare="" className="flex flex-col gap-3 border-t border-line pt-4">
+    <div data-kalenderredigerare="" className="mt-2 flex flex-col gap-3 pt-4">
       <p className="m-0 text-etikett font-medium text-ink-secondary">{ny ? "Ny kalender" : "Redigera kalender"}</p>
       {fel ? (
         <p role="alert" className="m-0 text-meta text-danger">

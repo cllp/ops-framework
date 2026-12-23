@@ -41,7 +41,7 @@ export function OpsLaddaSkelett({
   return (
     <div role="status" aria-live="polite" aria-busy={!langsam || undefined} data-skelett="" className="min-h-dvh bg-canvas">
       <span className="sr-only">{etikett}</span>
-      <div aria-hidden="true" className="flex h-(--topbar-height) items-center gap-4 border-b border-line bg-surface px-4">
+      <div aria-hidden="true" className="flex h-(--topbar-height) items-center gap-4 bg-surface px-4">
         <div className={`${block} h-8 w-32`} />
         <div className="hidden flex-1 items-center justify-center gap-3 md:flex">
           <div className={`${block} h-4 w-14`} />

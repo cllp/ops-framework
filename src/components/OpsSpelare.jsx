@@ -454,7 +454,7 @@ function Spelrad({ lage }) {
         role="region"
         aria-label={sord("spelarNamn", sprak, { namn: spar.namn })}
         data-ops-spelrad=""
-        className="pointer-events-auto border-t border-line bg-surface md:bg-raised"
+        className="pointer-events-auto bg-surface md:bg-raised"
       >
         <div aria-hidden="true" className="h-0.5 bg-line">
           <div className="h-full bg-accent" style={{ width: `${pos * 100}%` }} />
