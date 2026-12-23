@@ -2659,7 +2659,7 @@
     transition: transform var(--duration-fast) var(--ease-standard), margin-bottom var(--duration-fast) var(--ease-standard), visibility 0s;
   }
   [data-ops-skroll-dold] > [data-ops-topprad] {
-    margin-bottom: calc(var(--safe-top) - var(--ops-skroll-huvud, 0px));
+    margin-bottom: calc(var(--safe-top) - var(--ops-skroll-huvud));
     transform: translateY(-100%);
     visibility: hidden;
     transition-delay: 0s, 0s, var(--duration-fast);
@@ -2674,7 +2674,7 @@
     box-shadow: 0 var(--safe-bottom) 0 var(--color-surface);
   }
   :root:has([data-ops-spelrad]) [data-ops-skroll-dold] main {
-    padding-bottom: calc(var(--safe-bottom) + var(--spelrad-h, 0px) + var(--flytande-skapa-h, 0px));
+    padding-bottom: calc(var(--safe-bottom) + var(--spelrad-h) + var(--flytande-skapa-h));
   }
 }
 @media (width < 48rem) and (height > 31.25rem) {

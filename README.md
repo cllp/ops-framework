@@ -4412,7 +4412,7 @@ På telefon kan toppraden och bottenraden glida undan när man rullar ned och ko
 - Kalenderns månad: `<OpsCalendar navigeringVidSkroll />`.
 - En annan vy: `useOpsNavigeringVidSkroll(ref, pa)` med elementet som faktiskt rullar. Räknar ytan sin höjd med `useFullHeight` får den toppradens plats.
 
-Ett fält i fokus, tangentbordet, en öppen meny, en panel och TALK visar raderna. Det flytande plusset står kvar. `npm run check:navigering-skroll` mäter höjd, tom remsa och lägesbyten i Chromium. Siffror och begränsningar: [docs/qa/1472](docs/qa/1472/README.md).
+Ett fält i fokus, tangentbordet, en öppen meny, en panel och TALK visar raderna. Det flytande plusset står kvar. `scripts/check-navigering-skroll.mjs` (`npm run check:navigering-skroll`) mäter höjd, tom remsa och lägesbyten i Chromium. Siffror och begränsningar: [docs/qa/1472](docs/qa/1472/README.md).
 
 `scripts/check-gruppmedlemmar.mjs` (`npm run check:gruppmedlemmar`) mäter #1508 mot byggt ramverk: fem linjerade rader, AI- och kontomärken, menyval och ingen sidrullning vid 390/1280 px i båda teman. `--dist=<förebygge>` kör samma krav före rättningen.
 
