@@ -3,6 +3,7 @@ import { cx } from "../lib/cx.js";
 import { forvalda } from "../lib/ord.js";
 import { jamforbar, MAX_ALTERNATIVTEXT } from "../lib/samtal.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
+import { fokuseraVidVisning } from "../lib/stillaFokus.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { BockIkon, KryssIkon, PlusIkon } from "./icons.jsx";
 
@@ -248,7 +249,7 @@ export function OpsOmrostning({
             <input
               id={faltId}
               value={nytt}
-              autoFocus
+              ref={fokuseraVidVisning}
               aria-invalid={Boolean(fel || langdFel) || undefined}
               aria-describedby={fel || langdFel ? felId : undefined}
               placeholder={t.nyttAlternativ}

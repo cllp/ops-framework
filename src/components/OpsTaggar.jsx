@@ -7,6 +7,7 @@ import { cx } from "../lib/cx.js";
 import { forvalda } from "../lib/ord.js";
 import { radBehallare, radKlass } from "../lib/radKlass.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
+import { fokuseraVidVisning } from "../lib/stillaFokus.js";
 
 /**
  * Orden i taggkomponenterna, svenska och engelska (0.149.0, cllp/ops-framework#444).
@@ -215,8 +216,8 @@ export function OpsTaggRad({ taggar, kanAndra = false, forslag = [], valda = [],
           skriver ? (
             <span className="pointer-events-auto relative inline-flex">
               <input
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- fältet öppnas av ett tryck på "Lägg till tagg", och fokus ska följa med
-                autoFocus
+                // Fältet öppnas av ett tryck på "Lägg till tagg", och fokus ska följa med.
+                ref={fokuseraVidVisning}
                 value={utkast}
                 maxLength={MAX_TAGGLANGD}
                 aria-label={o.nyTagg}

@@ -48,6 +48,7 @@ import { agentVakenLage, statusDokForAgent, agentenArVackt } from "../lib/agentv
 import { forslagUrData } from "../lib/forslag.js";
 import { rapporteraFel } from "../lib/felrapport.js";
 import { useTangentbordTackt } from "../lib/tangentbord.js";
+import { fokusera, fokuseraVidVisning } from "../lib/stillaFokus.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { LANGTRYCK_KLASS, useLangtryck } from "./useLangtryck.js";
 import { agentId as gruppensAgentId, agentensAgare, arInbjudenAgent, farSkrivaPrivatTillAgent } from "../lib/grupp.js";
@@ -2838,8 +2839,8 @@ function Bibliotekvaljare({ kalla, texter: t, onStang, onValt, onLank }) {
     >
       <input
         type="search"
-        // eslint-disable-next-line jsx-a11y/no-autofocus -- väljaren öppnas av ett tryck för att söka, och fokus ska följa med
-        autoFocus
+        // Väljaren öppnas av ett tryck för att söka, och fokus ska följa med.
+        ref={fokuseraVidVisning}
         value={sok}
         onChange={(e) => setSok(e.target.value)}
         placeholder={t.sokBiblioteket}
@@ -4189,7 +4190,7 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
                       onChange={(e) => setRedigerar({ ...iRedigering, text: e.target.value, fel: null })}
                       maxLength={MAX_MEDDELANDE}
                       rows={3}
-                      autoFocus
+                      ref={fokuseraVidVisning}
                       readOnly={iRedigering.sparar}
                       className="min-h-20 w-full resize-y rounded-base border border-line bg-canvas px-2.5 py-2 text-etikett leading-relaxed text-ink outline-none focus-visible:border-accent"
                     />
@@ -4616,7 +4617,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
               value={utkastNamn}
               onChange={(e) => setUtkastNamn(e.target.value)}
               maxLength={MAX_TRADNAMN}
-              autoFocus
+              ref={fokuseraVidVisning}
               className="min-h-9 min-w-0 flex-1 rounded-base border border-line bg-canvas px-2.5 text-etikett text-ink outline-none focus-visible:border-accent"
             />
             <button
@@ -5692,7 +5693,7 @@ function Omrostningsformular({ onSkicka, onAvbryt, texter: t }) {
         {t.nyOmrostning}
       </h3>
       <label htmlFor={fragaId} className="sr-only">{t.omrostningFraga}</label>
-      <input id={fragaId} value={fraga} autoFocus placeholder={t.omrostningFragaPlats} onChange={(e) => setFraga(e.target.value)} className={faltKlass} />
+      <input id={fragaId} value={fraga} ref={fokuseraVidVisning} placeholder={t.omrostningFragaPlats} onChange={(e) => setFraga(e.target.value)} className={faltKlass} />
       {/* ⛔ Raderna tas aldrig bort i formuläret, så platsen är ett stabilt id. */}
       {alternativ.map((a, i) => (
         <input
@@ -6182,7 +6183,7 @@ function useSokISamtal(alla, logg) {
 function Sokrad({ sok, antal, kanFinnasAldre, texter: t }) {
   const falt = useRef(/** @type {HTMLInputElement | null} */ (null));
   useEffect(() => {
-    falt.current?.focus();
+    fokusera(falt.current);
   }, []);
   return (
     <div data-sokrad="" className="flex shrink-0 flex-col gap-1 border-b border-line px-3 py-2">
