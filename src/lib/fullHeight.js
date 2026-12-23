@@ -113,15 +113,52 @@ export function markeraRullad(el) {
 const RESERV_BOTTEN = 800;
 
 /**
+ * Hur många pixlar en pågående CSS-övergång ännu ska flytta noden i höjdled: slutvärdet minus värdet just nu. 0 utan övergång.
+ *
+ * ⛔ YTAN VÄXER INNAN RADERNA HAR GÅTT KLART (cllp/lifehub.app#1472). Toppraden ger tillbaka sin plats med en övergång. Mättes bara läget just nu växte
+ * ytan först när övergången var slut, och under tiden stod en tom remsa på 56 px längst ned som sedan fylldes i ett ryck (mätt i den byggda appen).
+ * @param {Element | null} nod
+ * @param {"margin-bottom" | "transform"} egenskap
+ * @returns {number}
+ */
+function kvarAttFlytta(nod, egenskap) {
+  if (!nod || typeof nod.getAnimations !== "function") return 0;
+  const overgang = nod.getAnimations().find((a) => "transitionProperty" in a && a.transitionProperty === egenskap);
+  const ramar = overgang?.effect instanceof KeyframeEffect ? overgang.effect.getKeyframes() : [];
+  const slut = ramar[ramar.length - 1];
+  if (!slut) return 0;
+  const nu = getComputedStyle(nod);
+  const kvar = egenskap === "transform" ? forskjutning(String(slut.transform)) - forskjutning(nu.transform) : parseFloat(String(slut.marginBottom)) - parseFloat(nu.marginBottom);
+  return Number.isFinite(kvar) ? kvar : 0;
+}
+
+/**
+ * Hur långt en `transform` har flyttat noden i höjdled.
+ * @param {string} transform
+ */
+function forskjutning(transform) {
+  return transform && transform !== "none" && typeof DOMMatrixReadOnly === "function" ? new DOMMatrixReadOnly(transform).m42 : 0;
+}
+
+/**
  * Bottenraden, om den finns och SYNS. `OpsBottomNav` är `md:hidden`, så på en
  * dator finns noden men har ingen yta: då räknas den som frånvarande.
- * @returns {{ top: number, flytande: boolean } | null} Radens överkant, och om den är den flytande.
+ *
+ * ⛔ EN RAD SOM GLIDIT UNDAN RÄKNAS PÅ SIN PLATS (`undan`, cllp/lifehub.app#1472). Ytan går då ända ned till fönstrets kant, som med den flytande raden,
+ * och bär radens höjd som luft inuti sig. Räknades raden som borta slutade ytan vid den säkra zonen (34 px tom remsa på en iPhone), och luften under
+ * sista raden krympte så att listan hoppade i sitt slut och det flytande plusset låg över sista raden.
+ * @returns {{ top: number, flytande: boolean, undan: boolean } | null} Radens överkant, om den är den flytande och om den har glidit undan.
  */
 function synligBottenrad() {
   const nav = document.querySelector("nav[data-ops-bottenrad]");
   if (!nav) return null;
   const r = nav.getBoundingClientRect();
-  return r.height > 0 && getComputedStyle(nav).display !== "none" ? { top: r.top, flytande: arFlytande(nav) } : null;
+  if (r.height <= 0) return null;
+  const stil = getComputedStyle(nav);
+  if (stil.display === "none") return null;
+  // Också medan raden är på väg tillbaka: ytan krymper när raden är framme, inte före, annars syns en tom remsa där den ska stå.
+  const undan = nav.closest("[data-ops-skroll-dold]") !== null || kvarAttFlytta(nav, "transform") !== 0;
+  return { top: r.top - forskjutning(stil.transform), flytande: undan || arFlytande(nav), undan };
 }
 
 /**
@@ -135,13 +172,14 @@ function arFlytande(nav) {
 /**
  * Skalets spelrad (0.102.0), om den syns. Den ligger fast ovanför bottenraden (på en dator längst ned), och en yta som slutar vid
  * bottenraden hade haft sina nedersta rader under den (granskningen av PR 366, varv 2, MÅSTE 1).
- * @returns {DOMRect | null}
+ * Följer spelraden med när bottenraden glider undan räknas platsen den är på väg till (#1472).
+ * @returns {{ top: number } | null}
  */
 function synligSpelrad() {
   const rad = document.querySelector("[data-ops-spelrad]");
   if (!rad) return null;
   const r = rad.getBoundingClientRect();
-  return r.height > 0 ? r : null;
+  return r.height > 0 ? { top: r.top + Math.max(0, kvarAttFlytta(rad.closest("[data-ops-spelrad-ruta]"), "transform")) } : null;
 }
 
 /**
@@ -207,13 +245,16 @@ export function useFullHeight(ref) {
 
     const measure = () => {
       const rect = el.getBoundingClientRect();
-      const topp = Math.max(0, Math.round(rect.top + (window.scrollY || 0)));
+      // Är toppraden på väg undan räknas toppen den ger när den är framme. På väg tillbaka räknas läget nu, och ytan krymper när raden är framme (#1472).
+      const uppat = Math.min(0, kvarAttFlytta(document.querySelector("[data-ops-topprad]"), "margin-bottom"));
+      const topp = Math.max(0, Math.round(rect.top + (window.scrollY || 0) + uppat));
       const rad = synligBottenrad();
       const fonster = window.innerHeight || window.visualViewport?.height || RESERV_BOTTEN;
       const spelrad = synligSpelrad();
       // ⛔ Ytan slutar vid det som ligger högst av bottenraden och spelraden. `main` har spelradens höjd i sin nedre utfyllnad,
       // så dokumentet blir fortfarande exakt fönstrets höjd och rullar inte ovanpå ytans egen rullning.
-      const kant = Math.min(rad ? rad.top : fonster - sakerBotten(), spelrad ? spelrad.top : Infinity);
+      // Har bottenraden glidit undan har spelraden tagit dess plats, och då är det bara den som tar slut på ytan (#1472).
+      const kant = Math.min(rad?.undan && spelrad ? Infinity : rad ? rad.top : fonster - sakerBotten(), spelrad ? spelrad.top : Infinity);
       const botten = Math.max(0, Math.round(kant));
       // ⛔ DEN FLYTANDE RADEN LIGGER OVANPÅ (cllp/lifehub.app#1351). CP 2026-12-15: "Man skall alltså scrolla hela vägen ner bakom." Ytan
       // går då ända ned till fönstrets kant, `under` px förbi radens överkant, och bär samma sträcka som luft inuti sig (`FULL_HEIGHT_LUFT`).
@@ -233,6 +274,15 @@ export function useFullHeight(ref) {
 
     measure();
     window.addEventListener("resize", planera);
+    // Skalet säger till i samma varv som raderna byter läge. Mäts det genast hinner ingen bildruta målas med den gamla höjden (#1472).
+    window.addEventListener("ops-layout", measure);
+    // ⛔ RADERNA SOM GLIDER UNDAN (cllp/lifehub.app#1472) flyttar toppen utan att någon observerad yta byter storlek. Skalet säger till när läget byts
+    // (`meddelaFullhojdsLayout`), och här mäts igen när övergången är slut eller avbruten. Utan rörelse (reduced motion) räcker skalets besked.
+    const overgick = (/** @type {Event} */ e) => {
+      if (e.target instanceof Element && e.target.matches("[data-ops-topprad],[data-ops-bottenrad],[data-ops-spelrad-ruta]")) planera();
+    };
+    document.addEventListener("transitionend", overgick, true);
+    document.addEventListener("transitioncancel", overgick, true);
     window.addEventListener("orientationchange", planera);
     const vv = window.visualViewport;
     vv?.addEventListener("resize", planera);
@@ -249,6 +299,9 @@ export function useFullHeight(ref) {
 
     return () => {
       window.removeEventListener("resize", planera);
+      window.removeEventListener("ops-layout", measure);
+      document.removeEventListener("transitionend", overgick, true);
+      document.removeEventListener("transitioncancel", overgick, true);
       window.removeEventListener("orientationchange", planera);
       vv?.removeEventListener("resize", planera);
       vv?.removeEventListener("scroll", planera);
@@ -272,4 +325,9 @@ export function useFullHeight(ref) {
     // Kalenderns månadslista). Nu dras höjden bort ur ytans marginal och läggs som luft inuti den, så att sista raden kommer fram ovanför plusset.
     "--fullhojd-plus": mat.rad ? "var(--flytande-skapa-h, 0px)" : "0px",
   });
+}
+
+/** Säger till ytorna att mäta om. Skalet anropar den när raderna glider undan eller kommer tillbaka: då byter ingen observerad yta storlek (#1472). */
+export function meddelaFullhojdsLayout() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("ops-layout"));
 }

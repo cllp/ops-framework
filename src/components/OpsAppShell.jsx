@@ -1,7 +1,10 @@
+import { meddelaFullhojdsLayout } from "../lib/fullHeight.js";
+import { usePanelOppen } from "../lib/panellager.js";
+import { OpsSkrollNavigeringKontext, useSkrollNavigering } from "./navigeringVidSkroll.js";
 import { DoljNarKlar } from "./skapaPanelStatus.js";
 import { OpsDetaljlageKontext, useSmalSkarm } from "./detaljlage.js";
 import { OpsDetaljRad } from "./OpsDetaljRad.jsx";
-import { Children, cloneElement, Component, createContext, Fragment, isValidElement, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Children, cloneElement, Component, createContext, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "react";
 import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import * as Popover from "@radix-ui/react-popover";
@@ -2202,6 +2205,10 @@ function OpsAppShellRitad({
   const [detalj, setDetalj] = useState(/** @type {import("./detaljlage.js").DetaljPost | null} */ (null));
   const smalSkarm = useSmalSkarm();
   const detaljAktiv = detalj !== null && smalSkarm;
+  const skrollPanelOppen = usePanelOppen();
+  const skrollNavigering = useSkrollNavigering(smalSkarm, skrollPanelOppen || detaljAktiv || merOppen || arkOppen || gruppanelOppen || skapaMeny || apparMeny || skapaBottenOppen);
+  // ⛔ LAYOUTEFFEKT (#1472): vyns rullyta får sin nya höjd innan webbläsaren målar, annars syns en bildruta med en tom remsa längst ned.
+  useLayoutEffect(() => meddelaFullhojdsLayout(), [skrollNavigering.dold]);
   const detaljStod = useMemo(
     () => ({
       smal: smalSkarm,
@@ -2954,8 +2961,9 @@ function OpsAppShellRitad({
     <OppnaInspelningKontext.Provider value={oppnaInspelning}>
     <KanSpelaInKontext.Provider value={kanSpelaIn}>
     <OpsDetaljlageKontext.Provider value={detaljStod}>
+    <OpsSkrollNavigeringKontext.Provider value={skrollNavigering.stod}>
     <OpsSkapaGenvagar mal={genvagMal}>
-    <div data-ops-detaljlage={detaljAktiv ? "" : undefined} style={detaljAktiv ? /** @type {any} */ ({ "--bottom-nav-h": "0px", "--bottom-nav-overhang": "0px", "--flytande-skapa-h": "0px" }) : undefined} className="min-h-dvh bg-canvas">
+    <div ref={skrollNavigering.rot} data-ops-skroll-vy={skrollNavigering.aktiv ? "" : undefined} data-ops-skroll-dold={skrollNavigering.dold ? "" : undefined} data-ops-detaljlage={detaljAktiv ? "" : undefined} style={detaljAktiv ? /** @type {any} */ ({ "--bottom-nav-h": "0px", "--bottom-nav-overhang": "0px", "--flytande-skapa-h": "0px" }) : undefined} className="min-h-dvh bg-canvas">
       {/* ⛔ 0.31.2 (CP 2026-09-29 22:33, appen på hemskärmen, iOS standalone med `viewport-fit=cover` och `black-translucent`): HEADERN
           BÖRJAR VID SKÄRMENS ÖVERKANT OCH BÄR SJÄLV DEN SÄKRA ZONEN SOM PADDING (`top-0`, `pt-(--safe-top)`). Före 0.31.2 var den
           `top-(--safe-top)` utan padding: den satt 47 px NED, och remsan ovanför, statusfältets höjd, var otäckt, så sidan
@@ -3666,6 +3674,7 @@ function OpsAppShellRitad({
       ) : null}
     </div>
     </OpsSkapaGenvagar>
+    </OpsSkrollNavigeringKontext.Provider>
     </OpsDetaljlageKontext.Provider>
     </KanSpelaInKontext.Provider>
     </OppnaInspelningKontext.Provider>

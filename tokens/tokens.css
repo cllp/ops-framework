@@ -2645,3 +2645,47 @@
   }
 }
 /* ── SLUT GENERERAT (textstorlek) ── */
+
+/* ─── Navigeringen glider undan när man rullar, på telefon (cllp/lifehub.app#1472). ──────────────────────────────────────────────
+ * `data-ops-skroll-vy` står på skalet medan vyn har valt det (`useOpsNavigeringVidSkroll`), `data-ops-skroll-dold` medan raderna är undan.
+ * Toppraden ger tillbaka sin plats med en negativ marginal (den uppmätta höjden minus den säkra zonen, så att innehållet aldrig hamnar under
+ * klockan). Bottenraden är `fixed` och behöver bara flyttas: `useFullHeight` låter ytan gå till fönstrets kant. `visibility` tar raderna ur
+ * tabbordningen när de är undan. Plusset står kvar där det står (CP 2026-11-02: en knapp som rör sig är en knapp man missar).
+ * Under en spelrad finns ingen rullyta, så den följer med ned till den säkra zonen, och plusset som står på den följer spelraden. */
+@media (width < 48rem) {
+  [data-ops-skroll-vy] > [data-ops-topprad],
+  [data-ops-skroll-vy] [data-ops-bottenrad],
+  :root:has([data-ops-skroll-vy]) [data-ops-spelrad-ruta] {
+    transition: transform var(--duration-fast) var(--ease-standard), margin-bottom var(--duration-fast) var(--ease-standard), visibility 0s;
+  }
+  [data-ops-skroll-dold] > [data-ops-topprad] {
+    margin-bottom: calc(var(--safe-top) - var(--ops-skroll-huvud));
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition-delay: 0s, 0s, var(--duration-fast);
+  }
+  [data-ops-skroll-dold] [data-ops-bottenrad] {
+    transform: translateY(100%);
+    visibility: hidden;
+    transition-delay: 0s, 0s, var(--duration-fast);
+  }
+  :root:has([data-ops-skroll-dold]) [data-ops-spelrad-ruta] {
+    transform: translateY(var(--bottom-nav-h));
+    box-shadow: 0 var(--safe-bottom) 0 var(--color-surface);
+  }
+  :root:has([data-ops-spelrad]) [data-ops-skroll-dold] main {
+    padding-bottom: calc(var(--safe-bottom) + var(--spelrad-h) + var(--flytande-skapa-h));
+  }
+}
+@media (width < 48rem) and (height > 31.25rem) {
+  :root:has([data-ops-skroll-dold]):has([data-ops-spelrad]) [data-ops-flytande-skapa] {
+    transform: translateY(var(--bottom-nav-h));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ops-skroll-vy] > [data-ops-topprad],
+  [data-ops-skroll-vy] [data-ops-bottenrad],
+  :root:has([data-ops-skroll-vy]) [data-ops-spelrad-ruta] {
+    transition: none;
+  }
+}
