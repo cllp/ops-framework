@@ -1,15 +1,39 @@
-# Telefonens navigering vid kalenderskroll, del av lifehub.app#1472
+# Raderna glider undan i kalenderns månad (cllp/lifehub.app#1472)
 
-OpsCalendar har opt-in `navigeringVidSkroll`, av som förval och aktivt endast i månadsläge. Kalenderns verkliga interna rulle registreras med samma exporterade `useOpsNavigeringVidSkroll(ref, pa)` som andra vyer kan använda senare. Skalet äger synligheten; detaljläget vinner. Ingen kalenderbubbla, dagcell eller innehållslayout är ombyggd.
+På telefon glider toppraden och bottenraden undan när man rullar ned i kalenderns månad. De kommer tillbaka när man rullar upp. På dator ändras inget.
+Det är ett val per vy: `OpsCalendar navigeringVidSkroll`, eller `useOpsNavigeringVidSkroll(ref, pa)` för en annan vy med en egen rullyta.
 
-Riktningen kommer från wheel- och touchgester, inte från scrollTop-differenser som en växande rullyta själv kan skapa. Toppradens verkliga höjd mäts. Dess negativa marginal frigör den upptagna platsen medan transform flyttar den visuellt. Dold bottenrad räknas inte som synlig kant av useFullHeight. Höjd och rörelse använder befintlig rulle, säker yta och duration/easing-tokens. Reduced motion tar bort övergången.
+## Mätt i den byggda appen
 
-Fokus och tangentbord visar navigeringen. Redigeringsfält och öppna dialoger hindrar döljning. Skalets menyer, gruppanel och kalenders dagpanel avaktiverar läget. När vyn lämnas eller opt-in tas bort återställs raderna. Dator påverkas inte.
+Appens mätbygge med det här ramverket, Chromium, 390 x 844, riktiga fingerdrag, säker yta 47 px upptill och 34 px nedtill. Ljust och mörkt gav samma tal.
 
-Prov: samma tre syntetiska API-/skalprov mot ren main: två röda, ett grönt. Efter: tre gröna. Befintliga detaljlägets sju prov fortsatt gröna. Typecheck och ramverksbygge gröna. Ingen tung fullsvit körd. Första provstarten utan dependencies föll på nät, och en första baslinjeuppsättning föll på setup-sökväg; inget av dessa räknas som produktprov. Slutlig baslinje kördes med rätt isolerad setup och fellägena gäller uteblivet döljt skal.
+| Läge | Toppraden | Bottenraden | Rullytan | Innerhöjd |
+|---|---|---|---|---|
+| Före | 0 till 103 | 735,6 till 844 | 179 till 844 | 665 |
+| Rullat ned | -103 till 0, dold | 844 till 952,4, dold | 123 till 844 | 721 |
+| Rullat upp | 0 till 103 | 735,6 till 844 | 179 till 844 | 665 |
 
-Byggd app måste dessutom verifiera att kalenderns faktiska innerhöjd ökar utan tom headerplats, att scroll inte oscillerar och att öppna bubblor, focus och vybyte återställer korrekt. Denna QA görs separat före publicering. Inte verifierat på fysisk iPhone här.
+Ytan växer med 56 px, hela toppraden utom den säkra zonen. Ett lägesbyte per gest. Ingen tom remsa i någon bildruta.
 
-Efter oberoende läsning: skalets befintliga usePanelOppen används som huvudkälla för panelblockering. Observern bevakar html också, och öppna portalmenyer/listboxar håller raderna synliga. Ctrl-wheel (pinchzoom) ignoreras. Tre nya regressioner täcker portalmeny/pinchzoom, html-bladmarke och panelregistrering utan portaländring. Totalt 13 riktade prov gröna inklusive detaljlägets sju. Typkontroll, tokenkontroll och exportdokumentation gröna. Dold navigering frigör även main-elementets reserverade bottenpadding, medan säker yta och eventuell spelrad behålls.
+![Före, ned och upp i ljust, före och ned i mörkt](app-390-fore-ned-upp.png)
 
-Byggd app-QA hittade att dold navigering inte ökade kalenderns verkliga höjd: negativ huvudmarginal flyttade geometrin utan att observerade parent/body-storlekar ändrades. Rättat i gemensam useFullHeight, inte i kalenderns CSS. Skalet meddelar efter sitt DOM-layoutbyte (även reduced motion), och mätningen upprepas när navigeringens övergång avslutas eller avbryts. Ny syntetisk regression flyttar ytans faktiska mätrektangel utan resize: röd före, grön efter. Totalt 15 riktade prov gröna. Byggd app måste därefter mätas om; den första QA-körningen var inte grön.
+## Fel i den första versionen, nu rättade
+
+Mätt på samma sätt mot 81d289b4:
+
+- Ytan växte bara 22 px av 56. Den slutade ovanför den säkra zonen, och där stod en tom remsa på 34 px.
+- Medan raderna rörde sig stod en tom remsa på 56 px längst ned, som sedan fylldes i ett ryck.
+- I listans slut låg sista dagen under det flytande plusset, och raderna gick undan fast det inte fanns mer att läsa.
+- Hade man öppnat och stängt gruppmenyn gick raderna inte undan alls. Knappen i toppraden hade kvar fokus.
+- Ett långsamt musklick i ett smalt fönster hamnade bredvid. Vyn flyttade sig 56 px medan musknappen var nere.
+- Med spelraden synlig stod en tom yta under den, där bottenraden satt.
+
+## Prov
+
+- `npm run check:navigering-skroll` mäter mot byggt ramverk i Chromium: ljust, mörkt, långsamt, snabbt, reducerad rörelse, den klassiska raden, spelraden,
+  listans slut, fält, meny, tryck och dator. 11 fall gröna. Mot 81d289b4 är 9 av 11 röda (de två för dator är gröna).
+- `navigering-skroll-1472.test.jsx` och `fullhojd-elementbyte-525.test.jsx`: 17 gröna. Mot 81d289b4 är 6 röda.
+
+## Inte provat
+
+En fysisk iPhone, Safari och skärmläsare. Webbläsaren här är Chromium med påslagen säker yta.

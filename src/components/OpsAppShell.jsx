@@ -4,7 +4,7 @@ import { OpsSkrollNavigeringKontext, useSkrollNavigering } from "./navigeringVid
 import { DoljNarKlar } from "./skapaPanelStatus.js";
 import { OpsDetaljlageKontext, useSmalSkarm } from "./detaljlage.js";
 import { OpsDetaljRad } from "./OpsDetaljRad.jsx";
-import { Children, cloneElement, Component, createContext, Fragment, isValidElement, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Children, cloneElement, Component, createContext, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "react";
 import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import * as Popover from "@radix-ui/react-popover";
@@ -2206,7 +2206,8 @@ function OpsAppShellRitad({
   const detaljAktiv = detalj !== null && smalSkarm;
   const skrollPanelOppen = usePanelOppen();
   const skrollNavigering = useSkrollNavigering(smalSkarm, skrollPanelOppen || detaljAktiv || merOppen || arkOppen || gruppanelOppen || skapaMeny || apparMeny || skapaBottenOppen);
-  useEffect(() => { meddelaFullhojdsLayout(); }, [skrollNavigering.dold]);
+  // ⛔ LAYOUTEFFEKT (#1472): vyns rullyta får sin nya höjd innan webbläsaren målar, annars syns en bildruta med en tom remsa längst ned.
+  useLayoutEffect(() => meddelaFullhojdsLayout(), [skrollNavigering.dold]);
   const detaljStod = useMemo(
     () => ({
       smal: smalSkarm,

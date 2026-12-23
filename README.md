@@ -4407,7 +4407,12 @@ Arbetsgrenen lämnar ett eget fragment i `changelog/kommande/<ärende>.md`, utan
 
 ## Navigering vid skroll på telefon
 
-`OpsCalendar navigeringVidSkroll={true}` aktiverar #1472 endast i månadsläge. Av som förval. Andra vyer kan använda den gemensamma `useOpsNavigeringVidSkroll(ref, pa)` med sin verkliga rullyta. Kräver OpsAppShell, påverkar inte dator eller detaljläge. Skalet återställer vid fokus, tangentbord, panel och vybyte. Inga kalenderbubblor byggs om. Mätning och begränsningar: [docs/qa/1472](docs/qa/1472/README.md).
+På telefon kan toppraden och bottenraden glida undan när man rullar ned och komma tillbaka när man rullar upp (cllp/lifehub.app#1472). Det är ett val per vy, av som förval, och kräver `OpsAppShell`. Dator och detaljläge ändras inte.
+
+- Kalenderns månad: `<OpsCalendar navigeringVidSkroll />`.
+- En annan vy: `useOpsNavigeringVidSkroll(ref, pa)` med elementet som faktiskt rullar. Räknar ytan sin höjd med `useFullHeight` får den toppradens plats.
+
+Ett fält i fokus, tangentbordet, en öppen meny, en panel och TALK visar raderna. Det flytande plusset står kvar. `npm run check:navigering-skroll` mäter höjd, tom remsa och lägesbyten i Chromium. Siffror och begränsningar: [docs/qa/1472](docs/qa/1472/README.md).
 
 `scripts/check-gruppmedlemmar.mjs` (`npm run check:gruppmedlemmar`) mäter #1508 mot byggt ramverk: fem linjerade rader, AI- och kontomärken, menyval och ingen sidrullning vid 390/1280 px i båda teman. `--dist=<förebygge>` kör samma krav före rättningen.
 
