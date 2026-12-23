@@ -9,6 +9,18 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.340.0
+
+De sista avdelande strecken är borta: mellan rader i listor, tabeller och menyer, under rubrikerna i blad, paneler och chattens huvuden, bredvid chattinfo och på de publika sidorna. Luft och ytans ton skiljer delarna åt. Tabeller har varannan rad tonad. Linjer som bär information står kvar, som citatets markering och slagets färg. Del av cllp/lifehub.app#1312.
+
+Toppraden ligger still på iPhone när Sök i kalendern öppnas. Sökfält och andra fält högst upp får fokus utan att sidan dras ned, i Kalendern, Meddelanden, taggar och omröstningar, och flyttas sidan ändå när man trycker i ett fält läggs den tillbaka.
+
+Den öppna fliken står kvar i bild på telefon när flikraden får fler flikar efter första ritningen. I Ekonomi hamnade Kostnader, Abonnemang och Försäkringar delvis utanför kanten.
+
+Kalenderns månad kan låta toppraden och bottenraden glida undan på telefon när man rullar ned, och komma tillbaka när man rullar upp: `navigeringVidSkroll` på `OpsCalendar`. Av som förval. En annan vy med egen rullyta väljer det med `useOpsNavigeringVidSkroll(ref, pa)`. Kalendern får toppradens plats, och ytan går till skärmens kant. Ett fält i fokus, tangentbordet, en öppen meny, en panel och TALK visar raderna. Datorn och detaljläget ändras inte. `check:navigering-skroll` mäter det i Chromium.
+
+Hjälpsidans förhandsrad i sökningen visar ren text: stjärnor, rubriktecken och kodtecken följer inte längre med. Grundhjälpens och Agenters svar om nycklar säger att en agent ägs av en person i Identity och bjuds in till grupper, och att en API-nyckel bara ger ett program åtkomst. Del av cllp/lifehub.app#1501.
+
 ## 0.339.0
 
 TALK: flytande källvarningar ligger ovanför arket i stället för över valen. Arket rullar när innehållet inte ryms på skärmen. Del av cllp/lifehub.app#1504.
