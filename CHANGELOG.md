@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.343.0
+
+Ett inloggningskonto som är en AI får nu samma märke med antenn som agenterna, och pillret AI, i medlemslistan, chatten, mottagarvalet, gruppanelen, svaren och deltagandet. I övrigt är kontot en person som förut: roller, knappar och samtal ändras inte. Del av cllp/lifehub.app#1633.
+
+I listan på Idag och i ärendelistorna syns ärendenumret alltid, även när raden är för lång, och ett tryck nära rubriken eller pilen öppnar inte längre GitHub av misstag. Del av cllp/lifehub.app#1640.
+
 ## 0.342.0
 
 Agenterna har fått egna märken: en fyrkant med vit ikon och en antenn, så att en agent aldrig ser ut som en människa. Ägaren kan välja bland 24 ikoner och 8 färger, och valet syns i medlemslistan, chatten, när man nämner någon och överallt annars där medlemmar visas. En agent utan val får en grå agentikon, och en agent med egen bild visar bilden. Antennen sitter på alla. Människor är runda i medlemslistorna, som i chatten. Del av cllp/lifehub.app#1633.

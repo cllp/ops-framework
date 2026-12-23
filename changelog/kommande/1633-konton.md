@@ -1,1 +1,0 @@
-Ett inloggningskonto som är en AI får nu samma märke med antenn som agenterna, och pillret AI, i medlemslistan, chatten, mottagarvalet, gruppanelen, svaren och deltagandet. I övrigt är kontot en person som förut: roller, knappar och samtal ändras inte. Del av cllp/lifehub.app#1633.
