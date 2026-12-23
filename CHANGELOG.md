@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.344.0
+
+Saknas en sökväg läser `useCollection` och `useLiveCollection` inget: inga rader, inget fel, och de laddar inte. Förut kastade Firestore och hela sidan gick sönder. Minnesadaptern nekar nu en tom sökväg som Firestore gör, så att ett prov ser felet. Rättar cllp/lifehub.app#1661.
+
 ## 0.343.0
 
 Ett inloggningskonto som är en AI får nu samma märke med antenn som agenterna, och pillret AI, i medlemslistan, chatten, mottagarvalet, gruppanelen, svaren och deltagandet. I övrigt är kontot en person som förut: roller, knappar och samtal ändras inte. Del av cllp/lifehub.app#1633.
