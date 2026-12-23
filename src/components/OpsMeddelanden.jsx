@@ -2889,7 +2889,6 @@ function Bibliotekvaljare({ kalla, texter: t, onStang, onValt, onLank }) {
  * @property {true} [ritasSomAgent] (cllp/lifehub.app#1633) Ritas med antenn utan att vara `typ: "agent"`.
  * @property {import("../lib/agentutseende.js").Agentutseende} [utseende] (cllp/lifehub.app#1633) Agentens valda ikon och färg.
  * @property {string} [bild] Agentens egen bild.
- * @property {true} [ritasSomAgent] (cllp/lifehub.app#1633) Ritas som agent (antenn), utan att räknas som en. Se `ritasRadenSomAgent`.
  */
 
 /**
