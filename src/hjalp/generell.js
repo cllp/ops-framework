@@ -278,10 +278,10 @@ The account is yours. When you switch groups you bring yourself along, not the g
         {
           sv: `Egna nycklar till språkmodeller ligger på **dig**, i identitetens valv. De syns aldrig i klartext i en appvy.
 
-**Agenter** hör till **gruppen**: namn, roll och vad de får göra. Nyckeln de anropar med är fortfarande din (eller gruppens kopplade nyckel via valvet), inte något som sparas i chatten.`,
+En **agent** ägs av en person i Identity och bjuds in till grupper. En **API-nyckel** ger bara ett program åtkomst.`,
           en: `Your own keys for language models belong to **you**, in the identity vault. They are never shown in plain text in an app view.
 
-**Agents** belong to the **group**: name, role and what they may do. The key they call with is still yours (or the group's connected key through the vault), not something saved in the chat.`,
+An **agent** is owned by a person in Identity and is invited to groups. An **API key** only gives a program access.`,
         },
         {
           sv: ["byok", "valv", "openai", "grok", "nyckel", "agent"],

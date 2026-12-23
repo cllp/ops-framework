@@ -130,3 +130,8 @@ describe("OpsViewHeader, förklaringen bakom frågetecknet", () => {
     expect(container.querySelector("details")?.contains(theButton)).toBe(false);
   });
 });
+
+it("⛔ förhandsraden är ren text, utan markdown (cllp/lifehub.app#1501)", async () => {
+  const { utdrag } = await import("../hjalp/sok.js");
+  expect(utdrag("**Agenter** hör till `gruppen`, se [länken](https://x.se).", "agenter")).toBe("Agenter hör till gruppen, se länken.");
+});

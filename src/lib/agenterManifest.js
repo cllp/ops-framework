@@ -42,10 +42,10 @@ export function agenterManifest() {
           svar: {
             sv: `En **agent** är en medlem i gruppen som svarar med hjälp av en språkmodell. Den har namn, roll och regler för vad den får göra.
 
-Agenten hör till **gruppen**. Byter du grupp ser du den gruppens agenter, inte dina privata.`,
+Gruppens assistent hör till **gruppen**. En egen agent ägs av en person i Identity och bjuds in till grupper.`,
             en: `An **agent** is a member of the group that answers with the help of a language model. It has a name, a role and rules for what it may do.
 
-The agent belongs to the **group**. When you switch groups you see that group's agents, not your private ones.`,
+The group's assistant belongs to the **group**. A personal agent is owned by a person in Identity and is invited to groups.`,
           },
           sokord: { sv: ["assistent", "bot", "ai"], en: ["assistant", "bot", "ai"] },
         },
@@ -53,10 +53,10 @@ The agent belongs to the **group**. When you switch groups you see that group's 
           id: "nycklar-vs-agent",
           fraga: { sv: "Hör nycklarna till mig eller till gruppen?", en: "Do the keys belong to me or to the group?" },
           svar: {
-            sv: `**Agenter** hör till gruppen: namn, roll, verktyg och minne.
+            sv: `En **agent** ägs av en person i Identity och bjuds in till grupper. Gruppens assistent hör till gruppen.
 
 **AI-nycklar** hör till **dig**. De ligger i identitetens valv och syns aldrig i klartext i en appvy. Agenten anropar med den nyckel du (eller gruppen via valvet) har kopplat, men nyckeln sparas inte i chatten.`,
-            en: `**Agents** belong to the group: name, role, tools and memory.
+            en: `An **agent** is owned by a person in Identity and is invited to groups. The group's assistant belongs to the group.
 
 **AI keys** belong to **you**. They are kept in the identity vault and are never shown in plain text in an app view. The agent calls with the key you (or the group, through the vault) have connected, but the key is not saved in the chat.`,
           },

@@ -30,6 +30,18 @@ import { RESERVSPRAK } from "../lib/sprak.js";
  *   För grund: flera områden. För modul: ett område med modulens avsnitt.
  */
 
+/** Markdown till löpande text, för det som visas utan att ritas. @param {string} md */
+function renText(md) {
+  return md
+    .replace(/```[^\n]*\n?/g, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
+    .replace(/(\*\*|__|`|~~)/g, "")
+    .replace(/(^|[^\p{L}\p{N}])[*_]([^*_\n]+)[*_](?=$|[^\p{L}\p{N}])/gu, "$1$2")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /**
  * Ett utdrag runt första träffen.
  *
@@ -38,10 +50,8 @@ import { RESERVSPRAK } from "../lib/sprak.js";
  * @param {number} [runt]
  */
 export function utdrag(text, fraga, runt = 70) {
-  const plats = text.toLowerCase().indexOf(fraga.toLowerCase());
-  if (plats === -1) return "";
-
-  const rensad = text.replace(/\s+/g, " ");
+  // ⛔ FÖRHANDSRADEN ÄR REN TEXT (cllp/lifehub.app#1501): `**Agenter**` stod med stjärnorna kvar.
+  const rensad = renText(text);
   const i = rensad.toLowerCase().indexOf(fraga.toLowerCase());
   if (i === -1) return "";
 
