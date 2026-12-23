@@ -31,8 +31,17 @@ export function createMemorySource(seed = {}) {
   let counter = 0;
   const newId = () => `m_${Date.now().toString(36)}_${(counter += 1)}`;
 
-  /** @param {string} collectionName */
-  const load = (collectionName) => (store[collectionName] ??= []);
+  /**
+   * ⛔ EN SÖKVÄG SOM FIRESTORE KASTAR PÅ KASTAR HÄR OCKSÅ (cllp/lifehub.app#1661): tom, eller med en tom del (`groups//arenden`, ett id som saknades). Svarade minnet med en tom
+   * lista var varje prov grönt mot en app som gick sönder.
+   * @param {string} collectionName
+   */
+  const load = (collectionName) => {
+    if (typeof collectionName !== "string" || collectionName.split("/").includes("")) {
+      throw new Error(`minne: "${collectionName}" är ingen samling. Firestore kastar på en tom sökväg och på en tom del i den. Ska inget läsas: ge kroken en tom sökväg, den läser då inget.`);
+    }
+    return (store[collectionName] ??= []);
+  };
 
   /*
    * ⛔ TRE SYNKRONA KÄRNOR, EN FÖR VARJE SKRIVNING, SOM BÅDE DE ENSKILDA ANROPEN OCH `batch` ANVÄNDER.
