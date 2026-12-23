@@ -1517,7 +1517,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
           <button
             type="button"
             onClick={() => valj(null)}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b border-line px-3 text-meta text-ink-secondary hover:text-ink md:hidden"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-meta text-ink-secondary hover:text-ink md:hidden"
           >
             <ChevronVansterIkon size={14} />
             <span>{t.tillbaka}</span>
@@ -1895,7 +1895,7 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
   return (
     <div data-agentens-samtal={agent} className="flex min-h-0 flex-1 flex-col">
       {iDetalj ? null : (
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
+      <header className="flex shrink-0 items-center gap-3 px-3 py-2.5">
         {marke}
         <div className="min-w-0 flex-1">
           <h3 className="m-0 truncate text-etikett font-semibold text-ink">{agentnamn}</h3>
@@ -1927,7 +1927,7 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
             {[...rader].sort((a, b) => (b.senaste?.tid ?? b.samtal.skapad ?? 0) - (a.senaste?.tid ?? a.samtal.skapad ?? 0)).map((r) => rad(r, false))}
           </ul>
         )}
-        <div className="mt-2 border-t border-line pt-1">
+        <div className="mt-4 pt-1">
           {/* vantar-ej: raden öppnas direkt och visar en snurra under knappen medan arkivet hämtas (OpsSpinner med status) */}
           <button
             type="button"
@@ -3445,14 +3445,14 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
           type="button"
           data-tillbaka-agent=""
           onClick={amne.onTillbaka}
-          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b border-line px-3 text-meta text-ink-secondary hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-meta text-ink-secondary hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >
           <ChevronVansterIkon size={14} />
           <span className="min-w-0 truncate">{amne.agentnamn}</span>
         </button>
       ) : null}
       {iDetalj ? null : (
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
+      <header className="flex shrink-0 items-center gap-3 px-3 py-2.5">
         {amne ? (
           <>
             {marke}
@@ -3759,7 +3759,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
       />
       </div>
       {info ? (
-        <div className="absolute inset-0 z-(--z-modal) flex min-h-0 flex-col bg-canvas md:static md:z-auto md:w-80 md:shrink-0 md:border-l md:border-line">
+        <div className="absolute inset-0 z-(--z-modal) flex min-h-0 flex-col bg-canvas md:static md:z-auto md:w-80 md:shrink-0">
           <OpsChattinfo
             medlemmar={samtalsdeltagare(samtal, medlemmar)}
             bilagor={filer.bilagor}
@@ -4094,7 +4094,7 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
               </div>
             ) : null}
             {m.id === nyttFran ? (
-              <div data-nytt-sedan-sist="" role="separator" aria-label={texter.nyttSedanSist} className="my-2 flex items-center gap-2 text-liten text-accent">
+              <div data-nytt-sedan-sist="" role="separator" aria-label={texter.nyttSedanSist} className="my-2 flex items-center gap-2 text-liten text-accent" /* streck-ok: Visar var de olästa meddelandena börjar, information. */>
                 <span aria-hidden="true" className="h-px flex-1 bg-accent" />
                 <span>{texter.nyttSedanSist}</span>
                 <span aria-hidden="true" className="h-px flex-1 bg-accent" />
@@ -4581,7 +4581,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
         type="button"
         data-tillbaka-chatten=""
         onClick={onStang}
-        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 border-b border-line px-3 text-meta text-ink-secondary hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 px-3 text-meta text-ink-secondary hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
         <ChevronVansterIkon size={14} />
         <span className="min-w-0 truncate">{gruppNamn}</span>
@@ -4591,7 +4591,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
       <div className={cx("flex min-h-0 flex-1", info ? "flex-col md:flex-row" : "flex-col")}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {iDetalj && !redigerar ? null : (
-      <header className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-2.5">
+      <header className="flex shrink-0 items-center gap-3 px-3 py-2.5">
         <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-faint text-accent">
           <TradIkon size={18} />
         </span>
@@ -4716,7 +4716,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
             {t.lyftMisslyckades}: {lyftFel.message}
           </p>
         ) : null}
-        <div data-rotmeddelande="" className="border-b border-line pb-2">
+        <div data-rotmeddelande="" className="pb-2">
           {rot ? (
             <Meddelanderader meddelanden={[rot]} efter={lyftEfter} merFor={lyftMer} redigera={redigeraI("")} kalla={kalla} sid={samtal.id} uid={uid} namnFor={namnFor} medlemmar={medlemmar} locale={locale} visaNamn texter={t} onVisaAgent={onVisaAgent} meddelandeHref={meddelandeHref} flerOmnamnbara={flerOmnamnbara} />
           ) : rot === null ? (
@@ -4758,7 +4758,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
       />
       </div>
       {info ? (
-        <div className="absolute inset-0 z-(--z-modal) flex min-h-0 flex-col bg-canvas md:static md:z-auto md:w-80 md:shrink-0 md:border-l md:border-line">
+        <div className="absolute inset-0 z-(--z-modal) flex min-h-0 flex-col bg-canvas md:static md:z-auto md:w-80 md:shrink-0">
           <OpsChattinfo
             medlemmar={samtalsdeltagare(samtal, medlemmar)}
             bilagor={filer.bilagor}
@@ -6083,7 +6083,7 @@ function Citat({ mid, uppslag, egen, uid, namnFor, texter: t }) {
   const sprak = useOpsSprak();
   const m = uppslag.get(mid);
   return (
-    <div data-citat={mid} className={cx("mb-0.5 max-w-full rounded-lg border-l-2 border-line-strong bg-canvas px-2.5 py-1 text-meta text-ink-secondary", egen ? "self-end" : "self-start")}>
+    <div data-citat={mid} className={cx("mb-0.5 max-w-full rounded-lg border-l-2 border-line-strong bg-canvas px-2.5 py-1 text-meta text-ink-secondary", egen ? "self-end" : "self-start")} /* streck-ok: Citatets markering säger att raden är ett svar på något. */>
       {m === undefined ? (
         <span aria-busy="true">…</span>
       ) : m === null ? (
@@ -6186,7 +6186,7 @@ function Sokrad({ sok, antal, kanFinnasAldre, texter: t }) {
     fokusera(falt.current);
   }, []);
   return (
-    <div data-sokrad="" className="flex shrink-0 flex-col gap-1 border-b border-line px-3 py-2">
+    <div data-sokrad="" className="flex shrink-0 flex-col gap-1 bg-canvas px-3 py-2">
       <div className="flex items-center gap-1">
         <label className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-base border border-line bg-surface px-2.5 text-ink-muted focus-within:outline-2 focus-within:outline-accent">
           <SokIkon size={14} />
@@ -6300,7 +6300,7 @@ function Fastarad({ fasta, kalla, sid, laddade, uid, namnFor, texter: t }) {
   const uppslag = useMeddelandeuppslag(fasta.pa ? kalla : null, sid, laddade, fasta.rader.map((r) => r.id));
   if (!fasta.pa || (fasta.rader.length === 0 && !fasta.fel && !fasta.skrivfel)) return null;
   return (
-    <div data-fastarad="" className="shrink-0 border-b border-line px-3 py-1">
+    <div data-fastarad="" className="shrink-0 bg-canvas px-3 py-1">
       {fasta.fel ? <p role="alert" data-fastafel="lasa" className="m-0 py-1 text-liten text-danger">{t.fastaFel}</p> : null}
       {fasta.skrivfel ? <p role="alert" data-fastafel="skriva" className="m-0 py-1 text-liten text-danger">{t.fastFel}</p> : null}
       {fasta.rader.length > 0 ? (
@@ -6324,7 +6324,7 @@ function Fastarad({ fasta, kalla, sid, laddade, uid, namnFor, texter: t }) {
           {fasta.rader.map((r) => {
             const m = uppslag.get(r.id);
             return (
-              <li key={r.id} data-fastad={r.id} className="flex items-center gap-2 border-t border-line first:border-t-0">
+              <li key={r.id} data-fastad={r.id} className="flex items-center gap-2">
                 <span className="min-w-0 flex-1 truncate py-2 text-meta text-ink-secondary">
                   {m === undefined ? "…" : m === null ? t.citatSaknas : (
                     <>

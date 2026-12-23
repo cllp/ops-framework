@@ -1121,7 +1121,7 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
                 </div>
               ) : null}
               {statusar.length > 0 ? (
-                <div className={cx("flex flex-col", typer.length > 0 && "mt-1 border-t border-line pt-2")}>
+                <div className={cx("flex flex-col", typer.length > 0 && "mt-2 pt-2")}>
                   <p className={radRubrikKlass}>{o.status}</p>
                   <ValRad chosen={status === "alla"} onClick={() => onStatus("alla")}>
                     {o.allaStatusar}
@@ -1227,7 +1227,7 @@ function Band({ bitar, veckonummer }) {
             style={{ gridColumn: `${b.startCol + 1} / span ${b.colSpan}`, gridRow: b.fil + 1, marginLeft: b.borjar ? BANDKANT_AVSLUT : BANDKANT_FORTSATTER, marginRight: b.slutar ? BANDKANT_AVSLUT : BANDKANT_FORTSATTER, ...postklasser(b.entry).stil }}
             className={cx(
               "relative isolate flex min-w-0 items-center truncate bg-surface px-1.5 text-liten text-ink",
-              b.borjar ? cx("rounded-l-md border-l-3", postklasser(b.entry).kant) : "",
+              b.borjar ? cx("rounded-l-md border-l-3", postklasser(b.entry).kant) : "", // streck-ok: Slagets färg där bandet börjar, information och inte en avdelare.
               b.slutar ? "rounded-r-md" : "",
             )}
           >

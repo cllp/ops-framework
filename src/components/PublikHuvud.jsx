@@ -24,7 +24,7 @@ import { PublikSprakval } from "./PublikSprakval.jsx";
  */
 export function PublikHuvud({ namn, aktivt, etikett, onVal, huvud, spalt = "max-w-3xl" }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-publik-ljus-text/10 bg-publik-ljus">
+    <header className="sticky top-0 z-10 bg-publik-ljus">
       <div className={cx("mx-auto flex h-12 w-full items-center justify-between gap-3 px-4", spalt)}>
         <div {...{ [`data-${namn}-huvud`]: "" }} className="flex min-w-0 items-center gap-2">
           {huvud}

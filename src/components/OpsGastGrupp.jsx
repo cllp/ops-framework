@@ -1208,7 +1208,7 @@ export function OpsGastGrupp({ grupp, api, onNekad, renderOmrostning, ritaTypIko
         </section>
       ) : null}
       {/* ⛔ (0.198.0) Det som sällan behövs: tre rader i en grupp, stängda från början, utan kantlinjer runt. Hemskärmen ritas bara där det finns något att säga (`GastHemskarm`). */}
-      <div data-gast-hjalp="" className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-hover [&>*+*]:border-t [&>*+*]:border-divider">
+      <div data-gast-hjalp="" className="flex min-w-0 flex-col gap-1 overflow-hidden rounded-lg bg-hover">
         {behorighet.length > 0 ? (
           <div data-gast-vad-kan-jag="">
             <OpsDisclosure summary={<span className="flex min-w-0 items-center gap-3"><IKON_FOR.hjalp size={20} aria-hidden="true" className="shrink-0 text-ink-secondary" /><span className="min-w-0">{t.vadKanJagGora}</span></span>}>

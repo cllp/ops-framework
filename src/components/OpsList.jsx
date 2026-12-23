@@ -16,13 +16,13 @@ import { cx } from "../lib/cx.js";
 
 /**
  * @param {object} props
- * @param {boolean} [props.divided] Avdelare mellan raderna.
+ * @param {boolean} [props.divided] Luft mellan raderna. Aldrig en linje (cllp/lifehub.app#1312).
  * @param {string} [props.ariaLabel]
  * @param {import("react").ReactNode} props.children
  */
 export function OpsList({ divided = true, ariaLabel, children }) {
   return (
-    <ul className={cx("m-0 flex list-none flex-col p-0", divided && "divide-y divide-divider")} aria-label={ariaLabel}>
+    <ul className={cx("m-0 flex list-none flex-col p-0", divided && "gap-1")} aria-label={ariaLabel}>
       {children}
     </ul>
   );

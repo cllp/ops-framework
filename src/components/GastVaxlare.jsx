@@ -132,7 +132,7 @@ export function GastVaxlare({ rader, visas, t, onVaxla, onMina, fel = false }) {
           </ul>
         </div>
       ))}
-      <div className="border-t border-line pt-1">{minaKnapp(false)}</div>
+      <div className="mt-2 pt-1">{minaKnapp(false)}</div>
     </nav>
   );
 }

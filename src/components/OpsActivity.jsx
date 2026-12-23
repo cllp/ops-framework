@@ -206,7 +206,11 @@ function Rad({ handelse, slagord, marke, slagIkon, ny, onOpen }) {
     : null;
 
   return (
-    <li className={cx("border-t border-divider first:border-t-0", kant && cx("border-l-2 pl-2", kant))}>
+    <li
+      className={cx(
+        kant && cx("border-l-2 pl-2", kant), // streck-ok: Slagets färg med obligatoriskt ord, inte en avdelare mellan poster (som OpsCard).
+      )}
+    >
       <div className="flex w-full items-start gap-2 py-2.5">
         {/* ⛔ IKONEN I EN RUND PLATTA (#158). SessionStudios rad börjar med
             händelsens slag som en ikon i en rund platta, avläst ur
@@ -234,7 +238,7 @@ function Rad({ handelse, slagord, marke, slagIkon, ny, onOpen }) {
         </button>
       </div>
       {expanderad ? (
-        <div className="border-t border-divider py-3 pr-1 pl-1">
+        <div className="py-3 pr-1 pl-1">
           <OpsActivityDetail handelse={handelse} slagord={slagord} marke={marke} />
         </div>
       ) : null}

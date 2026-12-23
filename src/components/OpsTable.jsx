@@ -66,7 +66,7 @@ export function OpsTable({ columns, rows, caption, hideCaption = false, stickyHe
       <table className="w-full border-collapse text-etikett">
         <caption className={cx("text-left text-etikett text-ink-muted", hideCaption ? "sr-only" : "pb-2")}>{caption}</caption>
         <thead>
-          <tr className="border-b border-line">
+          <tr>
             {columns.map((k, i) => (
               <th
                 key={k.key}
@@ -96,9 +96,10 @@ export function OpsTable({ columns, rows, caption, hideCaption = false, stickyHe
             ))}
           </tr>
         </thead>
+        {/* Raderna skiljs med ytans ton och inte med linjer (cllp/lifehub.app#1312). Den låsta första cellen följer sin rads ton. */}
         <tbody>
           {(rows ?? []).map((row) => (
-            <tr key={row.id} className="border-b border-divider last:border-b-0">
+            <tr key={row.id} className="group/rad odd:bg-hover">
               {columns.map((k, i) => (
                 <td
                   key={k.key}
@@ -115,7 +116,7 @@ export function OpsTable({ columns, rows, caption, hideCaption = false, stickyHe
                     // brytas ger scroll i tabellen och aldrig i sidan.
                     k.numeric ? "text-right tabular-nums whitespace-nowrap" : "text-left",
                     k.tight && "whitespace-nowrap",
-                    i === 0 && "sticky left-0 z-(--z-sticky) bg-raised",
+                    i === 0 && "sticky left-0 z-(--z-sticky) bg-raised group-odd/rad:bg-hover",
                   )}
                 >
                   {row[k.key]}

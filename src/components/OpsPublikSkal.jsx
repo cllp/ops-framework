@@ -42,13 +42,13 @@ const HUVUDTEXTER = /** @type {const} */ (["huvudnavigering", "oppnaMeny", "stan
 
 /**
  * Toppradens två toner (0.94.0): `mork` (SessionStudio, förval) och `ljus`. Klassnamnen står utskrivna, aldrig sammansatta.
- * @type {Record<string, { fast: string, genomskinlig: string, kant: string, lank: string, sprakVald: string, sprakAnnan: string, ikon: string, meny: string, hover: string }>}
+ * @type {Record<string, { fast: string, genomskinlig: string, text: string, lank: string, sprakVald: string, sprakAnnan: string, ikon: string, meny: string, hover: string }>}
  */
 const HUVUDTON = {
   mork: {
     fast: "bg-publik-mork",
     genomskinlig: "bg-publik-mork/40 backdrop-blur-md",
-    kant: "border-publik-mork-text/10 text-publik-mork-text",
+    text: "text-publik-mork-text",
     lank: "text-etikett font-medium text-publik-mork-text/85 transition-colors duration-(--duration-fast) ease-standard hover:text-publik-mork-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
     sprakVald: "bg-publik-mork-text/15 text-publik-mork-text",
     sprakAnnan: "text-publik-mork-text/70 hover:text-publik-mork-text",
@@ -59,7 +59,7 @@ const HUVUDTON = {
   ljus: {
     fast: "bg-publik-ljus",
     genomskinlig: "bg-publik-ljus/70 backdrop-blur-md",
-    kant: "border-publik-ljus-text/10 text-publik-ljus-text",
+    text: "text-publik-ljus-text",
     lank: "text-etikett font-medium text-publik-ljus-text/80 transition-colors duration-(--duration-fast) ease-standard hover:text-publik-ljus-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
     sprakVald: "bg-publik-ljus-text/10 text-publik-ljus-text",
     sprakAnnan: "text-publik-ljus-text/65 hover:text-publik-ljus-text",
@@ -172,7 +172,7 @@ export function OpsPublikHuvud({ logga, lankar, mobilLankar, sprak, loggaIn, kom
     <nav
       data-ops-publik="huvud"
       aria-label={texter.huvudnavigering}
-      className={cx("sticky top-0 z-(--z-chrome) border-b", T.kant, transparent ? T.genomskinlig : T.fast)}
+      className={cx("sticky top-0 z-(--z-chrome)", T.text, transparent ? T.genomskinlig : T.fast)}
     >
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <a href={logga.href ?? "/"} data-publik-logga="" className="flex shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
@@ -284,7 +284,7 @@ export function OpsPublikFot({ tagline, malgrupp, grupper = [], copyright, navEt
             </nav>
           ) : null}
         </div>
-        <p className="mt-10 mb-0 border-t border-publik-mork-text/10 pt-6 text-meta text-publik-mork-text/45">
+        <p className="mt-10 mb-0 pt-6 text-meta text-publik-mork-text/45">
           © {ar ?? new Date().getFullYear()} {copyright}
         </p>
       </div>

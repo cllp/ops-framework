@@ -67,7 +67,7 @@ export function OpsTabs({ tabs, value, onChange, ariaLabel, medOrd = false, fast
       {/* ⛔ `medOrd` använder `FLIKRAD` (samma som modulens delar): en rad som rullar i sidled.
           Omslaget (`FLIKOMSLAG`) gör att raden kan bli smalare än orden, annars rullar sidan.
           De andra formerna behåller sin egen sidorullning: ikonformen delar bredden (`flex-1`). */}
-      <Tabs.List ref={lista} aria-label={ariaLabel} className={cx(medOrd ? FLIKRAD : "flex gap-1 overflow-x-auto border-b border-line", fast && "sticky top-12 z-[5] bg-canvas")}>
+      <Tabs.List ref={lista} aria-label={ariaLabel} className={cx(medOrd ? FLIKRAD : "flex gap-1 overflow-x-auto", fast && "sticky top-12 z-[5] bg-canvas")}>
         {tabs.map((f) => (
           <Tabs.Trigger
             key={f.id}

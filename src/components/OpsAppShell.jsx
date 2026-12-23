@@ -2754,7 +2754,7 @@ function OpsAppShellRitad({
    */
   const lankKlass = (/** @type {"av"|"pa"|"pa-under-lg"} */ state) =>
     cx(
-      "relative shrink-0 items-center gap-1 whitespace-nowrap border-b-2 py-2 text-etikett font-medium",
+      "relative shrink-0 items-center gap-1 whitespace-nowrap border-b-2 py-2 text-etikett font-medium", // streck-ok: Understrykningen visar vald sida (information), inte en gräns mellan ytor.
       "transition-all duration-(--duration-fast) ease-standard",
       "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
       state === "pa" && "border-ink text-ink",

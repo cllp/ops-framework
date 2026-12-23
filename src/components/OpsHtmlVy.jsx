@@ -63,7 +63,7 @@ export function OpsHtmlVy({ hamta, sokvag, namn, skapadAv, onStang, stangEtikett
   }
   return (
     <section data-html-vy="" aria-label={etikett} className="flex h-dvh min-h-0 w-full min-w-0 flex-col bg-surface text-ink">
-      <header data-html-vy-rad="" className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-raised px-4 py-2">
+      <header data-html-vy-rad="" className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 bg-canvas px-4 py-2">
         <div className="flex min-w-0 flex-1 basis-48 flex-col">
           <h1 data-html-vy-namn="" className="m-0 truncate text-etikett font-medium text-ink">{namn}</h1>
           {vem ? <p data-html-vy-av="" className="m-0 truncate text-meta text-ink-secondary">{o("uppladdatAv").replace("{vem}", vem)}</p> : null}

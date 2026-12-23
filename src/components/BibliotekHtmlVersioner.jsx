@@ -218,7 +218,7 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
                   key={r.nr}
                   data-html-version={r.nr}
                   data-html-version-nuvarande={r.nuvarande ? "" : undefined}
-                  className="flex min-w-0 flex-col gap-2 border-t border-divider py-3 first:border-t-0 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex flex-wrap items-center gap-2 text-etikett font-medium text-ink">
@@ -260,7 +260,7 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
           {besked ? <p role="status" data-html-versioner-besked="" className="m-0 text-etikett text-ink-secondary wrap-anywhere">{besked}</p> : null}
 
           {kanAndra && nyVersion ? (
-            <div data-html-versioner-ny="" className="flex min-w-0 flex-col items-start gap-1 border-t border-divider pt-3">
+            <div data-html-versioner-ny="" className="flex min-w-0 flex-col items-start gap-1 pt-3">
               <OpsButton
                 variant="secondary"
                 size="sm"
@@ -277,7 +277,7 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
           ) : null}
 
           {visad ? (
-            <div data-html-versioner-oppen={visad.nr} className="flex min-w-0 flex-col gap-2 border-t border-divider pt-3">
+            <div data-html-versioner-oppen={visad.nr} className="flex min-w-0 flex-col gap-2 pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="m-0 text-etikett font-medium text-ink">{o("gammal", { nr: visad.nr })}</p>
                 <OpsButton variant="ghost" size="sm" onClick={() => { visadLopnr.current += 1; setVisad(null); }}>

@@ -367,7 +367,7 @@ export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress,
         if (b.kind === "paragraph") return <p key={k} className="m-0">{inline(b.inline, k, false, bild)}</p>;
         if (b.kind === "quote") {
           return (
-            <blockquote key={k} className="m-0 border-l-2 border-line-strong pl-3 text-ink-muted">
+            <blockquote key={k} className="m-0 border-l-2 border-line-strong pl-3 text-ink-muted" /* streck-ok: Citatets markering säger att texten är någon annans ord. */>
               {inline(b.inline, k, false, bild)}
             </blockquote>
           );
@@ -379,7 +379,7 @@ export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress,
             </pre>
           );
         }
-        if (b.kind === "rule") return <hr key={k} className="m-0 border-0 border-t border-line" />;
+        if (b.kind === "rule") return <hr key={k} className="m-0 border-0 border-t border-line" />; // streck-ok: Författarens egen linje (---) i texten, innehåll och inte vår form.
         if (b.kind === "table") {
           return (
             /* ⛔ Egen enkel tabell och inte `OpsTable`. Den primitiven tar
@@ -391,7 +391,7 @@ export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress,
                 <thead>
                   <tr>
                     {b.header.map((cell, ci) => (
-                      <th key={`${k}-h${ci}`} className="border-b border-line px-2 py-1 font-semibold text-ink">
+                      <th key={`${k}-h${ci}`} className="px-2 py-1 font-semibold text-ink">
                         {inline(cell, `${k}-h${ci}`, false, bild)}
                       </th>
                     ))}
@@ -399,9 +399,9 @@ export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress,
                 </thead>
                 <tbody>
                   {b.rows.map((row, ri) => (
-                    <tr key={`${k}-r${ri}`}>
+                    <tr key={`${k}-r${ri}`} className="odd:bg-hover">
                       {row.map((cell, ci) => (
-                        <td key={`${k}-r${ri}c${ci}`} className="border-b border-line px-2 py-1 align-top">
+                        <td key={`${k}-r${ri}c${ci}`} className="px-2 py-1 align-top">
                           {inline(cell, `${k}-r${ri}c${ci}`, false, bild)}
                         </td>
                       ))}
