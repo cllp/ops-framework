@@ -38,6 +38,7 @@ const ORD_OPSMEDLEMSRAD = {
  * @param {import("react").ComponentType<any>} [props.icon] En egen ikon i stället för initialer. Läses inte för en agent, som bär `utseende`.
  * @param {boolean} [props.agent] Agent: märket med antenn och pillret AI.
  * @param {import("../lib/agentutseende.js").Agentutseende} [props.utseende] (#1633) Agentens valda ikon och färg.
+ * @param {true} [props.ritasSomAgent] (cllp/lifehub.app#1633) Ett inloggningskonto som är en AI: märket med antenn och pillret AI, i övrigt en persons rad.
  * @param {boolean} [props.konto] (#1456) Agenten har också ett inloggningskonto: pillret Konto står efter AI, före rollen.
  * @param {"agare"|"admin"|"medlem"|"gast"} [props.roll] `medlem` (och utelämnad) ger inget piller.
  * @param {import("react").ReactNode} [props.undertext] Den dämpade raden. Tom eller utelämnad: ingen rad.
@@ -50,10 +51,12 @@ const ORD_OPSMEDLEMSRAD = {
  * @param {string} [props.sprak] Språket för förvalen. Utelämnat: `useOpsSprak()`.
  * @param {{ ai?: string, agare?: string, admin?: string, gast?: string, konto?: string, avstangd?: string }} [props.etiketter]
  */
-export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, utseende, avatarTillagg, agentDok = null, agentVackt = false, sprak, etiketter }) {
+export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritasSomAgent, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, utseende, avatarTillagg, agentDok = null, agentVackt = false, sprak, etiketter }) {
   const sprakKontext = useOpsSprak();
   const t = { ...forvalda(ORD_OPSMEDLEMSRAD, sprak ?? sprakKontext), ...definierade(etiketter ?? {}) };
-  const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" rund={!agent} agent={agent} utseende={utseende} />;
+  // Märket och pillret AI följer ritningen; namnet och agentens läge följer `agent`.
+  const marke = agent || ritasSomAgent === true;
+  const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" rund={!marke} agent={marke} utseende={utseende} />;
   const harUnder = undertext !== undefined && undertext !== null && undertext !== "" && undertext !== false;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3" data-medlemsrad-form="">
@@ -84,7 +87,7 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto
               {name}
             </span>
           )}
-          {agent ? (
+          {marke ? (
             <span className="shrink-0" data-pill="ai">
               <OpsPill tone="accent" size="liten">{t.ai}</OpsPill>
             </span>

@@ -179,7 +179,7 @@ export { OpsIdentity } from "./components/OpsIdentity.jsx";
 export { OpsAgentMarke, AGENTMARKE_STORLEKAR } from "./components/OpsAgentMarke.jsx";
 export { OpsAgentUtseendeValjare, ORD_OPSAGENTUTSEENDEVALJARE } from "./components/OpsAgentUtseendeValjare.jsx";
 export { laddaAgentikoner } from "./components/agentikonerLat.js";
-export { AGENT_IKONER, AGENT_FARGER, AGENT_FARGTOKEN, AGENT_FORVALSFARG, agentutseende } from "./lib/agentutseende.js";
+export { AGENT_IKONER, AGENT_FARGER, AGENT_FARGTOKEN, AGENT_FORVALSFARG, agentutseende, ritasRadenSomAgent } from "./lib/agentutseende.js";
 export { AGENT_IKONNAMN, AGENT_FARGNAMN } from "./lib/agentnamn.js";
 export { OpsProvenance } from "./components/OpsProvenance.jsx";
 export { OpsRollmarke } from "./components/OpsRollmarke.jsx";

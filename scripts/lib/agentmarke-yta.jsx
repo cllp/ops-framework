@@ -26,7 +26,12 @@ function Lista() {
     <OpsView>
       <OpsGruppSida
         grupp={{ id: "g", namn: "Provgruppen" }}
-        medlemmar={[{ id: "anna", namn: "Anna Ek", roll: "agare" }, { id: "bo", namn: "Bo Lind", roll: "medlem" }]}
+        medlemmar={[
+          { id: "anna", namn: "Anna Ek", roll: "agare" },
+          { id: "bo", namn: "Bo Lind", roll: "medlem" },
+          // Ett konto som är en AI: en person i datan, ritad med antenn.
+          { id: "k", namn: "Kontot", roll: "medlem", ritasSomAgent: true, utseende: { ikon: "compass", farg: "bla" } },
+        ]}
         agenter={[
           { id: "a", namn: "Hugo", status: "aktiv", utseende: hugo },
           { id: "b", namn: "Kalle", status: "aktiv", utseende: { ikon: "fish", farg: "turkos" } },

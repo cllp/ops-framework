@@ -225,6 +225,8 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
                   name={visat}
                   seed={m.id}
                   imageUrl={m.bild || undefined}
+                  ritasSomAgent={m.ritasSomAgent}
+                  utseende={m.utseende}
                   roll={m.roll}
                   laddar={laddar}
                   saknas={saknas}
