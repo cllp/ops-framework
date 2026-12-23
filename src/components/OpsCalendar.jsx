@@ -7,6 +7,7 @@ import { slagText } from "../lib/slag.js";
 import { FULL_HEIGHT_CLASSES, FULL_HEIGHT_LUFT, markeraRullad, useFullHeight } from "../lib/fullHeight.js";
 import { radBehallare, radKlass, radRubrikKlass } from "../lib/radKlass.js";
 import { rapporteraFel } from "../lib/felrapport.js";
+import { fokuseraVidVisning } from "../lib/stillaFokus.js";
 import { STANDARD_TIDSZON, idagI, kontrolleraTidszon } from "../lib/kalendrar.js";
 import { KULORKLASS, postklasser, prickklass, prickstil } from "../lib/kalenderfarg.js";
 import { kulorStil } from "../lib/gruppfarg.js";
@@ -2136,10 +2137,9 @@ export function OpsCalendar({
             <span aria-hidden="true" className="flex text-ink-muted">
               <SokIkon size={16} />
             </span>
-            {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
             <input
               type="search"
-              autoFocus
+              ref={fokuseraVidVisning}
               value={fraga}
               onChange={(e) => setFraga(e.target.value)}
               placeholder="Sök i kalendern"

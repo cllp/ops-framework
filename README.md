@@ -4407,6 +4407,8 @@ Arbetsgrenen lämnar ett eget fragment i `changelog/kommande/<ärende>.md`, utan
 
 `scripts/check-gruppmedlemmar.mjs` (`npm run check:gruppmedlemmar`) mäter #1508 mot byggt ramverk: fem linjerade rader, AI- och kontomärken, menyval och ingen sidrullning vid 390/1280 px i båda teman. `--dist=<förebygge>` kör samma krav före rättningen.
 
+`npm run check:sokfokus` mäter #1315: fokus på Sök i kalendern flyttar inte toppraden, och skalet lägger tillbaka sidan om ett tryck i ett fält högst upp flyttar den. Ett fält som ska ha fokus när det visas får `ref={fokuseraVidVisning}` (`src/lib/stillaFokus.js`) och inte `autoFocus`. Se [docs/qa/1315](docs/qa/1315/README.md).
+
 ### TALK och källvarningar
 
 `npm run check:talk-kallfel` mäter mot byggd dist att varningen inte täcker TALK, att hela arket ryms eller rullar och att varje knapp går att nå. Provet kör 390 × 667, 390 × 400 och 1280 × 800 i ljust och mörkt läge. `node scripts/check-talk-kallfel.mjs --html=<byggd-före-sida>` provar samma krav mot en äldre byggd sida. Det används för att bevisa rött före rättningen.

@@ -109,6 +109,7 @@
     "check:skaparnamn": "node scripts/check-skaparnamn.mjs",
     "check:vantar": "node scripts/check-vantar.mjs",
     "check:vantelage": "node scripts/check-vantelage.mjs",
+    "check:sokfokus": "node scripts/check-sokfokus.mjs",
     "check:no-app-content": "node scripts/check-no-app-content.mjs",
     "check:avdelare": "node scripts/check-avdelare.mjs",
     "stampla": "node scripts/stampla.mjs",

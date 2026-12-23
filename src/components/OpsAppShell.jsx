@@ -61,6 +61,7 @@ import { arkRader } from "../lib/apparark.js";
 import { valideraExtraRader, valideraSkapaRader } from "../lib/appensRader.js";
 import { OVANFOR_PANEL, useRotmarke } from "../lib/panellager.js";
 import { MIKROFON_HANDELSE } from "../lib/undanMikrofonen.js";
+import { useStillaVidFokus } from "../lib/stillaFokus.js";
 
 /**
  * ⛔ EN VÄG IN I INSPELNINGEN UTAN ATT HÅLLA (#276): raden i Skapa och huvudets mikrofonknapp lämnar SAMMA form till
@@ -2937,6 +2938,8 @@ function OpsAppShellRitad({
   useEffect(() => {
     if (typeof window !== "undefined") window.dispatchEvent(new Event(MIKROFON_HANDELSE));
   }, [datorTalk]);
+  // ⛔ Sidan ligger still när ett sökfält högst upp får fokus på iPhone (cllp/lifehub.app#1315).
+  useStillaVidFokus();
   // ⛔ SKALET ÄGER SPELAREN (0.102.0): ett ljud som startas i en vy spelar vidare när man byter sida, med spelraden ovanför
   // bottenraden. Se OpsSpelare.jsx.
   return (
