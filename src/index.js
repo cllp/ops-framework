@@ -31,6 +31,8 @@ export { OpsHub, OpsHubModul, OpsHubTillbaka, OpsGruppHubb } from "./components/
 // använder den. De rena delarna (plats och ordning) är egna, så att appen räknar ordningen med samma funktioner som kroken (regel 2).
 export { useKortdragning } from "./components/useKortdragning.js";
 export { slappIndex, flyttaIOrdning, ordnaEfter } from "./lib/kortdragning.js";
+// EN PROCESS (cllp/lifehub.app#1630): stegen i ordning, lodrätt på smal yta och vågrätt på bred, och ett läge för att ändra dem.
+export { OpsProcess, ORD_OPSPROCESS } from "./components/OpsProcess.jsx";
 export { OpsVyAtgard } from "./components/OpsTillbaka.jsx";
 /* (0.250.0, cllp/lifehub.app#933) Tillbaka med chevron, samma knapp som i panelerna, för en vy som appen själv ritar. */
 export { OpsTillbakaKnapp } from "./components/TillbakaKnapp.jsx";
