@@ -52,6 +52,16 @@ import { cached, documentKey, throughCache, forget, listKey } from "./readCache.
  * taget, och aldrig något som smyger in via en inställning.
  */
 
+/**
+ * ⛔ EN TOM SÖKVÄG BETYDER "LÄS INGET", i `useCollection` och `useLiveCollection`.
+ *
+ * En krok får inte anropas villkorligt, så en vy som inte ska läsa skickar `""` eller `null`. Firestores `collection(db, "")` kastar, och kastet kom inne i en effekt: hela sidan
+ * gick sönder (cllp/lifehub.app#1661, 2026-12-23: Ärenden i varje grupp med minst ett ärende). Minnesadaptern svarade med en tom lista, så inget prov såg det.
+ * Svaret är nu ett eget läge: ingen läsning, inga rader, inget fel, och det laddar inte. Samma lista varje gång, så att en `useMemo` på `data` håller.
+ * @type {any[]}
+ */
+const INGET = [];
+
 /** @type {import("react").Context<import("./contract.js").DataSource<any> | null>} */
 const DataContext = createContext(/** @type {import("./contract.js").DataSource<any> | null} */ (null));
 
@@ -76,21 +86,22 @@ export function useDataSource() {
 }
 
 /**
- * En samling.
+ * En samling. ⛔ En tom sökväg läser inget (`INGET`).
  *
  * @template {{ id: string }} T
- * @param {string} collectionName
+ * @param {string | null | undefined} collectionName
  * @param {import("./contract.js").Query} [query]
  * @returns {{ data: T[], loading: boolean, error: Error | null, update: () => void }}
  */
 export function useCollection(collectionName, query) {
   const source = useDataSource();
+  const samling = collectionName || "";
 
   // ⛔ Frågan jämförs på innehåll, inte på referens. Ett objektliteral i en vy
   // är ett nytt objekt vid varje rendering, och utan det här hade hooken hämtat
   // om i en oändlig loop. Den buggen ser ut som ett prestandaproblem och är ett
   // jämförelseproblem.
-  const key = listKey(collectionName, query);
+  const key = listKey(samling, query);
 
   /*
    * ⛔ CACHEN LÄSES REDAN I `useState`, INTE FÖRST I EFFEKTEN.
@@ -123,6 +134,12 @@ export function useCollection(collectionName, query) {
 
   useEffect(() => {
     const mine = (latest.current += 1);
+    if (!samling) {
+      setData(INGET);
+      setError(null);
+      setLoading(true); // Kommer en sökväg laddar den från första ritningen. Medan den saknas svarar kroken `false`, se returen.
+      return undefined;
+    }
     let aborted = false;
 
     // ⛔ Titten görs OM här, och inte bara i `useState` ovan. Samlingen kan byta
@@ -138,7 +155,7 @@ export function useCollection(collectionName, query) {
     setLoading(true);
     setError(null);
 
-    throughCache(source, key, () => source.list(collectionName, query))
+    throughCache(source, key, () => source.list(samling, query))
       .then((rows) => {
         if (aborted || mine !== latest.current) return;
         setData(rows);
@@ -159,9 +176,9 @@ export function useCollection(collectionName, query) {
       aborted = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, collectionName, key, count]);
+  }, [source, samling, key, count]);
 
-  return useMemo(() => ({ data, loading, error, update }), [data, loading, error, update]);
+  return useMemo(() => (samling ? { data, loading, error, update } : { data: INGET, loading: false, error: null, update }), [samling, data, loading, error, update]);
 }
 
 /**
@@ -188,12 +205,13 @@ export function useCollection(collectionName, query) {
  * gick över.
  *
  * @template {{ id: string }} T
- * @param {string} collectionName
+ * @param {string | null | undefined} collectionName Tom: ingen prenumeration (`INGET`).
  * @param {import("./contract.js").Query} [query]
  * @returns {{ data: T[], loading: boolean, error: Error | null, update: () => void, realtime: boolean }}
  */
 export function useLiveCollection(collectionName, query) {
   const source = useDataSource();
+  const samling = collectionName || "";
   const [data, setData] = useState(/** @type {T[]} */ ([]));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(/** @type {Error | null} */ (null));
@@ -223,17 +241,23 @@ export function useLiveCollection(collectionName, query) {
   const canStream =
     typeof source.subscribe === "function" &&
     (typeof (/** @type {any} */ (source).canSubscribe) === "function"
-      ? Boolean(/** @type {any} */ (source).canSubscribe(collectionName))
+      ? Boolean(/** @type {any} */ (source).canSubscribe(samling))
       : true);
 
   useEffect(() => {
+    if (!samling) {
+      setData(INGET);
+      setError(null);
+      setLoading(true); // Som i `useCollection`.
+      return undefined;
+    }
     let aborted = false;
     setLoading(true);
     setError(null);
 
     if (!canStream) {
       source
-        .list(collectionName, query)
+        .list(samling, query)
         .then((rows) => {
           if (aborted) return;
           setData(rows);
@@ -253,7 +277,7 @@ export function useLiveCollection(collectionName, query) {
       };
     }
 
-    const unsubscribe = /** @type {NonNullable<typeof source.subscribe>} */ (source.subscribe)(collectionName, query, {
+    const unsubscribe = /** @type {NonNullable<typeof source.subscribe>} */ (source.subscribe)(samling, query, {
       onData: (rows) => {
         if (aborted) return;
         setData(rows);
@@ -278,11 +302,11 @@ export function useLiveCollection(collectionName, query) {
       if (typeof unsubscribe === "function") unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, collectionName, queryKey, count, canStream]);
+  }, [source, samling, queryKey, count, canStream]);
 
   return useMemo(
-    () => ({ data, loading, error, update, realtime: canStream }),
-    [data, loading, error, update, canStream],
+    () => (samling ? { data, loading, error, update, realtime: canStream } : { data: INGET, loading: false, error: null, update, realtime: canStream }),
+    [samling, data, loading, error, update, canStream],
   );
 }
 
