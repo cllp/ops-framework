@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.342.0
+
+Agenterna har fått egna märken: en fyrkant med vit ikon och en antenn, så att en agent aldrig ser ut som en människa. Ägaren kan välja bland 24 ikoner och 8 färger, och valet syns i medlemslistan, chatten, när man nämner någon och överallt annars där medlemmar visas. En agent utan val får en grå agentikon, och en agent med egen bild visar bilden. Antennen sitter på alla. Människor är runda i medlemslistorna, som i chatten. Del av cllp/lifehub.app#1633.
+
 ## 0.341.0
 
 En process går att se: `OpsProcess` ritar stegen i ordning med vad som händer och vem som gör det, lodrätt på telefon och på bredden på dator. Stegen går att dra, flytta med menyn, ta bort och lägga in mellan två andra. Samma komponent för bokföring, en fest eller en deploy. Del av cllp/lifehub.app#1630.
