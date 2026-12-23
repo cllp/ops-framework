@@ -21,6 +21,8 @@ const ROLLORDNING = /** @type {Record<string, number>} */ ({ agare: 0, admin: 1,
  * @property {string} id Personens uid, samma som `OpsIdentity seed`.
  * @property {string} namn Ur medlemskapets denormaliserade `namn` (#138). Tom sträng om det saknas.
  * @property {string} bild Ur medlemskapets `bild`, eller tom sträng.
+ * @property {true} [ritasSomAgent] (cllp/lifehub.app#1633) Appens märkning av ett konto som är en AI. Styr bara ritningen.
+ * @property {import("./agentutseende.js").Agentutseende} [utseende] Med `ritasSomAgent`.
  * @property {string} [epost] Ur medlemskapets `epost` (0.234.0, cllp/lifehub.app#861). `medlemsinfo` sätter den alltid, tom sträng när adressen saknas; valfri så att en app som bygger raden själv inte måste ha den. Används för sortering och för att räkna bort den som redan är medlem, aldrig som namn åt andra (0.324.0, cllp/lifehub.app#1334).
  * @property {"agare"|"admin"|"medlem"|"gast"} roll `gast` ger pillret Gäst; `medlem` inget piller.
  * @property {string} [undertext] (0.333.0, lifehub.app#1456) Den dämpade raden under namnet, till exempel "Gäst via länk". Appen sätter den; `medlemsinfo` gör det inte.
@@ -29,7 +31,7 @@ const ROLLORDNING = /** @type {Record<string, number>} */ ({ agare: 0, admin: 1,
 /**
  * @typedef {object} Medlemsinfo
  * @property {number} medlemsantal Aktiva medlemmar. `0` är ett svar (tom grupp), aldrig utelämnat.
- * @property {ReadonlyArray<{ id: string, namn: string, bild: string, epost?: string }>} avatarer ALLA aktiva medlemmar i ordning. Kortet ritar de fyra första och "+N", så N går att räkna ur listan.
+ * @property {ReadonlyArray<{ id: string, namn: string, bild: string, epost?: string, ritasSomAgent?: true, utseende?: import("./agentutseende.js").Agentutseende }>} avatarer ALLA aktiva medlemmar i ordning. Kortet ritar de fyra första och "+N", så N går att räkna ur listan.
  * @property {ReadonlyArray<Gruppmedlem>} medlemmar Samma personer med roll, för medlemslistan.
  * @property {ReadonlyArray<Gruppagent>} agenter Gruppens agenter, aktiva och avstängda (lifehub.app#47). Tom lista när det inte finns någon.
  */
@@ -47,7 +49,18 @@ const ROLLORDNING = /** @type {Record<string, number>} */ ({ agare: 0, admin: 1,
  */
 
 /**
- * @param {ReadonlyArray<{ userId?: string, groupId?: string, roll?: string, typ?: string, status?: string, namn?: string, bild?: string, epost?: string, utseende?: import("./agentutseende.js").Agentutseende }>} medlemskap Rader ur `memberships`.
+ * Det som styr hur en persons rad ritas när appen satt `ritasSomAgent` (cllp/lifehub.app#1633). Utan fältet: inget, så att raden är som förut.
+ *
+ * @param {{ ritasSomAgent?: unknown, utseende?: import("./agentutseende.js").Agentutseende }} m
+ * @returns {{ ritasSomAgent?: true, utseende?: import("./agentutseende.js").Agentutseende }}
+ */
+function ritfalt(m) {
+  if (m.ritasSomAgent !== true) return {};
+  return { ritasSomAgent: true, ...(m.utseende ? { utseende: m.utseende } : {}) };
+}
+
+/**
+ * @param {ReadonlyArray<{ userId?: string, groupId?: string, roll?: string, typ?: string, status?: string, namn?: string, bild?: string, epost?: string, ritasSomAgent?: true, utseende?: import("./agentutseende.js").Agentutseende }>} medlemskap Rader ur `memberships`.
  * @param {string} [groupId] Bara den här gruppens rader. Utelämnad: alla rader räknas som EN grupp, alltså anropas funktionen med en grupps rader.
  * @returns {Medlemsinfo}
  */
@@ -85,13 +98,13 @@ export function medlemsinfo(medlemskap, groupId) {
      * alltid finnas en fallback på eposten." Sedan 0.324.0 (#1334) ritar `personnamn` inte längre adressen som
      * namn åt andra ("Ny medlem" i stället). Adressen står kvar på raden för sortering och för att räkna bort den som redan är medlem.
      */
-    medlemmar.push({ id: m.userId, namn: typeof m.namn === "string" ? m.namn : "", bild: typeof m.bild === "string" ? m.bild : "", epost: typeof m.epost === "string" ? m.epost : "", roll });
+    medlemmar.push({ id: m.userId, namn: typeof m.namn === "string" ? m.namn : "", bild: typeof m.bild === "string" ? m.bild : "", epost: typeof m.epost === "string" ? m.epost : "", roll, ...ritfalt(m) });
   }
   // Sorteras på det som visas: namnet, annars adressen (0.234.0). En rad utan namn hamnar inte först bara för att "" sorteras före "A".
   medlemmar.sort((a, b) => ROLLORDNING[a.roll] - ROLLORDNING[b.roll] || (a.namn || a.epost || "").localeCompare(b.namn || b.epost || "", "sv") || a.id.localeCompare(b.id));
   return Object.freeze({
     medlemsantal: medlemmar.length,
-    avatarer: Object.freeze(medlemmar.map(({ id, namn, bild, epost }) => ({ id, namn, bild, epost }))),
+    avatarer: Object.freeze(medlemmar.map(({ id, namn, bild, epost, ritasSomAgent, utseende }) => ({ id, namn, bild, epost, ...ritfalt({ ritasSomAgent, utseende }) }))),
     medlemmar: Object.freeze(medlemmar),
     agenter: Object.freeze(agenter.sort((a, b) => a.id.localeCompare(b.id))),
   });

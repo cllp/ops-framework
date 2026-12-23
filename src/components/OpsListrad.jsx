@@ -9,6 +9,45 @@ import { OpsButton } from "./OpsButton.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
+ * Meta-raden. ⛔ EN DEL MED `fast` KORTAS ALDRIG (cllp/lifehub.app#1640). Raden var en enda textrad som klipptes i slutet, och en länk sist i den
+ * (ärendenumret) hamnade då utanför det synliga, under pilen: den syntes inte, och dess tryckyta gick in i pilens. Med en fast del står texten före i
+ * en egen ruta som kortas, delen efter den, och resten sist. Utan en fast del är raden precis den textrad den var.
+ *
+ * @param {{ delar: Metadel[] }} props
+ */
+function Metarad({ delar }) {
+  const rita = (/** @type {Metadel[]} */ lista, /** @type {number} */ fran) =>
+    lista.map((m, i) => (
+      <span key={m.id}>
+        {fran + i > 0 ? (
+          <span aria-hidden="true" className="mx-1.5 opacity-60">
+            ·
+          </span>
+        ) : null}
+        <span data-meta={m.id} className={cx(m.fara && "text-danger")}>
+          {m.innehall}
+        </span>
+      </span>
+    ));
+  const i = delar.findIndex((m) => m.fast);
+  const klass = "text-meta text-ink-muted tabular-nums";
+  if (i < 0) {
+    return (
+      <span data-listrad-meta="" className={cx("block min-w-0 truncate", klass)}>
+        {rita(delar, 0)}
+      </span>
+    );
+  }
+  return (
+    <span data-listrad-meta="" className={cx("flex min-w-0 items-baseline whitespace-nowrap", klass)}>
+      {i > 0 ? <span className="min-w-0 truncate">{rita(delar.slice(0, i), 0)}</span> : null}
+      <span className="shrink-0">{rita(delar.slice(i, i + 1), i)}</span>
+      {i < delar.length - 1 ? <span className="min-w-0 shrink-[1000] truncate">{rita(delar.slice(i + 1), i + 1)}</span> : null}
+    </span>
+  );
+}
+
+/**
  * Listraden: EN rad för allt som listas och kan fällas ut (0.327.0, cllp/lifehub.app#1346).
  *
  * ══ ⛔ VARFÖR DEN FINNS (CP 2026-12-15) ════════════════════════════════════════════════════════════════════════════
@@ -38,7 +77,8 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  * ⛔ INGA AVDELANDE STRECK (lifehub.app#1312) OCH INGEN RUTA RUNT LISTAN (CP 2026-12-15). Raderna står direkt på sidan och skiljs åt av luft, aldrig av en
  * linje. Den mjuka tonen bär bara raden under pekaren, den man trycker på och den utfällda.
  *
- * @typedef {{ id: string, innehall: import("react").ReactNode, fara?: boolean }} Metadel
+ * @typedef {{ id: string, innehall: import("react").ReactNode, fara?: boolean, fast?: boolean }} Metadel
+ *   `fast`: delen kortas aldrig (en länk som måste gå att se och trycka på), texten före kortas i stället. En fast del per rad, den första.
  *   En del av meta-raden. `fara`: delen står i rött (hur sent något är). ⛔ Färgen bär inte betydelsen ensam: skicka ordet för skärmläsaren i `innehall`.
  * @typedef {{ id: string, etikett: string, onClick?: (event: any) => void | Promise<unknown>, href?: string, nyFlik?: boolean, pagarEtikett?: string }} Listradsknapp
  *   En knapp för nästa steg. Ger `onClick` ett löfte väntar knappen synligt (`OpsButton`).
@@ -172,22 +212,7 @@ function OpsListradRitad({
           </span>
           {/* ⛔ META-RADEN ÄR EN TEXTRAD OCH INTE EN FLEXRAD: det som inte får plats kortas med en ellips i slutet, aldrig mitt i en del (en flexrad
               klippte "Till gruppen" till "Till grup" utan ellips när en del efter den fanns). */}
-          {synligMeta.length > 0 ? (
-            <span data-listrad-meta="" className="block min-w-0 truncate text-meta text-ink-muted tabular-nums">
-              {synligMeta.map((m, i) => (
-                <span key={m.id}>
-                  {i > 0 ? (
-                    <span aria-hidden="true" className="mx-1.5 opacity-60">
-                      ·
-                    </span>
-                  ) : null}
-                  <span data-meta={m.id} className={cx(m.fara && "text-danger")}>
-                    {m.innehall}
-                  </span>
-                </span>
-              ))}
-            </span>
-          ) : null}
+          {synligMeta.length > 0 ? <Metarad delar={synligMeta} /> : null}
         </div>
         {tid || etikett || harUtfallning ? (
           // ⛔ Tiden och etiketten tar inga tryck (`pointer-events-none`): ett tryck på dem är ett tryck på raden och öppnar den. Bara pilen är en egen kontroll.

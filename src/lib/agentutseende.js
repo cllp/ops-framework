@@ -33,6 +33,22 @@ export const AGENT_FARGTOKEN = Object.freeze(Object.fromEntries(AGENT_FARGER.map
 export const AGENT_FORVALSFARG = "gra";
 
 /**
+ * Ritas raden med agentens märke? Antingen är den en agent (`typ: "agent"`), eller så säger appen det med `ritasSomAgent: true`
+ * (cllp/lifehub.app#1633): ett inloggningskonto som är en AI är `typ: "person"` i datan och i all logik, men ritas med antenn.
+ *
+ * ⛔ FÄLTET STYR BARA RITNINGEN: märket och pillret AI. Vem som väcks eller tillfrågas, roller, Ta bort och privata samtal läser `typ`.
+ *
+ * ⛔ FÄLTET SÄTTS AV APPEN EFTER LÄSNINGEN OCH SPARAS ALDRIG. `byggMedlemskap` släpper inte igenom det.
+ *
+ * @param {unknown} rad En rad med namn och bild, i valfri form.
+ * @returns {boolean}
+ */
+export function ritasRadenSomAgent(rad) {
+  const r = /** @type {{ typ?: unknown, ritasSomAgent?: unknown } | null | undefined} */ (rad);
+  return r?.typ === "agent" || r?.ritasSomAgent === true;
+}
+
+/**
  * Det som ska ritas. Saknat eller okänt värde ger förvalet, var för sig: `ikon: null` ritas som agentikonen, och färgen blir grå.
  *
  * ⛔ KASTAR ALDRIG. En rad som en nyare app skrivit med en ikon som den här versionen inte känner ska ritas, inte fälla listan.

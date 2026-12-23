@@ -154,6 +154,8 @@ jobs:
       # ⛔ Rullningslistens tumme och väljarens listbredd (0.95.1). jsdom ritar ingen list och räknar ingen bredd, och
       # Playwright döljer listerna som standard, så vakten startar Chromium utan `--hide-scrollbars`.
       - run: flock -w 3600 /tmp/boxen-tung.lock npm run check:kontrollyta
+      # ⛔ Tryckytor och överlapp på listrader (cllp/lifehub.app#1640). Vakten låg bara i `check:all` och hann bli röd på main utan att någon såg det.
+      - run: flock -w 3600 /tmp/boxen-tung.lock npm run check:tryckytor
       # ⛔ Brandfilen och egen CSS (0.94.0): en instans ska kunna branda ramverket i en fil och lägga på CSS som vinner utan
       # `!important`. Det är påståenden om beräknad stil, så jsdom ser dem inte. Kör sina egna röda bevis (`--bevisa`).
       - run: flock -w 3600 /tmp/boxen-tung.lock npm run check:brand

@@ -22,7 +22,7 @@ import { agenterManifest } from "../lib/agenterManifest.js";
 import { validateModuler } from "../lib/modul.js";
 import { createMemorySource } from "../data/adapters.js";
 import { createSamtalskalla } from "../data/samtalskalla.js";
-import { AGENT_FARGER, AGENT_IKONER, agentutseende } from "../lib/agentutseende.js";
+import { AGENT_FARGER, AGENT_IKONER, agentutseende, ritasRadenSomAgent } from "../lib/agentutseende.js";
 import { AGENTIKONER } from "../components/agentikonkatalog.jsx";
 import * as nod from "../node/index.js";
 import { agentMedlemskap, byggMedlemskap } from "../lib/grupp.js";
@@ -317,5 +317,159 @@ describe("färgerna", () => {
       const kvot = (vit + 0.05) / (lum(hex(`agent-${i}`)) + 0.05);
       expect(kvot, `agent-${i}`).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+/**
+ * ⛔ ETT KONTO SOM ÄR EN AI: `typ: "person"` i datan och i all logik, ritas med antenn (`ritasSomAgent`, cllp/lifehub.app#1633).
+ */
+const KONTOFALL = [
+  { namn: "vald ikon och färg", extra: { utseende: UT }, ikon: "rocket", farg: "lila", bild: null },
+  { namn: "egen bild", extra: { bild: LOGGA }, ikon: "bot", farg: "gra", bild: LOGGA },
+  { namn: "inget alls", extra: {}, ikon: "bot", farg: "gra", bild: null },
+];
+/** Raden för kontot `u9`, med eller utan märkningen. */
+const konto = (/** @type {Record<string, any>} */ extra = {}) => ({ id: "u9", userId: "u9", uid: "u9", groupId: "g", namn: "Kalle", typ: "person", status: "aktiv", roll: "medlem", ...extra });
+const ANNARAD = { id: "anna", userId: "anna", uid: "anna", groupId: "g", namn: "Anna Ek", typ: "person", status: "aktiv", roll: "agare" };
+
+const KONTOYTOR = /** @type {Array<[string, (rad: any) => Promise<ParentNode>]>} */ ([
+  ["OpsMedlemsrad", async (r) => render(<OpsMedlemsrad name="Kalle" seed="u9" imageUrl={r.bild} ritasSomAgent={r.ritasSomAgent} utseende={r.utseende} />).container],
+  ["OpsMedlemmar", async (r) => render(<OpsMedlemmar medlemmar={[{ medlemskap: r }]} migUid="anna" />).container],
+  ["OpsGruppSida ur medlemsinfo", async (r) => render(<OpsGruppSida grupp={{ id: "g", namn: "Gruppen" }} medlemmar={medlemsinfo([r]).medlemmar} />).container],
+  ["OpsGruppanel ur medlemsinfo", async (r) => render(<OpsGruppanel grupper={[{ id: "g", namn: "Bolaget", avatarer: medlemsinfo([r]).avatarer }]} aktiv="g" onValj={() => {}} />).container],
+  ["OpsMottagare, ärendeläget", async (r) => render(<OpsMottagare medlemmar={[ANNARAD, r]} uid="anna" value={null} onChange={() => {}} />).container.querySelector("[data-mottagare-val='person:u9']") ?? screen.getByRole("radio", { name: /Kalle/ }).closest("label") ?? document.body],
+  ["OpsChattinfo", async (r) => render(<OpsChattinfo medlemmar={[r]} namnFor={() => "Kalle"} onStang={() => {}} texter={CHATTINFO_TEXTER} groupId="g" />).container],
+  ["OpsSvar", async (r) => render(<OpsSvar svar={[]} medlemmar={[r]} uid="anna" onSvara={async () => {}} />).container],
+  [
+    "OpsDeltagande",
+    async (r) => {
+      render(<OpsDeltagande handelse={{ datum: "2026-12-01", tid: "18:00", slutTid: "20:00" }} personer={[r]} rader={[]} kanRapportera onSpara={async () => {}} nu="2026-12-01T20:30" />);
+      fireEvent.click(screen.getByRole("button", { name: "Vilka var med?" }));
+      return screen.getByRole("dialog");
+    },
+  ],
+  ["chattens avsändare", async (r) => render(<Meddelanderader meddelanden={/** @type {any} */ ([{ id: "m1", av: "u9", text: "Jag tittar", tid: Date.UTC(2026, 11, 16, 9) }])} uid="anna" namnFor={() => "Kalle"} medlemmar={[ANNARAD, r]} locale="sv-SE" visaNamn sid="s1" />).container],
+  [
+    "@-listan",
+    async (r) => {
+      const { s, g } = await rum();
+      render(<OpsMeddelanden kalla={s} uid="anna" groupId="g" gruppNamn="G" medlemmar={[ANNARAD, r]} valt={g.id} />);
+      fireEvent.change(await screen.findByRole("textbox", { name: "Skriv ett meddelande" }), { target: { value: "Fråga @", selectionStart: 7 } });
+      return within(await screen.findByRole("listbox", { name: "Nämn någon" })).getByRole("option", { name: /Kalle/ });
+    },
+  ],
+  ["inkorgen och samtalets huvud", async (r) => privat(r, { valt: true })],
+  [
+    "nytt samtal",
+    async (r) => {
+      const { s } = await rum();
+      render(<OpsMeddelanden kalla={s} uid="anna" groupId="g" gruppNamn="G" medlemmar={[ANNARAD, r]} nytt onValj={() => {}} />);
+      return waitFor(() => {
+        const el = [...document.querySelectorAll("[data-ops-nytt] button")].find((x) => x.textContent?.includes("Kalle"));
+        if (!el) throw new Error("raden saknas");
+        return el;
+      });
+    },
+  ],
+]);
+
+async function rum() {
+  const s = /** @type {any} */ (createSamtalskalla({ kalla: createMemorySource({}), omnamnanden: true }));
+  const g = await s.oppnaGrupp({ groupId: "g", uid: "anna" });
+  await s.skicka(g.id, { text: "Hej", av: "anna" });
+  return { s, g };
+}
+
+/** Ett privat samtal med kontot: inkorgens rad, och huvudet när samtalet är valt. */
+async function privat(/** @type {any} */ r, { valt = false } = {}) {
+  const s = /** @type {any} */ (createSamtalskalla({ kalla: createMemorySource({}) }));
+  const k = await s.oppnaPrivat({ groupId: "g", uid: "anna", annan: "u9" });
+  await s.skicka(k.id, { text: "Hej Kalle", av: "anna" });
+  const { container } = render(<OpsMeddelanden kalla={s} uid="anna" groupId="g" gruppNamn="G" medlemmar={[ANNARAD, r]} valt={valt ? k.id : null} onValj={() => {}} />);
+  await screen.findAllByText("Kalle");
+  return container;
+}
+
+describe("⛔ ett konto som är en AI ritas med antenn, och är en person i logiken", () => {
+  beforeEach(() => vi.stubGlobal("matchMedia", (/** @type {string} */ q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("hjälparen: agent, eller märkt av appen, och inget annat", () => {
+    expect(ritasRadenSomAgent({ typ: "agent" })).toBe(true);
+    expect(ritasRadenSomAgent({ typ: "person", ritasSomAgent: true })).toBe(true);
+    for (const rad of [undefined, null, {}, { typ: "person" }, { typ: "person", utseende: UT }, { ritasSomAgent: "true" }, { ritasSomAgent: 1 }]) {
+      expect(ritasRadenSomAgent(rad)).toBe(false);
+    }
+    expect(nod.ritasRadenSomAgent).toBe(ritasRadenSomAgent);
+  });
+
+  describe.each(KONTOFALL)("$namn", (fall) => {
+    it.each(KONTOYTOR)("%s", async (_yta, rita) => {
+      const rot = await rita(konto({ ritasSomAgent: true, ...fall.extra }));
+      const m = await waitFor(() => {
+        const el = /** @type {HTMLElement | null} */ (rot.querySelector("[data-agentmarke]"));
+        if (!el) throw new Error("kontot ritas utan märke");
+        return el;
+      });
+      expect(m.querySelector("[data-agentantenn]"), "kontot ritas utan antenn").toBeTruthy();
+      expect(m.getAttribute("data-agent-farg")).toBe(fall.farg);
+      expect(m.querySelector("img")?.getAttribute("src") ?? null).toBe(fall.bild);
+      await waitFor(() => expect(m.getAttribute("data-agent-ikon")).toBe(fall.ikon));
+    });
+  });
+
+  it.each(KONTOYTOR)("⛔ en människa utan fältet får aldrig antenn: %s", async (_yta, rita) => {
+    // Också med ett utseende på raden: utan `ritasSomAgent` är det en människa.
+    const rot = await rita(konto({ utseende: UT }));
+    await waitFor(() => expect(rot.textContent !== null).toBe(true));
+    expect(rot.querySelector("[data-agentmarke]")).toBeNull();
+    expect(document.querySelector("[data-agentantenn]")).toBeNull();
+  });
+
+  it("omröstningens ansikten i chatten följer samma fält", async () => {
+    const s = /** @type {any} */ (createSamtalskalla({ kalla: createMemorySource({}), omrostningsval: "omrostningsval", omrostningsroster: "omrostningsroster" }));
+    const g = await s.oppnaGrupp({ groupId: "g", uid: "anna" });
+    const m = await s.skickaOmrostning(g.id, { fraga: "Vilken dag?", alternativ: ["Fredag", "Lördag"], av: "anna" });
+    const [forsta] = (await s.lasOmrostningsval(g.id, m.id)).rader;
+    await s.rosta(g.id, { mid: m.id, val: forsta.id, av: "u9" });
+    render(<OpsMeddelanden kalla={s} uid="anna" groupId="g" gruppNamn="G" medlemmar={[ANNARAD, konto({ ritasSomAgent: true, utseende: UT })]} valt={g.id} />);
+    await waitFor(() => expect(document.querySelector("[data-ansikten] [data-agentmarke] [data-agentantenn]")).toBeTruthy());
+  });
+
+  const knappar = () => screen.queryAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+  const val = () => [...document.querySelectorAll("select, [role='combobox']")].map((e) => e.getAttribute("aria-label"));
+
+  it("medlemslistan: samma knappar och rollväljare som utan fältet, och pillret AI", () => {
+    const rita = (/** @type {any} */ r) => render(<OpsMedlemmar medlemmar={[{ medlemskap: ANNARAD }, { medlemskap: r }]} migUid="anna" kanAndra onAndraRoll={vi.fn()} onTaBort={vi.fn()} onTaBortAgent={vi.fn()} />);
+    const utan = rita(konto());
+    const [k, v] = [knappar(), val()];
+    expect(screen.queryByText("AI")).toBeNull();
+    utan.unmount();
+    rita(konto({ ritasSomAgent: true }));
+    expect(knappar()).toEqual(k);
+    expect(val()).toEqual(v);
+    expect(v.length).toBeGreaterThan(0);
+    expect(screen.getByText("AI")).toBeTruthy();
+  });
+
+  it("medlemsraden: pillret Konto och rollen står kvar, i samma ordning efter AI", () => {
+    render(<OpsMedlemsrad name="Kalle" seed="u9" ritasSomAgent konto roll="admin" />);
+    expect([...document.querySelectorAll("[data-pill]")].map((e) => e.getAttribute("data-pill"))).toEqual(["ai", "konto", "admin"]);
+  });
+
+  it("mottagarvalet: samma urval i samma ordning som utan fältet, i båda lägena", () => {
+    for (const lage of /** @type {const} */ (["arende", "person"])) {
+      const lista = (/** @type {any} */ r) => {
+        const vy = render(<OpsMottagare lage={lage} medlemmar={[ANNARAD, r, agentMedlemskap("g")]} uid="anna" value={null} onChange={() => {}} />);
+        const ut = screen.getAllByRole("radio").map((x) => x.querySelector("span.flex-1")?.textContent);
+        vy.unmount();
+        return ut;
+      };
+      expect(lista(konto({ ritasSomAgent: true }))).toEqual(lista(konto()));
+    }
+  });
+
+  it("⛔ byggMedlemskap släpper inte igenom fältet, så att det aldrig sparas", () => {
+    expect(() => byggMedlemskap({ userId: "u9", groupId: "g", roll: "medlem", typ: "person", ritasSomAgent: true })).toThrow(/ritasSomAgent/);
   });
 });

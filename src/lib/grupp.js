@@ -837,6 +837,9 @@ export function medlemskapsId(userId, groupId) {
 /**
  * Bygger ett medlemskap, eller kastar med skälet.
  *
+ * ⛔ `ritasSomAgent` HÖR INTE TILL RADEN (cllp/lifehub.app#1633). Appen lägger på det efter läsningen, för att ett konto som är en AI ska ritas
+ * med antenn, och det sparas aldrig. En rad som bär det avvisas här som varje okänt fält.
+ *
  * @param {Record<string, any>} d
  * @returns {Medlemskap}
  */

@@ -124,7 +124,7 @@ try {
             );
             const person = rader.find((x) => !x.agent);
             const agenter = rader.filter((x) => x.agent);
-            krav(Boolean(person) && agenter.length === 4 && agenter.every((a) => a.b === person?.b && a.h === person?.h && a.v === person?.v), `${namn}: märket har inte människans yttermått och plats (${JSON.stringify(rader)})`);
+            krav(Boolean(person) && agenter.length === 5 && agenter.every((a) => a.b === person?.b && a.h === person?.h && a.v === person?.v), `${namn}: märket har inte människans yttermått och plats (${JSON.stringify(rader)})`);
             console.log(`${namn}: människa ${person?.b} x ${person?.h}, agent ${agenter[0]?.b} x ${agenter[0]?.h} px`);
           }
           if (vad === "valj") {

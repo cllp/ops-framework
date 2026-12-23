@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cx } from "../lib/cx.js";
 import { gruppRutaKlass, skapaNyttKlass } from "../lib/radKlass.js";
+import { ritasRadenSomAgent } from "../lib/agentutseende.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsCountBadge } from "./counter.jsx";
 import { OpsPanel } from "./OpsPanel.jsx";
@@ -138,6 +139,7 @@ const RADIE = "rounded-base";
  * @property {string} namn
  * @property {string} [bild]
  * @property {string} [typ] `"agent"` ritar agentens märke med antenn (cllp/lifehub.app#1633).
+ * @property {true} [ritasSomAgent] Samma märke för ett inloggningskonto som är en AI. Styr bara ritningen.
  * @property {import("../lib/agentutseende.js").Agentutseende} [utseende] Agentens valda ikon och färg.
  * @property {string} [epost] (0.234.0, cllp/lifehub.app#861) Initialerna tas ur adressen när namnet saknas, som i medlemslistan.
  */
@@ -335,7 +337,7 @@ function GruppanelRader({ grupper, aktiv, onValj, sprak, listEtikett, tomText, r
                   // ännu, och en span som bara visar bilden ljuger då inte om
                   // vad den gör.
                   <span key={a.id} className="inline-flex rounded-full">
-                    <OpsIdentity name={a.namn || a.epost || ""} seed={a.id} imageUrl={a.bild || undefined} size="xs" agent={a.typ === "agent"} utseende={a.utseende} />
+                    <OpsIdentity name={a.namn || a.epost || ""} seed={a.id} imageUrl={a.bild || undefined} size="xs" agent={ritasRadenSomAgent(a)} utseende={a.utseende} />
                   </span>
                 ))}
                 {resten > 0 ? (

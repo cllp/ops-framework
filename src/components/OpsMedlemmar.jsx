@@ -7,6 +7,7 @@ import { OpsButton } from "./OpsButton.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
 import { GastBekraftelse, gastFelText, OpsGastLista, ORD_OPSGASTLISTA } from "./OpsGastLista.jsx";
+import { ritasRadenSomAgent } from "../lib/agentutseende.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsList, OpsListRow } from "./OpsList.jsx";
 import { OpsPill } from "./OpsPill.jsx";
@@ -231,6 +232,8 @@ export function OpsMedlemmar({
              * Raden under namnet säger vems agent det är, med namnet ur ägarens eget medlemskap, aldrig ur agentens rad.
              */
             const agent = medlemskap.typ === "agent";
+            // Ett konto som är en AI får märket och pillret AI, och behåller personens roll och knappar.
+            const marke = ritasRadenSomAgent(medlemskap);
             const inbjuden = arInbjudenAgent(medlemskap);
             const agare = inbjuden ? agentensAgare(rader, medlemskap) : null;
             const agarePost = agare ? medlemmar.find((r) => r.medlemskap.userId === agare.userId) : undefined;
@@ -238,7 +241,7 @@ export function OpsMedlemmar({
             const kanTaBortAgent = inbjuden && !jag && Boolean(onTaBortAgent) && (medlemskap.agentAv === migUid || leder);
             return (
               <OpsListRow key={medlemskap.id}>
-                <OpsIdentity name={visningsnamn} seed={medlemskap.userId} imageUrl={medlemskap.bild || undefined} size="sm" rund agent={agent} utseende={medlemskap.utseende} />
+                <OpsIdentity name={visningsnamn} seed={medlemskap.userId} imageUrl={medlemskap.bild || undefined} size="sm" rund agent={marke} utseende={medlemskap.utseende} />
                 {agare ? (
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className={cx("min-w-0", laddar ? "text-ink-muted" : "text-ink")} data-namn-saknas={saknas && !laddar ? "" : undefined} data-namn-laddas={laddar ? "" : undefined}>
@@ -258,9 +261,8 @@ export function OpsMedlemmar({
                   </span>
                 )}
                 {jag ? <OpsPill tone="neutral">{duEtikett}</OpsPill> : null}
-                {agent ? (
-                  <OpsPill tone="info">{aiEtikett ?? "AI"}</OpsPill>
-                ) : kanAndra && !jag && onAndraRoll ? (
+                {marke ? <OpsPill tone="info">{aiEtikett ?? "AI"}</OpsPill> : null}
+                {agent ? null : kanAndra && !jag && onAndraRoll ? (
                   <OpsSelect
                     options={rollval}
                     value={medlemskap.roll}
