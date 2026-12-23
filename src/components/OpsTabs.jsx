@@ -56,9 +56,11 @@ export function OpsTabs({ tabs, value, onChange, ariaLabel, medOrd = false, fast
     throw new Error("OpsTabs: medOrd kräver icon på varje flik. Formen är ikon bredvid ordet, och utan ikon står ordet redan på raden.");
   }
   const lista = useRef(/** @type {HTMLDivElement | null} */ (null));
+  // ⛔ Också när flikarna blir fler eller byter namn, annars skjuts den valda ur bild. Samma sak som i `OpsModulSida` (cllp/lifehub.app#1338).
+  const raden = tabs.map((f) => `${f.id}:${f.label}`).join("|");
   useLayoutEffect(() => {
     rullaInAktiv(lista.current);
-  }, [value]);
+  }, [value, raden]);
 
   return (
     <Tabs.Root value={value} onValueChange={onChange} className={medOrd ? FLIKOMSLAG : undefined}>
