@@ -137,6 +137,8 @@ const RADIE = "rounded-base";
  * @property {string} id Stabilt id, `OpsIdentity seed`.
  * @property {string} namn
  * @property {string} [bild]
+ * @property {string} [typ] `"agent"` ritar agentens märke med antenn (cllp/lifehub.app#1633).
+ * @property {import("../lib/agentutseende.js").Agentutseende} [utseende] Agentens valda ikon och färg.
  * @property {string} [epost] (0.234.0, cllp/lifehub.app#861) Initialerna tas ur adressen när namnet saknas, som i medlemslistan.
  */
 
@@ -333,7 +335,7 @@ function GruppanelRader({ grupper, aktiv, onValj, sprak, listEtikett, tomText, r
                   // ännu, och en span som bara visar bilden ljuger då inte om
                   // vad den gör.
                   <span key={a.id} className="inline-flex rounded-full">
-                    <OpsIdentity name={a.namn || a.epost || ""} seed={a.id} imageUrl={a.bild || undefined} size="xs" />
+                    <OpsIdentity name={a.namn || a.epost || ""} seed={a.id} imageUrl={a.bild || undefined} size="xs" agent={a.typ === "agent"} utseende={a.utseende} />
                   </span>
                 ))}
                 {resten > 0 ? (

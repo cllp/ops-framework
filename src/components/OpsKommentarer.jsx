@@ -83,6 +83,9 @@ import { usePersonnamn } from "./usePersonnamn.js";
  * @param {import("react").ReactNode} [props.fot] (0.150.0, #381) En rad under tråden, ovanför skrivrutan. Ritas i varje läge (tom, laddar, fel).
  * @param {boolean} [props.laddar]
  * @param {Error | string | null} [props.fel] Läsningen föll. Skrivs ut med texten.
+ * @param {(uid: string) => ({ utseende?: import("../lib/agentutseende.js").Agentutseende, bild?: string } | null | undefined)} [props.agentFor] (cllp/lifehub.app#1633) Ett svar betyder att den som skrev är
+ *   en agent, och bär dess utseende och bild. Det behövs för en agent som loggar in med ett vanligt konto, vars kommentar inte säger agent. En
+ *   kommentar med `skapadAv.typ` `"agent"` ritas med agentens märke och antenn också utan den, då med förvalet.
  * @param {"sv" | "en"} [props.sprak]
  * @param {string} [props.rubrik]
  * @param {string} [props.tomText]
@@ -113,6 +116,7 @@ function OpsKommentarerRitad({
   onTaBort,
   kanTaBort,
   radFot,
+  agentFor,
   skrivHint,
   fot,
   bilagor = false,
@@ -226,12 +230,13 @@ function OpsKommentarerRitad({
             const skapare = laesSkapare(k.skapadAv);
             const avUid = skapare.uid;
             const min = avUid !== null && avUid === uid;
+            const agent = avUid !== null ? agentFor?.(avUid) : null;
             const kanTaBortDen = min && onTaBort && (kanTaBort ? kanTaBort(k) === true : true);
             const radens = radFot ? radFot(k) : null;
             const namn = skrivarnamn(k.skapadAv);
             return (
               <li key={k.id} data-kommentar={k.id} className="flex min-w-0 gap-3 rounded-base bg-raised p-3">
-                <OpsIdentity name={namn} seed={avUid ?? (skapare.namn || k.id)} size="avatar" />
+                <OpsIdentity name={namn} seed={avUid ?? (skapare.namn || k.id)} size="avatar" agent={skapare.typ === "agent" || Boolean(agent)} imageUrl={agent?.bild || undefined} utseende={agent?.utseende} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                     <span className="truncate text-etikett font-medium text-ink">

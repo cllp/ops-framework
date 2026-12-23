@@ -21,7 +21,7 @@ const ORD_OPSMEDLEMSRAD = {
 /**
  * En rad i en medlemslista, med EN form för människor, gäster och agenter (cllp/lifehub.app#1456).
  *
- * Avataren till vänster (agenter runda, människor fyrkantiga, som förut), sedan en kolumn: överst namnet följt av små piller, under en dämpad rad.
+ * Avataren till vänster (en människa är rund, en agent ritas med `OpsAgentMarke`, fyrkantig med antenn, cllp/lifehub.app#1633), sedan en kolumn: överst namnet följt av små piller, under en dämpad rad.
  * Raden är lodrätt centrerad mot avataren, också när bara namnet finns.
  *
  * ⛔ PILLREN BÄR ROLLEN, ALDRIG LÖS VERSALTEXT. "OWNER" och "ADMIN" stod som versaler bredvid namnet och bröt till en egen rad när en adress fanns under,
@@ -35,8 +35,9 @@ const ORD_OPSMEDLEMSRAD = {
  * @param {string} props.name Namnet som visas.
  * @param {string} props.seed Avatarens frö (uid).
  * @param {string} [props.imageUrl]
- * @param {import("react").ComponentType<any>} [props.icon] Agentens ikon i stället för initialer.
- * @param {boolean} [props.agent] Agent: rund avatar och pillret AI.
+ * @param {import("react").ComponentType<any>} [props.icon] En egen ikon i stället för initialer. Läses inte för en agent, som bär `utseende`.
+ * @param {boolean} [props.agent] Agent: märket med antenn och pillret AI.
+ * @param {import("../lib/agentutseende.js").Agentutseende} [props.utseende] (#1633) Agentens valda ikon och färg.
  * @param {boolean} [props.konto] (#1456) Agenten har också ett inloggningskonto: pillret Konto står efter AI, före rollen.
  * @param {"agare"|"admin"|"medlem"|"gast"} [props.roll] `medlem` (och utelämnad) ger inget piller.
  * @param {import("react").ReactNode} [props.undertext] Den dämpade raden. Tom eller utelämnad: ingen rad.
@@ -49,10 +50,10 @@ const ORD_OPSMEDLEMSRAD = {
  * @param {string} [props.sprak] Språket för förvalen. Utelämnat: `useOpsSprak()`.
  * @param {{ ai?: string, agare?: string, admin?: string, gast?: string, konto?: string, avstangd?: string }} [props.etiketter]
  */
-export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, avatarTillagg, agentDok = null, agentVackt = false, sprak, etiketter }) {
+export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, utseende, avatarTillagg, agentDok = null, agentVackt = false, sprak, etiketter }) {
   const sprakKontext = useOpsSprak();
   const t = { ...forvalda(ORD_OPSMEDLEMSRAD, sprak ?? sprakKontext), ...definierade(etiketter ?? {}) };
-  const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" rund={agent || undefined} />;
+  const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" rund={!agent} agent={agent} utseende={utseende} />;
   const harUnder = undertext !== undefined && undertext !== null && undertext !== "" && undertext !== false;
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3" data-medlemsrad-form="">

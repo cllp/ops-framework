@@ -10,7 +10,7 @@ import { usePersonnamn } from "./usePersonnamn.js";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 import { useOpsDetaljlage } from "./detaljlage.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
-import { AgentIkon, AndraIkon, KugghjulIkon, PersonIkon, PlatsIkon } from "./icons.jsx";
+import { AndraIkon, KugghjulIkon, PersonIkon, PlatsIkon } from "./icons.jsx";
 
 /** (0.286.0, cllp/ops-framework#676) Kugghjulets namn, förvalet när appen inte ger `installningarEtikett`. */
 const ORD_OPSGRUPPSIDA = {
@@ -270,8 +270,9 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
                     <OpsMedlemsrad
                       name={namnet}
                       seed={a.id}
-                      icon={AgentIkon}
                       agent
+                      imageUrl={a.bild}
+                      utseende={a.utseende}
                       konto={Boolean(a.konto)}
                       roll={a.roll}
                       avstangd={!aktiv}

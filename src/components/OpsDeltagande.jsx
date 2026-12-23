@@ -71,7 +71,7 @@ function nuLokalt() {
  *
  * @param {object} props
  * @param {import("../lib/handelsemodell.js").Handelsetid & { utfall?: { start: string, slut: string } | null }} props.handelse Händelsens tid och utfall.
- * @param {ReadonlyArray<{ id: string, namn?: string, epost?: string, gast?: boolean }>} props.personer De som kunde vara med: gruppens medlemmar som
+ * @param {ReadonlyArray<{ id: string, namn?: string, epost?: string, gast?: boolean, typ?: string, bild?: string, utseende?: import("../lib/agentutseende.js").Agentutseende }>} props.personer De som kunde vara med: gruppens medlemmar som
  *   händelsen gäller och gästerna, `id` är uid eller gästens `g_`-id. En person som redan har en rad men inte står här följer ändå med (`forvalDeltagande`).
  * @param {ReadonlyArray<{ id: string, deltog: boolean }> | null} props.rader Raderna ur `createDeltagandekalla().lista`. `null`: de läses ännu.
  * @param {ReadonlyArray<{ id: string, svar: string }>} [props.svar] Svaren ur `createSvarskalla().lista`, för förvalet.
@@ -145,7 +145,7 @@ export function OpsDeltagande({ handelse, personer, rader, svar = [], kanRapport
 
 /**
  * Dialogen: listan med ett tryck per person, tiden och Spara. Monteras när den öppnas, så att förvalet räknas om ur det som står nu.
- * @param {{ handelse: any, personer: ReadonlyArray<{ id: string, namn?: string, epost?: string, gast?: boolean }>, rader: ReadonlyArray<{ id: string, deltog: boolean }>, svar: ReadonlyArray<{ id: string, svar: string }>,
+ * @param {{ handelse: any, personer: ReadonlyArray<{ id: string, namn?: string, epost?: string, gast?: boolean, typ?: string, bild?: string, utseende?: import("../lib/agentutseende.js").Agentutseende }>, rader: ReadonlyArray<{ id: string, deltog: boolean }>, svar: ReadonlyArray<{ id: string, svar: string }>,
  *   onSpara: (val: { deltog: Map<string, boolean>, start: string, slut: string }) => Promise<unknown>, onStang: () => void, ord: Record<string, string>, sprak: string }} props
  */
 function DeltagandeDialog({ handelse, personer, rader, svar, onSpara, onStang, ord, sprak }) {
@@ -270,7 +270,7 @@ function DeltagandeDialog({ handelse, personer, rader, svar, onSpara, onStang, o
                       med ? "border-accent/30 bg-accent-subtle" : "border-line bg-surface",
                     )}
                   >
-                    <OpsIdentity name={visat} seed={p.id} size="avatar" />
+                    <OpsIdentity name={visat} seed={p.id} size="avatar" imageUrl={p.typ === "agent" ? p.bild || undefined : undefined} agent={p.typ === "agent"} utseende={p.utseende} />
                     <span className="min-w-0 flex-1 truncate text-etikett font-medium text-ink" data-namn-saknas={saknas ? "" : undefined}>
                       {visat}
                       {p.gast && p.namn ? <span data-gast-markning="" className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-meta font-medium text-ink-secondary">{ord.gast}</span> : null}

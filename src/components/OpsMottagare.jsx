@@ -3,7 +3,7 @@ import { cx } from "../lib/cx.js";
 import { GASTNAMNLOS, arGastId } from "../lib/gast.js";
 import { arInbjudenAgent, farSkrivaPrivatTillAgent } from "../lib/grupp.js";
 import { forvalda } from "../lib/ord.js";
-import { AgentIkon, BockIkon, GruppIkon } from "./icons.jsx";
+import { BockIkon, GruppIkon } from "./icons.jsx";
 import { ORD_OPSGASTMOTTAGARE } from "./OpsGastMottagare.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
@@ -40,7 +40,7 @@ import { usePersonnamn } from "./usePersonnamn.js";
  *
  * @param {object} props
  * @param {"arende" | "person"} [props.lage] Förval `"arende"`.
- * @param {ReadonlyArray<{ userId: string, namn?: string, bild?: string, epost?: string, typ?: string, status?: string, agentAv?: string }>} props.medlemmar Gruppens medlemskap. `epost` (0.234.0) visas när namnet saknas.
+ * @param {ReadonlyArray<{ userId: string, namn?: string, bild?: string, epost?: string, typ?: string, status?: string, agentAv?: string, utseende?: import("../lib/agentutseende.js").Agentutseende }>} props.medlemmar Gruppens medlemskap. `epost` (0.234.0) visas när namnet saknas.
  * @param {string} [props.uid] Den inloggade. I personläget visas hen inte, i ärendeläget märks hen med `duEtikett`.
  * @param {import("../lib/samtal.js").Arendemottagare | null} props.value
  * @param {(m: import("../lib/samtal.js").Arendemottagare) => void} props.onChange
@@ -111,7 +111,7 @@ export function OpsMottagare({
     });
   }
   for (const agent of lage === "arende" ? agenter.slice(0, 1) : agenter) {
-    rader.push({ nyckel: `agent:${agent.userId}`, varde: { slag: "agent", uid: agent.userId }, namn: agent.namn || agentNamn, ikon: <OpsIdentity name={agentNamn} seed={agent.userId} size="sm" icon={AgentIkon} rund /> });
+    rader.push({ nyckel: `agent:${agent.userId}`, varde: { slag: "agent", uid: agent.userId }, namn: agent.namn || agentNamn, ikon: <OpsIdentity name={agentNamn} seed={agent.userId} imageUrl={agent.bild || undefined} size="sm" agent utseende={agent.utseende} /> });
   }
 
   if (lage === "arende") {

@@ -4,7 +4,7 @@ import { agentIHref, agentInstallningsHref } from "../lib/agenter.js";
 import { arInstallningslage } from "../lib/apparark.js";
 import { ordet } from "../lib/ord.js";
 import { text } from "../lib/sprak.js";
-import { AgentIkon, ChevronHogerIkon } from "./icons.jsx";
+import { ChevronHogerIkon } from "./icons.jsx";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsCard } from "./OpsCard.jsx";
@@ -209,7 +209,7 @@ function kravGranser(granser) {
  * @param {(href: string, event: any) => void} [props.onNavigate]
  * @param {string} [props.sprak]
  * @param {import("./OpsModulRam.jsx").ModulRam | null} [props.ram]
- * @param {ReadonlyArray<{ id: string, namn: string, status?: string, bild?: string }>} props.agenter
+ * @param {ReadonlyArray<{ id: string, namn: string, status?: string, bild?: string, utseende?: import("../lib/agentutseende.js").Agentutseende }>} props.agenter
  * @param {"laddar" | "saknas" | "finns" | "fel" | "tom"} [props.status]
  * @param {string} [props.fel]
  * @param {string} [props.sparfel]
@@ -383,7 +383,7 @@ export function OpsAgenter({
 /**
  * @param {object} props
  * @param {(nyckel: keyof typeof ORD_OPSAGENTER) => string} props.t
- * @param {ReadonlyArray<{ id: string, namn: string, status?: string, bild?: string }>} props.agenter
+ * @param {ReadonlyArray<{ id: string, namn: string, status?: string, bild?: string, utseende?: import("../lib/agentutseende.js").Agentutseende }>} props.agenter
  * @param {string} props.activeHref
  * @param {(href: string, event: any) => void} [props.onNavigate]
  * @param {(id: string) => void} [props.onSkrivTill]
@@ -405,7 +405,7 @@ function AgentLista({ t, agenter, activeHref, onNavigate, onSkrivTill, listfel =
         return (
           <li key={a.id} data-agent={a.id} className="flex flex-col gap-1 rounded-base border border-line p-3">
             <div className="flex items-center gap-3">
-              <OpsIdentity name={namn} seed={a.id} imageUrl={a.bild || undefined} icon={AgentIkon} size="medlem" rund />
+              <OpsIdentity name={namn} seed={a.id} imageUrl={a.bild || undefined} size="medlem" agent utseende={a.utseende} />
               <div className="min-w-0 flex-1">
                 <p className="m-0 truncate text-etikett text-ink">{namn}</p>
                 <p className="m-0 text-meta text-ink-muted">{aktiv ? t("aktiv") : t("avstangd")}</p>
@@ -435,8 +435,8 @@ function AgentLista({ t, agenter, activeHref, onNavigate, onSkrivTill, listfel =
 /**
  * @param {object} props
  * @param {(nyckel: keyof typeof ORD_OPSAGENTER) => string} props.t
- * @param {ReadonlyArray<{ id: string, namn: string, status?: string, bild?: string }>} props.agenter
- * @param {{ id: string, namn: string, status?: string, bild?: string } | null} props.vald
+ * @param {ReadonlyArray<{ id: string, namn: string, status?: string, bild?: string, utseende?: import("../lib/agentutseende.js").Agentutseende }>} props.agenter
+ * @param {{ id: string, namn: string, status?: string, bild?: string, utseende?: import("../lib/agentutseende.js").Agentutseende } | null} props.vald
  * @param {string} props.activeHref
  * @param {(href: string, event: any) => void} [props.onNavigate]
  * @param {"laddar" | "saknas" | "finns" | "fel" | "tom"} props.status
@@ -550,7 +550,7 @@ function AgentKropp({
 /**
  * @param {object} props
  * @param {(nyckel: keyof typeof ORD_OPSAGENTER) => string} props.t
- * @param {{ id: string, namn: string, status?: string, bild?: string }} props.vald
+ * @param {{ id: string, namn: string, status?: string, bild?: string, utseende?: import("../lib/agentutseende.js").Agentutseende }} props.vald
  * @param {string} props.activeHref
  * @param {(href: string, event: any) => void} [props.onNavigate]
  * @param {{ namn?: string, beskrivning?: string, roll?: string, instruktioner?: string, minnePa?: boolean } | null} props.installning
@@ -685,8 +685,8 @@ function AgentFalt(props) {
         {besked}
         <div data-agent-kort="" className="flex flex-col gap-3 rounded-xl bg-surface p-4">
           <div className="flex items-center gap-3">
-            {/* Märket är medlemskapets bild. Det sparas inte en gång till. */}
-            <OpsIdentity name={visningsnamn} seed={vald.id} imageUrl={vald.bild || undefined} icon={AgentIkon} size="md" rund />
+            {/* Utseendet är medlemskapets. Det sparas inte en gång till. */}
+            <OpsIdentity name={visningsnamn} seed={vald.id} imageUrl={vald.bild || undefined} size="md" agent utseende={vald.utseende} />
             <div className="min-w-0 flex-1">
               <p className="m-0 truncate text-etikett font-medium text-ink">{visningsnamn}</p>
               <p className="m-0 truncate text-etikett text-ink-muted">{rollText}</p>

@@ -181,6 +181,7 @@ export const MAX_PRESENTATION = 500;
  * @property {string} [namn] Denormaliserat ur `users`, se noten vid MEDLEMSKAPSFALT. ⛔ Utelämnat när namnet saknas, aldrig
  *   en tom sträng (0.234.0, cllp/lifehub.app#861). Se noten i `byggMedlemskap`.
  * @property {string} bild Denormaliserat ur `users`, eller tom sträng.
+ * @property {Readonly<{ ikon: string, farg: string }>} [utseende] (cllp/lifehub.app#1633) Agentens valda ikon och färg. Bara på en agent.
  * @property {string} [epost] Personens adress, gemener (0.234.0, cllp/lifehub.app#861). Visas när namnet saknas. Utelämnad när
  *   adressen inte är känd, och alltid för en agent.
  * @property {string} [agentAv] Ägarens uid när medlemmen är en inbjuden agent (ADR 0002 skiva 4, cllp/lifehub.app#1415). Bara på
@@ -341,7 +342,7 @@ export const GRUPPFALT = ["id", ...AGARGRUPPFALT, "skapadAv"];
  * roll, och vyerna för att skriva "agent för <ägaren>". Bara ägarens uid står här: namnet läses ur ägarens eget medlemskap i
  * samma grupp, så att ett namnbyte inte lämnar en gammal kopia kvar på agentens rad (regel 2).
  */
-export const MEDLEMSKAPSFALT = ["id", "userId", "groupId", "roll", "typ", "status", "namn", "bild", "epost", "agentAv", "andraFarSkrivaPrivat"];
+export const MEDLEMSKAPSFALT = ["id", "userId", "groupId", "roll", "typ", "status", "namn", "bild", "epost", "agentAv", "andraFarSkrivaPrivat", "utseende"];
 /*
  * ⛔ `mejlId` (0.234.0). CP 2026-11-16: "Inbjudan status, om den inte har svarat." och "vi måste kunna läsa mailkön". Appen sparar en referens till köns
  * rad i `mejl`: `null` när inbjudan skapas och när den skickas om, rad-id:t när brevet är köat. Utan fältet i listan hade `byggInbjudan` avvisat varje sådan rad.
@@ -906,6 +907,7 @@ export function byggMedlemskap(d) {
   const epost = typ === "agent" || status === "avslutad" ? "" : rensa(rad.epost).toLowerCase();
   const agentAv = agentensAgarUid(rad.agentAv, { id, typ, userId, groupId });
   const andraPrivat = andraFarSkrivaPrivatUr(rad.andraFarSkrivaPrivat, { id, agentAv });
+  const utseende = agentensUtseende(rad.utseende, { id, typ });
   return Object.freeze({
     id,
     userId,
@@ -918,7 +920,28 @@ export function byggMedlemskap(d) {
     ...(epost ? { epost } : {}),
     ...(agentAv ? { agentAv } : {}),
     ...(andraPrivat !== undefined ? { andraFarSkrivaPrivat: andraPrivat } : {}),
+    ...(utseende ? { utseende } : {}),
   });
+}
+
+/**
+ * Prövar `utseende` på ett medlemskap (cllp/lifehub.app#1633): `{ ikon, farg }` som text, bara på en agent.
+ *
+ * ⛔ OKÄNDA NYCKLAR I TEXTEN BEHÅLLS. En nyare app kan ha valt en ikon den här versionen inte har. Raden byggs om vid varje profiländring, och ett
+ * kast eller en tvätt hade då förstört valet. Ritningen faller tillbaka på förvalet (`agentutseende`).
+ *
+ * @param {unknown} varde
+ * @param {{ id: string, typ: string }} rad
+ * @returns {Readonly<{ ikon: string, farg: string }> | undefined}
+ */
+function agentensUtseende(varde, { id, typ }) {
+  if (varde === undefined || varde === null) return undefined;
+  if (typ !== "agent") throw new Error(`memberships: utseende för "${id}" finns bara för en agent. En person har en bild eller initialer.`);
+  const u = /** @type {Record<string, unknown>} */ (varde);
+  if (typeof varde !== "object" || Array.isArray(varde) || typeof u.ikon !== "string" || typeof u.farg !== "string") {
+    throw new Error(`memberships: utseende för "${id}" ska vara { ikon, farg } med två texter.`);
+  }
+  return Object.freeze({ ikon: u.ikon, farg: u.farg });
 }
 
 /**

@@ -1,5 +1,6 @@
 import { cx } from "../lib/cx.js";
 import { identityTone, initials } from "../lib/identity.js";
+import { OpsAgentMarke } from "./OpsAgentMarke.jsx";
 
 /**
  * Identitetsmärke för en grupp, ett projekt eller en person.
@@ -64,11 +65,17 @@ const STORLEKAR = {
  * @param {number} [props.kulor] (0.65.0, #265) En GRUPPS kulör i grader (0 till 359). Ges den ritas märket som gruppmärke: ikonen eller
  *   initialerna i kulören på en tonad platta av samma kulör (`.ops-gruppmarke` i tokens.css, ljushet och mättnad ur temat). Vinner över
  *   `tone`. `gruppmarkeProps` sätter den för varje grupp, och sedan 0.70.0 `personmarkeProps` för varje person (lifehub.identity#27).
+ * @param {boolean} [props.agent] (cllp/lifehub.app#1633) Raden är en agent: `OpsAgentMarke` ritas, med antenn, i samma yttermått. `imageUrl` och `icon`
+ *   står i rutan (ordningen i `OpsAgentMarke`). `initialer`, `tone`, `kulor` och `rund` räknas inte: en agent ser aldrig ut som en människa.
+ * @param {import("../lib/agentutseende.js").Agentutseende | null} [props.utseende] Agentens valda ikon och färg. Läses bara med `agent`.
  */
-export function OpsIdentity({ name, seed, imageUrl, size = "md", icon: Icon, tone, initialer, kulor, rund = false }) {
+export function OpsIdentity({ name, seed, imageUrl, size = "md", icon: Icon, tone, initialer, kulor, rund = false, agent = false, utseende }) {
   const storlekKlass = STORLEKAR[size];
   if (!storlekKlass) {
     throw new Error(`OpsIdentity: okänd size "${size}". Giltiga: ${Object.keys(STORLEKAR).join(", ")}.`);
+  }
+  if (agent) {
+    return <OpsAgentMarke name={name} utseende={utseende} size={size} imageUrl={imageUrl} icon={Icon} />;
   }
   if (!seed) {
     throw new Error("OpsIdentity: seed krävs och ska vara ett stabilt id. Utan den blir tonen slumpad, och då byter samma grupp färg mellan två renderingar.");
