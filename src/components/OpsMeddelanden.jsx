@@ -11,7 +11,7 @@ import { readAttachment, sizeText } from "../lib/file.js";
 import { TEXTFIL_FRAN, textSomBilaga } from "../lib/textfil.js";
 import { arGastId } from "../lib/gast.js";
 import { arRelativAppadress } from "../lib/applank.js";
-import { AGENTSTATUS_ID, AGENTSTATUSTEXT_MAX, AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_AMNESRUBRIK, MAX_FLERA_DELTAGARE, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, vackerAgenten, agentenNamnd, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, fleraSamtalsnamn, kanRedigeras, kravAmnesrubrik, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
+import { AGENTSTATUS_ID, AGENTSTATUSTEXT_MAX, AGENTSTATUS_MAX_ALDER, MAX_ALTERNATIV, MAX_ALTERNATIVTEXT, MAX_ALTERNATIV_VID_START, MAX_AMNESRUBRIK, MAX_FLERA_DELTAGARE, MAX_FRAGA, MAX_MEDDELANDE, MAX_TRADNAMN, MIN_ALTERNATIV_VID_START, RAKNARE_FRAN, REAKTIONSKODER, agentstatus, agenterSomVaknar, arDelatSamtal, projekttaggUr, jamforbar, summeraOmrostning, amnesrubrik, bilagenyckel, delaSamtalsnyckel, fleraSamtalsnamn, kanRedigeras, kravAmnesrubrik, samtalsdeltagare, samtalsnyckel, summeraReaktioner, synligText, tradensNamn } from "../lib/samtal.js";
 import { SVARAR_INTE, useSamtal } from "../data/useSamtal.jsx";
 import { harAmnen, harBilagor, harCitat, harFasta, harFlera, harOmnamnanden, harOmrostningar, harProjekt, harReaktioner, harStatus, harTradar, harTyst, harVackutfall } from "../data/samtalskalla.js";
 import { BilagaVisning } from "./BilagaVisning.jsx";
@@ -3353,7 +3353,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
   const fasta = useFasta(harFasta(las) ? las : null, samtal.id, uid);
   const agentlage = useAgentstatusdok(harStatus(las) ? las : null, samtal.id, undefined);
   const utfall = useVackutfall(harVackutfall(las) ? las : null, samtal.id, undefined);
-  const vakna = useAgentVaknar({ lage: agentlage, utfall, alla, medlemmar, samtal, uid });
+  const vakna = useAgentVaknar({ lage: agentlage, utfall, alla, medlemmar, samtal });
   const { rader: tradar, fel: tradfel } = useTradmarken({ kalla: medTradar ? kalla : null, sid: samtal.id, meddelanden: meddelanden ? alla : null, minne: tradminne });
   const [info, setInfo] = useState(false);
   const { tyst, vaxla: vaxlaTyst } = useTystnad(las, samtal.id, uid, setFel);
@@ -3440,7 +3440,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
       // ⛔ Ett nytt ämne skapas här, med sitt första meddelande (0.106.0).
       const ny = arNy && harAmnen(kalla) ? await kalla.skickaIAmne(samtal, d) : await kalla.skicka(samtal.id, d);
       skickat = true;
-      // ⛔ "Agenten vaknar" direkt, innan serverns status (#609). Bara när servern kommer att svara (`vackerAgenten`).
+      // ⛔ "Agenten vaknar" direkt, innan serverns status (#609). Bara när servern kommer att svara (`agenterSomVaknar`).
       vakna.skickat({ ...d, id: ny?.id });
       if (arNy) onSkapat?.(samtal, ny);
       setText("");
@@ -4507,7 +4507,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   const reakt = useReaktioner(harReaktioner(kalla) ? kalla : null, samtal.id, tid, uid);
   const agentlage = useAgentstatusdok(harStatus(kalla) ? kalla : null, samtal.id, tid);
   const utfall = useVackutfall(harVackutfall(kalla) ? kalla : null, samtal.id, tid);
-  const vakna = useAgentVaknar({ lage: agentlage, utfall, alla: visade, medlemmar, samtal, uid });
+  const vakna = useAgentVaknar({ lage: agentlage, utfall, alla: visade, medlemmar, samtal });
   const namnId = useId();
   const dopKnapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
   // ⛔ KAN 6: fokus stannar i rubriken när Döp om stängs (Spara, Avbryt eller Escape), i stället för att falla till dokumentet.
@@ -5093,43 +5093,29 @@ function useAgentstatusdok(kalla, sid, tid) {
  * man skickade, eller ett fel vid läsningen av statusen (då står statusens egen felrad).
  * ⛔ DEN VÄCKTA, INTE VILKEN AGENT SOM HELST (cllp/lifehub.app#1461): när Claude nämns och Grok skriver något helt annat står raden kvar. Hooken
  * sparar vilka agenter meddelandet väckte (`vackta`) och släcker bara för någon av dem. Agentsamtalet väcker samtalets agent, gruppchatten och
- * dess trådar de aktiva agenter som är nämnda (`agentenNamnd`, samma villkor som `vackerAgenten`).
+ * dess trådar de aktiva agenter som är nämnda, och ett samtal med flera följer serverns regel (`agenterSomVaknar`).
  * ⛔ OCH DEN BLIR EN FELRAD EFTER SAMMA TAK SOM "TÄNKER" (`AGENTSTATUS_MAX_ALDER`, två minuter, regel 5): en väckning som aldrig kom fram
  * får varken stå kvar tyst eller försvinna tyst.
- * ⛔ VILLKORET ÄR SERVERNS (`vackerAgenten`): agentsamtalet, och gruppchatten och dess trådar när agenten är nämnd.
+ * ⛔ VILLKORET ÄR SERVERNS (`agenterSomVaknar`): agentsamtalet, och gruppchatten och dess trådar när agenten är nämnd.
  *
  * ⛔ SERVERN VET OM EN VÄCKNING GICK, KLIENTEN GISSAR INTE (cllp/lifehub.app#1543). Säger källan utfallet (`utfall` är inte `null`) visas "vaknar" för en
  * inbjuden agent först när servern skrivit `vackt` för just det här meddelandet (`mid`), och `ej` blir ett kort skäl. Utfallet minns vyn: skriver ett
  * senare meddelande över dokumentet försvinner inte skälet. Gruppens egen agent (`agentId(groupId)`) väcks inte av någon webhook och skriver inget
  * utfall, så den ger "vaknar" som förut. Utan utfall från källan (en äldre app) är allt som förut. Taket på två minuter gäller alla som inte är `ej`.
  *
- * @param {{ lage: ReturnType<typeof useAgentstatusdok>, utfall?: ReturnType<typeof useVackutfall>, alla: ReadonlyArray<{ id: string, av: string }>, medlemmar: ReadonlyArray<{ userId: string, typ?: string, status?: string }> | undefined, samtal: { slag?: unknown, deltagare?: unknown, groupId?: unknown }, uid: string }} p
+ * @param {{ lage: ReturnType<typeof useAgentstatusdok>, utfall?: ReturnType<typeof useVackutfall>, alla: ReadonlyArray<{ id: string, av: string }>, medlemmar: ReadonlyArray<{ userId: string, typ?: string, status?: string }> | undefined, samtal: { slag?: unknown, deltagare?: unknown, groupId?: unknown } }} p
  * @returns {{ vaknar: { fel: boolean, lasfel?: boolean } | null, ej: Array<{ uid: string, orsak: string, namnge: boolean }>, vackta: Set<string>, skickat: (m: { av?: unknown, namner?: unknown, id?: unknown }) => void }}
  */
-function useAgentVaknar({ lage, utfall = null, alla, medlemmar, samtal, uid }) {
+function useAgentVaknar({ lage, utfall = null, alla, medlemmar, samtal }) {
   const [vaknar, setVaknar] = useState(/** @type {{ sedan: number, sedda: Set<string>, vackta: Set<string>, fel: boolean, mid: string | null, svar: Map<string, { utfall: string, orsak: string }>, namnge: boolean } | null} */ (null));
-  const agenter = useMemo(() => {
-    const ut = new Set((medlemmar ?? []).filter((m) => m?.typ === "agent" && typeof m.userId === "string").map((m) => m.userId));
-    // I ett agentsamtal är den andra deltagaren agenten, också när appen inte skickat medlemmarna.
-    if (samtal?.slag === "agent" && Array.isArray(samtal.deltagare)) for (const d of samtal.deltagare) if (typeof d === "string" && d && d !== uid) ut.add(d);
-    return ut;
-  }, [medlemmar, samtal, uid]);
   const skickat = useCallback(
     (/** @type {{ av?: unknown, namner?: unknown, id?: unknown }} */ m) => {
-      if (!vackerAgenten({ samtal, meddelande: m, medlemmar: /** @type {any} */ (medlemmar) })) return;
-      const lista = /** @type {any} */ (medlemmar) ?? [];
-      const vackta = new Set(
-        [...agenter].filter((a) => {
-          if (a === m.av) return false;
-          // (cllp/lifehub.app#1543) Bara samtalets egen agent: gruppens andra agenter är inte med i ett agentsamtal och får aldrig ett utfall.
-          if (samtal?.slag === "agent") return Array.isArray(samtal.deltagare) ? samtal.deltagare.includes(a) : true;
-          const rad = lista.find((/** @type {any} */ x) => x?.userId === a);
-          return (rad?.status ?? "aktiv") === "aktiv" && agentenNamnd(m, a, lista);
-        }),
-      );
+      // ⛔ EN REGEL FÖR VILKA (`agenterSomVaknar`), samma som serverns: en agent som inte är med i samtalet får aldrig ett utfall (cllp/lifehub.app#1543, #1492).
+      const vackta = new Set(agenterSomVaknar({ samtal, meddelande: m, medlemmar: /** @type {any} */ (medlemmar) }));
+      if (!vackta.size) return;
       setVaknar({ sedan: Date.now(), sedda: new Set(alla.map((x) => x.id)), vackta, fel: false, mid: typeof m.id === "string" ? m.id : null, svar: new Map(), namnge: vackta.size > 1 });
     },
-    [samtal, medlemmar, alla, agenter],
+    [samtal, medlemmar, alla],
   );
   const inbyggd = typeof samtal?.groupId === "string" && samtal.groupId ? gruppensAgentId(samtal.groupId) : null;
   // Serverns utfall för det skickade meddelandet minns vyn, så att en senare rads utfall inte skriver över skälet.

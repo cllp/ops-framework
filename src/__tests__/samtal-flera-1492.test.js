@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byggSamtal, delaSamtalsnyckel, fleraSamtalsnamn, samtalsnyckel, vackerAgenten } from "../lib/samtal.js";
+import { agenterSomVaknar, byggSamtal, delaSamtalsnyckel, fleraSamtalsnamn, samtalsnyckel, vackerAgenten } from "../lib/samtal.js";
 import { createSamtalskalla, harFlera } from "../data/samtalskalla.js";
 import { createMemorySource } from "../data/adapters.js";
 import { samtalsregelfragment } from "../lib/regler.js";
@@ -32,9 +32,13 @@ describe("samtal med flera (#1492)", () => {
     expect(vaknar(["a", "b", "c"], { av: "a" })).toBe(false);
     expect(vaknar(["a", "agent_g", "b"], { av: "a" })).toBe(false);
     expect(vaknar(["a", "agent_g", "b"], { av: "a", namner: ["agent_g"] })).toBe(true);
-    expect(vaknar(["a", "b", "c"], { av: "a", namner: ["agent_g"] })).toBe(true);
+    // En agent som inte är med i samtalet väcks inte, också när den nämns: servern läser bara deltagarna.
+    expect(vaknar(["a", "b", "c"], { av: "a", namner: ["agent_g"] })).toBe(false);
     expect(vaknar(["a", "agent_g", "agent_h"], { av: "a" })).toBe(true);
     expect(vaknar(["a", "agent_g", "agent_h"], { av: "agent_g" })).toBe(false);
+    const samtal = { slag: "flera", deltagare: ["a", "agent_g", "agent_h"] };
+    expect(agenterSomVaknar({ samtal, meddelande: { av: "a" }, medlemmar })).toEqual(["agent_g", "agent_h"]);
+    expect(agenterSomVaknar({ samtal, meddelande: { av: "a", namner: ["agent_h"] }, medlemmar })).toEqual(["agent_h"]);
     expect(vaknar(["a", "agent_g", "agent_h"], { av: "a" }, medlemmar.map((m) => ({ ...m, status: "avslutad" })))).toBe(false);
   });
 

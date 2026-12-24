@@ -1577,7 +1577,7 @@ export function agentenNamnd(meddelande, agentUid, medlemmar) {
  * ⛔ SAMMA VILLKOR SOM DET SOM GÖR ATT SERVERN SKRIVER STATUS, och inget eget. Servern (lifehub.app `agentbeslut.js`, `skaSvara`) svarar
  *   - i ett agentsamtal (`slag: "agent"`), på personens meddelande;
  *   - i gruppchatten och dess trådar (`slag: "grupp"`) när agenten är nämnd: `agentenNamnd`, en aktiv agent i `namner`;
- *   - i ett samtal med flera (`slag: "flera"`, #1492) när agenten är nämnd, eller när bara en av deltagarna är människa;
+ *   - i ett samtal med flera (`slag: "flera"`, #1492) när agenten är med och nämnd, eller när bara en av deltagarna är människa;
  *   - aldrig på ett meddelande från en agent, aldrig i ett privat samtal mellan två personer och aldrig i ett projekts chatt.
  * Det servern också gör, svara på "@Agent" skrivet för hand, följer inte med: regexen bor i appen, och en kopia här hade varit
  * två sanningar (regel 2). Ett handskrivet omnämnande ger alltså ingen väckningsrad, som före 0.234.0, men aldrig en falsk.
@@ -1586,23 +1586,32 @@ export function agentenNamnd(meddelande, agentUid, medlemmar) {
  * @param {{ samtal: { slag?: unknown, deltagare?: unknown } | null | undefined, meddelande: { av?: unknown, namner?: unknown } | null | undefined, medlemmar?: ReadonlyArray<{ userId: string, typ?: string, status?: string }> }} d
  * @returns {boolean}
  */
-export function vackerAgenten({ samtal, meddelande, medlemmar = [] }) {
+export function vackerAgenten(d) {
+  return agenterSomVaknar(d).length > 0;
+}
+
+/**
+ * Vilka agenter ett meddelande väcker, på samma villkor som `vackerAgenten`. Raden "Agenten vaknar" väntar på just dem.
+ *
+ * (#1492) I ett samtal med flera är det samma regel som servern har (lifehub.app `agenterSomGaller`), bland dem som är med: nämns någon agent vaknar bara den
+ * eller de. Nämns ingen vaknar alla när en ensam människa är med, och ingen när minst två är det, så att de kan prata med varandra.
+ *
+ * @param {Parameters<typeof vackerAgenten>[0]} d
+ * @returns {string[]}
+ */
+export function agenterSomVaknar({ samtal, meddelande, medlemmar = [] }) {
   const av = typeof meddelande?.av === "string" ? meddelande.av : "";
-  if (!av) return false;
+  if (!av) return [];
   const agenter = (medlemmar ?? []).filter((m) => m && m.typ === "agent" && typeof m.userId === "string" && m.userId);
-  if (agenter.some((a) => a.userId === av)) return false;
-  if (samtal?.slag === "agent") return true;
-  // (#1492) I ett samtal med flera svarar agenten som i gruppchatten, när den är nämnd: två människor som pratar med varandra ska inte få ett svar på varje rad.
-  // Är bara en av deltagarna människa pratar den med agenterna, och då räcker meddelandet, som i ett agentsamtal.
-  if (samtal?.slag === "flera") {
-    const aktiva = agenter.filter((a) => (a.status ?? "aktiv") === "aktiv");
-    if (aktiva.some((a) => agentenNamnd(meddelande, a.userId, medlemmar))) return true;
-    const deltagare = Array.isArray(samtal.deltagare) ? samtal.deltagare : [];
-    const manniskor = deltagare.filter((u) => !agenter.some((a) => a.userId === u));
-    return manniskor.length < 2 && aktiva.some((a) => deltagare.includes(a.userId));
-  }
-  if (samtal?.slag !== "grupp") return false;
-  return agenter.some((a) => (a.status ?? "aktiv") === "aktiv" && agentenNamnd(meddelande, a.userId, medlemmar));
+  if (agenter.some((a) => a.userId === av)) return [];
+  const deltagare = Array.isArray(samtal?.deltagare) ? samtal.deltagare.filter((u) => typeof u === "string" && u) : [];
+  // I ett agentsamtal är den andra deltagaren agenten, också när appen inte skickat medlemmarna.
+  if (samtal?.slag === "agent") return deltagare.length ? deltagare.filter((u) => u !== av) : agenter.map((a) => a.userId);
+  if (samtal?.slag !== "flera" && samtal?.slag !== "grupp") return [];
+  const aktiva = agenter.filter((a) => (a.status ?? "aktiv") === "aktiv" && (samtal.slag === "grupp" || deltagare.includes(a.userId))).map((a) => a.userId);
+  const namnda = aktiva.filter((u) => agentenNamnd(meddelande, u, medlemmar));
+  if (samtal.slag === "grupp" || namnda.length) return namnda;
+  return deltagare.filter((u) => !agenter.some((a) => a.userId === u)).length > 1 ? [] : aktiva;
 }
 
 /*
