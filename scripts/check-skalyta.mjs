@@ -5915,8 +5915,9 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
           const rader = [...k.querySelectorAll("[data-kalenderrad]")].map((rad) => {
             const rr = rad.getBoundingClientRect();
             const marke = /** @type {HTMLElement} */ (rad.firstElementChild).getBoundingClientRect();
-            const knappar = [...rad.querySelectorAll("button")].map((b) => { const br = b.getBoundingClientRect(); return { h: br.height, w: br.width, hoger: br.right }; });
-            return { marke: Math.round(marke.width), knappar, hoger: rr.right };
+            const knappar = [...rad.querySelectorAll("button")].map((b) => { const br = b.getBoundingClientRect(); return { h: br.height, w: br.width, hoger: br.right, topp: br.top }; });
+            const namnEl = /** @type {HTMLElement} */ (rad.querySelector(".truncate"));
+            return { marke: Math.round(marke.width), knappar, hoger: rr.right, namnHelt: namnEl.scrollWidth <= namnEl.clientWidth, namnBotten: namnEl.getBoundingClientRect().bottom };
           });
           return { slag: k.getAttribute("data-kalendersektion"), rubrik: (k.querySelector("h3") || { textContent: "" }).textContent, radie: parseFloat(cs.borderTopLeftRadius), kant: parseFloat(cs.borderTopWidth), hoger: r.right, rader };
         });
@@ -5931,6 +5932,8 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
       const vantad = telefon ? 44 : 32;
       krav(rader.every((r) => r.knappar.length === 4 && r.knappar.every((b) => Math.abs(b.h - vantad) < 0.6)), `${namn}: radernas knappar ${JSON.stringify(rader.map((r) => r.knappar.map((b) => b.h)))}, väntat fyra per rad på ${vantad} px.`);
       krav(a.every((k) => k.rader.every((r) => r.hoger <= k.hoger + 0.5 && r.knappar.every((b) => b.hoger <= r.hoger + 0.5))), `${namn}: en rad eller knapp slutar utanför sitt kort.`);
+      // ⛔ cllp/lifehub.app#1712: PÅ TELEFON STÅR KNAPPARNA PÅ EN EGEN RAD UNDER NAMNET. Fyra knappar bredvid kortade namnet till "Styrels…". Från 768 px står de bredvid.
+      krav(rader.every((r) => r.namnHelt && r.knappar.every((b) => (telefon ? b.topp >= r.namnBotten - 0.5 : b.topp < r.namnBotten))), `${namn}: namnet ska vara helt och knapparna ${telefon ? "stå under" : "stå bredvid"} det, mätt ${JSON.stringify(rader.map((r) => ({ helt: r.namnHelt, namnBotten: Math.round(r.namnBotten), topp: r.knappar.map((b) => Math.round(b.topp)) })))}.`);
     } catch (e) {
       krav(false, `${namn} (a): delen avbröts (${String(/** @type {Error} */ (e).message).split("\n")[0]}).`);
     }

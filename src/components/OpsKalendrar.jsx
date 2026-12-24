@@ -272,8 +272,8 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
           const arForvald = !!forvald && forvald.id === k.id;
           const Ikon = kalenderIkonKomponent(k.ikon);
           const delasMed = antalDelningar(k.id);
-          // ⛔ RADEN BRYTS NÄR KNAPPARNA INTE RYMS BREDVID NAMNET (0.154.0). Med Dela har en egen kalender fem knappar, och på en telefon (390 px) fick namnet
-          // 20 px och syntes inte (mätt i check-skalyta avsnitt 58). Knapparna går då till en egen rad, högerställda, och namnet får hela bredden.
+          // ⛔ UNDER 768 px STÅR KNAPPARNA PÅ EN EGEN RAD, HÖGERSTÄLLDA (cllp/lifehub.app#1712). Raden bröts förut bara när namnet fått under 64 px
+          // (0.154.0), och med fyra knappar kortades namnet till "Styrels…" på en telefon. Som katalogen på samma sida, som staplar sina knappar.
           return (
             <li
               key={k.id}
@@ -290,7 +290,7 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
                 ) : null}
               </span>
               {kanAndra ? (
-                <span className="ml-auto flex shrink-0 items-center gap-0.5">
+                <span className="ml-auto flex shrink-0 basis-full items-center justify-end gap-0.5 md:basis-auto">
                   <IkonKnapp etikett={o.flyttaUpp.replace("{namn}", namn)} disabled={upptagen || i === 0} onClick={() => spara(flyttaKalender(/** @type {any} */ (lista), k.id, -1, sprak))}>
                     <span className="flex rotate-180">
                       <ChevronNedIkon size={16} />

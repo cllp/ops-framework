@@ -6,6 +6,7 @@ import { beskrivKonfigandring } from "../lib/konfiglogg.js";
 import { SLAGPLATSER, slagNamn, slagPrick } from "../lib/slag.js";
 import { skaparensNamn } from "../lib/skapare.js";
 import { text } from "../lib/sprak.js";
+import { forvalda } from "../lib/ord.js";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { Delrubrik, delrubrik, useInstallningspanel } from "./OpsInstallningar.jsx";
 import { OpsButton } from "./OpsButton.jsx";
@@ -86,6 +87,73 @@ import { OpsSelect } from "./OpsSelect.jsx";
  * avslag står i banderollen i stället för att formuläret stängts över en post som aldrig sparades.
  */
 
+/**
+ * Vyns ord på båda språken (cllp/lifehub.app#1712). Kategoriernas namn, hjälptexter och `rubrik` är appens och översätts inte.
+ * @type {import("../lib/ord.js").Ordbok}
+ */
+export const ORD_OPSKATALOGINSTALLNING = {
+  kategorier: { sv: "Kategorier", en: "Categories" },
+  lasRubrik: { sv: "Du kan läsa katalogen, inte ändra den", en: "You can read the catalogue, not change it" },
+  lasText: {
+    sv: "Konfigurationen ändras av gruppens ägare och admin, eftersom en ändring här ändrar vad alla andra i gruppen ser. Låset sitter i databasens regler, inte i den här vyn.",
+    en: "Only the group's owners and admins change the configuration, since a change here changes what everyone else in the group sees. The lock is in the database rules, not in this view.",
+  },
+  andra: { sv: "Ändra", en: "Change" },
+  arkivera: { sv: "Arkivera", en: "Archive" },
+  taFram: { sv: "Ta fram", en: "Restore" },
+  arkiverad: { sv: "Arkiverad", en: "Archived" },
+  arkiverade: { sv: "Arkiverade", en: "Archived" },
+  arkiveradeLista: { sv: "Arkiverade kategorier", en: "Archived categories" },
+  senaste: { sv: "Senaste ändringarna", en: "Latest changes" },
+  laggTill: { sv: "Lägg till kategori", en: "Add category" },
+  felRubrik: { sv: "Det gick inte att spara", en: "Could not save" },
+  behoverNamn: {
+    sv: "Skriv ett namn på svenska. Det är det enda som krävs för att lägga till en kategori.",
+    en: "Write a name in Swedish. That is all you need to add a category.",
+  },
+  engelskaUtanSvenska: {
+    sv: 'Texten "{text}" har en engelsk version men ingen svensk. Svenskan är reserven för alla språk: fyll i den, eller töm den engelska.',
+    en: 'The text "{text}" has an English version but no Swedish one. Swedish is the fallback for every language: fill it in, or clear the English one.',
+  },
+  extraHjalp: { sv: "Bärs av kategorin men krävs inte av katalogen.", en: "Carried by the category but not required by the catalogue." },
+  namnSvenska: { sv: "Namn på svenska", en: "Name in Swedish" },
+  namnEngelska: { sv: "Namn på engelska", en: "Name in English" },
+  namnEngelskaHjalp: { sv: "Saknas det används det svenska.", en: "If it is missing, the Swedish one is used." },
+  farg: { sv: "Färg", en: "Colour" },
+  fargHjalp: { sv: "Färgen syns som prick i kalendern.", en: "The colour shows as a dot in the calendar." },
+  ikon: { sv: "Ikon", en: "Icon" },
+  sokIkon: { sv: "Sök ikon", en: "Search icons" },
+  ingenIkon: { sv: "Ingen ikon matchar.", en: "No icon matches." },
+  fas: { sv: "Fas", en: "Phase" },
+  fasHjalp: {
+    sv: "Ramverkets fem. De går inte att lägga till, så en vy kan fråga om något är klart utan att veta vad kategorin heter.",
+    en: "The framework's five. They cannot be added to, so a view can ask whether something is done without knowing what the category is called.",
+  },
+  flerTexter: { sv: "Fler texter (valfritt)", en: "More texts (optional)" },
+  enIfylld: { sv: "1 ifylld", en: "1 filled in" },
+  flerIfyllda: { sv: "{antal} ifyllda", en: "{antal} filled in" },
+  texterRubrik: { sv: "Texter, alltså det som gör formuläret begripligt", en: "Texts, the words that make the form understandable" },
+  texterHjalp: {
+    sv: "Hjälptexter som visas när någon lägger till en post av den här sorten. Lämna dem tomma om du inte behöver dem.",
+    en: "Help texts shown when someone adds an entry of this kind. Leave them empty if you do not need them.",
+  },
+  textSvenska: { sv: "{text}, svenska", en: "{text}, Swedish" },
+  textEngelska: { sv: "{text}, engelska", en: "{text}, English" },
+  forhandsvisning: { sv: "Så här kommer den att se ut", en: "This is how it will look" },
+  utanNamn: { sv: "Utan namn", en: "No name" },
+  spara: { sv: "Spara", en: "Save" },
+  avbryt: { sv: "Avbryt", en: "Cancel" },
+};
+
+/** Fasernas ord. Svenskan är id:t, som vyn alltid visat. @type {import("../lib/ord.js").Ordbok} */
+const ORD_FAS = {
+  ny: { sv: "ny", en: "new" },
+  aktiv: { sv: "aktiv", en: "active" },
+  vantar: { sv: "vantar", en: "waiting" },
+  klar: { sv: "klar", en: "done" },
+  avskriven: { sv: "avskriven", en: "dismissed" },
+};
+
 /** @param {unknown} v @returns {string} */
 const rensa = (v) => (typeof v === "string" ? v.trim() : "");
 
@@ -97,12 +165,13 @@ const TOMT = { id: "", sv: "", en: "", farg: SLAGPLATSER[0], ikon: "", fas: "akt
  *
  * @param {readonly {nyckel: string, etikett?: unknown, hjalp?: string}[]} deklarerade
  * @param {Record<string, unknown>} bar
+ * @param {string} extraHjalp
  */
-function textraderna(deklarerade, bar) {
+function textraderna(deklarerade, bar, extraHjalp) {
   const sedda = new Set(deklarerade.map((t) => t.nyckel));
   const extra = Object.keys(bar || {})
     .filter((n) => !sedda.has(n))
-    .map((nyckel) => ({ nyckel, etikett: nyckel, hjalp: "Bärs av kategorin men krävs inte av katalogen." }));
+    .map((nyckel) => ({ nyckel, etikett: nyckel, hjalp: extraHjalp }));
   return [...deklarerade, ...extra];
 }
 
@@ -144,7 +213,7 @@ export function OpsKatalogInstallning({
   onSpara,
   onArkivera,
   sprak: sprakProp,
-  rubrik = "Kategorier",
+  rubrik: rubrikProp,
   logg = [],
   textnycklar = [],
   faser = true,
@@ -155,6 +224,10 @@ export function OpsKatalogInstallning({
   // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
+  const o = forvalda(ORD_OPSKATALOGINSTALLNING, sprak);
+  const fasForvalda = forvalda(ORD_FAS, sprak);
+  const fasOrd = (/** @type {string} */ f) => fasForvalda[f] ?? f;
+  const rubrik = rubrikProp ?? o.kategorier;
   if (!Array.isArray(ikoner) || ikoner.length === 0) {
     throw new Error(
       "OpsKatalogInstallning: ikoner krävs och måste ha minst ett namn. Utan tillåtelselista går det att spara en ikon som inte finns, och den blir en tom ruta i varje vy.",
@@ -266,7 +339,7 @@ export function OpsKatalogInstallning({
        * id:t ur, och att en text inte bara har engelska.
        */
       if (!redigerar && !rensa(utkast.sv)) {
-        throw new Error("Skriv ett namn på svenska. Det är det enda som krävs för att lägga till en kategori.");
+        throw new Error(o.behoverNamn);
       }
 
       /*
@@ -281,9 +354,9 @@ export function OpsKatalogInstallning({
         const sv = rensa(v && v.sv);
         const en = rensa(v && v.en);
         if (!sv && en) {
-          const t = textraderna(textnycklar, utkast.texter).find((r) => r.nyckel === nyckel);
+          const t = textraderna(textnycklar, utkast.texter, o.extraHjalp).find((r) => r.nyckel === nyckel);
           setFler(true);
-          throw new Error(`Texten "${text(t && t.etikett, sprak) || nyckel}" har en engelsk version men ingen svensk. Svenskan är reserven för alla språk: fyll i den, eller töm den engelska.`);
+          throw new Error(o.engelskaUtanSvenska.replace("{text}", () => text(t && t.etikett, sprak) || nyckel));
         }
         if (!sv) continue;
         texter[nyckel] = en ? { sv, en } : { sv };
@@ -314,7 +387,7 @@ export function OpsKatalogInstallning({
           texter,
           groupId,
         },
-        { ikoner, katalog: rubrik, faser, farger },
+        { ikoner, katalog: rubrik, faser, farger, sprak },
       );
       const svar = onSpara(kategori);
       if (svar && typeof (/** @type {any} */ (svar).then) === "function") {
@@ -368,8 +441,8 @@ export function OpsKatalogInstallning({
           ) : null}
           <span className="min-w-0 break-words text-etikett font-medium text-ink">{text(kategori.namn, sprak)}</span>
           {ikonRitare ? <span className="inline-flex shrink-0 text-ink-muted">{ikonRitare(kategori.ikon)}</span> : null}
-          {kategori.fas ? <OpsPill tone="neutral">{kategori.fas}</OpsPill> : null}
-          {kategori.arkiverad ? <OpsPill tone="warning">Arkiverad</OpsPill> : null}
+          {kategori.fas ? <OpsPill tone="neutral">{fasOrd(kategori.fas)}</OpsPill> : null}
+          {kategori.arkiverad ? <OpsPill tone="warning">{o.arkiverad}</OpsPill> : null}
         </div>
         {kanAndra ? (
           // ⛔ IKON PLUS ORD, INTE IKONEN ENSAM (#164). Mätt mot SessionStudio:
@@ -379,11 +452,11 @@ export function OpsKatalogInstallning({
           <span className="flex shrink-0 gap-2 sm:ms-auto">
             <OpsButton variant="ghost" onClick={() => oppna(kategori)}>
               <AndraIkon />
-              Ändra
+              {o.andra}
             </OpsButton>
             <OpsButton variant="ghost" onClick={() => onArkivera(kategori, !kategori.arkiverad)}>
               {kategori.arkiverad ? <TaFramIkon /> : <ArkiveraIkon />}
-              {kategori.arkiverad ? "Ta fram" : "Arkivera"}
+              {kategori.arkiverad ? o.taFram : o.arkivera}
             </OpsButton>
           </span>
         ) : null}
@@ -392,7 +465,7 @@ export function OpsKatalogInstallning({
   );
 
   // Texterna att rita i utkastet, och hur många av dem (plus det engelska namnet) som har något ifyllt: siffran står på raden när den är stängd.
-  const textrader = textraderna(textnycklar, utkast.texter);
+  const textrader = textraderna(textnycklar, utkast.texter, o.extraHjalp);
   const ifyllda = antalIfyllda(utkast);
 
   return (
@@ -402,8 +475,8 @@ export function OpsKatalogInstallning({
           från modulerna (`OpsModulTyper`) hade en. Nivå 2 under sidans rubrik; "Arkiverade" och "Senaste ändringarna" en nivå under den (`underniva`). */}
       <Delrubrik niva={delen.niva} id={rubrikId}>{rubrik}</Delrubrik>
       {!kanAndra ? (
-        <OpsBanner tone="info" title="Du kan läsa katalogen, inte ändra den">
-          Konfigurationen ändras av gruppens ägare och admin, eftersom en ändring här ändrar vad alla andra i gruppen ser. Låset sitter i databasens regler, inte i den här vyn.
+        <OpsBanner tone="info" title={o.lasRubrik}>
+          {o.lasText}
         </OpsBanner>
       ) : null}
 
@@ -411,8 +484,8 @@ export function OpsKatalogInstallning({
 
       {arkiverade.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <Delrubrik niva={delen.underniva}>Arkiverade</Delrubrik>
-          <OpsList divided ariaLabel="Arkiverade kategorier">{arkiverade.map(rad)}</OpsList>
+          <Delrubrik niva={delen.underniva}>{o.arkiverade}</Delrubrik>
+          <OpsList divided ariaLabel={o.arkiveradeLista}>{arkiverade.map(rad)}</OpsList>
         </div>
       ) : null}
 
@@ -421,7 +494,7 @@ export function OpsKatalogInstallning({
           varför en kategori ser annorlunda ut än i går. */}
       {logg.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <Delrubrik niva={delen.underniva}>Senaste ändringarna</Delrubrik>
+          <Delrubrik niva={delen.underniva}>{o.senaste}</Delrubrik>
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {logg.slice(0, 5).map((rad) => (
               <li key={`${rad.id}-${rad.nar}`} className="flex flex-wrap items-baseline gap-x-2 text-hjalp text-ink-muted">
@@ -442,19 +515,19 @@ export function OpsKatalogInstallning({
       {kanAndra && redigerar === null ? (
         <div>
           <OpsButton variant="primary" onClick={() => oppna(null)}>
-            Lägg till kategori
+            {o.laggTill}
           </OpsButton>
         </div>
       ) : null}
 
       {kanAndra && redigerar !== null ? (
         <div className="flex flex-col gap-3 rounded-base border border-line p-5">
-          {fel ? <OpsBanner tone="danger" title="Det gick inte att spara">{fel}</OpsBanner> : null}
+          {fel ? <OpsBanner tone="danger" title={o.felRubrik}>{fel}</OpsBanner> : null}
 
           {/* ⛔ BARA NAMNET (0.130.0). Nyckeln härleds ur det när kategorin sparas (`harledKategoriId`) och visas aldrig, och det
               engelska namnet och texterna ligger bakom "Fler texter (valfritt)" längre ned. Det här fältet är det enda som måste
               fyllas i. Etiketten är oförändrad ("Namn på svenska"): appar frågar efter den. */}
-          <OpsField label="Namn på svenska" required>
+          <OpsField label={o.namnSvenska} required>
             <OpsInput value={utkast.sv} onChange={(v) => setUtkast({ ...utkast, sv: v })} name="sv" />
           </OpsField>
 
@@ -468,7 +541,7 @@ export function OpsKatalogInstallning({
           {farger ? (
             /* ⛔ FÄRGENS NAMN, INTE "PLATS N", OCH EN MENING (cllp/lifehub.app#1343, CP 2026-12-15). Platserna är fortfarande tre och mätta
                (`lib/slag.js`, `tokens.css`), men det är en sak för den som bygger. Den som väljer ser en prick och ett namn. */
-            <OpsField label={sprak === "en" ? "Colour" : "Färg"} hint={sprak === "en" ? "The colour shows as a dot in the calendar." : "Färgen syns som prick i kalendern."}>
+            <OpsField label={o.farg} hint={o.fargHjalp}>
               <OpsFargval
                 slag="palett"
                 platser={SLAGPLATSER.map((n) => ({ varde: n, namn: slagNamn(n, sprak), klass: /** @type {string} */ (slagPrick(n, slagNamn(n, sprak), "OpsKatalogInstallning")) }))}
@@ -479,9 +552,9 @@ export function OpsKatalogInstallning({
           ) : null}
 
           {ikonRitare ? (
-            <IkonRutnat ikoner={ikoner} ikonRitare={ikonRitare} vald={utkast.ikon} onVal={(v) => setUtkast({ ...utkast, ikon: v })} />
+            <IkonRutnat ord={o} ikoner={ikoner} ikonRitare={ikonRitare} vald={utkast.ikon} onVal={(v) => setUtkast({ ...utkast, ikon: v })} />
           ) : (
-            <OpsField label="Ikon" required>
+            <OpsField label={o.ikon} required>
               <OpsSelect options={ikoner.map((n) => ({ value: n, label: n }))} value={utkast.ikon} onChange={(v) => setUtkast({ ...utkast, ikon: v })} />
             </OpsField>
           )}
@@ -491,8 +564,8 @@ export function OpsKatalogInstallning({
               värre än ingen: den som väljer i den tror att valet betyder
               något. */}
           {faser ? (
-            <OpsField label="Fas" hint="Ramverkets fem. De går inte att lägga till, så en vy kan fråga om något är klart utan att veta vad kategorin heter.">
-              <OpsSelect options={FASER.map((f) => ({ value: f, label: f }))} value={utkast.fas} onChange={(v) => setUtkast({ ...utkast, fas: v })} />
+            <OpsField label={o.fas} hint={o.fasHjalp}>
+              <OpsSelect options={FASER.map((f) => ({ value: f, label: fasOrd(f) }))} value={utkast.fas} onChange={(v) => setUtkast({ ...utkast, fas: v })} />
             </OpsField>
           ) : null}
 
@@ -503,32 +576,32 @@ export function OpsKatalogInstallning({
             onOpenChange={setFler}
             summary={
               <span data-fler-texter="">
-                Fler texter (valfritt)
-                {ifyllda > 0 ? <span className="ms-2 text-ink-muted">{ifyllda === 1 ? "1 ifylld" : `${ifyllda} ifyllda`}</span> : null}
+                {o.flerTexter}
+                {ifyllda > 0 ? <span className="ms-2 text-ink-muted">{ifyllda === 1 ? o.enIfylld : o.flerIfyllda.replace("{antal}", String(ifyllda))}</span> : null}
               </span>
             }
           >
             <div className="flex flex-col gap-3">
-              <OpsField label="Namn på engelska" hint="Saknas det används det svenska.">
+              <OpsField label={o.namnEngelska} hint={o.namnEngelskaHjalp}>
                 <OpsInput value={utkast.en} onChange={(v) => setUtkast({ ...utkast, en: v })} name="en" />
               </OpsField>
               {textrader.length > 0 ? (
                 <div className="flex flex-col gap-1">
                   {/* ⛔ Rubriken säger vad de ÄR och inte bara att de finns (0.130.0: nu inne i raden, och sagt som valfria). */}
-                  <Delrubrik niva={delen.underniva}>Texter, alltså det som gör formuläret begripligt</Delrubrik>
-                  <p className="m-0 text-hjalp text-ink-muted">Hjälptexter som visas när någon lägger till en post av den här sorten. Lämna dem tomma om du inte behöver dem.</p>
+                  <Delrubrik niva={delen.underniva}>{o.texterRubrik}</Delrubrik>
+                  <p className="m-0 text-hjalp text-ink-muted">{o.texterHjalp}</p>
                 </div>
               ) : null}
               {textrader.map((t) => (
                 <div key={t.nyckel} className="flex flex-col gap-2">
-                  <OpsField label={`${text(t.etikett, sprak) || t.nyckel}, svenska`} hint={t.hjalp}>
+                  <OpsField label={o.textSvenska.replace("{text}", () => text(t.etikett, sprak) || t.nyckel)} hint={t.hjalp}>
                     <OpsInput
                       value={(utkast.texter[t.nyckel] || {}).sv || ""}
                       onChange={(v) => setUtkast({ ...utkast, texter: { ...utkast.texter, [t.nyckel]: { ...(utkast.texter[t.nyckel] || { en: "" }), sv: v } } })}
                       name={`texter.${t.nyckel}.sv`}
                     />
                   </OpsField>
-                  <OpsField label={`${text(t.etikett, sprak) || t.nyckel}, engelska`}>
+                  <OpsField label={o.textEngelska.replace("{text}", () => text(t.etikett, sprak) || t.nyckel)}>
                     <OpsInput
                       value={(utkast.texter[t.nyckel] || {}).en || ""}
                       onChange={(v) => setUtkast({ ...utkast, texter: { ...utkast.texter, [t.nyckel]: { ...(utkast.texter[t.nyckel] || { sv: "" }), en: v } } })}
@@ -541,25 +614,25 @@ export function OpsKatalogInstallning({
           </OpsDisclosure>
 
           <div className="flex flex-col gap-2">
-            <Delrubrik niva={delen.underniva}>Så här kommer den att se ut</Delrubrik>
+            <Delrubrik niva={delen.underniva}>{o.forhandsvisning}</Delrubrik>
             <div className="flex items-center gap-3">
               {farger ? (
                 <span
-                  className={cx("size-2 shrink-0 rounded-full", slagPrick(utkast.farg, rensa(utkast.sv) || "Utan namn", "OpsKatalogInstallning"))}
+                  className={cx("size-2 shrink-0 rounded-full", slagPrick(utkast.farg, rensa(utkast.sv) || o.utanNamn, "OpsKatalogInstallning"))}
                   aria-hidden="true"
                 />
               ) : null}
-              <span className="min-w-0 break-words text-etikett font-medium text-ink">{rensa(sprak === "en" ? utkast.en || utkast.sv : utkast.sv) || "Utan namn"}</span>
-              {faser ? <OpsPill tone="neutral">{utkast.fas}</OpsPill> : null}
+              <span className="min-w-0 break-words text-etikett font-medium text-ink">{rensa(sprak === "en" ? utkast.en || utkast.sv : utkast.sv) || o.utanNamn}</span>
+              {faser ? <OpsPill tone="neutral">{fasOrd(utkast.fas)}</OpsPill> : null}
             </div>
           </div>
 
           <div className="flex gap-2">
             <OpsButton variant="primary" onClick={spara}>
-              Spara
+              {o.spara}
             </OpsButton>
             <OpsButton variant="ghost" onClick={() => { setRedigerar(null); setFel(null); }}>
-              Avbryt
+              {o.avbryt}
             </OpsButton>
           </div>
         </div>
@@ -573,26 +646,26 @@ export function OpsKatalogInstallning({
  * så valet är lika stängt som rullgardinen. Sökningen matchar ikonens namn. Utan `ikonRitare` står rullgardinen kvar,
  * eftersom ett rutnät utan bilder vore namnen som text igen.
  *
- * @param {{ ikoner: readonly string[], ikonRitare: (namn: string) => import("react").ReactNode, vald: string, onVal: (namn: string) => void }} props
+ * @param {{ ord: Record<string, string>, ikoner: readonly string[], ikonRitare: (namn: string) => import("react").ReactNode, vald: string, onVal: (namn: string) => void }} props
  */
-function IkonRutnat({ ikoner, ikonRitare, vald, onVal }) {
+function IkonRutnat({ ord, ikoner, ikonRitare, vald, onVal }) {
   const [fraga, setFraga] = useState("");
   const q = fraga.trim().toLowerCase();
   const traffar = q ? ikoner.filter((n) => n.toLowerCase().includes(q)) : ikoner;
   return (
-    <div data-katalog-ikoner="" role="group" aria-label="Ikon" className="flex flex-col gap-2">
-      <span className="text-meta font-medium text-ink-secondary">Ikon</span>
+    <div data-katalog-ikoner="" role="group" aria-label={ord.ikon} className="flex flex-col gap-2">
+      <span className="text-meta font-medium text-ink-secondary">{ord.ikon}</span>
       <input
         type="search"
         value={fraga}
         onChange={(e) => setFraga(e.target.value)}
-        placeholder="Sök ikon"
-        aria-label="Sök ikon"
+        placeholder={ord.sokIkon}
+        aria-label={ord.sokIkon}
         autoComplete="off"
         className="min-h-11 w-full rounded-base border-[1.5px] border-line bg-surface px-3 py-2 text-brod md:text-etikett text-ink placeholder:text-ink-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       />
       {traffar.length === 0 ? (
-        <p className="m-0 text-meta text-ink-muted">Ingen ikon matchar.</p>
+        <p className="m-0 text-meta text-ink-muted">{ord.ingenIkon}</p>
       ) : (
         <div className="flex max-h-56 flex-wrap gap-1 overflow-y-auto">
           {traffar.map((n) => (
