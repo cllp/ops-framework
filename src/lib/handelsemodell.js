@@ -61,6 +61,8 @@
 
 import { DATUMFORM, forvaldKalender, giltigtDatum } from "./kalendrar.js";
 import { byggSkapare, laesSkapare } from "./skapare.js";
+import { forvalda } from "./ord.js";
+import { ORD_OPSSVAR } from "./svarord.js";
 
 /** Fälten ramverket läser på en av appens händelser. Appens egna fält (`rubrik`, `typ`, ...) står inte här. */
 export const HANDELSEKONTRAKT = /** @type {const} */ (["groupId", "kalenderId", "datum", "slutDatum", "tid", "slutTid", "heldag", "kravSvar", "utfall"]);
@@ -208,8 +210,20 @@ export function byggSvar(svar) {
  * @property {number} kanske
  * @property {number} kommerInte
  * @property {number} ejSvarat Medlemmar som inte svarat.
- * @property {string} text "3 kommer, 1 kanske, 1 kommer inte, 2 har inte svarat". Alltid alla fyra delarna, också när de är 0.
+ * @property {string} text "3 kommer, 1 kanske, 1 kommer inte, 2 har inte svarat" (engelska: "3 going, 1 maybe, 1 not going, 2 no reply yet"). Alltid alla fyra delarna, också när de är 0.
  */
+
+/**
+ * Sammanställningen som en mening, ur de fyra talen. Ett okänt språk ger svenska.
+ *
+ * @param {{ kommer: number, kanske: number, kommerInte: number, ejSvarat: number }} tal
+ * @param {string} [sprak] `sv` (förval) eller `en`.
+ * @returns {string}
+ */
+export function sammanstallningstext(tal, sprak = "sv") {
+  const o = forvalda(ORD_OPSSVAR, sprak);
+  return /** @type {const} */ (["kommer", "kanske", "kommerInte", "ejSvarat"]).map((f) => `${tal[f]} ${o[f].toLowerCase()}`).join(", ");
+}
 
 /**
  * Hur det står: hur många som kommer, kanske kommer, inte kommer och inte har svarat.
@@ -222,9 +236,10 @@ export function byggSvar(svar) {
  *
  * @param {ReadonlyArray<{ id: string, svar: string }>} svar Raderna ur svarssamlingen, `id` är personens uid.
  * @param {ReadonlyArray<string>} medlemmar Uid:n på gruppens aktiva medlemmar av typen person.
+ * @param {string} [sprak] Språket i `text`, `sv` (förval) eller `en` (cllp/lifehub.app#1457).
  * @returns {Sammanstallning}
  */
-export function sammanstallSvar(svar, medlemmar) {
+export function sammanstallSvar(svar, medlemmar, sprak = "sv") {
   const per = new Map((svar ?? []).map((s) => [s.id, s.svar]));
   let kommer = 0;
   let kanske = 0;
@@ -236,7 +251,7 @@ export function sammanstallSvar(svar, medlemmar) {
     else if (s === "kommerInte") kommerInte += 1;
   }
   const ejSvarat = (medlemmar ?? []).length - kommer - kanske - kommerInte;
-  return { kommer, kanske, kommerInte, ejSvarat, text: `${kommer} kommer, ${kanske} kanske, ${kommerInte} kommer inte, ${ejSvarat} har inte svarat` };
+  return { kommer, kanske, kommerInte, ejSvarat, text: sammanstallningstext({ kommer, kanske, kommerInte, ejSvarat }, sprak) };
 }
 
 /**

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { cx } from "../lib/cx.js";
-import { SVARSVAL, sammanstallSvar } from "../lib/handelsemodell.js";
+import { SVARSVAL, sammanstallSvar, sammanstallningstext } from "../lib/handelsemodell.js";
 import { forvalda } from "../lib/ord.js";
+import { ORD_OPSSVAR } from "../lib/svarord.js";
 import { BockIkon, KryssIkon } from "./icons.jsx";
 import { ritasRadenSomAgent } from "../lib/agentutseende.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
@@ -9,21 +10,18 @@ import { OpsSpinner } from "./OpsSpinner.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { usePersonnamn } from "./usePersonnamn.js";
 
-/**
- * Orden i svarsammanställningen som inte kommer från appen (0.132.0): namnet på en gäst som saknar namn.
- * @type {import("../lib/ord.js").Ordbok}
- */
-export const ORD_OPSSVAR = {
-  gast: { sv: "Gäst", en: "Guest" },
-};
+export { ORD_OPSSVAR };
 
-/** Orden på knapparna och på någon annans rad. Samma ordning som `SVARSVAL`. */
-const SVARSORD = /** @type {const} */ ({ kommer: "Kommer", kanske: "Kanske", kommerInte: "Kommer inte" });
+/** Orden på språket: propen går före, annars `OpsSprakProvider`. @param {string} [sprakProp] */
+function useSvarsord(sprakProp) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
+  return { sprak, o: forvalda(ORD_OPSSVAR, sprak) };
+}
 
-/** @param {string | undefined} svar @returns {string} */
-function svarsord(svar) {
-  if (svar === "kommer" || svar === "kanske" || svar === "kommerInte") return SVARSORD[svar];
-  return "Har inte svarat";
+/** Ordet för någon annans svar. @param {Record<string, string>} o @param {string | undefined} svar @returns {string} */
+function svarsord(o, svar) {
+  return svar === "kommer" || svar === "kanske" || svar === "kommerInte" ? o[svar] : o.ejSvarat;
 }
 
 /**
@@ -49,19 +47,20 @@ function svarsord(svar) {
  * @param {ReadonlyArray<{ uid: string, namn: string, epost?: string, typ?: string, ritasSomAgent?: true, bild?: string, utseende?: import("../lib/agentutseende.js").Agentutseende }>} props.medlemmar Gruppens aktiva medlemmar av typen person. `epost` (0.234.0, lifehub.app#861) visas när namnet saknas.
  * @param {string} props.uid Den som tittar.
  * @param {(val: "kommer" | "kanske" | "kommerInte") => Promise<unknown> | void} props.onSvara
- * @param {string} [props.rubrik] Förval "Svar".
+ * @param {string} [props.rubrik] Förval ur ordboken, "Svar" eller "Replies" efter språket.
  * @param {ReadonlyArray<{ uid: string, namn?: string }>} [props.gaster] (0.132.0, lifehub.app#389) Gruppens aktiva gäster, `uid` är gästens `gastId` (`g_...`, samma id som svarsraden har). De räknas i summan och i antalet, och
  *   får en rad var med ordet `gastEtikett`, utan knappar: en gäst svarar på sin egen sida. ⛔ En gäst som inte finns i listan räknas inte, så en återkallad gästs svar står kvar i databasen men syns inte här,
  *   som för en medlem som lämnat gruppen. Namnlös gäst heter "Gäst".
  * @param {string} [props.gastEtikett] Förval ur ordboken (`ORD_OPSSVAR.gast`, "Gäst" eller "Guest" efter språket).
  * @param {string} [props.sprak] `sv` eller `en`. Utelämnat: språket ur `OpsSprakProvider`.
  */
-export function OpsSvar({ svar, medlemmar, uid, onSvara, rubrik = "Svar", gaster = [], gastEtikett: gastEtikettProp, sprak: sprakProp }) {
-  const sprakKontext = useOpsSprak();
-  const gastEtikett = gastEtikettProp ?? forvalda(ORD_OPSSVAR, sprakProp ?? sprakKontext).gast;
+export function OpsSvar({ svar, medlemmar, uid, onSvara, rubrik: rubrikProp, gaster = [], gastEtikett: gastEtikettProp, sprak: sprakProp }) {
+  const { sprak, o } = useSvarsord(sprakProp);
+  const rubrik = rubrikProp ?? o.rubrik;
+  const gastEtikett = gastEtikettProp ?? o.gast;
   // ⛔ ALDRIG TOMT ELLER ETT ID SOM NAMN (#218): en medlem utan namn ritades som en tom rad.
   const personnamn = usePersonnamn();
-  const summa = sammanstallSvar(svar, [...medlemmar.map((m) => m.uid), ...gaster.map((g) => g.uid)]);
+  const summa = sammanstallSvar(svar, [...medlemmar.map((m) => m.uid), ...gaster.map((g) => g.uid)], sprak);
   const per = new Map(svar.map((s) => [s.id, s.svar]));
   return (
     <section aria-label={rubrik} data-ops-svar="" className="flex flex-col gap-3">
@@ -82,12 +81,12 @@ export function OpsSvar({ svar, medlemmar, uid, onSvara, rubrik = "Svar", gaster
               <OpsIdentity name={visat} seed={m.uid} size="avatar" imageUrl={ritasRadenSomAgent(m) ? m.bild || undefined : undefined} agent={ritasRadenSomAgent(m)} utseende={m.utseende} />
               <span className="min-w-0 flex-1 truncate text-etikett font-medium text-ink" data-namn-saknas={saknas ? "" : undefined}>
                 {visat}
-                {jag ? " (du)" : ""}
+                {jag ? ` (${o.du})` : ""}
               </span>
               {jag ? (
-                <OpsSvarsknappar vald={s} onSvara={onSvara} namn={visat} variant="egen-rad" />
+                <OpsSvarsknappar vald={s} onSvara={onSvara} namn={visat} variant="egen-rad" sprak={sprak} />
               ) : (
-                <span className="shrink-0 text-meta text-ink-secondary">{svarsord(s)}</span>
+                <span className="shrink-0 text-meta text-ink-secondary">{svarsord(o, s)}</span>
               )}
             </li>
           );
@@ -101,7 +100,7 @@ export function OpsSvar({ svar, medlemmar, uid, onSvara, rubrik = "Svar", gaster
                 {g.namn || gastEtikett}
                 {g.namn ? <span data-gast-markning="" className="ml-2 rounded-full bg-sunken px-2 py-0.5 text-meta font-medium text-ink-secondary">{gastEtikett}</span> : null}
               </span>
-              <span className="shrink-0 text-meta text-ink-secondary">{svarsord(s)}</span>
+              <span className="shrink-0 text-meta text-ink-secondary">{svarsord(o, s)}</span>
             </li>
           );
         })}
@@ -118,8 +117,10 @@ export function OpsSvar({ svar, medlemmar, uid, onSvara, rubrik = "Svar", gaster
  * @param {{ kommer: number, kanske: number, kommerInte: number, ejSvarat: number, text: string, mitt: "kommer" | "kanske" | "kommerInte" | null }} props.summa Tjänstens `handelse().svar`.
  * @param {(val: "kommer" | "kanske" | "kommerInte") => Promise<unknown> | void} props.onSvara
  * @param {string} props.rubrik Rubriken, på gästens språk (gästens sida har egna ord). Krävs: ramverket gissar inte språket.
+ * @param {string} [props.sprak] `sv` eller `en`. Utelämnat: språket ur `OpsSprakProvider`. Serverns mening är svensk och skrivs om ur talen; en mening som inte är ramverkets egen står kvar.
  */
-export function OpsSvarSummor({ summa, onSvara, rubrik }) {
+export function OpsSvarSummor({ summa, onSvara, rubrik, sprak: sprakProp }) {
+  const { sprak } = useSvarsord(sprakProp);
   if (typeof rubrik !== "string" || rubrik === "") throw new Error("OpsSvarSummor: rubrik krävs, på gästens språk.");
   for (const f of /** @type {const} */ (["kommer", "kommerInte", "kanske", "ejSvarat"])) {
     if (!Number.isInteger(summa?.[f]) || summa[f] < 0) throw new Error(`OpsSvarSummor: summa.${f} är ett heltal (tjänstens handelse().svar). Utan siffran går "noll" inte att skilja från "ostält".`);
@@ -130,10 +131,10 @@ export function OpsSvarSummor({ summa, onSvara, rubrik }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-rubrik text-ink">{rubrik}</span>
         <span data-sammanstallning="" className="text-etikett font-medium text-ink-muted">
-          {summa.text}
+          {summa.text === sammanstallningstext(summa) ? sammanstallningstext(summa, sprak) : summa.text}
         </span>
       </div>
-      <OpsSvarsknappar vald={summa.mitt ?? undefined} onSvara={onSvara} variant="egen-rad" />
+      <OpsSvarsknappar vald={summa.mitt ?? undefined} onSvara={onSvara} variant="egen-rad" sprak={sprak} />
     </section>
   );
 }
@@ -148,9 +149,10 @@ export function OpsSvarSummor({ summa, onSvara, rubrik }) {
  * ⛔ KANSKE HAR INGEN IKON. Bock och kryss finns redan för Kommer och Kommer inte. Lexikonet (`IKON_FOR`) har ingen
  * betydelse för "kanske", och en ny bild hittas inte på (lifehub.app#713).
  *
- * @param {{ vald?: string, onSvara: (val: "kommer" | "kanske" | "kommerInte") => Promise<unknown> | void, namn?: string, variant?: "inline" | "egen-rad" }} props
+ * @param {{ vald?: string, onSvara: (val: "kommer" | "kanske" | "kommerInte") => Promise<unknown> | void, namn?: string, variant?: "inline" | "egen-rad", sprak?: string }} props
  */
-export function OpsSvarsknappar({ vald, onSvara, namn, variant = "inline" }) {
+export function OpsSvarsknappar({ vald, onSvara, namn, variant = "inline", sprak }) {
+  const { o } = useSvarsord(sprak);
   const [skriver, setSkriver] = useState(/** @type {null | "kommer" | "kanske" | "kommerInte"} */ (null));
   const [fel, setFel] = useState(/** @type {string | null} */ (null));
   /** @param {"kommer" | "kanske" | "kommerInte"} v */
@@ -160,7 +162,7 @@ export function OpsSvarsknappar({ vald, onSvara, namn, variant = "inline" }) {
     try {
       await onSvara(v);
     } catch (e) {
-      setFel(`Svaret sparades inte: ${e instanceof Error ? e.message : String(e)}`);
+      setFel(e instanceof Error ? e.message : String(e));
     } finally {
       setSkriver(null);
     }
@@ -170,7 +172,7 @@ export function OpsSvarsknappar({ vald, onSvara, namn, variant = "inline" }) {
       key={v}
       type="button"
       aria-pressed={vald === v}
-      aria-label={namn ? `${SVARSORD[v]}, ${namn}` : SVARSORD[v]}
+      aria-label={namn ? `${o[v]}, ${namn}` : o[v]}
       disabled={skriver !== null}
       aria-busy={skriver === v || undefined}
       onClick={() => tryck(v)}
@@ -181,7 +183,7 @@ export function OpsSvarsknappar({ vald, onSvara, namn, variant = "inline" }) {
     >
       {/* ⛔ Tryckt knapp visar en snurra i ikonens plats (0.141.0): svaret skrivs, och de andra knapparna är spärrade. Utan den blev de bara bleka. */}
       {skriver === v ? <OpsSpinner size="sm" tone="current" decorative /> : v === "kommer" ? <BockIkon size={14} /> : v === "kommerInte" ? <KryssIkon size={14} /> : null}
-      {SVARSORD[v]}
+      {o[v]}
     </button>
   );
   return (
@@ -189,9 +191,9 @@ export function OpsSvarsknappar({ vald, onSvara, namn, variant = "inline" }) {
       <span data-svarsknappar="" className="flex flex-wrap gap-1.5">
         {SVARSVAL.map((v) => knapp(v))}
       </span>
-      {fel ? (
+      {fel !== null ? (
         <span role="alert" className="text-meta text-danger">
-          {fel}
+          {o.sparadesInte}: {fel}
         </span>
       ) : null}
     </span>
@@ -207,8 +209,10 @@ export function OpsSvarsknappar({ vald, onSvara, namn, variant = "inline" }) {
  * @param {string} props.nar Datum och tid i appens ord, t.ex. "Måndag 12 oktober, 18:00".
  * @param {(val: "kommer" | "kanske" | "kommerInte") => Promise<unknown> | void} props.onSvara
  * @param {string} [props.href] Leder till händelsen.
+ * @param {string} [props.sprak] `sv` eller `en`. Utelämnat: språket ur `OpsSprakProvider`.
  */
-export function OpsSvarsrad({ titel, nar, onSvara, href }) {
+export function OpsSvarsrad({ titel, nar, onSvara, href, sprak: sprakProp }) {
+  const { sprak, o } = useSvarsord(sprakProp);
   /*
    * ⛔ KNAPPARNA PÅ EGEN RAD UNDER 768 PX (CP 2026-11-13 07.54, skärmbild ur Inkorgen i telefonen: "Allt ihoptryckta"). Texten var
    * `flex-1 min-w-0` och knapparna `shrink-0`, så på 390 px krympte texten till ett ord per rad ("Medl…", "Måndag", "16") medan
@@ -225,9 +229,9 @@ export function OpsSvarsrad({ titel, nar, onSvara, href }) {
         ) : (
           <span className="block truncate text-etikett font-medium text-ink">{titel}</span>
         )}
-        <span className="block text-meta text-ink-muted">{nar} · Svar önskas</span>
+        <span className="block text-meta text-ink-muted">{nar} · {o.svarOnskas}</span>
       </span>
-      <OpsSvarsknappar onSvara={onSvara} namn={titel} variant="egen-rad" />
+      <OpsSvarsknappar onSvara={onSvara} namn={titel} variant="egen-rad" sprak={sprak} />
     </div>
   );
 }
