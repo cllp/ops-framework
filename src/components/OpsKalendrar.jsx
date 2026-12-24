@@ -78,15 +78,16 @@ export function OpsKalendrar({ gruppens, mina, groupId, kanAndraGruppens, onSpar
   // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
+  const o = forvalda(ORD_OPSKALENDRARVY, sprak);
   return (
     <div data-ops-kalendrar="" className="flex flex-col gap-5">
       <Sektion
         slag="grupp"
-        rubrik={gruppNamn ? `${gruppNamn}: kalendrar` : "Gruppens kalendrar"}
-        hjalp="Gruppens kalendrar syns för alla i gruppen. En händelse hamnar i den förvalda om inget annat väljs."
+        rubrik={gruppNamn ? o.namnKalendrar.replace("{namn}", gruppNamn) : o.gruppensKalendrar}
+        hjalp={o.gruppensHjalp}
         lista={gruppens}
         kanAndra={kanAndraGruppens}
-        lasText="Bara gruppens ägare och admin ändrar gruppens kalendrar."
+        lasText={o.lasText}
         sprak={sprak}
         // ⛔ En rad som bär ett avvecklat fält (en kalender sparad före 0.129.0, skickad hit ovaliderad) ska gå att spara: fältet släpps här, inte först av skrivvägen som vägrar det.
         bygg={(r) => byggGruppkalender({ ...utanAvvecklade(r), groupId })}
@@ -94,9 +95,9 @@ export function OpsKalendrar({ gruppens, mina, groupId, kanAndraGruppens, onSpar
       />
       <Sektion
         slag="mina"
-        rubrik="Mina kalendrar"
+        rubrik={o.minaKalendrar}
         hjalp={forvalda(ORD_OPSKALENDRAR_DELNING, sprak)[delning ? "minaHjalpDelning" : "minaHjalp"]}
-        tomText="Du har inga egna kalendrar ännu."
+        tomText={o.minaTom}
         lista={mina}
         kanAndra
         lasText=""
@@ -111,7 +112,7 @@ export function OpsKalendrar({ gruppens, mina, groupId, kanAndraGruppens, onSpar
 
 /**
  * Orden för delningen i Hantera kalendrar, på båda språken (0.154.0, granskningen av PR 468). `{namn}` är kalenderns namn och `{antal}` hur många den delas med.
- * Resten av vyn bär fortfarande sina svenska förval (befintlig skuld, `check-sprak`); det nya är tvåspråkigt från början.
+ * Resten av vyns ord står i `ORD_OPSKALENDRARVY`.
  */
 export const ORD_OPSKALENDRAR_DELNING = {
   dela: { sv: "Dela {namn}", en: "Share {namn}" },
@@ -122,6 +123,39 @@ export const ORD_OPSKALENDRAR_DELNING = {
     sv: "Dina egna kalendrar syns för dig och för dem du delar dem med. Poster i dem kan blockera din tillgänglighet.",
     en: "Your own calendars are visible to you and to those you share them with. Entries in them can block your availability.",
   },
+};
+
+/**
+ * Vyns ord på båda språken (cllp/lifehub.app#1457). Kalendrarnas och gruppens namn är data och översätts inte.
+ */
+export const ORD_OPSKALENDRARVY = {
+  namnKalendrar: { sv: "{namn}: kalendrar", en: "{namn}: calendars" },
+  gruppensKalendrar: { sv: "Gruppens kalendrar", en: "Group calendars" },
+  gruppensHjalp: {
+    sv: "Gruppens kalendrar syns för alla i gruppen. En händelse hamnar i den förvalda om inget annat väljs.",
+    en: "Group calendars are visible to everyone in the group. An event goes into the default one unless you choose another.",
+  },
+  lasText: { sv: "Bara gruppens ägare och admin ändrar gruppens kalendrar.", en: "Only the group's owners and admins change the group calendars." },
+  minaKalendrar: { sv: "Mina kalendrar", en: "My calendars" },
+  minaTom: { sv: "Du har inga egna kalendrar ännu.", en: "You have no calendars of your own yet." },
+  behoverNamn: { sv: "Kalendern behöver ett namn.", en: "The calendar needs a name." },
+  flyttaUpp: { sv: "Flytta upp {namn}", en: "Move {namn} up" },
+  flyttaNed: { sv: "Flytta ned {namn}", en: "Move {namn} down" },
+  redigera: { sv: "Redigera {namn}", en: "Edit {namn}" },
+  arkivera: { sv: "Arkivera {namn}", en: "Archive {namn}" },
+  taFram: { sv: "Ta fram {namn}", en: "Restore {namn}" },
+  arkiverade: { sv: "Arkiverade ({antal})", en: "Archived ({antal})" },
+  nyKalender: { sv: "Ny kalender", en: "New calendar" },
+  redigeraKalender: { sv: "Redigera kalender", en: "Edit calendar" },
+  kalender: { sv: "Kalender", en: "Calendar" },
+  namn: { sv: "Namn", en: "Name" },
+  namnExempel: { sv: "Till exempel Styrelsen", en: "For example Board" },
+  farg: { sv: "Färg", en: "Colour" },
+  forvald: { sv: "Förvald", en: "Default" },
+  forvaldHjalp: { sv: "Nya poster hamnar här när inget annat väljs.", en: "New entries go here unless you choose another." },
+  avbryt: { sv: "Avbryt", en: "Cancel" },
+  skapaKalender: { sv: "Skapa kalender", en: "Create calendar" },
+  spara: { sv: "Spara ändringar", en: "Save changes" },
 };
 
 /**
@@ -148,6 +182,7 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
   // Kalendern vars Dela-dialog är öppen, eller null. `arkiverad`: dialogen visar bara vem den delas med och Sluta dela.
   const [delar, setDelar] = useState(/** @type {{ id: string, namn: string, arkiverad: boolean } | null} */ (null));
   const od = forvalda(ORD_OPSKALENDRAR_DELNING, sprak);
+  const o = forvalda(ORD_OPSKALENDRARVY, sprak);
   /** @param {string} id */
   const antalDelningar = (id) => (delning ? delning.delningar.filter((d) => d.kalenderId === id).length : 0);
   const [utkast, setUtkast] = useState(/** @type {null | { id: string | null, namn: string, farg: number | string, ikon: string, forvald: boolean, forvaldFran: boolean }} */ (null));
@@ -192,7 +227,7 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
     if (!utkast) return;
     const namn = utkast.namn.trim();
     if (!namn) {
-      setFel("Kalendern behöver ett namn.");
+      setFel(o.behoverNamn);
       return;
     }
     const gammal = utkast.id ? lista.find((k) => k.id === utkast.id) : null;
@@ -253,12 +288,12 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
               </span>
               {kanAndra ? (
                 <span className="ml-auto flex shrink-0 items-center gap-0.5">
-                  <IkonKnapp etikett={`Flytta upp ${namn}`} disabled={upptagen || i === 0} onClick={() => spara(flyttaKalender(/** @type {any} */ (lista), k.id, -1, sprak))}>
+                  <IkonKnapp etikett={o.flyttaUpp.replace("{namn}", namn)} disabled={upptagen || i === 0} onClick={() => spara(flyttaKalender(/** @type {any} */ (lista), k.id, -1, sprak))}>
                     <span className="flex rotate-180">
                       <ChevronNedIkon size={16} />
                     </span>
                   </IkonKnapp>
-                  <IkonKnapp etikett={`Flytta ned ${namn}`} disabled={upptagen || i === valbara.length - 1} onClick={() => spara(flyttaKalender(/** @type {any} */ (lista), k.id, 1, sprak))}>
+                  <IkonKnapp etikett={o.flyttaNed.replace("{namn}", namn)} disabled={upptagen || i === valbara.length - 1} onClick={() => spara(flyttaKalender(/** @type {any} */ (lista), k.id, 1, sprak))}>
                     <ChevronNedIkon size={16} />
                   </IkonKnapp>
                   {delning ? (
@@ -266,10 +301,10 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
                       <GruppIkon size={16} />
                     </IkonKnapp>
                   ) : null}
-                  <IkonKnapp etikett={`Redigera ${namn}`} disabled={upptagen} onClick={() => oppnaRedigera(k)}>
+                  <IkonKnapp etikett={o.redigera.replace("{namn}", namn)} disabled={upptagen} onClick={() => oppnaRedigera(k)}>
                     <AndraIkon size={16} />
                   </IkonKnapp>
-                  <IkonKnapp etikett={`Arkivera ${namn}`} disabled={upptagen} onClick={() => spara([arkiveraKalender(/** @type {any} */ (lista), k.id)])}>
+                  <IkonKnapp etikett={o.arkivera.replace("{namn}", namn)} disabled={upptagen} onClick={() => spara([arkiveraKalender(/** @type {any} */ (lista), k.id)])}>
                     <ArkiveraIkon size={16} />
                   </IkonKnapp>
                 </span>
@@ -281,7 +316,7 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
 
       {arkiverade.length > 0 ? (
         <details className="mb-3" data-arkiverade="">
-          <summary className="cursor-pointer text-meta font-medium text-ink-muted">Arkiverade ({arkiverade.length})</summary>
+          <summary className="cursor-pointer text-meta font-medium text-ink-muted">{o.arkiverade.replace("{antal}", String(arkiverade.length))}</summary>
           <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
             {arkiverade.map((k) => {
               const namn = text(k.namn, sprak);
@@ -304,7 +339,7 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
                     </IkonKnapp>
                   ) : null}
                   {kanAndra ? (
-                    <IkonKnapp etikett={`Ta fram ${namn}`} disabled={upptagen} onClick={() => spara([arkiveraKalender(/** @type {any} */ (lista), k.id, false)])}>
+                    <IkonKnapp etikett={o.taFram.replace("{namn}", namn)} disabled={upptagen} onClick={() => spara([arkiveraKalender(/** @type {any} */ (lista), k.id, false)])}>
                       <TaFramIkon size={16} />
                     </IkonKnapp>
                   ) : null}
@@ -329,7 +364,7 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
           className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-base border border-line px-3 text-meta font-medium text-ink-secondary hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 md:min-h-9"
         >
           <PlusIkon size={14} />
-          Ny kalender
+          {o.nyKalender}
         </button>
       ) : null}
 
@@ -340,6 +375,7 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
           upptagen={upptagen}
           fel={fel}
           ny={!utkast.id}
+          sprak={sprak}
           onAvbryt={() => {
             setUtkast(null);
             setFel(null);
@@ -388,31 +424,31 @@ function IkonKnapp({ etikett, disabled, onClick, children }) {
 /** Färgrutornas klass, utskriven (Tailwind läser källan som text). @type {Record<number, string>} */
 /**
  * Redigeraren: namn, färg, ikon och förvald. SS `PersonalCalendarsInlineSection.jsx:181-288`.
- * @param {{ utkast: { id: string | null, namn: string, farg: number | string, ikon: string, forvald: boolean, forvaldFran: boolean }, setUtkast: (f: (u: any) => any) => void, upptagen: boolean, fel: string | null, ny: boolean, onAvbryt: () => void, onSpara: () => void }} props
+ * @param {{ sprak: string, utkast: { id: string | null, namn: string, farg: number | string, ikon: string, forvald: boolean, forvaldFran: boolean }, setUtkast: (f: (u: any) => any) => void, upptagen: boolean, fel: string | null, ny: boolean, onAvbryt: () => void, onSpara: () => void }} props
  */
-function Redigerare({ utkast, setUtkast, upptagen, fel, ny, onAvbryt, onSpara }) {
-  const sprak = useOpsSprak();
+function Redigerare({ utkast, setUtkast, upptagen, fel, ny, sprak, onAvbryt, onSpara }) {
+  const o = forvalda(ORD_OPSKALENDRARVY, sprak);
   const Ikon = kalenderIkonKomponent(utkast.ikon);
   return (
     <div data-kalenderredigerare="" className="mt-2 flex flex-col gap-3 pt-4">
-      <p className="m-0 text-etikett font-medium text-ink-secondary">{ny ? "Ny kalender" : "Redigera kalender"}</p>
+      <p className="m-0 text-etikett font-medium text-ink-secondary">{ny ? o.nyKalender : o.redigeraKalender}</p>
       {fel ? (
         <p role="alert" className="m-0 text-meta text-danger">
           {fel}
         </p>
       ) : null}
       <div className="flex min-w-0 items-end gap-3">
-        <OpsIdentity name={utkast.namn || "Kalender"} seed={utkast.id || "ny"} kulor={kalenderKulor({ id: utkast.id || "ny", farg: utkast.farg })} icon={Ikon} size="md" />
+        <OpsIdentity name={utkast.namn || o.kalender} seed={utkast.id || "ny"} kulor={kalenderKulor({ id: utkast.id || "ny", farg: utkast.farg })} icon={Ikon} size="md" />
         <div className="min-w-0 flex-1">
-          <OpsField label="Namn">
-            <OpsInput value={utkast.namn} onChange={(v) => setUtkast((u) => ({ ...u, namn: v }))} maxLength={MAX_KALENDERNAMN} placeholder="Till exempel Styrelsen" />
+          <OpsField label={o.namn}>
+            <OpsInput value={utkast.namn} onChange={(v) => setUtkast((u) => ({ ...u, namn: v }))} maxLength={MAX_KALENDERNAMN} placeholder={o.namnExempel} />
           </OpsField>
         </div>
       </div>
       {/* ⛔ RAMVERKETS ENDA FÄRGVÄLJARE, I KULÖRLÄGE (0.238.0, cllp/lifehub.app#882). Före 0.238.0 sex rutor med identitetstonerna; en kalender
           som har en av dem visas med tonens kulör och behåller den tills någon väljer en ny (`kalenderfarg.js`). */}
       <div data-kalenderfarg="">
-        <OpsField label="Färg" hint={forvalda(ORD_OPSFARGVAL, sprak).kulorHint}>
+        <OpsField label={o.farg} hint={forvalda(ORD_OPSFARGVAL, sprak).kulorHint}>
           <OpsFargval slag="kulor" value={utkast.farg} onChange={(v) => setUtkast((u) => ({ ...u, farg: v }))} disabled={upptagen} />
         </OpsField>
       </div>
@@ -421,16 +457,16 @@ function Redigerare({ utkast, setUtkast, upptagen, fel, ny, onAvbryt, onSpara })
       <div data-kalenderikon="">
         <OpsIkonValjare vald={kalenderikonINamn(utkast.ikon)} onIkon={(n) => setUtkast((u) => ({ ...u, ikon: n }))} namn={utkast.namn} sprak={sprak === "en" ? "en" : "sv"} disabled={upptagen} />
       </div>
-      <OpsCheckbox label="Förvald" hint="Nya poster hamnar här när inget annat väljs." checked={utkast.forvald} disabled={upptagen} onChange={(v) => setUtkast((u) => ({ ...u, forvald: v }))} />
+      <OpsCheckbox label={o.forvald} hint={o.forvaldHjalp} checked={utkast.forvald} disabled={upptagen} onChange={(v) => setUtkast((u) => ({ ...u, forvald: v }))} />
       <div className="flex gap-2 pt-1">
         <div className="flex-1">
           <OpsButton variant="secondary" fullWidth disabled={upptagen} onClick={onAvbryt}>
-            Avbryt
+            {o.avbryt}
           </OpsButton>
         </div>
         <div className="flex-1">
           <OpsButton variant="primary" fullWidth busy={upptagen} disabled={!utkast.namn.trim()} onClick={onSpara}>
-            {ny ? "Skapa kalender" : "Spara ändringar"}
+            {ny ? o.skapaKalender : o.spara}
           </OpsButton>
         </div>
       </div>

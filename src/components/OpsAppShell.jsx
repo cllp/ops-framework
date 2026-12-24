@@ -25,7 +25,7 @@ import { OpsSpinner } from "./OpsSpinner.jsx";
 import { AppNavigeringKontext } from "./appNavigering.js";
 import { TalkfaltDiktering, TalkfaltKontext } from "./useTalkfalt.js";
 import { OpsTooltip } from "./OpsTooltip.jsx";
-import { kontrolleraAgenter, kontrolleraSamtalet, kontrolleraSkickarText, talkForifyllt, talkKnappNamn } from "../lib/talk.js";
+import { kontrolleraAgenter, kontrolleraSamtalet, kontrolleraSkickarText, talkForifyllt, talkKnappNamn, talkOrd } from "../lib/talk.js";
 import { byggFasta, djupAktiv, validateFasta } from "./fasta.jsx";
 import { huvudknappKlass, huvudPlusKlass, huvudTalkKlass, radBehallare, radKlass } from "../lib/radKlass.js";
 import { rapporteraFel, registreraFelmottagare } from "../lib/felrapport.js";
@@ -1845,7 +1845,7 @@ function OpsAppShellRitad({
   const redigeraId = skapaForm?.kind === "modul" ? skapaForm.redigera : undefined;
   const redigerarPost = redigeraId !== undefined && postIdUrHandelseId(redigeraId) !== null;
   const skapaKalenderval = handelseMedKalendrar
-    ? kalenderval({ gruppens: /** @type {any} */ (skapa)?.handelse?.kalendrar?.gruppens ?? [], mina: /** @type {any} */ (skapa)?.handelse?.kalendrar?.mina ?? [], sprak: skapa?.sprak ?? "sv" })
+    ? kalenderval({ gruppens: /** @type {any} */ (skapa)?.handelse?.kalendrar?.gruppens ?? [], mina: /** @type {any} */ (skapa)?.handelse?.kalendrar?.mina ?? [], sprak: skapa?.sprak ?? sprak })
     : [];
   const skapaSektioner = handelseMedKalendrar
     ? (() => {
@@ -1860,16 +1860,16 @@ function OpsAppShellRitad({
           // ⛔ GRUPPEN SJÄLV SOM RAD NÄR DEN SAKNAR KALENDER OCH PERSONEN HAR EGNA (0.120.0, cllp/lifehub.app#367). Utan den raden gick det
           // inte att välja tillbaka till gruppen efter att ha valt en egen kalender. Med en riktig gruppkalender behövs den inte, och
           // utan egna kalendrar finns inget att välja mellan, så raden är text (en växlare utan val är en död knapp).
-          { id: "gruppkalendrar", rubrik: g ? `${text(g.namn, skapa?.sprak ?? "sv")}: kalendrar` : "Gruppens kalendrar", poster: (() => {
+          { id: "gruppkalendrar", rubrik: g ? ordet(TEXT_SKAL, "namnKalendrar", skapa?.sprak ?? sprak).replace("{namn}", text(g.namn, skapa?.sprak ?? sprak)) : ordet(TEXT_SKAL, "gruppensKalendrar", skapa?.sprak ?? sprak), poster: (() => {
             const riktiga = skapaKalenderval.filter((k) => k.grupp).map((k) => ({ id: k.id, namn: k.namn, ikon: ikon(k.ikon) }));
             const harEgna = !skapaForm?.redigera && skapaKalenderval.some((k) => !k.grupp);
-            return riktiga.length === 0 && harEgna && g ? [{ id: GRUPPEN_SOM_MAL, namn: text(g.namn, skapa?.sprak ?? "sv"), ikon: undefined }] : riktiga;
+            return riktiga.length === 0 && harEgna && g ? [{ id: GRUPPEN_SOM_MAL, namn: text(g.namn, skapa?.sprak ?? sprak), ikon: undefined }] : riktiga;
           })() },
           // ⛔ (0.123.0, cllp/lifehub.app#371) MOTSATSEN FÖR EN POST: den som ändrar en post i en egen kalender ser bara mina kalendrar. Att byta till en
           // gruppens kalender gör posten till en händelse som gruppen ser, och det är "Flytta till kalender" i panelen, med en bekräftelse. Väljaren erbjuder det inte.
           // ⛔ I REDIGERINGSLÄGE FINNS INGA "MINA KALENDRAR" FÖR EN HÄNDELSE (0.40.0). Att flytta en händelse till en egen kalender gör den till en post utan typ och utan
           // svar, alltså en annan sorts rad i en annan samling: det är att skapa en ny och ta bort den gamla, inte att ändra den. Väljaren erbjuder det inte.
-          { id: "minaKalendrar", rubrik: "Mina kalendrar", poster: skapaKalenderval.filter((k) => !k.grupp).map((k) => ({ id: k.id, namn: k.namn, ikon: ikon(k.ikon) })) },
+          { id: "minaKalendrar", rubrik: ordet(TEXT_SKAL, "minaKalendrar", skapa?.sprak ?? sprak), poster: skapaKalenderval.filter((k) => !k.grupp).map((k) => ({ id: k.id, namn: k.namn, ikon: ikon(k.ikon) })) },
         ]).filter((x) => !(skapaForm?.redigera && x.id === (redigerarPost ? "gruppkalendrar" : "minaKalendrar")));
       })()
     : (skapa?.skapaISektioner ?? []);
@@ -1891,7 +1891,7 @@ function OpsAppShellRitad({
   // ritas ingenting för ett id i adressen: appens vy står kvar synlig, hellre än en tom sida.
   const handelsePanelSyns = Boolean(handelseId !== null && handelsepanel) && !skapaPanelSyns;
   const skapaMalNamn = (() => {
-    const sprakSkapa = skapa?.sprak ?? "sv";
+    const sprakSkapa = skapa?.sprak ?? sprak;
     if (skapaEffektivtMal) {
       return skapaSektioner.find((/** @type {any} */ x) => x.id === skapaEffektivtMal.sektion)?.poster.find((/** @type {any} */ x) => x.id === skapaEffektivtMal.id)?.namn ?? null;
     }
@@ -2252,7 +2252,7 @@ function OpsAppShellRitad({
         return valtMal.spara({ blob, mimeType: meta.mimeType, sekunder: meta.sekunder, rapportera: meta.rapportera, grupp: skapa?.aktivGrupp ?? null });
       }
       if (typeof talk?.onTalk !== "function") {
-        throw new Error("Inspelningen är inte kopplad. Ljudet sparades inte.");
+        throw new Error(ordet(TEXT_SKAL, "inspelningEjKopplad", sprak));
       }
       return talk.onTalk(blob, valtMal ? { ...meta, mal: { id: valtMal.id } } : meta);
     },
@@ -2433,7 +2433,7 @@ function OpsAppShellRitad({
           {/* ⛔ UTAN `talk` FINNS INGET APPMÅL, och mikrofonen har då bara modulens mål att gå till. Raden öppnar fältet låst till
               det första, som modulens egen rad gör (0.99.0). Förut valde `valtMal` det av sig självt, vilket är det som inte längre gäller. */}
           {!talk && inspelningsMal.length > 0 ? (
-            <OpsPanelRow icon={<MikrofonIkon size={18} />} label="Spela in" onClick={() => { stang(); const forsta = inspelningsMal.find((m) => typeof m.spara === "function"); if (forsta) { setValtInspelning(forsta.id); setLaastMal(forsta); } talkStyr.direkt(); }} />
+            <OpsPanelRow icon={<MikrofonIkon size={18} />} label={talkOrd("spelaIn", sprak)} onClick={() => { stang(); const forsta = inspelningsMal.find((m) => typeof m.spara === "function"); if (forsta) { setValtInspelning(forsta.id); setLaastMal(forsta); } talkStyr.direkt(); }} />
           ) : null}
           {skapa?.handelse ? (
             <OpsPanelRow
@@ -3446,7 +3446,7 @@ function OpsAppShellRitad({
             titel={skapaModalTitel || skapaLabel}
             onTillbaka={stangSkapa}
             tillbakaEtikett={skapa?.tillbakaEtikett}
-            skapasIEtikett={handelseMedKalendrar ? "Kalender" : skapa?.skapasIEtikett}
+            skapasIEtikett={handelseMedKalendrar ? ordet(TEXT_SKAL, "kalender", skapa?.sprak ?? sprak) : skapa?.skapasIEtikett}
             skapasI={skapaForm?.kind === "modul" && !(skapaForm.redigera && !redigeraKlar) ? skapaMalNamn : null}
             onByt={skapaHarVaxlare ? () => setSkapaVaxlare(true) : undefined}
             avbrytEtikett={skapa?.avbrytEtikett}
@@ -3667,9 +3667,9 @@ function OpsAppShellRitad({
             setSkapaVaxlare(false);
           }}
           sektioner={skapaSektioner}
-          rubrik={handelseMedKalendrar ? "Kalender" : skapa?.skapaIRubrik}
+          rubrik={handelseMedKalendrar ? ordet(TEXT_SKAL, "kalender", skapa?.sprak ?? sprak) : skapa?.skapaIRubrik}
           avbrytEtikett={skapa?.avbrytEtikett}
-          tomText={handelseMedKalendrar ? "Gruppen har inga kalendrar och du har inga egna. Skapa en under Hantera kalendrar." : undefined}
+          tomText={handelseMedKalendrar ? ordet(TEXT_SKAL, "ingaKalendrarAlls", skapa?.sprak ?? sprak) : undefined}
         />
       ) : null}
     </div>
@@ -3710,6 +3710,16 @@ export const TEXT_SKAL = {
   flerAtgarder: { sv: "fler åtgärder", en: "more actions" },
   // (0.227.0) Hemikonens namn när den går till gruppens start (`grupper.hem`).
   gruppensStart: { sv: "Gruppens start", en: "Group home" },
+  // (cllp/lifehub.app#1457) Kalenderraden och väljaren i skapa-formuläret, och de två meningarna vid inspelningen.
+  kalender: { sv: "Kalender", en: "Calendar" },
+  namnKalendrar: { sv: "{namn}: kalendrar", en: "{namn}: calendars" },
+  gruppensKalendrar: { sv: "Gruppens kalendrar", en: "Group calendars" },
+  minaKalendrar: { sv: "Mina kalendrar", en: "My calendars" },
+  ingaKalendrarAlls: {
+    sv: "Gruppen har inga kalendrar och du har inga egna. Skapa en under Hantera kalendrar.",
+    en: "The group has no calendars and you have none of your own. Create one under Manage calendars.",
+  },
+  inspelningEjKopplad: { sv: "Inspelningen är inte kopplad. Ljudet sparades inte.", en: "Recording is not connected. The audio was not saved." },
   // (cllp/lifehub.app#1343) Profilradens skärmläsarnamn efter personens namn, överst i menyn i flytande läge.
   minProfil: { sv: "Min profil", en: "My profile" },
 };

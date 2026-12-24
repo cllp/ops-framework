@@ -464,9 +464,11 @@ describe("OpsKalendrar (F2)", () => {
       const { unmount } = render(
         <OpsKalendrar groupId={G} gruppens={[gk("styrelse", { forvald: true })]} mina={[mk("privat")]} kanAndraGruppens sprak={sprak} onSparaGruppens={() => {}} onSparaMina={() => {}} />,
       );
-      for (const region of ["Gruppens kalendrar", "Mina kalendrar"]) {
+      // Sedan cllp/lifehub.app#1457 följer vyns egna ord språket; förut stod de på svenska också med `sprak="en"`.
+      const [grupp, mina, ny] = sprak === "en" ? ["Group calendars", "My calendars", "New calendar"] : ["Gruppens kalendrar", "Mina kalendrar", "Ny kalender"];
+      for (const region of [grupp, mina]) {
         const sektion = screen.getByRole("region", { name: region });
-        fireEvent.click(within(sektion).getByRole("button", { name: "Ny kalender" }));
+        fireEvent.click(within(sektion).getByRole("button", { name: ny }));
         expect(within(sektion).getAllByRole("textbox")).toHaveLength(1);
         expect(within(sektion).queryByRole("textbox", { name: /GitHub/ })).toBeNull();
       }
@@ -502,8 +504,8 @@ describe("OpsKalendrar (F2)", () => {
     /** @type {any[]} */
     const anrop = [];
     visa({ sprak: "en", onSparaGruppens: (/** @type {any} */ r, /** @type {any} */ s) => { anrop.push(["grupp", r.length, s]); }, onSparaMina: (/** @type {any} */ r, /** @type {any} */ s) => { anrop.push(["mina", r.length, s]); } });
-    fireEvent.click(within(screen.getByRole("region", { name: "Gruppens kalendrar" })).getByRole("button", { name: "Arkivera Resor" }));
-    fireEvent.click(within(screen.getByRole("region", { name: "Mina kalendrar" })).getByRole("button", { name: "Arkivera Privat" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Group calendars" })).getByRole("button", { name: "Archive Resor" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "My calendars" })).getByRole("button", { name: "Archive Privat" }));
     await waitFor(() => expect(anrop).toHaveLength(2));
     expect(anrop).toEqual([["grupp", 1, "en"], ["mina", 1, "en"]]);
   });
