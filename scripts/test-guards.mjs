@@ -1788,7 +1788,7 @@ const gruppmapp = fs.mkdtempSync(path.join(rot, ".ops-vaktprov-"));
   // `grupp = false`. KATEGORIFALT bär fortfarande groupId, alltså är steg 4 grönt, och bara beteendet fäller.
   kravRott(
     "gruppnyckel: en kategori utan groupId byggs med förvalet (grupp = false)",
-    [nyckelvakt, libkopia("gn6", (k) => k.replace("farger = true, grupp = true, kulorer = false } = {}) {", "farger = true, grupp = false, kulorer = false } = {}) {"), "katalog.js")],
+    [nyckelvakt, libkopia("gn6", (k) => k.replace("farger = true, grupp = true, kulorer = false, sprak = \"sv\" } = {}) {", "farger = true, grupp = false, kulorer = false, sprak = \"sv\" } = {}) {"), "katalog.js")],
     "byggKategori byggde en kategori utan groupId",
   );
 
