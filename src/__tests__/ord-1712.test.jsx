@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { OpsAgentDetalj } from "../components/OpsMedlemsdetalj.jsx";
 import { OpsKatalogInstallning } from "../components/OpsKatalogInstallning.jsx";
 import { OpsAppShell } from "../components/OpsAppShell.jsx";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
@@ -125,5 +126,13 @@ describe("skalet utan språk från appen (#1712)", () => {
     medSprak("en", skal());
     expect(screen.getAllByRole("button", { name: "Overview" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Översikt" })).toBeNull();
+  });
+
+  it("agentens detaljvy: senastAktiv null ritar ingen rad, utelämnad ger tomhetstexten", () => {
+    const vy = (/** @type {{ senastAktiv?: null }} */ p) => <OpsAgentDetalj namn="Claude" id="agent_claude" agareNamn="Kim" roll="medlem" onTillbaka={() => {}} {...p} />;
+    const { container, rerender } = render(vy({}));
+    expect(container.querySelector('[data-medlemsdetalj-falt="senast-aktiv"]')).not.toBeNull();
+    rerender(vy({ senastAktiv: null }));
+    expect(container.querySelector('[data-medlemsdetalj-falt="senast-aktiv"]')).toBeNull();
   });
 });

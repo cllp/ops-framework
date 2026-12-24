@@ -147,7 +147,7 @@ export function OpsPersonDetalj({ namn, id, bild, epost, roll, gickMed, senastAk
  * @param {string} [props.typ] Förval "Inbjuden agent".
  * @param {string} [props.agareNamn]
  * @param {"agare"|"admin"|"medlem"|"gast"} [props.roll]
- * @param {unknown} [props.senastAktiv]
+ * @param {unknown} [props.senastAktiv] Tiden ur närvaron. Utelämnad: tomhetstexten. `null`: raden ritas inte, för en agent utan konto kan aldrig få en tid (cllp/lifehub.app#1712).
  * @param {boolean} [props.farStyraPrivat] Växeln ritas bara då.
  * @param {boolean} [props.andraFarSkrivaPrivat]
  * @param {(pa: boolean) => void | Promise<unknown>} [props.onAndraPrivat]
@@ -207,7 +207,7 @@ export function OpsAgentDetalj({
         <Falt etikett={t.typ} varde={typ || t.inbjudenAgent} data="typ" />
         {agareNamn ? <Falt etikett={t.agare} varde={agareNamn} data="agare" /> : null}
         <Falt etikett={t.iGruppen} varde={rollord(roll, t)} data="i-gruppen" />
-        <Falt etikett={t.senastAktiv} varde={aktiv || t.aldrigSvarat} data="senast-aktiv" />
+        {senastAktiv === null ? null : <Falt etikett={t.senastAktiv} varde={aktiv || t.aldrigSvarat} data="senast-aktiv" />}
       </div>
       {visaVaxel ? (
         <div className="flex min-w-0 items-center gap-1" data-andra-privat="">

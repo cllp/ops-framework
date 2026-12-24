@@ -86,7 +86,7 @@ export const ORD_OPSAGENTER = {
   modellAvsnitt: { sv: "Modell och nycklar", en: "Model and keys" },
   // ⛔ "Avancerat" som undertext lästes som ett eget avsnitt som ledde till samma sida (lifehub.app e2e 2026-10-31). Undertexten säger nu vad avsnittet innehåller.
   modellRad: { sv: "Vilken modell agenten svarar med, och dina nycklar", en: "Which model the agent replies with, and your keys" },
-  modellHjalp: { sv: "Välj den modell agenten ska svara med.", en: "Choose the model the agent should reply with." },
+  modellHjalp: { sv: "Välj den modell gruppens assistent ska svara med.", en: "Choose the model the group's assistant should reply with." },
   modellLista: { sv: "Modeller", en: "Models" },
   kopplaNyckel: { sv: "Koppla nyckel", en: "Connect a key" },
   // ⛔ TRE LÄGEN, TRE UTSEENDEN (0.234.0, cllp/ops-framework#607). Se `nyckellage` vid OpsAgenter.

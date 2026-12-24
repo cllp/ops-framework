@@ -240,7 +240,7 @@ describe("OpsAgenter", () => {
     rita({ activeHref: "/agenter?agent=ops&lage=installningar&avsnitt=modell", ...falt });
     expect(screen.queryByText("Valvets nycklar")).toBeNull();
     expect(screen.getByRole("link", { name: "Hantera nycklar i Mitt konto" }).getAttribute("href")).toBe("/konto/nycklar");
-    expect(screen.getByText("Välj den modell agenten ska svara med.")).toBeTruthy();
+    expect(screen.getByText("Välj den modell gruppens assistent ska svara med.")).toBeTruthy();
     expect(screen.getByText("Appens modell.")).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: /GPT-4.1 mini/ }));
     fireEvent.click(screen.getByRole("button", { name: "Spara" }));
