@@ -309,6 +309,9 @@ export { GRUPPIKONKATALOG } from "../lib/gruppikonkatalog.generated.js";
 export { KALENDERFARGER, arGiltigKalenderfarg, KALENDERIKONER, KALENDERIKONER_ARV, forvaldKalender, arkiveraKalender, byggGruppkalender, byggMinKalender, kalenderIdUrNamn, nastaOrdning, STANDARD_TIDSZON, valjForvald, validateGruppkalendrar } from "../lib/kalendrar.js";
 export { MAX_BIBLIOTEKURL, MAX_BIBLIOTEKUTSKRIFT, arLjudpost, arMittBibliotek, byggPost, ljudRubrik, postFel, utskriftFel } from "../lib/bibliotek.js";
 export { NALTAGG, arNalad } from "../lib/bibliotek.js";
+// ⛔ #772: servern ordnar tavlan och skriver taggar med samma funktioner som vyn. Utan exporten bar lifehub.app kopior i `functions/ramverkskopior.js`.
+export { normaliseraTaggar } from "../lib/bibliotek.js";
+export { ordnaEfter } from "../lib/kortdragning.js";
 export { INBJUDNING_GILTIGHET_DAGAR, byggGrupp, byggMedlemskap, farSkrivaPrivatTillAgent, medlemskapAvslutas, medlemskapsId } from "../lib/grupp.js";
 export { byggSamtal, byggTrad, olastaI } from "../lib/samtal.js";
 export { epostFel } from "../lib/mejl.js";
