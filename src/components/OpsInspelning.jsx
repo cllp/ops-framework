@@ -685,7 +685,7 @@ export function OpsInspelning(props) {
                 onClick={() => valj("samtalet")}
                 className={VAL_SAMTALET}
               >
-                <TradIkon size={18} />
+                <span aria-hidden="true" data-talk-valikon="" className="flex shrink-0"><TradIkon size={18} /></span>
                 <span className="min-w-0 truncate">{talkOrd("fortsattMed", sprak, { namn: samtalet.namn })}</span>
               </button>
             ) : null}
@@ -703,7 +703,8 @@ export function OpsInspelning(props) {
                       onClick={valjForvalAgent}
                       className={`${VAL_DELAD_TRYCK} min-w-0 flex-1 gap-2 ${flerAgenter ? "pl-3 pr-2" : "px-3"}`}
                     >
-                      <AgentIkon size={18} />
+                      {/* ⛔ IKONEN KRYMPER INTE, NAMNET KORTAS (cllp/lifehub.app#1703): utan `shrink-0` blev den en prick på 390 px med ett långt namn och pilen bredvid. */}
+                      <span aria-hidden="true" data-talk-valikon="" className="flex shrink-0"><AgentIkon size={18} /></span>
                       <span className="min-w-0 truncate">{agentForvalet.namn}</span>
                     </button>
                     {flerAgenter ? (

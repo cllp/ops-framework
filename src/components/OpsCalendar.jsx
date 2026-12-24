@@ -227,6 +227,65 @@ const SVEPSTEG = 40;
  */
 
 /**
+ * Kalenderns fasta ord utanför verktygsraden (cllp/lifehub.app#1457): dagpanelen, snabbtitten, appraden, sökningen och tipset i sidokolumnen.
+ * Appens egna namn (kalendrar, verktyg, poster) är data och översätts inte.
+ * @type {Record<string, { sv: string, en: string }>}
+ */
+export const ORD_KALENDERYTA = {
+  taBortDag: { sv: "Ta bort {dag}", en: "Remove {dag}" },
+  oppna: { sv: "Öppna", en: "Open" },
+  till: { sv: "till", en: "to" },
+  heldag: { sv: "Heldag", en: "All day" },
+  antalDagar: { sv: "{n} dagar", en: "{n} days" },
+  posterValda: { sv: "Poster för {n} valda dagar", en: "Entries for {n} selected days" },
+  posterDen: { sv: "Poster den {dag}", en: "Entries on {dag}" },
+  grupp: { sv: "Grupp", en: "Group" },
+  mina: { sv: "Mina", en: "Mine" },
+  stang: { sv: "Stäng {dag}", en: "Close {dag}" },
+  ingaValda: { sv: "Inga poster de valda dagarna.", en: "No entries on the selected days." },
+  ingaDagen: { sv: "Inga poster den här dagen.", en: "No entries on this day." },
+  post: { sv: "post", en: "entry" },
+  poster: { sv: "poster", en: "entries" },
+  skapaValda: { sv: "Skapa för {n} valda dagar", en: "Create for {n} selected days" },
+  skapaDen: { sv: "Skapa den {dag}", en: "Create on {dag}" },
+  skapa: { sv: "Skapa", en: "Create" },
+  stangTitt: { sv: "Stäng snabbtitten för {dag}", en: "Close the quick view for {dag}" },
+  verktyg: { sv: "Verktyg i kalendern", en: "Tools in the calendar" },
+  fler: { sv: "Fler", en: "More" },
+  visaAlla: { sv: "Visa alla", en: "Show all" },
+  flerVerktyg: { sv: "Fler verktyg", en: "More tools" },
+  flerVerktygDolda: { sv: "Fler verktyg, {n} dolda", en: "More tools, {n} hidden" },
+  sok: { sv: "Sök i kalendern", en: "Search the calendar" },
+  traffDag: { sv: "{n} dag", en: "{n} day" },
+  traffDagar: { sv: "{n} dagar", en: "{n} days" },
+  ingaTraffar: { sv: "Inga träffar", en: "No matches" },
+  valjVecka: { sv: "Välj vecka {n}", en: "Select week {n}" },
+  veckokort: { sv: "v", en: "w" },
+  idag: { sv: "Idag", en: "Today" },
+  tips: {
+    sv: "Tryck på en dag för att se vad som ligger där. Tryck på fler, eller dra över dem, för att samla dem.",
+    en: "Tap a day to see what is there. Tap more days, or drag across them, to collect them.",
+  },
+};
+
+/**
+ * Språket kalendern ritas på: engelska när `locale` är engelsk, annars det `OpsSprakProvider` bär (samma ordning som verktygsraden).
+ * @param {string} locale
+ */
+function useKalenderSprak(locale) {
+  const kontext = useOpsSprak();
+  return String(locale).toLowerCase().startsWith("en") ? "en" : kontext;
+}
+
+/**
+ * Kalenderns ord på det språket.
+ * @param {string} locale
+ */
+function useKalenderord(locale) {
+  return forvalda(ORD_KALENDERYTA, useKalenderSprak(locale));
+}
+
+/**
  * Ett piller per vald dag.
  *
  * ⛔ DATUMET STÅR HÄR, ÖVER KORTEN, OCH INTE SOM EN RUBRIK INUTI PANELEN.
@@ -246,6 +305,7 @@ const SVEPSTEG = 40;
  * @param {{ dayKey: string, onTaBort: ((dayKey: string) => void) | null, order: number, locale: string }} props
  */
 function Datumpiller({ dayKey, onTaBort, order, locale }) {
+  const o = useKalenderord(locale);
   const text = dateText(dayKey, locale);
   return (
     <span
@@ -269,7 +329,7 @@ function Datumpiller({ dayKey, onTaBort, order, locale }) {
       <button
         type="button"
         onClick={() => onTaBort(dayKey)}
-        aria-label={`Ta bort ${text}`}
+        aria-label={o.taBortDag.replace("{dag}", text)}
         className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-ink">
@@ -325,6 +385,7 @@ function iDoltLager(el) {
  * @param {{ dayKey: string, entry: import("../lib/calendar.js").CalendarEntry, statusWords: Record<string, string>, locale: string, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string> }} props
  */
 function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasbara }) {
+  const o = useKalenderord(locale);
   const oppnaId = entry.handelseId && oppna ? entry.handelseId : null;
   const rubrik = listradnamn(entry.title, locale);
   // ⛔ EN EXTERN POST ÖPPNAS I LÄSPANELEN (0.134.0). Har posten ett `handelseId` vinner det: då finns en riktig händelse att öppna.
@@ -335,13 +396,13 @@ function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasb
    * ⛔ EN FLERDAGSPOST SÄGER SITT HELA SPANN, EN HELDAGSPOST SÄGER "HELDAG" (0.36.0). Kortet står under en av dagarna,
    * och utan spannet ser en semester över tre dagar ut som tre semestrar i panelen när tre dagar är valda.
    */
-  const spann = entry.endDate && entry.endDate > entry.date ? `${dateText(entry.date, locale)} till ${dateText(entry.endDate, locale)}` : dateText(dayKey, locale);
+  const spann = entry.endDate && entry.endDate > entry.date ? `${dateText(entry.date, locale)} ${o.till} ${dateText(entry.endDate, locale)}` : dateText(dayKey, locale);
   // ⛔ EN PRELIMINÄR POST SÄGER DET (0.127.0): dagen i kortet är en FÖRESLAGEN dag, inte händelsens. Ordet är ramverkets (`DATUM_EJ_SATT`), så appen
   // skriver det inte själv i `not` och det inte kan stå två gånger.
   /** @type {import("./OpsListrad.jsx").Metadel[]} */
   const meta = [
     { id: "dag", innehall: spann },
-    { id: "heldag", innehall: entry.allDay ? "Heldag" : "" },
+    { id: "heldag", innehall: entry.allDay ? o.heldag : "" },
     { id: "ejsatt", innehall: arPreliminar(entry) ? datumEjSattOrd(locale) : "" },
     { id: "not", innehall: entry.not || "" },
     // ⛔ KALENDERNS NAMN BREDVID SIN FÄRG (0.36.0): färgen ensam säger ingenting för den som inte lärt sig den, och i en panel med tre kalendrar är namnet det man letar efter.
@@ -372,9 +433,9 @@ function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasb
           href={entry.url}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`${entry.urlLabel || "Öppna"} ${rubrik}`}
+          aria-label={`${entry.urlLabel || o.oppna} ${rubrik}`}
         >
-          {entry.urlLabel || "Öppna"}
+          {entry.urlLabel || o.oppna}
         </a>
       ) : null}
       {entry.details}
@@ -502,10 +563,12 @@ function Postrulle({ children }) {
  * @param {{ days: { dayKey: string, entries: import("../lib/calendar.js").CalendarEntry[] }[], statusWords: Record<string, string>, onClose: () => void, onTaBort: (dayKey: string) => void, onSkapa?: () => void, locale: string, arMin: (e: import("../lib/calendar.js").CalendarEntry) => boolean, lager?: import("react").ReactNode, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string>, ramarForDag: (dayKey: string) => ReadonlyArray<{ id: string, namn: string, kulor: number }> | undefined, oversikt?: boolean }} props
  */
 function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin, lager, oppna, oppnaExtern, lasbara, ramarForDag, oversikt = false }) {
+  const sprakKalender = useKalenderSprak(locale);
+  const o = useKalenderord(locale);
   const panelYta = useRef(/** @type {HTMLElement | null} */ (null));
   const flera = days.length > 1;
-  const title = flera ? `${days.length} dagar` : dateText(days[0].dayKey, locale);
-  const name = flera ? `Poster för ${days.length} valda dagar` : `Poster den ${title}`;
+  const title = flera ? o.antalDagar.replace("{n}", String(days.length)) : dateText(days[0].dayKey, locale);
+  const name = flera ? o.posterValda.replace("{n}", String(days.length)) : o.posterDen.replace("{dag}", title);
   /*
    * ⛔ EN FLERDAGSPOST RÄKNAS EN GÅNG i antalet, fast den ligger på flera av de valda dagarna. Kortet visas under den
    * första valda dag den täcker, och säger sitt hela spann.
@@ -536,7 +599,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
   const rader = kort.flatMap((d) => d.entries.map((p) => ({ dayKey: d.dayKey, p })));
   const mina = rader.filter((r) => arMin(r.p));
   const gruppens = rader.filter((r) => !arMin(r.p));
-  const avsnitt = mina.length > 0 && gruppens.length > 0 ? [{ rubrik: "Grupp", rader: gruppens }, { rubrik: "Mina", rader: mina }] : [{ rubrik: "", rader }];
+  const avsnitt = mina.length > 0 && gruppens.length > 0 ? [{ rubrik: o.grupp, rader: gruppens }, { rubrik: o.mina, rader: mina }] : [{ rubrik: "", rader }];
 
   return (
     <section ref={panelYta} aria-label={name} data-dagpanel="" data-ops-doljer-flytande-skapa="" className="flex w-full flex-col gap-2 px-1 py-3 lg:p-0">
@@ -558,7 +621,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
         <button
           type="button"
           onClick={onClose}
-          aria-label={`Stäng ${title}`}
+          aria-label={o.stang.replace("{dag}", title)}
           className={cx(
             "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full",
             DAGPANEL_YTA,
@@ -575,7 +638,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
         <div data-ramar-rader="" className={cx("flex flex-col gap-1 rounded-xl px-3 py-2", DAGPANEL_YTA)}>
           {days.map((d) => {
             const r = ramarForDag(d.dayKey);
-            return r ? <RamarRad key={d.dayKey} lista={r} sprak={String(locale).toLowerCase().startsWith("en") ? "en" : "sv"} dag={flera ? dateText(d.dayKey, locale) : undefined} /> : null;
+            return r ? <RamarRad key={d.dayKey} lista={r} sprak={sprakKalender} dag={flera ? dateText(d.dayKey, locale) : undefined} /> : null;
           })}
         </div>
       ) : null}
@@ -583,7 +646,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
       <div className="flex gap-2">
         <div data-postbubbla="" className={cx("flex min-h-30 min-w-0 flex-3 flex-col justify-center rounded-xl p-3", DAGPANEL_YTA)}>
           {antal === 0 ? (
-            <p className="m-0 py-2 text-meta text-ink-muted">Inga poster {flera ? "de valda dagarna" : "den här dagen"}.</p>
+            <p className="m-0 py-2 text-meta text-ink-muted">{flera ? o.ingaValda : o.ingaDagen}</p>
           ) : (
             // ⛔ TAKET ÄR SS-APPENS 140 PX (`abEventsScroll`), och bubblan rullar invändigt, inte kalendern bakom.
             // ⛔ BUBBLANS KANT ÄR KVAR (`p-3`) OCH LISTAN GÅR UT 6 PX I DEN (`-m-1.5`). En smalare kant på bubblan ändrade dess bredd: med
@@ -617,17 +680,17 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div data-dagantal="" className={cx("flex min-h-24 flex-1 flex-col items-center justify-center rounded-xl", DAGPANEL_YTA)}>
             <span className="text-titel leading-none tabular-nums">{antal}</span>
-            <span className="mt-1 text-mikro uppercase tracking-wide text-ink-secondary">{antal === 1 ? "post" : "poster"}</span>
+            <span className="mt-1 text-mikro uppercase tracking-wide text-ink-secondary">{antal === 1 ? o.post : o.poster}</span>
           </div>
           {onSkapa ? (
             <button
               type="button"
               onClick={onSkapa}
-              aria-label={flera ? `Skapa för ${days.length} valda dagar` : `Skapa den ${title}`}
+              aria-label={flera ? o.skapaValda.replace("{n}", String(days.length)) : o.skapaDen.replace("{dag}", title)}
               className={cx("flex min-h-20 cursor-pointer flex-col items-center justify-center rounded-xl hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", DAGPANEL_YTA)}
             >
               <PlusIkon size={20} />
-              <span className="mt-0.5 text-mikro uppercase tracking-wide">Skapa</span>
+              <span className="mt-0.5 text-mikro uppercase tracking-wide">{o.skapa}</span>
             </button>
           ) : null}
         </div>
@@ -707,6 +770,8 @@ function RamarRad({ lista, sprak, dag }) {
  * @param {{ dayKey: string, alla: import("../lib/calendar.js").CalendarEntry[], synliga: Set<string>, onClose: () => void, locale: string, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string>, ramar?: ReadonlyArray<{ id: string, namn: string, kulor: number }> }} props
  */
 function Snabbtitt({ dayKey, alla, synliga, onClose, locale, oppna, oppnaExtern, lasbara, ramar }) {
+  const sprakKalender = useKalenderSprak(locale);
+  const o = useKalenderord(locale);
   const ref = useRef(/** @type {HTMLDivElement | null} */ (null));
   const rubrikId = useId();
   useEffect(() => {
@@ -740,16 +805,16 @@ function Snabbtitt({ dayKey, alla, synliga, onClose, locale, oppna, oppnaExtern,
         <p id={rubrikId} className="m-0 flex-1 px-0.5 text-liten font-semibold uppercase tracking-wide text-ink-secondary">
           {dateText(dayKey, locale)}
         </p>
-        <button type="button" onClick={onClose} aria-label={`Stäng snabbtitten för ${dateText(dayKey, locale)}`} className="shrink-0 cursor-pointer rounded-md p-0.5 text-ink-secondary hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+        <button type="button" onClick={onClose} aria-label={o.stangTitt.replace("{dag}", dateText(dayKey, locale))} className="shrink-0 cursor-pointer rounded-md p-0.5 text-ink-secondary hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
           <KryssIkon size={14} />
         </button>
       </div>
       {ramar ? (
         <div className="mb-1.5 px-0.5">
-          <RamarRad lista={ramar} sprak={String(locale).toLowerCase().startsWith("en") ? "en" : "sv"} />
+          <RamarRad lista={ramar} sprak={sprakKalender} />
         </div>
       ) : null}
-      {alla.length === 0 ? <p className="m-0 px-0.5 py-1 text-hjalp text-ink-secondary">Inga poster den här dagen.</p> : null}
+      {alla.length === 0 ? <p className="m-0 px-0.5 py-1 text-hjalp text-ink-secondary">{o.ingaDagen}</p> : null}
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {/* ⛔ DOLDA SIST (0.255.0, cllp/lifehub.app#944). Inom de synliga och inom de dolda gäller dagens klockordning (`perDay`). */}
         {[...alla.filter((e) => synliga.has(e.id)), ...alla.filter((e) => !synliga.has(e.id))].map((e) => {
@@ -779,11 +844,11 @@ function Snabbtitt({ dayKey, alla, synliga, onClose, locale, oppna, oppnaExtern,
                   </span>
                 </span>
                 {e.kalender || e.not || e.allDay || arPreliminar(e) ? (
-                  <span className="block truncate text-liten text-ink-secondary">{[e.allDay ? "Heldag" : "", arPreliminar(e) ? datumEjSattOrd(locale) : "", e.not || "", e.kalender ? e.kalender.namn : ""].filter(Boolean).join(" · ")}</span>
+                  <span className="block truncate text-liten text-ink-secondary">{[e.allDay ? o.heldag : "", arPreliminar(e) ? datumEjSattOrd(locale) : "", e.not || "", e.kalender ? e.kalender.namn : ""].filter(Boolean).join(" · ")}</span>
                 ) : null}
               </span>
               {e.atgard ? <span className="relative z-10 shrink-0">{e.atgard}</span> : null}
-              {dold ? <OpsDoldMarke sprak={String(locale).toLowerCase().startsWith("en") ? "en" : "sv"} /> : null}
+              {dold ? <OpsDoldMarke sprak={sprakKalender} /> : null}
             </li>
           );
         })}
@@ -858,8 +923,10 @@ export function appradRyms({ bredd, appar, fler, visaAlla }) {
  * @param {ReadonlySet<string>} props.dolda
  * @param {(id: string) => void} props.onVaxla
  * @param {() => void} props.onVisaAlla
+ * @param {string} props.locale
  */
-function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
+function Apprad({ appar, dolda, onVaxla, onVisaAlla, locale }) {
+  const o = useKalenderord(locale);
   const radRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const matRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const [ryms, setRyms] = useState(Math.min(APPRAD_SYNLIGA, appar.length));
@@ -904,7 +971,7 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
     </button>
   );
   return (
-    <div ref={radRef} role="group" aria-label="Verktyg i kalendern" data-kalender-appar="" className="relative mb-2 flex shrink-0 items-center gap-1.5 overflow-hidden">
+    <div ref={radRef} role="group" aria-label={o.verktyg} data-kalender-appar="" className="relative mb-2 flex shrink-0 items-center gap-1.5 overflow-hidden">
       {/* Den osynliga kopian som mäts: alla appar, Fler i sin längsta form och Visa alla. Den tar ingen plats och läses inte upp. */}
       <div ref={matRef} aria-hidden="true" className="pointer-events-none invisible absolute top-0 left-0 flex gap-1.5">
         {appar.map((a) => (
@@ -914,11 +981,11 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
         ))}
         <span data-mat-fler="" className={appknappKlass(true)}>
           <span className="size-1.5 rounded-full" />
-          Fler ({appar.length})
+          {o.fler} ({appar.length})
           <ChevronNedIkon size={14} />
         </span>
         <span data-mat-visa="" className={VISA_ALLA}>
-          Visa alla
+          {o.visaAlla}
         </span>
       </div>
       {forsta.map(knapp)}
@@ -926,20 +993,20 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
         <Popover.Root open={flerKant.oppen} onOpenChange={flerKant.onOpenChange}>
           <Popover.Trigger
             data-appar-fler=""
-            aria-label={doldaIResten > 0 ? `Fler verktyg, ${doldaIResten} dolda` : "Fler verktyg"}
+            aria-label={doldaIResten > 0 ? o.flerVerktygDolda.replace("{n}", String(doldaIResten)) : o.flerVerktyg}
             className={appknappKlass(true)}
           >
             {/* ⛔ PRICKEN SÄGER ATT NÅGOT HÄR ÄR DOLT. Texten hålls lika lång i båda lägena, så att raden inte tappar en app
                 när någon döljs bland de undangömda; skärmläsaren får antalet dolda i namnet. */}
             {doldaIResten > 0 ? <span aria-hidden="true" data-fler-dold="" className="size-1.5 rounded-full bg-ink-muted" /> : null}
-            Fler ({resten.length})
+            {o.fler} ({resten.length})
             <ChevronNedIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="start" sideOffset={6} aria-label="Fler verktyg" {...flerKant.innehall} className={cx("z-(--z-dropdown) w-56 max-w-[calc(100vw-1rem)] overflow-y-auto p-1", MENY_HOJD_KLASS, radBehallare())}>
+            <Popover.Content align="start" sideOffset={6} aria-label={o.flerVerktyg} {...flerKant.innehall} className={cx("z-(--z-dropdown) w-56 max-w-[calc(100vw-1rem)] overflow-y-auto p-1", MENY_HOJD_KLASS, radBehallare())}>
               {harDolda ? (
                 <button type="button" data-appar-visa-alla="" onClick={onVisaAlla} className={radKlass({ accentFarg: true })}>
-                  Visa alla
+                  {o.visaAlla}
                 </button>
               ) : null}
               {resten.map((a) => (
@@ -953,7 +1020,7 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla }) {
       ) : null}
       {harDolda && resten.length === 0 && visaPlats ? (
         <button type="button" data-appar-visa-alla="" onClick={onVisaAlla} className={VISA_ALLA}>
-          Visa alla
+          {o.visaAlla}
         </button>
       ) : null}
     </div>
@@ -1443,6 +1510,8 @@ export function OpsCalendar({
   lage = "manad",
   navigeringVidSkroll = false,
 }) {
+  const o = useKalenderord(locale);
+  const sprakKalender = useKalenderSprak(locale);
   if (!ariaLabel) {
     throw new Error("OpsCalendar: ariaLabel krävs. Ett rutnät med tal är osynligt för den som inte ser det.");
   }
@@ -2135,7 +2204,7 @@ export function OpsCalendar({
           onSkapa={skapa}
           tillganglighet={tillganglighet}
         />
-        {appar.length >= 2 ? <Apprad appar={appar} dolda={doldaSet} onVaxla={vaxlaApp} onVisaAlla={() => sparaDolda([])} /> : null}
+        {appar.length >= 2 ? <Apprad appar={appar} dolda={doldaSet} onVaxla={vaxlaApp} onVisaAlla={() => sparaDolda([])} locale={locale} /> : null}
         {sokOppen ? (
           <div role="search" data-kalender-sok="" className="mb-2 flex shrink-0 items-center gap-2 rounded-base border border-line bg-surface px-3 py-1.5">
             <span aria-hidden="true" className="flex text-ink-muted">
@@ -2146,15 +2215,15 @@ export function OpsCalendar({
               ref={fokuseraVidVisning}
               value={fraga}
               onChange={(e) => setFraga(e.target.value)}
-              placeholder="Sök i kalendern"
-              aria-label="Sök i kalendern"
+              placeholder={o.sok}
+              aria-label={o.sok}
               className="min-h-9 min-w-0 flex-1 bg-transparent text-etikett text-ink outline-none placeholder:text-ink-muted"
             />
             {/* ⛔ ANTALET TRÄFFAR STÅR UTSKRIVET, OCKSÅ NOLL (punkt 5). Utan det ser en sökning utan träff ut som en
                 kalender där allt tonats ned av något annat skäl. */}
             {sokning ? (
               <span data-sok-antal="" className="shrink-0 text-meta text-ink-muted" aria-live="polite">
-                {traffDagar && traffDagar.size > 0 ? `${traffDagar.size} ${traffDagar.size === 1 ? "dag" : "dagar"}` : "Inga träffar"}
+                {traffDagar && traffDagar.size > 0 ? (traffDagar.size === 1 ? o.traffDag : o.traffDagar).replace("{n}", String(traffDagar.size)) : o.ingaTraffar}
               </span>
             ) : null}
           </div>
@@ -2177,7 +2246,7 @@ export function OpsCalendar({
               onIdag={() => bytVecka(idagsVecka)}
             />
             <div className={cx("grid gap-1 pt-1 pb-2 sm:gap-1.5", gridKlass)}>
-              {veckonummer ? <span className="py-1 text-center text-liten text-ink-muted">v</span> : null}
+              {veckonummer ? <span className="py-1 text-center text-liten text-ink-muted">{o.veckokort}</span> : null}
               {weekdayNames(locale).map((d) => (
                 <span key={d} className="py-1 text-center text-liten font-medium uppercase tracking-widest text-ink-muted sm:text-hjalp">
                   {d}
@@ -2271,7 +2340,7 @@ export function OpsCalendar({
         >
           {/* ⛔ Klistrad veckodagsrad, med veckonumrets kolumn när den är på (SS `CalView.jsx:124-138`). */}
           <div ref={huvudRef} className={cx("sticky top-0 z-(--z-sticky) grid gap-1 bg-canvas px-(--ops-kantluft) pt-1 pb-2 sm:gap-1.5 sm:px-1", gridKlass)}>
-            {veckonummer ? <span className="py-1 text-center text-liten font-semibold text-ink-muted">v</span> : null}
+            {veckonummer ? <span className="py-1 text-center text-liten font-semibold text-ink-muted">{o.veckokort}</span> : null}
             {weekdayNames(locale).map((d) => (
               <span key={d} className="py-1 text-center text-liten font-medium uppercase tracking-widest text-ink-muted sm:text-hjalp">
                 {d}
@@ -2316,7 +2385,7 @@ export function OpsCalendar({
                               type="button"
                               data-veckonummer=""
                               aria-pressed={helaVeckan}
-                              aria-label={`Välj vecka ${forsta ? isoVecka(ar, month, forsta) : ""}`}
+                              aria-label={o.valjVecka.replace("{n}", String(forsta ? isoVecka(ar, month, forsta) : ""))}
                               onClick={() => setValda((f) => valjVecka(f, veckodagar))}
                               className={cx(
                                 "flex cursor-pointer items-start justify-center rounded-md pt-2 text-meta font-semibold tabular-nums hover:bg-hover",
@@ -2324,7 +2393,7 @@ export function OpsCalendar({
                                 helaVeckan ? "bg-accent-subtle text-accent" : "text-ink-muted",
                               )}
                             >
-                              v{forsta ? isoVecka(ar, month, forsta) : ""}
+                              {o.veckokort}{forsta ? isoVecka(ar, month, forsta) : ""}
                             </button>
                           ) : null}
                           <Band bitar={bitar.filter((b) => b.fil < RADER_I_RUTAN)} veckonummer={veckonummer} />
@@ -2388,7 +2457,7 @@ export function OpsCalendar({
             )}
           >
             <span aria-hidden="true">{direction === "upp" ? "↑" : "↓"}</span>
-            Idag
+            {o.idag}
           </button>
         ) : null}
       </div>
@@ -2442,7 +2511,7 @@ export function OpsCalendar({
           /* ⛔ BARA PÅ BREDA SKÄRMAR. Kolumnen finns redan där och är tom, så en rad om vad den är till för kostar
               ingenting. På telefon finns ingen kolumn att förklara. */
           <p className="m-0 hidden rounded-md border border-dashed border-line p-3 text-etikett text-ink-muted lg:block">
-            Tryck på en dag för att se vad som ligger där. Tryck på fler, eller dra över dem, för att samla dem.
+            {o.tips}
           </p>
         )}
       </div>
@@ -2450,7 +2519,7 @@ export function OpsCalendar({
       <OpsExternPanel
         post={externPost}
         onStang={() => setExternId(null)}
-        sprak={String(locale).toLowerCase().startsWith("en") ? "en" : "sv"}
+        sprak={sprakKalender}
         kopieraTill={kopieraTill}
         onKopiera={onKopiera}
         knapprad={externKnapprad}
@@ -2462,7 +2531,7 @@ export function OpsCalendar({
         radkallor={radkallorK}
         onStang={() => setRadId(null)}
         statusWords={statusWords}
-        sprak={String(locale).toLowerCase().startsWith("en") ? "en" : "sv"}
+        sprak={sprakKalender}
       />
     </section>
   );

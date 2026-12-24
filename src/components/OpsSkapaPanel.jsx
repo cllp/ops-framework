@@ -1,12 +1,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
+import { ordet } from "../lib/ord.js";
 import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
 import { ChevronNedIkon } from "./icons.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsPanelFot, PanelStang } from "./OpsPanelFot.jsx";
 import { OpsSkapaRubrik } from "./OpsSkapaRubrik.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 import { PANEL, usePanelRegistrering } from "../lib/panellager.js";
 import { SkapaPanelArKlarKontext, SkapaPanelKlarKontext, SkapaPanelStatusKontext } from "./skapaPanelStatus.js";
+
+/** Panelens egna ord. Appens ord går före. */
+const ORD = { skapasI: { sv: "Skapas i", en: "Created in" } };
 
 /**
  * Skapa-panelen: en SIDA i innehållskolumnen, inte en dialog (0.31.0).
@@ -75,16 +80,18 @@ import { SkapaPanelArKlarKontext, SkapaPanelKlarKontext, SkapaPanelStatusKontext
  * @param {() => void} props.onTillbaka Krysset och Avbryt.
  * @param {string} [props.tillbakaEtikett] (före 0.329.0 Tillbaka-knappens ord) Tas emot och används inte: krysset heter "Stäng" (`stangEtikett`).
  * @param {string} [props.stangEtikett] Krysset för skärmläsaren. Förval "Stäng" eller "Close".
- * @param {string} [props.skapasIEtikett] Förval "Skapas i".
+ * @param {string} [props.skapasIEtikett] Förval "Skapas i" eller "Created in" efter appens språk.
  * @param {string | null} [props.skapasI] Namnet på målet. Utelämnad/`null`: ingen rad.
  * @param {() => void} [props.onByt] Öppnar väljaren. Utan den är raden inte en knapp.
- * @param {string} [props.avbrytEtikett] Förval "Avbryt".
+ * @param {string} [props.avbrytEtikett] Förval "Avbryt" eller "Cancel" efter appens språk.
  * @param {string} [props.sparaEtikett] Ritar en `Spara`-knapp kopplad till `formId`.
  * @param {string} [props.formId]
  * @param {"smal"|"bred"} [props.kolumn] `smal` = 672 px (SS `max-w-2xl`, grupp), `bred` = 896 px (SS `max-w-4xl`, händelse). Förval `bred`.
  * @param {import("react").ReactNode} props.children
  */
-export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, stangEtikett, skapasIEtikett = "Skapas i", skapasI = null, onByt, avbrytEtikett, sparaEtikett, formId, children }) {
+export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, stangEtikett, skapasIEtikett, skapasI = null, onByt, avbrytEtikett, sparaEtikett, formId, children }) {
+  const sprak = useOpsSprak();
+  const skapasIOrd = skapasIEtikett ?? ordet(ORD, "skapasI", sprak);
   const ref = useRef(/** @type {HTMLElement | null} */ (null));
   const [status, setStatus] = useState(/** @type {import("./skapaPanelStatus.js").SkapaStatus} */ (null));
   const [klar, setKlar] = useState(false);
@@ -140,12 +147,12 @@ export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, stangEtikett
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 pb-4 md:overflow-visible">
             {skapasI ? (
               <div className="mb-4 flex min-w-0 items-center gap-2 text-etikett text-ink-secondary">
-                <span className="shrink-0 whitespace-nowrap">{skapasIEtikett}:</span>
+                <span className="shrink-0 whitespace-nowrap">{skapasIOrd}:</span>
                 {onByt ? (
                   <button
                     type="button"
                     onClick={onByt}
-                    aria-label={`${skapasIEtikett}: ${skapasI}`}
+                    aria-label={`${skapasIOrd}: ${skapasI}`}
                     className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1 rounded-base px-2 font-medium text-ink transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                   >
                     <span className="truncate">{skapasI}</span>
