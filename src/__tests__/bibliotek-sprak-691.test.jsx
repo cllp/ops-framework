@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ListaVisning, sparaOchVanta } from "../components/BibliotekLista.jsx";
 import { OpsBibliotek } from "../components/OpsBibliotek.jsx";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
-import { byggPost, filInmatningsfel, inmatningsfel, ljudDatum, ljudRubrik, postFel } from "../lib/bibliotek.js";
+import { MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, byggPost, filInmatningsfel, filadressFel, inmatningsfel, ljudDatum, ljudRubrik, postFel } from "../lib/bibliotek.js";
 import { laggTillPost, listaFullText } from "../lib/biblioteklista.js";
 
 /*
@@ -95,7 +95,7 @@ describe("inmatningsfel: formulärets fel står på språket (#691 punkt 4)", ()
     expect(inmatningsfel({ typ: "lista", rubrik: "   " }, "en")).toBe("The title is missing.");
     expect(inmatningsfel({ typ: "anteckning", rubrik: "Plan", text: "" }, "en")).toBe("The note is missing text.");
     expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "https://exa mple.se" }, "en")).toBe("The address cannot be read. It must start with http:// or https:// and contain no spaces.");
-    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "javascript:alert(1)" }, "en")).toBe("Adressen ska börja med http eller https.");
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "javascript:alert(1)" }, "en")).toBe("The address must start with http or https.");
   });
 
   it("svenska, också utan språk (som förut, och som servern anropar)", () => {
@@ -116,6 +116,31 @@ describe("inmatningsfel: formulärets fel står på språket (#691 punkt 4)", ()
   it("filInmatningsfel på engelska när filen är tom", () => {
     expect(filInmatningsfel({ namn: "a.pdf", mime: "application/pdf", byte: 0 }, "en")).toBe("The file is empty.");
     expect(filInmatningsfel({ namn: "a.pdf", mime: "application/pdf", byte: 0 })).toBe("Filen är tom.");
+  });
+
+  // ⛔ RESTEN SOM EN PERSON KAN MÖTA (#691): en adress utan http eller https, längdtaken och en fil utan adress. Rött utan ändringen: main a5c4309f svarar på svenska.
+  it("engelska: en adress utan http eller https, till exempel example.com", () => {
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "example.com" }, "en")).toBe("The address must start with http or https.");
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "example.com" }, "sv")).toBe("Adressen ska börja med http eller https.");
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "example.com" })).toBe("Adressen ska börja med http eller https.");
+  });
+
+  it("engelska: rubriken, texten och adressen över sina tak", () => {
+    const langRubrik = "a".repeat(MAX_BIBLIOTEKRUBRIK + 1);
+    expect(inmatningsfel({ typ: "lista", rubrik: langRubrik, poster: [] }, "en")).toBe("The title is " + langRubrik.length + " characters. The limit is " + MAX_BIBLIOTEKRUBRIK + ".");
+    expect(inmatningsfel({ typ: "lista", rubrik: langRubrik, poster: [] })).toBe("Rubriken är " + langRubrik.length + " tecken. Taket är " + MAX_BIBLIOTEKRUBRIK + ".");
+    const langText = "a".repeat(MAX_BIBLIOTEKTEXT + 1);
+    expect(inmatningsfel({ typ: "anteckning", rubrik: "Plan", text: langText }, "en")).toBe("The text is " + langText.length + " characters. The limit is " + MAX_BIBLIOTEKTEXT + ".");
+    expect(inmatningsfel({ typ: "anteckning", rubrik: "Plan", text: langText })).toBe("Texten är " + langText.length + " tecken. Taket är " + MAX_BIBLIOTEKTEXT + ".");
+    const langUrl = "https://example.se/" + "a".repeat(MAX_BIBLIOTEKURL);
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: langUrl }, "en")).toBe("The address is " + langUrl.length + " characters. The limit is " + MAX_BIBLIOTEKURL + ".");
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: langUrl })).toBe("Adressen är " + langUrl.length + " tecken. Taket är " + MAX_BIBLIOTEKURL + ".");
+  });
+
+  it("engelska: en fil utan adress", () => {
+    expect(filadressFel(new Error(""), "en")).toBe("The file has no address.");
+    expect(filadressFel(new Error(""))).toBe("Filen har ingen adress.");
+    expect(filadressFel(new Error("Appens eget fel."), "en")).toBe("Appens eget fel.");
   });
 
   it("Biblioteket med engelska valt visar The title is missing när en lista sparas utan rubrik", async () => {

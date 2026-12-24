@@ -559,6 +559,12 @@ const ORD_BIBLIOTEKFEL = {
   anteckningSaknarText: { sv: "Anteckningen saknar text.", en: "The note is missing text." },
   lankSaknarAdress: { sv: "Länken saknar adress.", en: "The link is missing an address." },
   adressOlaslig: { sv: "Adressen går inte att läsa. Den ska börja med http:// eller https:// och sakna mellanslag.", en: "The address cannot be read. It must start with http:// or https:// and contain no spaces." },
+  // RESTEN SOM EN PERSON KAN MÖTA (#691). En adress utan http eller https, som "example.com", och de tre längdtaken i formuläret.
+  adressInteHttp: { sv: "Adressen ska börja med http eller https.", en: "The address must start with http or https." },
+  rubrikForLang: { sv: "Rubriken är {n} tecken. Taket är {max}.", en: "The title is {n} characters. The limit is {max}." },
+  textForLang: { sv: "Texten är {n} tecken. Taket är {max}.", en: "The text is {n} characters. The limit is {max}." },
+  adressForLang: { sv: "Adressen är {n} tecken. Taket är {max}.", en: "The address is {n} characters. The limit is {max}." },
+  filIngenAdress: { sv: "Filen har ingen adress.", en: "The file has no address." },
 };
 
 /**
@@ -593,7 +599,7 @@ export function filadressFel(e, sprak = "sv") {
     return felord("filEjBehorighet", sprak);
   }
   if (lagring) return felord("filEjHamtad", sprak);
-  return text || "Filen har ingen adress.";
+  return text || felord("filIngenAdress", sprak);
 }
 
 /**
@@ -1659,7 +1665,7 @@ export function inmatningsfel(d, sprak = "sv") {
   }
   const rubrik = str(d.rubrik);
   if (!rubrik) return felord("rubrikSaknas", sprak);
-  if (rubrik.length > MAX_BIBLIOTEKRUBRIK) return `Rubriken är ${rubrik.length} tecken. Taket är ${MAX_BIBLIOTEKRUBRIK}.`;
+  if (rubrik.length > MAX_BIBLIOTEKRUBRIK) return felord("rubrikForLang", sprak, { n: rubrik.length, max: MAX_BIBLIOTEKRUBRIK });
   if ("taggar" in d && d.taggar != null) {
     const tf = taggarFel(d.taggar, sprak);
     if (tf) return tf;
@@ -1681,7 +1687,7 @@ export function inmatningsfel(d, sprak = "sv") {
     if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return "En anteckning har text, och ingen längd.";
     const text = str(d.text);
     if (!text) return felord("anteckningSaknarText", sprak);
-    if (text.length > MAX_BIBLIOTEKTEXT) return `Texten är ${text.length} tecken. Taket är ${MAX_BIBLIOTEKTEXT}.`;
+    if (text.length > MAX_BIBLIOTEKTEXT) return felord("textForLang", sprak, { n: text.length, max: MAX_BIBLIOTEKTEXT });
     return null;
   }
 
@@ -1711,9 +1717,9 @@ export function inmatningsfel(d, sprak = "sv") {
   if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return "En länk har en adress, och ingen längd.";
   const url = str(d.url);
   if (!url) return felord("lankSaknarAdress", sprak);
-  if (!/^https?:/.test(url)) return "Adressen ska börja med http eller https.";
+  if (!/^https?:/.test(url)) return felord("adressInteHttp", sprak);
   if (!ADRESSFORM.test(url)) return felord("adressOlaslig", sprak);
-  if (url.length > MAX_BIBLIOTEKURL) return `Adressen är ${url.length} tecken. Taket är ${MAX_BIBLIOTEKURL}.`;
+  if (url.length > MAX_BIBLIOTEKURL) return felord("adressForLang", sprak, { n: url.length, max: MAX_BIBLIOTEKURL });
   // ⛔ KÄLLAN HÄRLEDS, DEN VÄLJS INTE (0.128.0, regel 2). En `kalla` som inte är den adressen ger är ett fel, så att en klient inte kan sätta Spotifys märke på en annan adress.
   if ("kalla" in d && d.kalla != null && d.kalla !== lankKalla(url)) {
     return `Källan "${String(d.kalla)}" stämmer inte med adressen, som är "${lankKalla(url)}". Källan härleds ur adressen och väljs inte.`;
