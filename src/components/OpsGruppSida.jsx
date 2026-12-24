@@ -202,7 +202,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
               className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-base bg-raised p-3 text-ink transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <span className="flex text-accent [&_svg]:size-5">{s.icon}</span>
-              <span className="max-w-full text-center text-meta font-medium break-words">{s.label}</span>
+              <span className="max-w-full text-center text-meta font-medium break-words hyphens-auto">{s.label}</span>
             </button>
           ))}
         </div>
