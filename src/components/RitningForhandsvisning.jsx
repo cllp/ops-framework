@@ -65,7 +65,7 @@ export function RitningForhandsvisning({ hamta, sokvag, namn, skapadAv, fonster,
         if (t.ok) setStil(ritningensStil(t.spec));
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;

@@ -40,7 +40,7 @@ export function MejlfilForhandsvisning({ hamta, sokvag, namn }) {
         if (kvar) setLage(t.ok ? { lage: "klar", mejl: t.mejl } : { lage: "text", blob });
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;

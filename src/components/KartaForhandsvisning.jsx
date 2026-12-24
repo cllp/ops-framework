@@ -59,7 +59,7 @@ export function KartaForhandsvisning({ hamta, sokvag, post, namn = "" }) {
         else setLage({ lage: "klar", text });
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;

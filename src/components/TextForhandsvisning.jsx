@@ -55,7 +55,7 @@ export function TextForhandsvisning({ hamta, sokvag, namn, markdown = false, jso
         if (kvar) setLage({ lage: "klar", text: json && !avkortad ? formateraJson(text) : text, avkortad });
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;

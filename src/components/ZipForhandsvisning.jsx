@@ -37,7 +37,7 @@ export function ZipForhandsvisning({ hamta, sokvag, namn }) {
         if (kvar) setLage(t.ok ? { lage: "klar", zip: t.zip } : { lage: "inte" });
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;

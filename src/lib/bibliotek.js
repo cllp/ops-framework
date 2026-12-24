@@ -536,25 +536,63 @@ export function filtakRegel(mime, storlek, radbrott = " ") {
 export const FILFALT = /** @type {const} */ (["sokvag", "namn", "mime", "byte", "klar"]);
 
 /**
+ * Fel en person kan möta i Biblioteket, på svenska och engelska (cllp/ops-framework#691 punkt 4).
+ * Bara det vyn visar: filhämtning, filväljaren, saknad rubrik eller text, och länkens adress.
+ * Resten av `inmatningsfel` och `postFel` är fel till utvecklaren och står kvar på svenska.
+ * Förvalet är svenska.
+ * @type {import("./ord.js").Ordbok}
+ */
+const ORD_BIBLIOTEKFEL = {
+  filFinnsInte: { sv: "Filen finns inte. Uppladdningen blev troligen inte klar. Ladda upp filen igen.", en: "The file does not exist. The upload probably did not finish. Upload the file again." },
+  filEjBehorighet: { sv: "Du har inte behörighet att öppna filen.", en: "You do not have permission to open the file." },
+  filEjHamtad: { sv: "Filen gick inte att hämta just nu. Försök igen om en stund.", en: "The file could not be fetched right now. Try again in a moment." },
+  inteLjudfil: { sv: "Det där är inte en ljudfil. Välj en ljudfil: m4a, mp3, wav, aac, ogg eller flac.", en: "That is not an audio file. Choose an audio file: m4a, mp3, wav, aac, ogg or flac." },
+  filnamnLangd: { sv: "Filnamnet är {n} tecken. Taket är {max}.", en: "The file name is {n} characters. The limit is {max}." },
+  filFormat: { sv: "Formatet \"{mime}\" går inte att lägga in. Giltiga: {giltiga}.", en: "The format \"{mime}\" cannot be added. Valid: {giltiga}." },
+  filTom: { sv: "Filen är tom.", en: "The file is empty." },
+  filByteTak: { sv: "Filen är {byte} byte. Taket är {tak}.", en: "The file is {byte} bytes. The limit is {tak}." },
+  filByteTakFamilj: { sv: "Filen är {byte} byte. Taket är {tak} för {familj}.", en: "The file is {byte} bytes. The limit is {tak} for {familj}." },
+  familjLjud: { sv: "ljud", en: "audio" },
+  familjVideo: { sv: "video", en: "video" },
+  tom: { sv: "(tom)", en: "(empty)" },
+  rubrikSaknas: { sv: "Rubriken saknas.", en: "The title is missing." },
+  anteckningSaknarText: { sv: "Anteckningen saknar text.", en: "The note is missing text." },
+  lankSaknarAdress: { sv: "Länken saknar adress.", en: "The link is missing an address." },
+  adressOlaslig: { sv: "Adressen går inte att läsa. Den ska börja med http:// eller https:// och sakna mellanslag.", en: "The address cannot be read. It must start with http:// or https:// and contain no spaces." },
+};
+
+/**
+ * Ett fel ur `ORD_BIBLIOTEKFEL` på språket, med platshållarna ifyllda (#691).
+ * @param {keyof typeof ORD_BIBLIOTEKFEL} nyckel
+ * @param {string} [sprak]
+ * @param {Record<string, string | number>} [vard]
+ * @returns {string}
+ */
+function felord(nyckel, sprak = "sv", vard = {}) {
+  return ordet(ORD_BIBLIOTEKFEL, nyckel, sprak).replace(/\{(\w+)\}/g, (/** @type {string} */ hel, /** @type {string} */ n) => (Object.hasOwn(vard, n) ? String(vard[n]) : hel));
+}
+
+/**
  * Ett fel när filens adress hämtas, som en text för människor (lifehub.app, CP 2026-10-18).
  *
  * ⛔ ALDRIG LAGRINGENS RÅA FEL I VYN. "Firebase Storage: Object grupper/... does not exist (storage/object-not-found)" säger
  * ingenting till den som ser posten, och visar en sökväg. Ett fel utan lagringskod (appens egna) går igenom som det är.
  *
  * @param {unknown} e
+ * @param {string} [sprak] Förval svenska (#691).
  * @returns {string}
  */
-export function filadressFel(e) {
+export function filadressFel(e, sprak = "sv") {
   const kod = e && typeof e === "object" && typeof (/** @type {any} */ (e).code) === "string" ? /** @type {any} */ (e).code : "";
   const text = e instanceof Error ? e.message : typeof e === "string" ? e : "";
   const lagring = kod.startsWith("storage/") || /firebase storage|\(storage\//i.test(text);
   if (kod === "storage/object-not-found" || (lagring && /object-not-found|does not exist/i.test(text))) {
-    return "Filen finns inte. Uppladdningen blev troligen inte klar. Ladda upp filen igen.";
+    return felord("filFinnsInte", sprak);
   }
   if (kod === "storage/unauthorized" || kod === "storage/unauthenticated" || (lagring && /unauthorized|unauthenticated/i.test(text))) {
-    return "Du har inte behörighet att öppna filen.";
+    return felord("filEjBehorighet", sprak);
   }
-  if (lagring) return "Filen gick inte att hämta just nu. Försök igen om en stund.";
+  if (lagring) return felord("filEjHamtad", sprak);
   return text || "Filen har ingen adress.";
 }
 
@@ -1232,13 +1270,14 @@ export const LJUDFIL_ACCEPT = "audio/*,.m4a,.mp3,.wav,.aac,.ogg,.flac";
  * ett LJUD: en bild eller en PDF som valts i väljaren (ändelsen går att kringgå) laddas inte upp som en inspelning.
  *
  * @param {{ name?: unknown, type?: unknown, size?: unknown }} fil
+ * @param {string} [sprak] Förval svenska (#691).
  * @returns {string | null}
  */
-export function ljudfilFel(fil) {
+export function ljudfilFel(fil, sprak = "sv") {
   const namn = str(fil?.name);
   const mime = mimeForFil(namn, fil?.type);
-  if (filSort(mime) !== "ljud") return "Det där är inte en ljudfil. Välj en ljudfil: m4a, mp3, wav, aac, ogg eller flac.";
-  return filInmatningsfel({ namn, mime, byte: /** @type {number} */ (fil?.size) });
+  if (filSort(mime) !== "ljud") return felord("inteLjudfil", sprak);
+  return filInmatningsfel({ namn, mime, byte: /** @type {number} */ (fil?.size) }, sprak);
 }
 
 /**
@@ -1344,23 +1383,26 @@ export function arDelbar(post) {
  * Det filväljaren kan ha fel på, innan sökvägen finns.
  *
  * @param {{ namn?: unknown, mime?: unknown, byte?: unknown }} fil
+ * @param {string} [sprak] Förval svenska (#691).
  * @returns {string | null}
  */
-export function filInmatningsfel(fil) {
+export function filInmatningsfel(fil, sprak = "sv") {
   const namn = str(fil?.namn);
   if (!namn) return "Filen saknar namn.";
-  if (namn.length > MAX_BIBLIOTEKFILNAMN) return `Filnamnet är ${namn.length} tecken. Taket är ${MAX_BIBLIOTEKFILNAMN}.`;
+  if (namn.length > MAX_BIBLIOTEKFILNAMN) return felord("filnamnLangd", sprak, { n: namn.length, max: MAX_BIBLIOTEKFILNAMN });
   if (namn.includes("/") || namn.includes("\\") || namn === "." || namn === "..") return "Filnamnet innehåller ett snedstreck.";
   const mime = normaliseraMime(fil?.mime);
   if (!(/** @type {readonly string[]} */ (FILMIME).includes(mime))) {
-    return `Formatet "${mime || "(tom)"}" går inte att lägga in. Giltiga: ${FILMIME.join(", ")}.`;
+    return felord("filFormat", sprak, { mime: mime || felord("tom", sprak), giltiga: FILMIME.join(", ") });
   }
   const byte = fil?.byte;
-  if (!Number.isInteger(byte) || /** @type {number} */ (byte) < 1) return "Filen är tom.";
+  if (!Number.isInteger(byte) || /** @type {number} */ (byte) < 1) return felord("filTom", sprak);
   const tak = filTak(mime);
   if (/** @type {number} */ (byte) > tak) {
     const familj = FILTAK.find((g) => g.tak === tak && mime.startsWith(`${g.familj}/`));
-    return `Filen är ${byte} byte. Taket är ${tak}${familj ? ` för ${familj.ord}` : ""}.`;
+    if (!familj) return felord("filByteTak", sprak, { byte: /** @type {number} */ (byte), tak });
+    const familjeord = familj.familj === "audio" ? felord("familjLjud", sprak) : familj.familj === "video" ? felord("familjVideo", sprak) : familj.ord;
+    return felord("filByteTakFamilj", sprak, { byte: /** @type {number} */ (byte), tak, familj: familjeord });
   }
   return null;
 }
@@ -1369,13 +1411,14 @@ export function filInmatningsfel(fil) {
  * Hela filobjektet, inklusive sökvägen appen gav.
  *
  * @param {unknown} fil
+ * @param {string} [sprak] Förval svenska (#691). Gäller det filväljaren kan visa; sökvägen är appens.
  * @returns {string | null}
  */
-export function filFel(fil) {
+export function filFel(fil, sprak = "sv") {
   if (!fil || typeof fil !== "object") return "Filen saknas.";
   const okanda = Object.keys(/** @type {object} */ (fil)).filter((k) => !(/** @type {readonly string[]} */ (FILFALT).includes(k)));
   if (okanda.length > 0) return `Filen har fälten ${okanda.join(", ")}, och de hör inte dit.`;
-  const yta = filInmatningsfel(/** @type {any} */ (fil));
+  const yta = filInmatningsfel(/** @type {any} */ (fil), sprak);
   if (yta) return yta;
   if ("klar" in /** @type {object} */ (fil) && typeof (/** @type {any} */ (fil).klar) !== "boolean") return "Filens klar-markering ska vara sant eller falskt.";
   const sokvag = str(/** @type {any} */ (fil).sokvag);
@@ -1601,19 +1644,24 @@ export function farFlyttaTill(post, jag, malId) {
  *
  * Vyn anropar den här. Källan anropar `postFel`, som lägger till resten.
  *
+ * ⛔ SPRÅKET ÄR VYNS (cllp/ops-framework#691 punkt 4). Före det här tog funktionen inget språk, så "Rubriken saknas." stod på svenska
+ * med engelska valt. Bara de fel en person kan möta följer `sprak`. Resten är fel till utvecklaren och står kvar på svenska.
+ * Förvalet är svenska, så servern och API:et får samma text som förut.
+ *
  * @param {Record<string, unknown>} d
+ * @param {string} [sprak] Förval svenska.
  * @returns {string | null}
  */
-export function inmatningsfel(d) {
+export function inmatningsfel(d, sprak = "sv") {
   const typ = str(d.typ);
   if (!(/** @type {readonly string[]} */ (BIBLIOTEKTYPER).includes(typ))) {
     return `Biblioteket känner typen "${typ || "(tom)"}". Giltiga: ${BIBLIOTEKTYPER.join(", ")}.`;
   }
   const rubrik = str(d.rubrik);
-  if (!rubrik) return "Rubriken saknas.";
+  if (!rubrik) return felord("rubrikSaknas", sprak);
   if (rubrik.length > MAX_BIBLIOTEKRUBRIK) return `Rubriken är ${rubrik.length} tecken. Taket är ${MAX_BIBLIOTEKRUBRIK}.`;
   if ("taggar" in d && d.taggar != null) {
-    const tf = taggarFel(d.taggar);
+    const tf = taggarFel(d.taggar, sprak);
     if (tf) return tf;
   }
 
@@ -1632,7 +1680,7 @@ export function inmatningsfel(d) {
     if ("utskriftJobb" in d && d.utskriftJobb != null) return "En anteckning har text, och inget utskriftsjobb.";
     if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return "En anteckning har text, och ingen längd.";
     const text = str(d.text);
-    if (!text) return "Anteckningen saknar text.";
+    if (!text) return felord("anteckningSaknarText", sprak);
     if (text.length > MAX_BIBLIOTEKTEXT) return `Texten är ${text.length} tecken. Taket är ${MAX_BIBLIOTEKTEXT}.`;
     return null;
   }
@@ -1642,7 +1690,7 @@ export function inmatningsfel(d) {
     if (ff) return `En fil har en fil, och fältet ${ff} hör inte dit.`;
     if ("text" in d && d.text != null && str(d.text) !== "") return "En fil har en fil, och ingen brödtext.";
     if ("url" in d && d.url != null && str(d.url) !== "") return "En fil har en fil, och ingen adress.";
-    const filfel = filFel(d.fil);
+    const filfel = filFel(d.fil, sprak);
     if (filfel) return filfel;
     const metaf = ljudMetaFel(d);
     if (metaf) return metaf;
@@ -1662,9 +1710,9 @@ export function inmatningsfel(d) {
   if ("utskriftJobb" in d && d.utskriftJobb != null) return "En länk har en adress, och inget utskriftsjobb.";
   if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return "En länk har en adress, och ingen längd.";
   const url = str(d.url);
-  if (!url) return "Länken saknar adress.";
+  if (!url) return felord("lankSaknarAdress", sprak);
   if (!/^https?:/.test(url)) return "Adressen ska börja med http eller https.";
-  if (!ADRESSFORM.test(url)) return "Adressen går inte att läsa. Den ska börja med http:// eller https:// och sakna mellanslag.";
+  if (!ADRESSFORM.test(url)) return felord("adressOlaslig", sprak);
   if (url.length > MAX_BIBLIOTEKURL) return `Adressen är ${url.length} tecken. Taket är ${MAX_BIBLIOTEKURL}.`;
   // ⛔ KÄLLAN HÄRLEDS, DEN VÄLJS INTE (0.128.0, regel 2). En `kalla` som inte är den adressen ger är ett fel, så att en klient inte kan sätta Spotifys märke på en annan adress.
   if ("kalla" in d && d.kalla != null && d.kalla !== lankKalla(url)) {

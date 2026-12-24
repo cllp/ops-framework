@@ -1,20 +1,24 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ListaVisning, sparaOchVanta } from "../components/BibliotekLista.jsx";
+import { OpsBibliotek } from "../components/OpsBibliotek.jsx";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
-import { byggPost, ljudDatum, ljudRubrik } from "../lib/bibliotek.js";
+import { byggPost, filInmatningsfel, inmatningsfel, ljudDatum, ljudRubrik, postFel } from "../lib/bibliotek.js";
 import { laggTillPost, listaFullText } from "../lib/biblioteklista.js";
 
 /*
- * cllp/ops-framework#691, fortsättning på #639. Tre svenska texter nådde användaren med engelska valt, och vakten `check-bibliotek-text` räknade dem
- * inte, eftersom två stod i ett `throw` och den tredje i en hjälpfunktion utan språk:
+ * cllp/ops-framework#691, fortsättning på #639. Fyra svenska texter nådde användaren med engelska valt, och vakten `check-bibliotek-text` räknade dem
+ * inte, eftersom två stod i ett `throw` och de andra i hjälpfunktioner utan språk:
  *
  * 1. `laggTillPost` kastade "Listan är full: högst N poster." och listvyn visar `e.message`.
  * 2. `sparaOchVanta` kastade "Sparandet är inte kopplat. Ingenting ändrades." och vyn visar `e.message`.
  * 3. `ljudRubrik` gav "Röstinspelning 4 dec. 2026" för ett ljud utan rubrik, i listan, i detaljen och i spelaren.
+ * 4. `inmatningsfel` fanns bara på svenska och visades tre gånger i `OpsBibliotek.jsx`.
  *
- * ⛔ RÖTT UTAN ÄNDRINGEN (regel 4): med `biblioteklista.js`, `BibliotekLista.jsx` och `bibliotek.js` som de stod före #691 faller de engelska proven
- * nedan (svensk text där engelsk väntas), och de svenska går igenom. Med ändringen går båda igenom.
+ * ⛔ RÖTT UTAN ÄNDRINGEN (regel 4): med källfilerna som de stod före respektive skiva faller de engelska proven nedan (svensk text där engelsk väntas),
+ * och de svenska går igenom. Med ändringen går båda igenom.
  */
 
 const tid = 1_764_806_400_000;
@@ -83,5 +87,64 @@ describe("ljudRubrik: ett ljud utan rubrik heter på språket (#691)", () => {
     );
     expect(screen.getAllByText(new RegExp(`Voice recording ${ljudDatum(tid, "en")}`)).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(/Röstinspelning/);
+  });
+});
+
+describe("inmatningsfel: formulärets fel står på språket (#691 punkt 4)", () => {
+  it("engelska: saknad rubrik, saknad text och en adress som inte håller", () => {
+    expect(inmatningsfel({ typ: "lista", rubrik: "   " }, "en")).toBe("The title is missing.");
+    expect(inmatningsfel({ typ: "anteckning", rubrik: "Plan", text: "" }, "en")).toBe("The note is missing text.");
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "https://exa mple.se" }, "en")).toBe("The address cannot be read. It must start with http:// or https:// and contain no spaces.");
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "javascript:alert(1)" }, "en")).toBe("Adressen ska börja med http eller https.");
+  });
+
+  it("svenska, också utan språk (som förut, och som servern anropar)", () => {
+    expect(inmatningsfel({ typ: "lista", rubrik: "   " }, "sv")).toBe("Rubriken saknas.");
+    expect(inmatningsfel({ typ: "lista", rubrik: "   " })).toBe("Rubriken saknas.");
+    expect(inmatningsfel({ typ: "anteckning", rubrik: "Plan", text: "" })).toBe("Anteckningen saknar text.");
+  });
+
+  it("postFel är svenska, som servern och API:et anropar den", () => {
+    const rad = { groupId: "cps-ab", typ: "anteckning", rubrik: "", text: "x", skapadAv: skapare, skapad: tid, andrad: tid };
+    expect(postFel(rad)).toBe("Rubriken saknas.");
+  });
+
+  it("ett utvecklarfel står kvar på svenska också med engelska", () => {
+    expect(postFel({ groupId: "cps-ab", typ: "anteckning", rubrik: "A", text: "x", skapadAv: skapare, skapad: tid, andrad: tid - 1 })).toBe("andrad ligger före skapad.");
+  });
+
+  it("filInmatningsfel på engelska när filen är tom", () => {
+    expect(filInmatningsfel({ namn: "a.pdf", mime: "application/pdf", byte: 0 }, "en")).toBe("The file is empty.");
+    expect(filInmatningsfel({ namn: "a.pdf", mime: "application/pdf", byte: 0 })).toBe("Filen är tom.");
+  });
+
+  it("Biblioteket med engelska valt visar The title is missing när en lista sparas utan rubrik", async () => {
+    const user = userEvent.setup();
+    function Vy() {
+      const [skapar, setSkapar] = useState(/** @type {string | null} */ (null));
+      return (
+        <OpsBibliotek
+          poster={[]}
+          jag={{ uid: "uidKim", roll: "medlem" }}
+          vald={null}
+          skapar={skapar}
+          onOppna={() => {}}
+          onStang={() => setSkapar(null)}
+          onSkapa={(typ) => setSkapar(typ)}
+          onSpara={vi.fn()}
+          hubHref="/hub"
+        />
+      );
+    }
+    render(
+      <OpsSprakProvider sprak="en">
+        <Vy />
+      </OpsSprakProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "New item" }));
+    await user.click(screen.getByRole("menuitem", { name: "List" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("The title is missing.");
+    expect(document.body.textContent).not.toMatch(/Rubriken saknas/);
   });
 });

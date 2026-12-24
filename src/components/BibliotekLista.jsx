@@ -494,13 +494,13 @@ export function LaggILista({ post, listor, onSpara, onKlar }) {
 
   function skapaNy() {
     const rubrik = trimSomRegeln(namn);
-    // Ett tomt namn är det enda fel en person kan göra här (fältet tar inte fler tecken än taket), och det får ordet på vyns språk. Resten av `inmatningsfel` är svensk och riktad till appen.
+    // Ett tomt namn är det enda fel en person kan göra här (fältet tar inte fler tecken än taket), och det får ordet på vyns språk. Resten av `inmatningsfel` följer samma språk (#691).
     if (!rubrik) {
       setFel(lo("namnSaknas", sprak));
       return;
     }
     const inm = { typ: "lista", rubrik, poster: [post.id] };
-    const f = inmatningsfel(inm);
+    const f = inmatningsfel(inm, sprak);
     if (f) {
       setFel(f);
       return;

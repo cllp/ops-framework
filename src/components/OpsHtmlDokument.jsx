@@ -207,9 +207,12 @@ HtmlRuta.displayName = "HtmlRuta";
  * @returns {{ lage: "hamtar" } | { lage: "klar", html: string } | { lage: "fel", fel: string }}
  */
 export function useHamtatHtml(hamta, sokvag) {
+  const sprak = useOpsSprak();
   const [lage, setLage] = useState(/** @type {{ lage: "hamtar" } | { lage: "klar", html: string } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }));
   const hamtaRef = useRef(hamta);
   hamtaRef.current = hamta;
+  const sprakRef = useRef(sprak);
+  sprakRef.current = sprak;
   useEffect(() => {
     let kvar = true;
     setLage({ lage: "hamtar" });
@@ -220,7 +223,7 @@ export function useHamtatHtml(hamta, sokvag) {
         if (kvar) setLage({ lage: "klar", html: avkodaTextfil(bytes) });
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprakRef.current) });
       });
     return () => {
       kvar = false;

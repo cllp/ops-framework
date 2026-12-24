@@ -73,7 +73,7 @@ export function OpsPdfVisning({ hamta, sokvag, namn, fonster, laddaNed = true, h
       const [pdfjs, fil] = await Promise.allSettled([laddaPdfjs(), Promise.resolve().then(() => hamtaRef.current(sokvag))]);
       if (!kvar) return;
       if (pdfjs.status === "rejected") return setLage({ lage: "fel", sort: pdfjs.reason?.code === PDFJS_SAKNAS ? "saknas" : "import", text: "" });
-      if (fil.status === "rejected") return setLage({ lage: "fel", sort: "hamta", text: filadressFel(fil.reason) });
+      if (fil.status === "rejected") return setLage({ lage: "fel", sort: "hamta", text: filadressFel(fil.reason, sprak) });
       filRef.current = fil.value;
       try {
         const oppnad = await oppnaPdf(fil.value);

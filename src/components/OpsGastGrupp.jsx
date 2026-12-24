@@ -719,7 +719,7 @@ export function OpsGastGrupp({ grupp, api, onNekad, renderOmrostning, ritaTypIko
   const laddaUppFil = async (fil) => {
     setUppladdningFel(null);
     const typ = mimeForFil(fil.name, fil.type);
-    const filfel = filInmatningsfel({ namn: fil.name, mime: typ, byte: fil.size });
+    const filfel = filInmatningsfel({ namn: fil.name, mime: typ, byte: fil.size }, sprak);
     if (filfel) {
       setUppladdningFel(filfel);
       return;

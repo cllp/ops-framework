@@ -52,7 +52,7 @@ export function IworkForhandsvisning({ hamta, sokvag, namn, sort }) {
         setLage({ lage: "bild", bitmap: b });
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;
