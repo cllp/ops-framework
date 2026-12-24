@@ -64,6 +64,9 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritas
   const rollUnder = kompakt && !agent ? (roll === "agare" ? t.agare : roll === "admin" ? t.admin : roll === "gast" ? t.gast : t.medlem) : "";
   const under = undertext !== undefined && undertext !== null && undertext !== "" && undertext !== false ? undertext : rollUnder;
   const harUnder = Boolean(under);
+  // Den kompakta agentradens punkt ritas bara för en KÄND status (cllp/lifehub.app#1543, #1552). Vila och ingen status går inte att skilja åt.
+  const punktlage = kompakt && agent ? agentVakenLage({ dok: agentDok, vackt: agentVackt }).lage : "vila";
+  const harPunkt = punktlage !== "vila";
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3" data-medlemsrad-form="">
       {avatarTillagg ? (
@@ -132,9 +135,9 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritas
             </span>
           ) : null}
         </span>
-        {harUnder || (kompakt && agent) ? (
+        {harUnder || harPunkt ? (
           <span className="flex min-w-0 items-center gap-1.5 text-liten text-ink-muted" data-medlemsrad-under="">
-            {kompakt && agent ? <KompaktAgentpunkt namn={name} dok={agentDok} vackt={agentVackt} /> : null}
+            {harPunkt ? <KompaktAgentpunkt namn={name} lage={punktlage} /> : null}
             {harUnder ? <span className="min-w-0 truncate">{under}</span> : null}
           </span>
         ) : null}
@@ -144,11 +147,10 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritas
 }
 
 /**
- * Punkten på den kompakta agentraden, samma läge som #1543. Skissen för #1552 ritar också en grå punkt när agenten vilar.
- * @param {{ namn: string, dok: unknown, vackt: boolean }} p
+ * Punkten på den kompakta agentraden, samma läge som #1543. ⛔ Ritas aldrig i vila: utan känd status vet vi inte om agenten sover, så en grå punkt
+ * hade påstått något ingen mätt. (Skissen för #1552 ritade en grå punkt. Den togs bort.)
+ * @param {{ namn: string, lage: "arbetar" | "vackt" }} p
  */
-function KompaktAgentpunkt({ namn, dok, vackt }) {
-  const lage = agentVakenLage({ dok, vackt }).lage;
-  const farg = lage === "arbetar" ? "bg-success" : lage === "vackt" ? "bg-success/40" : "bg-ink-muted";
-  return <span role="img" aria-label={namn} data-agent-vaken-punkt={lage} className={cx("size-2 shrink-0 rounded-full", farg)} />;
+function KompaktAgentpunkt({ namn, lage }) {
+  return <span role="img" aria-label={namn} data-agent-vaken-punkt={lage} className={cx("size-2 shrink-0 rounded-full", lage === "arbetar" ? "bg-success" : "bg-success/40")} />;
 }

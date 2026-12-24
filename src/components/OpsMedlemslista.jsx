@@ -22,6 +22,7 @@ export const ORD_OPSMEDLEMSLISTA = {
  * @property {string} namn
  * @property {string} [bild]
  * @property {"agare"|"admin"|"medlem"|"gast"} [roll]
+ * @property {import("react").ReactNode} [avatarTillagg] Läggs över bildens hörn, till exempel online-pricken (som `OpsMedlemsrad`).
  * @property {true} [ritasSomAgent]
  * @property {import("../lib/agentutseende.js").Agentutseende} [utseende]
  * @property {import("react").ReactNode} [undertext]
@@ -37,6 +38,7 @@ export const ORD_OPSMEDLEMSLISTA = {
  * @property {string} [bild]
  * @property {import("../lib/agentutseende.js").Agentutseende} [utseende]
  * @property {boolean} [konto]
+ * @property {import("react").ReactNode} [avatarTillagg] Läggs över bildens hörn (som `OpsMedlemsrad`).
  * @property {import("react").ReactNode} [undertext] Statusraden, till exempel "Kims AI · svarade nyss" eller "vilande".
  * @property {unknown} [agentDok]
  * @property {boolean} [agentVackt]
@@ -101,6 +103,7 @@ export function OpsMedlemslista({ personer = [], agenter = [], onOppnaPerson, on
                   undertext={p.undertext}
                   laddar={p.laddar}
                   saknas={p.saknas}
+                  avatarTillagg={p.avatarTillagg}
                   kompakt
                   sprak={sprak}
                 />
@@ -132,6 +135,7 @@ export function OpsMedlemslista({ personer = [], agenter = [], onOppnaPerson, on
                     roll={a.roll}
                     avstangd={Boolean(a.avstangd)}
                     undertext={a.undertext}
+                    avatarTillagg={a.avatarTillagg}
                     agentDok={a.agentDok ?? null}
                     agentVackt={a.agentVackt === true}
                     kompakt

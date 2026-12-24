@@ -94,9 +94,10 @@ describe("den kompakta raden", () => {
     expect(document.querySelector("[data-medlemsrad-under]")).toBeNull();
   });
 
-  it("en vilande agent har en grå punkt på statusraden", () => {
+  it("en agent utan känd status har statusraden men ingen punkt", () => {
     render(<OpsMedlemslista agenter={[{ id: "agent_grok", namn: "Grok Lead", undertext: "Kims AI · vilande" }]} />);
-    expect(document.querySelector('[data-agent-vaken-punkt="vila"]')).toBeTruthy();
+    expect(screen.getByText("Kims AI · vilande")).toBeTruthy();
+    expect(document.querySelector("[data-agent-vaken-punkt]")).toBeNull();
   });
 
   it("ett tryck på raden öppnar detaljen", () => {
