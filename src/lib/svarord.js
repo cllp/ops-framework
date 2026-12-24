@@ -7,9 +7,9 @@
 export const ORD_OPSSVAR = {
   gast: { sv: "Gäst", en: "Guest" },
   rubrik: { sv: "Svar", en: "Replies" },
-  kommer: { sv: "Kommer", en: "Going" },
+  kommer: { sv: "Kommer", en: "Coming" },
   kanske: { sv: "Kanske", en: "Maybe" },
-  kommerInte: { sv: "Kommer inte", en: "Not going" },
+  kommerInte: { sv: "Kommer inte", en: "Not coming" },
   ejSvarat: { sv: "Har inte svarat", en: "No reply yet" },
   du: { sv: "du", en: "you" },
   sparadesInte: { sv: "Svaret sparades inte", en: "The reply was not saved" },

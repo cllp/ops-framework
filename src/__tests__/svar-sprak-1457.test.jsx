@@ -23,23 +23,23 @@ describe("Svaren på det valda språket (#1457)", () => {
     const { container } = en(<OpsSvar svar={svar} medlemmar={medlemmar} uid="anna" onSvara={() => {}} />);
     expect(screen.getByRole("region", { name: "Replies" })).toBeInTheDocument();
     expect(container.textContent).toContain("Anna (you)");
-    expect(container.textContent).toContain("0 going, 0 maybe, 1 not going, 2 no reply yet");
-    expect(screen.getByText("Not going", { selector: "li > span" })).toBeInTheDocument();
+    expect(container.textContent).toContain("0 coming, 0 maybe, 1 not coming, 2 no reply yet");
+    expect(screen.getByText("Not coming", { selector: "li > span" })).toBeInTheDocument();
     expect(screen.getByText("No reply yet", { selector: "li > span" })).toBeInTheDocument();
-    for (const namn of ["Going, Anna", "Maybe, Anna", "Not going, Anna"]) expect(screen.getByRole("button", { name: namn })).toBeInTheDocument();
+    for (const namn of ["Coming, Anna", "Maybe, Anna", "Not coming, Anna"]) expect(screen.getByRole("button", { name: namn })).toBeInTheDocument();
     expect(allt(container)).not.toMatch(SVENSKA);
   });
 
   it("sprak-propen går före", () => {
     render(<OpsSvar svar={svar} medlemmar={medlemmar} uid="anna" onSvara={() => {}} sprak="en" />);
-    expect(screen.getByRole("button", { name: "Going, Anna" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Coming, Anna" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Replies" })).toBeInTheDocument();
   });
 
   it("inkorgens rad och felraden", async () => {
     const { container } = en(<OpsSvarsrad titel="Board" nar="Monday" onSvara={() => Promise.reject(new Error("offline"))} />);
     expect(screen.getByText("Monday · Reply requested")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Going, Board" }));
+    fireEvent.click(screen.getByRole("button", { name: "Coming, Board" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The reply was not saved: offline");
     expect(allt(container)).not.toMatch(SVENSKA);
   });
@@ -47,7 +47,7 @@ describe("Svaren på det valda språket (#1457)", () => {
   it("summorna byter språk på serverns svenska mening", () => {
     const summa = { ...sammanstallSvar(svar, ["anna", "bo"]), mitt: null };
     const { container } = en(<OpsSvarSummor summa={summa} onSvara={() => {}} rubrik="Answer" />);
-    expect(container.textContent).toContain("0 going, 0 maybe, 1 not going, 1 no reply yet");
+    expect(container.textContent).toContain("0 coming, 0 maybe, 1 not coming, 1 no reply yet");
     expect(allt(container)).not.toMatch(SVENSKA);
   });
 
@@ -67,7 +67,7 @@ describe("Svaren på det valda språket (#1457)", () => {
     expect(container.textContent).toContain("0 kommer, 0 kanske, 1 kommer inte, 2 har inte svarat");
     expect(screen.getByRole("button", { name: "Kommer inte, Anna" })).toBeInTheDocument();
     expect(sammanstallSvar(svar, ["anna", "bo"]).text).toBe("0 kommer, 0 kanske, 1 kommer inte, 1 har inte svarat");
-    expect(sammanstallSvar(svar, ["anna", "bo"], "en").text).toBe("0 going, 0 maybe, 1 not going, 1 no reply yet");
+    expect(sammanstallSvar(svar, ["anna", "bo"], "en").text).toBe("0 coming, 0 maybe, 1 not coming, 1 no reply yet");
     expect(ORD_OPSSVAR.svarOnskas).toEqual({ sv: "Svar önskas", en: "Reply requested" });
   });
 });

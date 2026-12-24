@@ -210,7 +210,7 @@ export function byggSvar(svar) {
  * @property {number} kanske
  * @property {number} kommerInte
  * @property {number} ejSvarat Medlemmar som inte svarat.
- * @property {string} text "3 kommer, 1 kanske, 1 kommer inte, 2 har inte svarat" (engelska: "3 going, 1 maybe, 1 not going, 2 no reply yet"). Alltid alla fyra delarna, också när de är 0.
+ * @property {string} text "3 kommer, 1 kanske, 1 kommer inte, 2 har inte svarat" (engelska: "3 coming, 1 maybe, 1 not coming, 2 no reply yet"). Alltid alla fyra delarna, också när de är 0.
  */
 
 /**
