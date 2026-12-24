@@ -197,7 +197,7 @@ export { bakfyllKatalogGrupp } from "./katalog.js";
  * ⛔ `medlemsinfo` LIGGER I BÅDA INGÅNGARNA (0.32.0, #180 G2), av samma skäl som `createActivityLog`: kortets antal och avatarer härleds
  * ur medlemskapen, och det som svarar med dem utan skärm ska inte dra in React. Filen är ren.
  */
-export { medlemsinfo } from "../lib/gruppmedlemmar.js";
+export { medlemsinfo, arNyckelmedlem, NYCKELMEDLEM_PREFIX, medlemsraknare, medlemsTidText, medlemslistanUr } from "../lib/gruppmedlemmar.js";
 
 /*
  * ⛔ GRUPPENS TYPER OCH TALK-TAKEN PÅ NODSIDAN (0.60.0, cllp/lifehub.app#37). Servern som gör ljud till ett förslag ska ge
