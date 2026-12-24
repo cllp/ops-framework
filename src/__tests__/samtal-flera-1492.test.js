@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byggSamtal, delaSamtalsnyckel, fleraSamtalsnamn, samtalsnyckel, vackerAgenten } from "../lib/samtal.js";
+import { agenterSomVaknar, byggSamtal, delaSamtalsnyckel, fleraSamtalsnamn, samtalsnyckel, vackerAgenten } from "../lib/samtal.js";
 import { createSamtalskalla, harFlera } from "../data/samtalskalla.js";
 import { createMemorySource } from "../data/adapters.js";
 import { samtalsregelfragment } from "../lib/regler.js";
@@ -23,11 +23,23 @@ describe("samtal med flera (#1492)", () => {
     expect(fleraSamtalsnamn({ slag: "flera", rubrik: "Kök", deltagare: ["a", "b", "c"] }, "a", () => "x")).toBe("Kök");
   });
 
-  it("agenten vaknar i ett samtal med flera när den är deltagare, annars när den nämns", () => {
-    const medlemmar = [{ userId: "agent_g", typ: "agent", status: "aktiv" }];
-    expect(vackerAgenten({ samtal: { slag: "flera", deltagare: ["a", "b", "c"] }, meddelande: { av: "a" }, medlemmar })).toBe(false);
-    expect(vackerAgenten({ samtal: { slag: "flera", deltagare: ["a", "b", "agent_g"] }, meddelande: { av: "a" }, medlemmar })).toBe(true);
-    expect(vackerAgenten({ samtal: { slag: "flera", deltagare: ["a", "b", "c"] }, meddelande: { av: "a", namner: ["agent_g"] }, medlemmar })).toBe(true);
+  it("agenten svarar bland flera människor bara när den nämns, och på varje rad när bara en är människa", () => {
+    const medlemmar = [
+      { userId: "agent_g", typ: "agent", status: "aktiv" },
+      { userId: "agent_h", typ: "agent", status: "aktiv" },
+    ];
+    const vaknar = (deltagare, meddelande, rader = medlemmar) => vackerAgenten({ samtal: { slag: "flera", deltagare }, meddelande, medlemmar: rader });
+    expect(vaknar(["a", "b", "c"], { av: "a" })).toBe(false);
+    expect(vaknar(["a", "agent_g", "b"], { av: "a" })).toBe(false);
+    expect(vaknar(["a", "agent_g", "b"], { av: "a", namner: ["agent_g"] })).toBe(true);
+    // En agent som inte är med i samtalet väcks inte, också när den nämns: servern läser bara deltagarna.
+    expect(vaknar(["a", "b", "c"], { av: "a", namner: ["agent_g"] })).toBe(false);
+    expect(vaknar(["a", "agent_g", "agent_h"], { av: "a" })).toBe(true);
+    expect(vaknar(["a", "agent_g", "agent_h"], { av: "agent_g" })).toBe(false);
+    const samtal = { slag: "flera", deltagare: ["a", "agent_g", "agent_h"] };
+    expect(agenterSomVaknar({ samtal, meddelande: { av: "a" }, medlemmar })).toEqual(["agent_g", "agent_h"]);
+    expect(agenterSomVaknar({ samtal, meddelande: { av: "a", namner: ["agent_h"] }, medlemmar })).toEqual(["agent_h"]);
+    expect(vaknar(["a", "agent_g", "agent_h"], { av: "a" }, medlemmar.map((m) => ({ ...m, status: "avslutad" })))).toBe(false);
   });
 
   it("källan öppnar samma samtal en gång till, och namnet går att byta", async () => {

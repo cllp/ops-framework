@@ -1550,7 +1550,8 @@ export function harTradar(kalla) {
  * @param {(uid: string) => string} konfig.namnFor Visningsnamnet för ett uid, ur gruppens medlemskap. ⛔ Saknas namnet ska den svara med
  *   `personnamn(m.namn, { epost: m.epost }).text`, som ger adressen när namnet saknas (0.333.0, cllp/lifehub.app#1456, #1357), och "Ny medlem" först när ingen adress finns. "Namn saknas" står bara när den svarar tomt.
  * @param {(samtalId: string) => string} [konfig.href] Vart notisen leder.
- * @param {(namn: string) => string} [konfig.titel] Förval `"<namn> skickade ett meddelande"`.
+ * @param {(namn: string, samtal?: import("../lib/samtal.js").Samtal) => string} [konfig.titel] Förval `"<namn> skickade ett meddelande"`.
+ *   (#1492) Andra argumentet är samtalet, så att appen kan säga vilket samtal med flera notisen gäller (`fleraSamtalsnamn`).
  * @param {ReadonlyArray<{ userId: string, typ?: string, status?: string }>} [konfig.medlemmar] (chattens nattskiva) Gruppens medlemskap,
  *   för notisen "nämnd i gruppchatten". Utelämnat: ingen sådan notis.
  * @param {(namn: string, samtal?: import("../lib/samtal.js").Samtal) => string} [konfig.namndTitel] Förval `"<namn> nämnde dig i gruppchatten"`, och (0.215.0) `"<namn> nämnde dig i projektets chatt"` i ett projekts chatt.
@@ -1570,7 +1571,7 @@ export function samtalsnotiser({ samtal, uid, namnFor, href, titel = (namn) => `
         const s = /** @type {NonNullable<typeof r.senaste>} */ (r.senaste);
         return {
           id: `${r.samtal.id}|${s.id}`,
-          titel: titel(namnFor(s.av) || NAMN_SAKNAS),
+          titel: titel(namnFor(s.av) || NAMN_SAKNAS, r.samtal),
           text: synligText(s),
           prio: /** @type {const} */ ("normal"),
           ...(href ? { href: href(r.samtal.id) } : {}),
