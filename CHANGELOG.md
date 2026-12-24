@@ -9,6 +9,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.348.0
+
+- Kalenderns och de andra katalogernas inställningar står på engelska i en engelsk app: knapparna, arkiverade, formuläret, felen och raderna under Senaste ändringarna. Kategoriernas namn och appens egna ord ändras inte.
+- Ny händelse: rubriken och typvalet följer appens språk, också när sidan öppnas direkt på en ny händelse.
+- Hemknappen och gruppväljaren står på appens språk när appen inte skickar gruppernas språk.
+- Hantera kalendrar på telefon: kalenderns namn står helt och knapparna har en egen rad under namnet.
+- Valet av AI-modell säger gruppens assistent, och agentens detaljvy ritar inte Senast aktiv när `senastAktiv` är `null`.
+
 ## 0.347.0
 
 Kalenderns svenska ord som stod kvar på engelska följer nu det valda språket: tipset i sidokolumnen, dagpanelen, snabbtitten, appraden, veckovalet och knappen Idag i `OpsCalendar`, hela `OpsKalendrar` (rubriker, hjälptexter, formulär, felmeddelande och skärmläsarnamn), och i `OpsAppShell` kalenderraden och kalenderväljaren i Ny händelse samt raden Spela in. Appens, gruppens och kalendrarnas namn översätts inte. Svenska texter är oförändrade. Också `OpsSkapaPanel` ("Skapas i") och `OpsSkapaI` (rubrik, Avbryt och tomtext) följer språket, och appens egna ord går före. `byggGruppkalender` och `byggMinKalender` tar `sprak` för felen som Hantera kalendrar visar (förval svenska, ordagrant som förut). En ny gruppkalender går att skapa med appen på engelska: namnet sparas som svenska, som är reserven, i stället för att byggaren kastar. Del av cllp/lifehub.app#1457.
