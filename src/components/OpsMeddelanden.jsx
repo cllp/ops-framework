@@ -3657,7 +3657,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
               <OpsButton variant="ghost" onClick={stangDop}>
                 {t.avbryt}
               </OpsButton>
-              <OpsButton type="submit" variant="primary" form={namnFormId} busy={spararNamn} busyLabel={t.spara}>
+              <OpsButton type="submit" variant="primary" form={namnFormId} busy={spararNamn} busyLabel={t.sparar}>
                 {t.spara}
               </OpsButton>
             </>

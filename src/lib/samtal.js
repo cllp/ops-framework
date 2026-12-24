@@ -1577,6 +1577,7 @@ export function agentenNamnd(meddelande, agentUid, medlemmar) {
  * ⛔ SAMMA VILLKOR SOM DET SOM GÖR ATT SERVERN SKRIVER STATUS, och inget eget. Servern (lifehub.app `agentbeslut.js`, `skaSvara`) svarar
  *   - i ett agentsamtal (`slag: "agent"`), på personens meddelande;
  *   - i gruppchatten och dess trådar (`slag: "grupp"`) när agenten är nämnd: `agentenNamnd`, en aktiv agent i `namner`;
+ *   - i ett samtal med flera (`slag: "flera"`, #1492) när agenten är nämnd, eller när bara en av deltagarna är människa;
  *   - aldrig på ett meddelande från en agent, aldrig i ett privat samtal mellan två personer och aldrig i ett projekts chatt.
  * Det servern också gör, svara på "@Agent" skrivet för hand, följer inte med: regexen bor i appen, och en kopia här hade varit
  * två sanningar (regel 2). Ett handskrivet omnämnande ger alltså ingen väckningsrad, som före 0.234.0, men aldrig en falsk.
@@ -1591,12 +1592,14 @@ export function vackerAgenten({ samtal, meddelande, medlemmar = [] }) {
   const agenter = (medlemmar ?? []).filter((m) => m && m.typ === "agent" && typeof m.userId === "string" && m.userId);
   if (agenter.some((a) => a.userId === av)) return false;
   if (samtal?.slag === "agent") return true;
-  // (#1492) En agent som är deltagare i ett samtal med flera vaknar på varje meddelande, som i sitt eget agentsamtal.
-  // Nämns en agent som inte är med, vaknar den som i gruppchatten.
+  // (#1492) I ett samtal med flera svarar agenten som i gruppchatten, när den är nämnd: två människor som pratar med varandra ska inte få ett svar på varje rad.
+  // Är bara en av deltagarna människa pratar den med agenterna, och då räcker meddelandet, som i ett agentsamtal.
   if (samtal?.slag === "flera") {
+    const aktiva = agenter.filter((a) => (a.status ?? "aktiv") === "aktiv");
+    if (aktiva.some((a) => agentenNamnd(meddelande, a.userId, medlemmar))) return true;
     const deltagare = Array.isArray(samtal.deltagare) ? samtal.deltagare : [];
-    if (agenter.some((a) => (a.status ?? "aktiv") === "aktiv" && deltagare.includes(a.userId))) return true;
-    return agenter.some((a) => (a.status ?? "aktiv") === "aktiv" && agentenNamnd(meddelande, a.userId, medlemmar));
+    const manniskor = deltagare.filter((u) => !agenter.some((a) => a.userId === u));
+    return manniskor.length < 2 && aktiva.some((a) => deltagare.includes(a.userId));
   }
   if (samtal?.slag !== "grupp") return false;
   return agenter.some((a) => (a.status ?? "aktiv") === "aktiv" && agentenNamnd(meddelande, a.userId, medlemmar));
