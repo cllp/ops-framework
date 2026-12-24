@@ -47,12 +47,13 @@ describe("Nytt meddelande med flera (#1492)", () => {
     await user.click(screen.getByRole("checkbox", { name: "Bo Lind" }));
     await user.click(screen.getByRole("checkbox", { name: "Cecilia Berg" }));
     expect(screen.getByText("Bara ni 3 ser samtalet.")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Namn (valfritt)"), "Kök");
+    // Namnet frågas aldrig vid start, bara under Döp om.
+    expect(screen.queryByLabelText("Namn (valfritt)")).toBeNull();
     await user.type(screen.getByRole("textbox", { name: "Skriv ett meddelande" }), "Hej");
     await user.click(screen.getByRole("button", { name: "Skicka" }));
     await waitFor(() => expect(document.querySelector('[data-ops-samtal="flera"]')).not.toBeNull());
     const rader = await samtal.lista({ groupId: "g", uid: "anna" });
-    expect(rader.some((s) => s.slag === "flera" && s.rubrik === "Kök")).toBe(true);
-    expect(screen.getByRole("heading", { name: "Kök" })).toBeInTheDocument();
+    expect(rader.some((s) => s.slag === "flera" && s.rubrik === undefined)).toBe(true);
+    expect(screen.getByRole("heading", { name: "Bo Lind, Cecilia Berg" })).toBeInTheDocument();
   });
 });

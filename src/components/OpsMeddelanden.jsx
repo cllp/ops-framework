@@ -22,6 +22,7 @@ import { OpsMarkdown } from "./OpsMarkdown.jsx";
 import { splitInline, utanLankar } from "../lib/markdown.js";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsButton } from "./OpsButton.jsx";
+import { OpsModal } from "./OpsModal.jsx";
 import { ritasRadenSomAgent } from "../lib/agentutseende.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsAgentMarke } from "./OpsAgentMarke.jsx";
@@ -163,9 +164,16 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [valjHintEn] (#1492) Samma rad när bara en mottagare går att välja.
  * @property {string} [fleraRad] (#1492) `{n}` byts mot antalet deltagare. Förval "Bara ni {n} ser samtalet."
  * @property {string} [skrivTill] (#1492) Platstexten i skrivfältet. `{namn}` är de valda.
- * @property {string} [namnValfritt] (#1492) Fältet för ett valfritt namn på ett samtal med tre eller fler.
+ * @property {string} [dopOmSamtalet] (#1492) Rubriken i rutan Döp om för ett samtal med flera. Förval "Döp om samtalet".
+ * @property {string} [samtaletsNamn] (#1492) Fältets namn för skärmläsare i samma ruta. Förval "Samtalets namn".
+ * @property {string} [dopOmHjalp] (#1492) Hjälpraden i samma ruta.
+ * @property {string} [antalDeltagare] (#1492) Underraden i ett samtal med flera. `{n}` byts mot antalet. Förval "{n} deltagare".
+ * @property {string} [hogstDeltagare] (#1492) Raden när någon försöker välja fler än taket. Förval "Högst sex i ett samtal."
+ * @property {string} [taBortMottagare] (#1492) Krysset på en vald mottagare, för skärmläsare. `{namn}` är den valda. Förval "Ta bort {namn}".
+ * @property {string} [och] (#1492) Ordet före det sista namnet i platstexten. Förval "och".
+ * @property {string} [oppnarSamtal] (#1492) Medan ett samtal med flera ur en länk hämtas. Förval "Öppnar samtalet…".
+ * @property {string} [samtaletFinnsInte] (#1492) Länken pekar på ett samtal med flera som inte finns. Förval "Samtalet finns inte."
  * @property {string} [namnForLangt] (#1492) `{n}` är taket.
- * @property {string} [sparaNamn] (#1492) Knappen som sparar namnet i efterhand.
  * @property {string} [flera] (#1492) Etiketten för ett samtal med flera. Förval "Flera".
  * @property {string} [oppnaFel] Rubriken när samtalet inte kunde öppnas. Förval "Samtalet kunde inte öppnas".
  * @property {string} [ingenAnnan] När det inte finns någon att skriva till. Förval "Det finns ingen annan i gruppen att skriva till.".
@@ -416,9 +424,16 @@ const ORD_MEDDELANDEN = {
   valjHintEn: { sv: "Välj mottagare. Skrivfältet kommer när du valt.", en: "Choose a recipient. The writing field appears when you have chosen." },
   fleraRad: { sv: "Bara ni {n} ser samtalet.", en: "Only the {n} of you see this conversation." },
   skrivTill: { sv: "Skriv till {namn}", en: "Write to {namn}" },
-  namnValfritt: { sv: "Namn (valfritt)", en: "Name (optional)" },
+  dopOmSamtalet: { sv: "Döp om samtalet", en: "Rename the conversation" },
+  samtaletsNamn: { sv: "Samtalets namn", en: "Conversation name" },
+  dopOmHjalp: { sv: "Alla i samtalet ser namnet. Lämna tomt så heter det som deltagarna.", en: "Everyone in the conversation sees the name. Leave it empty and it is named after the participants." },
+  antalDeltagare: { sv: "{n} deltagare", en: "{n} participants" },
+  hogstDeltagare: { sv: "Högst sex i ett samtal.", en: "At most six in a conversation." },
+  taBortMottagare: { sv: "Ta bort {namn}", en: "Remove {namn}" },
+  och: { sv: "och", en: "and" },
+  oppnarSamtal: { sv: "Öppnar samtalet…", en: "Opening the conversation…" },
+  samtaletFinnsInte: { sv: "Samtalet finns inte.", en: "The conversation does not exist." },
   namnForLangt: { sv: "Namnet får vara högst {n} tecken.", en: "The name can be at most {n} characters." },
-  sparaNamn: { sv: "Spara namn", en: "Save name" },
   flera: { sv: "Flera", en: "Several" },
   oppnaFel: { sv: "Samtalet kunde inte öppnas", en: "The conversation could not be opened" },
   ingenAnnan: { sv: "Det finns ingen annan i gruppen att skriva till.", en: "There is no one else in the group to write to." },
@@ -865,10 +880,13 @@ function useTystnad(kalla, sid, uid, onFel) {
   return { tyst, vaxla };
 }
 
+/** (#1492) Längsta platstext med namn i ett nytt samtal med flera. Mätt i Chromium: vid 390 px rymmer fältet drygt 30 tecken, vid 360 px ungefär 30. */
+const PLATSTEXT_MAX = 30;
+
 /**
  * Knapp i chattens huvud. Namnet är `aria-label`. Tooltipen är samma ord, i den mörka bubblan, så att ikonen går att läsa
  * med pekaren och med tangentbordet. Träffytan är 44 px.
- * @param {{ etikett: string, dataAttr: string, children: import("react").ReactNode, href?: string, pressed?: boolean, expanded?: boolean, onClick?: () => void }} props
+ * @param {{ etikett: string, dataAttr: string, children: import("react").ReactNode, href?: string, pressed?: boolean, expanded?: boolean, onClick?: (e: any) => void }} props
  */
 function Verktygsknapp({ etikett, dataAttr, children, href, pressed, expanded, onClick }) {
   const klass = "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-base text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent";
@@ -1626,6 +1644,9 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             flerOmnamnbara={flerOmnamnbara}
             talIFaltet={talIFaltet}
           />
+        ) : vald?.ej && groupId && vald.samtal.slag === "flera" ? (
+          /* ⛔ (#1492) Ett samtal med flera går aldrig vägen om gruppchatten: `oppnaGrupp` hade skapat en tom gruppchatt av en länk. */
+          <HamtaFlera key={vald.samtal.id} kalla={kalla} uid={uid} groupId={groupId} sid={vald.samtal.id} texter={t} onOppnad={(s) => laggIn(s)} />
         ) : vald?.ej && groupId ? (
           <OppnaGruppchatt key={vald.samtal.id} kalla={kalla} uid={uid} groupId={groupId} tagg={vald.samtal.slag === "projekt" ? projekttaggUr(vald.samtal.id, groupId) : null} texter={t} onOppnad={(s) => laggIn(s)} />
         ) : vald ? (
@@ -1744,6 +1765,65 @@ function OppnaGruppchatt({ kalla, uid, groupId, tagg = null, texter: t, onOppnad
       )}
     </div>
   );
+}
+
+/**
+ * Ett samtal med flera ur en länk innan inkorgen har det (#1492): det hämtas och läggs in i listan. ⛔ INGENTING SKAPAS. Gruppchatten får
+ * finnas för att någon öppnar den, men ett samtal med flera finns bara när någon har startat det.
+ *
+ * @param {{ kalla: ReturnType<typeof import("../data/samtalskalla.js").createSamtalskalla>, uid: string, groupId: string, sid: string, texter: Required<Meddelandetexter>, onOppnad: (s: import("../lib/samtal.js").Samtal) => void }} props
+ */
+function HamtaFlera({ kalla, uid, groupId, sid, texter: t, onOppnad }) {
+  const [lage, setLage] = useState(/** @type {{ saknas?: true, fel?: string }} */ ({}));
+  useEffect(() => {
+    let levande = true;
+    kalla.lista({ groupId, uid }).then(
+      (alla) => {
+        if (!levande) return;
+        const s = alla.find((x) => x.id === sid);
+        if (s) onOppnad(s);
+        else setLage({ saknas: true });
+      },
+      (e) => levande && setLage({ fel: e instanceof Error ? e.message : String(e) }),
+    );
+    return () => {
+      levande = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kalla, groupId, uid, sid]);
+  return (
+    <div data-ops-oppnar-samtal="" aria-busy={(!lage.fel && !lage.saknas) || undefined} className="flex min-h-0 flex-1 flex-col px-3 py-3">
+      {lage.fel ? (
+        <OpsBanner tone="danger" title={t.oppnaFel}>
+          {lage.fel}
+        </OpsBanner>
+      ) : (
+        <p role="status" className="m-0 py-6 text-center text-meta text-ink-muted">
+          {lage.saknas ? t.samtaletFinnsInte : t.oppnarSamtal}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Menyn bakom ⋮ Mer i en rubrikrad (tråden, och ett samtal med flera): var den öppnas och vart fokus går efteråt. Menyn är `OpsAtgardsblad`.
+ * På telefon ritar skalet knappen i sin smala rad och ger inget klick med plats, så knappen letas upp på sitt namn.
+ *
+ * @param {string} etikett Knappens namn ("Mer").
+ */
+function useMerMeny(etikett) {
+  const [merVid, setMerVid] = useState(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
+  const merKnapp = useRef(/** @type {HTMLElement | null} */ (null));
+  /** @param {HTMLElement | null} [egen] Vyns egen knapp. Utelämnad: knappen i skalets smala rad. */
+  const oppnaMer = (egen = null) => {
+    const rad = egen ? null : document.querySelector("[data-ops-detaljrad]");
+    const knapp = egen ?? /** @type {HTMLElement | null} */ (rad ? ([...rad.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === etikett) ?? null) : null);
+    merKnapp.current = knapp;
+    const r = knapp?.getBoundingClientRect();
+    setMerVid({ x: r ? r.left + r.width / 2 : 0, y: r ? r.bottom : 0, rad });
+  };
+  return { merVid, merKnapp, oppnaMer, stangMer: () => setMerVid(null) };
 }
 
 /**
@@ -1983,14 +2063,13 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
   const personnamn = usePersonnamn();
   const [gruppVald, setGruppVald] = useState(false);
   const [valda, setValda] = useState(/** @type {string[]} */ ([]));
-  const [namn, setNamn] = useState("");
   const [text, setTextState] = useState(utkast);
   const textNu = useRef(utkast);
   const setText = (/** @type {string} */ v) => {
     textNu.current = v;
     setTextState(v);
   };
-  const [fel, setFel] = useState(/** @type {{ falt?: "till" | "namn", text: string } | null} */ (null));
+  const [fel, setFel] = useState(/** @type {{ falt?: "till" | "tak", text: string } | null} */ (null));
   const [oppnar, setOppnar] = useState(false);
   const tillId = useId();
   const monterad = useRef(true);
@@ -2008,13 +2087,22 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
   const harVal = gruppVald || valda.length > 0;
   const deltagare = 1 + valda.length;
   const valdaNamn = valda.map(namnFor);
-  const skrivNamn = gruppVald ? t.helaGruppen : valdaNamn.length <= 1 ? (valdaNamn[0] ?? "") : `${valdaNamn.slice(0, -1).join(", ")} och ${valdaNamn[valdaNamn.length - 1]}`;
+  const skrivNamn = gruppVald ? t.helaGruppen : valdaNamn.length <= 1 ? (valdaNamn[0] ?? "") : `${valdaNamn.slice(0, -1).join(", ")} ${t.och} ${valdaNamn[valdaNamn.length - 1]}`;
+  // (#1492) Flera namn blir lätt längre än fältet på telefon, och platstexten klipps då mitt i ett ord. Då står den vanliga platstexten, som i skissen:
+  // namnen syns redan som valda ovanför.
+  const skrivTillText = t.skrivTill.replace("{namn}", skrivNamn);
+  const platstext = valda.length >= 2 && skrivTillText.length > PLATSTEXT_MAX ? t.skriv : skrivTillText;
 
   /** @param {string} id */
   const vaxlaMottagare = (id) => {
     if (oppnar) return;
     setFel(null);
     setGruppVald(false);
+    // (#1492) Ett tryck över taket säger varför det inte går, i stället för att ingenting händer.
+    if (kanFlera && !valda.includes(id) && valda.length + 1 >= MAX_FLERA_DELTAGARE) {
+      setFel({ falt: "tak", text: t.hogstDeltagare });
+      return;
+    }
     setValda((f) => {
       if (f.includes(id)) return f.filter((x) => x !== id);
       if (!kanFlera) return [id];
@@ -2029,15 +2117,6 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
       setFel({ falt: "till", text: t.valjMottagare });
       return;
     }
-    let rubrik = null;
-    if (kanFlera && !gruppVald && valda.length >= 2) {
-      try {
-        rubrik = kravAmnesrubrik(namn, "NyttSamtal");
-      } catch (e) {
-        setFel({ falt: "namn", text: t.namnForLangt.replace("{n}", String(MAX_AMNESRUBRIK)) });
-        return;
-      }
-    }
     setFel(null);
     setOppnar(true);
     try {
@@ -2047,7 +2126,7 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
       else if (valda.length === 1) {
         const m = (medlemmar ?? []).find((x) => x.userId === valda[0]);
         s = await kalla.oppnaPrivat(m?.typ === "agent" ? { groupId, uid, annan: valda[0], slag: "agent" } : { groupId, uid, annan: valda[0] });
-      } else if (kanFlera && harFlera(kalla)) s = await kalla.oppnaFlera({ groupId, uid, deltagare: valda, rubrik });
+      } else if (kanFlera && harFlera(kalla)) s = await kalla.oppnaFlera({ groupId, uid, deltagare: valda });
       else throw new Error(t.valjMottagare);
       if (!monterad.current) return;
       const ut = textNu.current;
@@ -2088,7 +2167,7 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
             {valda.map((id) => (
               <span key={id} className="inline-flex items-center gap-1.5 rounded-full bg-accent-subtle px-3 py-1 text-meta font-medium text-ink">
                 {namnFor(id)}
-                <button type="button" aria-label={namnFor(id)} onClick={() => vaxlaMottagare(id)} className="inline-flex cursor-pointer text-ink-muted">
+                <button type="button" aria-label={t.taBortMottagare.replace("{namn}", namnFor(id))} onClick={() => vaxlaMottagare(id)} className="inline-flex cursor-pointer text-ink-muted">
                   <KryssIkon size={14} />
                 </button>
               </span>
@@ -2164,30 +2243,25 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
             {kanFlera ? t.valjHint : t.valjHintEn}
           </p>
         )}
-        {kanFlera && !gruppVald && valda.length >= 2 ? (
-          <label className="flex flex-col gap-1 text-meta text-ink-secondary">
-            {t.namnValfritt}
-            <input
-              value={namn}
-              onChange={(e) => setNamn(e.target.value)}
-              maxLength={MAX_AMNESRUBRIK}
-              className="min-h-11 rounded-base bg-raised px-3 text-etikett text-ink"
-            />
-          </label>
-        ) : null}
-        {fel?.falt === "till" || fel?.falt === "namn" ? (
+        {fel?.falt === "till" ? (
           <p role="alert" className="m-0 text-meta text-danger">
             {fel.text}
           </p>
         ) : null}
       </div>
+      {/* ⛔ Utanför den rullande listan: den som väljer en sjunde längst ned ska se svaret där fingret är. */}
+      {fel?.falt === "tak" ? (
+        <p role="alert" data-takfel="" className="m-0 shrink-0 px-3 py-1 text-meta text-danger">
+          {fel.text}
+        </p>
+      ) : null}
       {harVal ? (
         <Skrivfalt
           text={text}
           setText={setText}
           skickar={oppnar}
           texter={t}
-          platstext={t.skrivTill.replace("{namn}", skrivNamn)}
+          platstext={platstext}
           onSkicka={() => {
             void oppna();
           }}
@@ -3255,7 +3329,21 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
   const [namnUtkast, setNamnUtkast] = useState("");
   const [namnFel, setNamnFel] = useState(/** @type {string | null} */ (null));
   const [spararNamn, setSpararNamn] = useState(false);
-  const kanBytaNamn = samtal.slag === "flera" && harFlera(kalla);
+  const flera = samtal.slag === "flera";
+  // ⛔ (#1492) Bara en person döper om, aldrig en agent. Reglerna säger detsamma (`opsFleraNamnandring`).
+  const kanBytaNamn = flera && harFlera(kalla) && (medlemmar ?? []).find((m) => m.userId === uid)?.typ !== "agent";
+  const namnFormId = useId();
+  const namnHjalpId = useId();
+  const { merVid, merKnapp, oppnaMer, stangMer } = useMerMeny(t.mer);
+  const oppnaDop = () => {
+    setNamnUtkast(typeof samtal.rubrik === "string" ? samtal.rubrik : "");
+    setNamnFel(null);
+    setByterNamn(true);
+  };
+  const stangDop = () => {
+    setByterNamn(false);
+    requestAnimationFrame(() => merKnapp.current?.focus());
+  };
   const [nyOmrostning, setNyOmrostning] = useState(false);
   // ⛔ Citat bara utanför gruppchatten (regeln kräver det): där är tråden svaret.
   const medCitat = harCitat(kalla) && samtal.slag !== "grupp";
@@ -3410,6 +3498,17 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
     if (vagikon) forberedRost?.();
   }, [vagikon, forberedRost]);
   const privatRad = samtal.slag === "grupp" ? t.gruppRad : samtal.slag === "projekt" ? t.projektRad : agent ? t.agentRad : samtal.slag === "flera" ? t.fleraRad.replace("{n}", String((samtal.deltagare ?? []).length)) : t.privatRad;
+  // (#1492) Underraden i ett samtal med flera är antalet deltagare. Vem som ser samtalet står i det tomma samtalet.
+  const underRad = flera ? t.antalDeltagare.replace("{n}", String((samtal.deltagare ?? []).length)) : privatRad;
+  /** @type {import("./OpsAtgardsblad.jsx").Atgard[]} */
+  const merPoster = flera
+    ? [
+        ...(kanBytaNamn ? [{ id: "dop", etikett: t.dopOm, ikon: <AndraIkon size={16} />, onValj: oppnaDop }] : []),
+        ...(post ? [{ id: "mejl", etikett: t.mejl, ikon: <MejlIkon size={16} />, onValj: () => location.assign(post) }] : []),
+        ...(harTyst(las) ? [{ id: "tyst", etikett: tyst ? t.notiserTysta : t.tystaNotiser, ikon: tyst ? <TystIkon size={16} /> : <NotisIkon size={16} />, onValj: vaxlaTyst }] : []),
+        { id: "info", etikett: t.chattinfo, ikon: <PanelIkon size={16} />, onValj: () => setInfo((v) => !v) },
+      ]
+    : [];
   const samtalsAgent = agent ? agentDeltagare(samtal, uid, medlemmar) : "";
   const agentId = agent && onVisaAgent ? samtalsAgent : "";
   // ⛔ (cllp/lifehub.app#1468) Med `detaljTillbaka` (OpsMeddelanden på telefon) säger samtalet till skalet att det är en detalj. Skalets smala rad bär då
@@ -3425,7 +3524,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
       ? {
           titel: rubrik || (amne ? t.nyttSamtal : t.samtalUtanText),
           undertitel: (() => {
-            const bas = amne ? (arkiv ? t.arkiveratRad : `${amne.agentnamn}, ${t.agentRad}`) : privatRad;
+            const bas = amne ? (arkiv ? t.arkiveratRad : `${amne.agentnamn}, ${t.agentRad}`) : underRad;
             if (!samtalsAgent) return bas;
             const dok = statusDokForAgent(samtalsAgent, { dok: agentlage.dok, alla: agentlage.alla, groupId: samtal.groupId });
             const v = agentVakenLage({ dok, vackt: agentenArVackt(vakna.vackta, samtalsAgent) });
@@ -3440,7 +3539,9 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
                 ...(arNy ? [] : [{ etikett: arkiv ? t.taFram : t.arkivera, ikon: arkiv ? <TaFramIkon size={20} /> : <ArkiveraIkon size={20} />, onClick: vaxlaArkiv, pressed: arkiv }]),
                 sokAtgard,
               ]
-            : [sokAtgard, { etikett: t.chattinfo, ikon: <PanelIkon size={20} />, onClick: () => setInfo((v) => !v), expanded: info }],
+            : flera
+              ? [sokAtgard, { etikett: t.mer, ikon: <MerIkon size={20} />, onClick: () => oppnaMer(), expanded: merVid !== null }]
+              : [sokAtgard, { etikett: t.chattinfo, ikon: <PanelIkon size={20} />, onClick: () => setInfo((v) => !v), expanded: info }],
         }
       : null,
   );
@@ -3499,8 +3600,8 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
             <div className="min-w-0 flex-1">
               <h3 className="m-0 truncate text-etikett font-semibold text-ink">{rubrik}</h3>
               <p data-privat-rad="" className="m-0 flex items-center gap-1 text-liten text-ink-muted">
-                {!arDelatSamtal(samtal.slag) ? <LasIkon size={10} /> : null}
-                <span>{privatRad}</span>
+                {!arDelatSamtal(samtal.slag) && !flera ? <LasIkon size={10} /> : null}
+                <span>{underRad}</span>
               </p>
               <AgentVakenIRubrik medlemmar={medlemmar} namnFor={namnFor} agentlage={agentlage} vackta={vakna.vackta} groupId={samtal.groupId} baraUid={samtalsAgent} texter={t} />
             </div>
@@ -3512,79 +3613,105 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
               {arkiv ? <TaFramIkon size={16} /> : <ArkiveraIkon size={16} />}
             </Verktygsknapp>
           ) : null}
-          {post ? (
-            <Verktygsknapp etikett={t.mejl} dataAttr="mejl" href={post}>
-              <MejlIkon size={16} />
-            </Verktygsknapp>
-          ) : null}
-          {harTyst(las) ? (
-            <Verktygsknapp etikett={tyst ? t.notiserTysta : t.tystaNotiser} dataAttr="tyst" pressed={tyst} onClick={vaxlaTyst}>
-              {tyst ? <TystIkon size={16} /> : <NotisIkon size={16} />}
-            </Verktygsknapp>
-          ) : null}
-          {kanBytaNamn ? (
-            <Verktygsknapp
-              etikett={t.dopOm}
-              dataAttr="dop"
-              onClick={() => {
-                setNamnUtkast(typeof samtal.rubrik === "string" ? samtal.rubrik : "");
-                setNamnFel(null);
-                setByterNamn(true);
-              }}
-            >
-              <AndraIkon size={16} />
-            </Verktygsknapp>
-          ) : null}
+          {/* ⛔ (#1492) Ett samtal med flera har högst två knappar, på telefon och dator: Sök och ⋮ Mer. Resten står under Mer. */}
+          {flera ? null : (
+            <>
+              {post ? (
+                <Verktygsknapp etikett={t.mejl} dataAttr="mejl" href={post}>
+                  <MejlIkon size={16} />
+                </Verktygsknapp>
+              ) : null}
+              {harTyst(las) ? (
+                <Verktygsknapp etikett={tyst ? t.notiserTysta : t.tystaNotiser} dataAttr="tyst" pressed={tyst} onClick={vaxlaTyst}>
+                  {tyst ? <TystIkon size={16} /> : <NotisIkon size={16} />}
+                </Verktygsknapp>
+              ) : null}
+            </>
+          )}
           <Verktygsknapp etikett={t.sokISamtalet} dataAttr="sok" expanded={sok.oppen} onClick={() => (sok.oppen ? sok.stang() : sok.oppna())}>
             <SokIkon size={16} />
           </Verktygsknapp>
-          <Verktygsknapp etikett={t.chattinfo} dataAttr="info" expanded={info} onClick={() => setInfo((v) => !v)}>
-            <PanelIkon size={16} />
-          </Verktygsknapp>
+          {flera ? (
+            <Verktygsknapp etikett={t.mer} dataAttr="mer" expanded={merVid !== null} onClick={(e) => oppnaMer(e.currentTarget)}>
+              <MerIkon size={16} />
+            </Verktygsknapp>
+          ) : (
+            <Verktygsknapp etikett={t.chattinfo} dataAttr="info" expanded={info} onClick={() => setInfo((v) => !v)}>
+              <PanelIkon size={16} />
+            </Verktygsknapp>
+          )}
         </div>
       </header>
       )}
-      {byterNamn && kanBytaNamn && harFlera(kalla) ? (
-        <form
-          data-byter-namn=""
-          className="flex shrink-0 flex-col gap-2 px-3 py-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (spararNamn) return;
-            let rent = null;
-            try {
-              rent = kravAmnesrubrik(namnUtkast, "OpsSamtal");
-            } catch {
-              setNamnFel(t.namnForLangt.replace("{n}", String(MAX_AMNESRUBRIK)));
-              return;
-            }
-            setSpararNamn(true);
-            setNamnFel(null);
-            void kalla.sattSamtalsnamn(samtal.id, rent).then(
-              () => {
-                setByterNamn(false);
-                setSpararNamn(false);
-              },
-              (/** @type {unknown} */ err) => {
-                setNamnFel(err instanceof Error ? err.message : String(err));
-                setSpararNamn(false);
-              },
-            );
+      {flera ? <OpsAtgardsblad baraKnapp utanKnapp namn={rubrik || t.samtalUtanText} poster={merPoster} oppnadVid={merVid} onOppnadVid={stangMer} aterFokus={merKnapp} /> : null}
+      {kanBytaNamn && harFlera(kalla) ? (
+        <OpsModal
+          open={byterNamn}
+          onOpenChange={(oppen) => {
+            if (!oppen) stangDop();
           }}
+          title={t.dopOmSamtalet}
+          size="sm"
+          footer={
+            <>
+              <OpsButton variant="ghost" onClick={stangDop}>
+                {t.avbryt}
+              </OpsButton>
+              <OpsButton type="submit" variant="primary" form={namnFormId} busy={spararNamn} busyLabel={t.spara}>
+                {t.spara}
+              </OpsButton>
+            </>
+          }
         >
-          <label className="flex flex-col gap-1 text-meta text-ink-secondary">
-            {t.namnValfritt}
-            <input value={namnUtkast} onChange={(e) => setNamnUtkast(e.target.value)} maxLength={MAX_AMNESRUBRIK} className="min-h-11 rounded-base bg-raised px-3 text-etikett text-ink" />
-          </label>
-          {namnFel ? (
-            <p role="alert" className="m-0 text-meta text-danger">
-              {namnFel}
+          <form
+            id={namnFormId}
+            data-byter-namn=""
+            className="flex flex-col gap-2 pb-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (spararNamn) return;
+              let rent = null;
+              try {
+                rent = kravAmnesrubrik(namnUtkast, "OpsSamtal");
+              } catch {
+                setNamnFel(t.namnForLangt.replace("{n}", String(MAX_AMNESRUBRIK)));
+                return;
+              }
+              setSpararNamn(true);
+              setNamnFel(null);
+              void kalla.sattSamtalsnamn(samtal.id, rent).then(
+                () => {
+                  setSpararNamn(false);
+                  stangDop();
+                  // ⛔ Rubriken och raden i inkorgen hör till listan: den läses om nu, inte först när fönstret får fokus.
+                  onLast?.();
+                },
+                (/** @type {unknown} */ err) => {
+                  setNamnFel(err instanceof Error ? err.message : String(err));
+                  setSpararNamn(false);
+                },
+              );
+            }}
+          >
+            <input
+              aria-label={t.samtaletsNamn}
+              aria-describedby={namnHjalpId}
+              ref={fokuseraVidVisning}
+              value={namnUtkast}
+              onChange={(e) => setNamnUtkast(e.target.value)}
+              maxLength={MAX_AMNESRUBRIK}
+              className="min-h-11 rounded-base border border-line bg-canvas px-3 text-brod text-ink outline-none focus-visible:border-accent md:text-etikett"
+            />
+            <p id={namnHjalpId} className="m-0 text-meta text-ink-muted">
+              {t.dopOmHjalp}
             </p>
-          ) : null}
-          <OpsButton type="submit" busy={spararNamn} busyLabel={t.sparaNamn}>
-            {t.sparaNamn}
-          </OpsButton>
-        </form>
+            {namnFel ? (
+              <p role="alert" className="m-0 text-meta text-danger">
+                {namnFel}
+              </p>
+            ) : null}
+          </form>
+        </OpsModal>
       ) : null}
       {sok.oppen ? <Sokrad sok={sok} antal={alla.length} kanFinnasAldre={historik.kanFinnasAldre} texter={t} /> : null}
       <Fastarad fasta={fasta} kalla={kalla} sid={samtal.id} laddade={alla} uid={uid} namnFor={namnFor} texter={t} />
@@ -4434,15 +4561,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
    * fem andra: byt namn, minne, mejl, tysta och info, med samma handlingar och villkor som verktygsraden har på dator. En åtgärd som inte visas där
    * (ingen rätt att döpa om, ingen minneadress, ingen mejladress, ingen tystning i källan) finns inte i menyn heller. På dator, och utanför ett skal, är tråden som förut.
    */
-  const [merVid, setMerVid] = useState(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
-  const merKnapp = useRef(/** @type {HTMLElement | null} */ (null));
-  const oppnaMer = () => {
-    const rad = document.querySelector("[data-ops-detaljrad]");
-    const knapp = rad ? [...rad.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === t.mer) ?? null : null;
-    merKnapp.current = knapp;
-    const r = knapp?.getBoundingClientRect();
-    setMerVid({ x: r ? r.left + r.width / 2 : 0, y: r ? r.bottom : 0, rad });
-  };
+  const { merVid, merKnapp, oppnaMer, stangMer } = useMerMeny(t.mer);
   /** @type {import("./OpsAtgardsblad.jsx").Atgard[]} */
   const merPoster = [
     ...(farDopaOm ? [{ id: "dop", etikett: t.dopOm, ikon: <AndraIkon size={16} />, onValj: () => { setUtkastNamn(namn); setRedigerar(true); } }] : []),
@@ -4459,7 +4578,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
     tillbakaEtikett: t.tillbaka,
     atgarder: [
       { etikett: t.sokISamtalet, ikon: <SokIkon size={20} />, onClick: () => (sok.oppen ? sok.stang() : sok.oppna()), expanded: sok.oppen },
-      { etikett: t.mer, ikon: <MerIkon size={20} />, onClick: oppnaMer, expanded: merVid !== null },
+      { etikett: t.mer, ikon: <MerIkon size={20} />, onClick: () => oppnaMer(), expanded: merVid !== null },
     ],
   });
   /** @param {string} tradId @returns {((m: import("../lib/samtal.js").Meddelande & { id: string }, text: string) => Promise<unknown>) | undefined} */
@@ -4600,7 +4719,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
         <span className="min-w-0 truncate">{gruppNamn}</span>
       </button>
       )}
-      <OpsAtgardsblad baraKnapp utanKnapp namn={namn} poster={iDetalj ? merPoster : []} oppnadVid={iDetalj ? merVid : null} onOppnadVid={() => setMerVid(null)} aterFokus={merKnapp} />
+      <OpsAtgardsblad baraKnapp utanKnapp namn={namn} poster={iDetalj ? merPoster : []} oppnadVid={iDetalj ? merVid : null} onOppnadVid={stangMer} aterFokus={merKnapp} />
       <div className={cx("flex min-h-0 flex-1", info ? "flex-col md:flex-row" : "flex-col")}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {iDetalj && !redigerar ? null : (
