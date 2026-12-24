@@ -9,6 +9,15 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.350.0
+
+- Samtal med flera: rubrikraden har Sök och ⋮ Mer, på telefon och dator. Döp om och Chattinfo står under Mer (liksom Mejl och Tysta notiser när appen har dem), och underraden är antalet deltagare.
+- Döp om är en ruta med Avbryt och Spara, och det nya namnet syns direkt i rubriken och listan. Bara en person får döpa om.
+- Namnet frågas inte längre när samtalet startas. Ett sjunde val säger "Högst sex i ett samtal.", krysset på en vald säger "Ta bort" och namnet, och platstexten klipps inte på telefon.
+- En länk till ett samtal med flera som listan inte har laddat ännu visar "Öppnar samtalet…" och skapar aldrig en gruppchatt. Finns samtalet inte står det.
+- `samtalsnotiser`: `titel` får samtalet som andra argument, så att appen kan säga vilket samtal notisen gäller.
+- Är minst två av deltagarna människor svarar agenten bara när den nämns med @. Är bara en människa svarar den på varje meddelande, som förut.
+
 ## 0.349.0
 
 - Gruppens sida: snabbvalen står så många i bredd som får plats, i stället för alltid tre. På telefon två per rad, på dator upp till fem, och många verktyg fortsätter på nästa rad. Långa namn visas helt.
