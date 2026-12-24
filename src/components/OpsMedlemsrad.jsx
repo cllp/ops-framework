@@ -3,6 +3,7 @@ import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsPill } from "./OpsPill.jsx";
+import { agentVakenLage } from "../lib/agentvaken.js";
 import { OpsAgentVaken } from "./OpsAgentVaken.jsx";
 
 /**
@@ -75,13 +76,21 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritas
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
-          {agent ? (
+          {agent && !kompakt ? (
             <span
               className={cx("min-w-0 text-etikett", laddar || avstangd ? "text-ink-muted" : "text-ink")}
               data-namn-saknas={saknas && !laddar ? "" : undefined}
               data-namn-laddas={laddar ? "" : undefined}
             >
-              <OpsAgentVaken namn={name} dok={agentDok} vackt={agentVackt} visaRad={!kompakt} sprak={sprak} />
+              <OpsAgentVaken namn={name} dok={agentDok} vackt={agentVackt} sprak={sprak} />
+            </span>
+          ) : agent ? (
+            <span
+              className={cx("min-w-0 truncate text-etikett", laddar || avstangd ? "text-ink-muted" : "text-ink")}
+              data-namn-saknas={saknas && !laddar ? "" : undefined}
+              data-namn-laddas={laddar ? "" : undefined}
+            >
+              {name}
             </span>
           ) : (
             <span
@@ -123,12 +132,23 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritas
             </span>
           ) : null}
         </span>
-        {harUnder ? (
-          <span className="truncate text-liten text-ink-muted" data-medlemsrad-under="">
-            {under}
+        {harUnder || (kompakt && agent) ? (
+          <span className="flex min-w-0 items-center gap-1.5 text-liten text-ink-muted" data-medlemsrad-under="">
+            {kompakt && agent ? <KompaktAgentpunkt namn={name} dok={agentDok} vackt={agentVackt} /> : null}
+            {harUnder ? <span className="min-w-0 truncate">{under}</span> : null}
           </span>
         ) : null}
       </span>
     </span>
   );
+}
+
+/**
+ * Punkten på den kompakta agentraden, samma läge som #1543. Skissen för #1552 ritar också en grå punkt när agenten vilar.
+ * @param {{ namn: string, dok: unknown, vackt: boolean }} p
+ */
+function KompaktAgentpunkt({ namn, dok, vackt }) {
+  const lage = agentVakenLage({ dok, vackt }).lage;
+  const farg = lage === "arbetar" ? "bg-success" : lage === "vackt" ? "bg-success/40" : "bg-ink-muted";
+  return <span role="img" aria-label={namn} data-agent-vaken-punkt={lage} className={cx("size-2 shrink-0 rounded-full", farg)} />;
 }

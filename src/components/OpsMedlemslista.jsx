@@ -164,23 +164,28 @@ function MedlemslistRad({ id, namn, agent = false, onOppna, atgarder, rad }) {
       type="button"
       onClick={() => onOppna(id)}
       className={cx(
-        "flex min-h-11 w-full min-w-0 flex-1 cursor-pointer items-center rounded-base px-1 py-2 text-left",
+        "flex min-h-11 w-full min-w-0 flex-1 cursor-pointer items-center rounded-base text-left",
         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
       )}
     >
       {rad}
     </button>
   ) : (
-    <div className="flex min-h-11 w-full min-w-0 flex-1 items-center px-1 py-2">{rad}</div>
+    <div className="flex min-h-11 w-full min-w-0 flex-1 items-center">{rad}</div>
   );
   return (
-    <li className="flex min-w-0 items-center gap-1" data-medlemslist-rad={id} data-medlemslist-agent={agent ? "" : undefined}>
+    <li className="min-w-0" data-medlemslist-rad={id} data-medlemslist-agent={agent ? "" : undefined}>
       {poster.length > 0 ? (
         <OpsAtgardsblad namn={namn} poster={poster}>
           {innehall}
         </OpsAtgardsblad>
       ) : (
-        innehall
+        // ⛔ SAMMA KANT SOM EN RAD MED ⋮ (cllp/lifehub.app#1508, #1552). `OpsAtgardsblad` ger `px-4` och en 44 px knapp.
+        // Utan den här reserven stod en rad utan åtgärder längre till vänster, och innehållet gick längre åt höger.
+        <div className="flex w-full items-center gap-1 px-4 py-3" data-medlemslist-utan-atgard="">
+          <div className="flex min-w-0 flex-1 items-center">{innehall}</div>
+          <span className="inline-flex min-h-11 min-w-11 shrink-0" aria-hidden="true" data-medlemslist-atgard-plats="" />
+        </div>
       )}
     </li>
   );

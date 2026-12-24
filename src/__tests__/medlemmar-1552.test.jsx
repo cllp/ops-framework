@@ -80,6 +80,7 @@ describe("den kompakta raden", () => {
     expect(screen.getByText("AI")).toBeTruthy();
     expect(screen.getByText("Kims AI · svarade nyss")).toBeTruthy();
     expect(screen.queryByText("svarade nyss", { exact: true })).toBeNull();
+    expect(document.querySelector('[data-medlemslist-rad="agent_claude"] [data-agent-vaken-punkt="arbetar"]')).toBeTruthy();
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByText(/Andra i gruppen får skriva privat/)).toBeNull();
     expect(screen.getByText("2 personer · 1 AI")).toBeTruthy();
@@ -91,6 +92,11 @@ describe("den kompakta raden", () => {
     rerender(<OpsMedlemsrad name="Bo" seed="bo" roll="medlem" />);
     expect(document.querySelector("[data-pill]")).toBeNull();
     expect(document.querySelector("[data-medlemsrad-under]")).toBeNull();
+  });
+
+  it("en vilande agent har en grå punkt på statusraden", () => {
+    render(<OpsMedlemslista agenter={[{ id: "agent_grok", namn: "Grok Lead", undertext: "Kims AI · vilande" }]} />);
+    expect(document.querySelector('[data-agent-vaken-punkt="vila"]')).toBeTruthy();
   });
 
   it("ett tryck på raden öppnar detaljen", () => {
