@@ -92,9 +92,13 @@ const ORD_OPSGRUPPSIDA = {
  * @param {import("react").ReactNode} [props.underMedlemmar] (#870 punkt 13) Det som hör till medlemmarna och ska stå direkt under dem, inne i samma
  *   sektion: väntande inbjudningar och gäster. ⛔ Rob 2026-11-17: "Inbjudningarna och medlemmar hamnar för långt ifrån varandra." `children`
  *   står kvar efter sektionen, för det som inte är medlemmar. Riktiga medlems- och agentrader lämnas i medlemmar och agenter så att rubrikens antal och formen följer listan.
+ * @param {import("react").ReactNode} [props.medlemslista] (cllp/lifehub.app#1552) Appens egen medlemslista, till exempel `OpsMedlemslista` med rubrik och knapp.
+ *   Med den ritar sidan INTE sin egen medlemssektion, på samma plats i ordningen: `medlemmar`, `agenter`, `online`, `medlemsAtgarder`, `agentAtgarder`,
+ *   `medlemsknapp`, `underMedlemmar` och `agentLage` gäller bara sidans egen lista och läses då inte. `null` ritar ingen lista alls (till exempel medan appen
+ *   laddar). Utelämnad: sidan är som förut.
  * @param {import("react").ReactNode} [props.children] Appens egna sektioner under medlemmarna.
  */
-export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, visaAdress: _utgangen = false, medlemsAtgarder, agentAtgarder, medlemsknapp, underMedlemmar, agentLage, children }) {
+export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [], onTillbaka, onRedigera, onVisaMedlem, onVaxlaAgent, onSkrivTillAgent, agenterHref, installningarHref, installningarEtikett, onNavigate, sprak, etiketter, fore, online, namnLaddas = false, visaAdress: _utgangen = false, medlemsAtgarder, agentAtgarder, medlemsknapp, underMedlemmar, agentLage, medlemslista, children }) {
   const personnamn = usePersonnamn();
   const sprakKontext = useOpsSprak();
   if (!grupp || typeof grupp.id !== "string" || !grupp.id) {
@@ -204,101 +208,103 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
 
       {fore ? <div className="mb-6 min-w-0" data-gruppsida-fore="">{fore}</div> : null}
 
-      <section className="mb-6" aria-labelledby="gruppsida-medlemmar" data-gruppsida-medlemmar="">
-        <div className={cx("mb-2 flex items-center justify-between gap-3", medlemsknapp ? "min-h-11" : null)}>
-          <h2 id="gruppsida-medlemmar" className="m-0 flex items-center gap-1.5 text-sektion uppercase text-ink-muted">
-            <PersonIkon size={14} />
-            {`${medlemsrubrik} (${medlemmar.length + agenter.length})`}
-          </h2>
-          {medlemsknapp ? <div data-gruppsida-medlemsknapp="" className="shrink-0">{medlemsknapp}</div> : null}
-        </div>
-        {medlemmar.length + agenter.length === 0 ? (
-          <p className="m-0 text-etikett text-ink-muted">{t.inga}</p>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {medlemsrader.map((m) => {
-              // ⛔ ALDRIG ETT ID SOM NAMN (#218): medlemskapets namn, den inloggades eget, annars adressen (0.234.0, lifehub.app#861), "Hämtar namn …" medan
-              // appen hämtar (`namnLaddas`, 0.240.0), annars "Ny medlem". Aldrig "Namn saknas" (CP 2026-11-18).
-              const { text: visat, saknas, laddar } = personnamn(m.namn, m.id, m.epost, namnLaddas);
-              const rad = (
-                <OpsMedlemsrad
-                  name={visat}
-                  seed={m.id}
-                  imageUrl={m.bild || undefined}
-                  ritasSomAgent={m.ritasSomAgent}
-                  utseende={m.utseende}
-                  roll={m.roll}
-                  laddar={laddar}
-                  saknas={saknas}
-                  undertext={m.undertext || undefined}
-                  sprak={sprak}
-                  etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
-                  avatarTillagg={
-                    online && online.has(m.id) ? (
-                      <span role="img" aria-label={`${visat} ${t.online}`} data-online="" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-success ring-2 ring-canvas" />
-                    ) : undefined
-                  }
-                />
-              );
-              const atgarder = medlemsAtgarder ? medlemsAtgarder(m) : [];
-              return (
-                <li key={m.id} className={atgarder.length > 0 ? "flex items-center gap-1" : undefined} data-medlemsrad={m.id}>
-                  {onVisaMedlem ? (
-                    <button
-                      type="button"
-                      onClick={() => onVisaMedlem(m.id)}
-                      className={cx("flex min-h-11 w-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-base p-2 text-left transition-colors hover:bg-raised", "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent")}
-                    >
-                      {rad}
-                    </button>
-                  ) : (
-                    <div className="flex min-h-11 w-full min-w-0 flex-1 items-center gap-3 rounded-base p-2">{rad}</div>
-                  )}
-                  {atgarder.length > 0 ? <OpsAtgardsblad baraKnapp namn={visat} poster={atgarder} /> : null}
-                </li>
-              );
-            })}
-            {agenter.map((a) => {
-              const namnet = a.namn || "Agent";
-              const aktiv = a.status === "aktiv";
-              const atgarder = [
-                ...(aktiv && onSkrivTillAgent ? [{ id: "skriv-till-agent", etikett: `${t.skrivTill} ${namnet}`, onValj: () => onSkrivTillAgent(a.id) }] : []),
-                ...(agentAtgarder ? agentAtgarder(a) : []),
-              ];
-              return (
-                <li key={a.id} data-agentrad={a.status} className="flex flex-col gap-1">
-                  <div className="flex items-center gap-1">
-                    <div className="flex min-h-11 w-full min-w-0 flex-1 items-center gap-3 rounded-base p-2">
-                    <OpsMedlemsrad
-                      name={namnet}
-                      seed={a.id}
-                      agent
-                      imageUrl={a.bild}
-                      utseende={a.utseende}
-                      konto={Boolean(a.konto)}
-                      roll={a.roll}
-                      avstangd={!aktiv}
-                      undertext={a.undertext || undefined}
-                      agentDok={agentLage?.[a.id]?.dok ?? null}
-                      agentVackt={agentLage?.[a.id]?.vackt === true}
-                      sprak={sprak}
-                  etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
-                    />
+      {medlemslista !== undefined ? medlemslista : (
+        <section className="mb-6" aria-labelledby="gruppsida-medlemmar" data-gruppsida-medlemmar="">
+          <div className={cx("mb-2 flex items-center justify-between gap-3", medlemsknapp ? "min-h-11" : null)}>
+            <h2 id="gruppsida-medlemmar" className="m-0 flex items-center gap-1.5 text-sektion uppercase text-ink-muted">
+              <PersonIkon size={14} />
+              {`${medlemsrubrik} (${medlemmar.length + agenter.length})`}
+            </h2>
+            {medlemsknapp ? <div data-gruppsida-medlemsknapp="" className="shrink-0">{medlemsknapp}</div> : null}
+          </div>
+          {medlemmar.length + agenter.length === 0 ? (
+            <p className="m-0 text-etikett text-ink-muted">{t.inga}</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              {medlemsrader.map((m) => {
+                // ⛔ ALDRIG ETT ID SOM NAMN (#218): medlemskapets namn, den inloggades eget, annars adressen (0.234.0, lifehub.app#861), "Hämtar namn …" medan
+                // appen hämtar (`namnLaddas`, 0.240.0), annars "Ny medlem". Aldrig "Namn saknas" (CP 2026-11-18).
+                const { text: visat, saknas, laddar } = personnamn(m.namn, m.id, m.epost, namnLaddas);
+                const rad = (
+                  <OpsMedlemsrad
+                    name={visat}
+                    seed={m.id}
+                    imageUrl={m.bild || undefined}
+                    ritasSomAgent={m.ritasSomAgent}
+                    utseende={m.utseende}
+                    roll={m.roll}
+                    laddar={laddar}
+                    saknas={saknas}
+                    undertext={m.undertext || undefined}
+                    sprak={sprak}
+                    etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
+                    avatarTillagg={
+                      online && online.has(m.id) ? (
+                        <span role="img" aria-label={`${visat} ${t.online}`} data-online="" className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-success ring-2 ring-canvas" />
+                      ) : undefined
+                    }
+                  />
+                );
+                const atgarder = medlemsAtgarder ? medlemsAtgarder(m) : [];
+                return (
+                  <li key={m.id} className={atgarder.length > 0 ? "flex items-center gap-1" : undefined} data-medlemsrad={m.id}>
+                    {onVisaMedlem ? (
+                      <button
+                        type="button"
+                        onClick={() => onVisaMedlem(m.id)}
+                        className={cx("flex min-h-11 w-full min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-base p-2 text-left transition-colors hover:bg-raised", "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent")}
+                      >
+                        {rad}
+                      </button>
+                    ) : (
+                      <div className="flex min-h-11 w-full min-w-0 flex-1 items-center gap-3 rounded-base p-2">{rad}</div>
+                    )}
+                    {atgarder.length > 0 ? <OpsAtgardsblad baraKnapp namn={visat} poster={atgarder} /> : null}
+                  </li>
+                );
+              })}
+              {agenter.map((a) => {
+                const namnet = a.namn || "Agent";
+                const aktiv = a.status === "aktiv";
+                const atgarder = [
+                  ...(aktiv && onSkrivTillAgent ? [{ id: "skriv-till-agent", etikett: `${t.skrivTill} ${namnet}`, onValj: () => onSkrivTillAgent(a.id) }] : []),
+                  ...(agentAtgarder ? agentAtgarder(a) : []),
+                ];
+                return (
+                  <li key={a.id} data-agentrad={a.status} className="flex flex-col gap-1">
+                    <div className="flex items-center gap-1">
+                      <div className="flex min-h-11 w-full min-w-0 flex-1 items-center gap-3 rounded-base p-2">
+                      <OpsMedlemsrad
+                        name={namnet}
+                        seed={a.id}
+                        agent
+                        imageUrl={a.bild}
+                        utseende={a.utseende}
+                        konto={Boolean(a.konto)}
+                        roll={a.roll}
+                        avstangd={!aktiv}
+                        undertext={a.undertext || undefined}
+                        agentDok={agentLage?.[a.id]?.dok ?? null}
+                        agentVackt={agentLage?.[a.id]?.vackt === true}
+                        sprak={sprak}
+                    etiketter={{ agare: etiketter?.agare, admin: etiketter?.admin, gast: etiketter?.gast, konto: etiketter?.konto, ai: etiketter?.ai, avstangd: etiketter?.avstangd }}
+                      />
+                      </div>
+                      {atgarder.length > 0 ? <OpsAtgardsblad baraKnapp namn={namnet} poster={atgarder} /> : null}
                     </div>
-                    {atgarder.length > 0 ? <OpsAtgardsblad baraKnapp namn={namnet} poster={atgarder} /> : null}
-                  </div>
-                  {kanVaxlaAgent ? (
-                    <div className="pl-2">
-                      <OpsSwitch label={t.agentPa} hint={t.agentPaHjalp} checked={aktiv} onChange={(pa) => onVaxlaAgent({ userId: a.id, status: pa ? "aktiv" : "avstangd" })} />
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {underMedlemmar ? <div data-gruppsida-under-medlemmar="" className="mt-3 flex min-w-0 flex-col gap-3">{underMedlemmar}</div> : null}
-      </section>
+                    {kanVaxlaAgent ? (
+                      <div className="pl-2">
+                        <OpsSwitch label={t.agentPa} hint={t.agentPaHjalp} checked={aktiv} onChange={(pa) => onVaxlaAgent({ userId: a.id, status: pa ? "aktiv" : "avstangd" })} />
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {underMedlemmar ? <div data-gruppsida-under-medlemmar="" className="mt-3 flex min-w-0 flex-col gap-3">{underMedlemmar}</div> : null}
+        </section>
+      )}
       {agenterHref ? (
         <a
           href={agenterHref}
