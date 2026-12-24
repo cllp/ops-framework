@@ -701,11 +701,15 @@ export function OpsInspelning(props) {
                       data-talk-valt="agent"
                       aria-busy={vantarVal === "agent" || undefined}
                       onClick={valjForvalAgent}
-                      className={`${VAL_DELAD_TRYCK} min-w-0 flex-1 gap-2 ${flerAgenter ? "pl-3 pr-2" : "px-3"}`}
+                      className={`${VAL_DELAD_TRYCK} min-w-0 flex-1 gap-1.5 ${flerAgenter ? "pl-2 pr-1" : "px-2"}`}
                     >
-                      {/* ⛔ IKONEN KRYMPER INTE, NAMNET KORTAS (cllp/lifehub.app#1703): utan `shrink-0` blev den en prick på 390 px med ett långt namn och pilen bredvid. */}
+                      {/* ⛔ IKONEN KRYMPER INTE (cllp/lifehub.app#1703): utan `shrink-0` blev den en prick på 390 px med ett långt namn och pilen bredvid. */}
+                      {/* ⛔ NAMNET STÅR HELT (cllp/lifehub.app#1549): kapat gick "Agenten (gruppens assistent)" inte att läsa, på varken 390 eller 1280. Ett långt
+                          namn går ned till minsta textrollen och bryts på högst tre rader, som ryms i knappens höjd. Ett kort namn står som de andra valen. */}
                       <span aria-hidden="true" data-talk-valikon="" className="flex shrink-0"><AgentIkon size={18} /></span>
-                      <span className="min-w-0 truncate">{agentForvalet.namn}</span>
+                      <span data-talk-agentnamn="" className={agentForvalet.namn.length > 14 ? "line-clamp-3 min-w-0 whitespace-normal break-words text-liten leading-tight" : "line-clamp-3 min-w-0 whitespace-normal break-words"}>
+                        {agentForvalet.namn}
+                      </span>
                     </button>
                     {flerAgenter ? (
                       <>

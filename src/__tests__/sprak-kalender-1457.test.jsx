@@ -138,7 +138,7 @@ describe("skalets kalenderrad och väljare (#1457)", () => {
 });
 
 describe("TALK: agentens ikon krymper inte (#1703)", () => {
-  it("ikonen på agentknappen och på Fortsätt med ligger i ett element med shrink-0, och namnet kortas", async () => {
+  it("ikonen på agentknappen och på Fortsätt med ligger i ett element med shrink-0, och ett långt namn står helt (cllp/lifehub.app#1549)", async () => {
     const skal = (
       <OpsAppShell
         brand="Ops"
@@ -163,7 +163,11 @@ describe("TALK: agentens ikon krymper inte (#1703)", () => {
     await act(async () => {});
     const knapp = screen.getByRole("button", { name: "Ekonomiassistenten för hela koncernen" });
     expect(knapp.querySelector("[data-talk-valikon]")?.classList.contains("shrink-0")).toBe(true);
-    expect(knapp.querySelector("span.truncate")).not.toBeNull();
+    // #1549: namnet kapas inte längre. Högst tre hela rader i den minsta textrollen.
+    const namn = /** @type {HTMLElement} */ (knapp.querySelector("[data-talk-agentnamn]"));
+    expect(namn?.textContent).toBe("Ekonomiassistenten för hela koncernen");
+    expect(namn.classList.contains("truncate")).toBe(false);
+    for (const klass of ["min-w-0", "whitespace-normal", "break-words", "line-clamp-3", "text-liten"]) expect(namn.classList.contains(klass)).toBe(true);
   });
 });
 
