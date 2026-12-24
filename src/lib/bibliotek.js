@@ -546,11 +546,8 @@ const ORD_BIBLIOTEKFEL = {
   filFinnsInte: { sv: "Filen finns inte. Uppladdningen blev troligen inte klar. Ladda upp filen igen.", en: "The file does not exist. The upload probably did not finish. Upload the file again." },
   filEjBehorighet: { sv: "Du har inte behörighet att öppna filen.", en: "You do not have permission to open the file." },
   filEjHamtad: { sv: "Filen gick inte att hämta just nu. Försök igen om en stund.", en: "The file could not be fetched right now. Try again in a moment." },
-  filIngenAdress: { sv: "Filen har ingen adress.", en: "The file has no address." },
   inteLjudfil: { sv: "Det där är inte en ljudfil. Välj en ljudfil: m4a, mp3, wav, aac, ogg eller flac.", en: "That is not an audio file. Choose an audio file: m4a, mp3, wav, aac, ogg or flac." },
-  filSaknarNamn: { sv: "Filen saknar namn.", en: "The file is missing a name." },
   filnamnLangd: { sv: "Filnamnet är {n} tecken. Taket är {max}.", en: "The file name is {n} characters. The limit is {max}." },
-  filnamnSnedstreck: { sv: "Filnamnet innehåller ett snedstreck.", en: "The file name contains a slash." },
   filFormat: { sv: "Formatet \"{mime}\" går inte att lägga in. Giltiga: {giltiga}.", en: "The format \"{mime}\" cannot be added. Valid: {giltiga}." },
   filTom: { sv: "Filen är tom.", en: "The file is empty." },
   filByteTak: { sv: "Filen är {byte} byte. Taket är {tak}.", en: "The file is {byte} bytes. The limit is {tak}." },
@@ -559,13 +556,9 @@ const ORD_BIBLIOTEKFEL = {
   familjVideo: { sv: "video", en: "video" },
   tom: { sv: "(tom)", en: "(empty)" },
   rubrikSaknas: { sv: "Rubriken saknas.", en: "The title is missing." },
-  rubrikLangd: { sv: "Rubriken är {n} tecken. Taket är {max}.", en: "The title is {n} characters. The limit is {max}." },
   anteckningSaknarText: { sv: "Anteckningen saknar text.", en: "The note is missing text." },
-  textLangd: { sv: "Texten är {n} tecken. Taket är {max}.", en: "The text is {n} characters. The limit is {max}." },
   lankSaknarAdress: { sv: "Länken saknar adress.", en: "The link is missing an address." },
-  adressHttp: { sv: "Adressen ska börja med http eller https.", en: "The address must start with http or https." },
   adressOlaslig: { sv: "Adressen går inte att läsa. Den ska börja med http:// eller https:// och sakna mellanslag.", en: "The address cannot be read. It must start with http:// or https:// and contain no spaces." },
-  adressLangd: { sv: "Adressen är {n} tecken. Taket är {max}.", en: "The address is {n} characters. The limit is {max}." },
 };
 
 /**
@@ -600,7 +593,7 @@ export function filadressFel(e, sprak = "sv") {
     return felord("filEjBehorighet", sprak);
   }
   if (lagring) return felord("filEjHamtad", sprak);
-  return text || felord("filIngenAdress", sprak);
+  return text || "Filen har ingen adress.";
 }
 
 /**
@@ -1395,9 +1388,9 @@ export function arDelbar(post) {
  */
 export function filInmatningsfel(fil, sprak = "sv") {
   const namn = str(fil?.namn);
-  if (!namn) return felord("filSaknarNamn", sprak);
+  if (!namn) return "Filen saknar namn.";
   if (namn.length > MAX_BIBLIOTEKFILNAMN) return felord("filnamnLangd", sprak, { n: namn.length, max: MAX_BIBLIOTEKFILNAMN });
-  if (namn.includes("/") || namn.includes("\\") || namn === "." || namn === "..") return felord("filnamnSnedstreck", sprak);
+  if (namn.includes("/") || namn.includes("\\") || namn === "." || namn === "..") return "Filnamnet innehåller ett snedstreck.";
   const mime = normaliseraMime(fil?.mime);
   if (!(/** @type {readonly string[]} */ (FILMIME).includes(mime))) {
     return felord("filFormat", sprak, { mime: mime || felord("tom", sprak), giltiga: FILMIME.join(", ") });
@@ -1666,7 +1659,7 @@ export function inmatningsfel(d, sprak = "sv") {
   }
   const rubrik = str(d.rubrik);
   if (!rubrik) return felord("rubrikSaknas", sprak);
-  if (rubrik.length > MAX_BIBLIOTEKRUBRIK) return felord("rubrikLangd", sprak, { n: rubrik.length, max: MAX_BIBLIOTEKRUBRIK });
+  if (rubrik.length > MAX_BIBLIOTEKRUBRIK) return `Rubriken är ${rubrik.length} tecken. Taket är ${MAX_BIBLIOTEKRUBRIK}.`;
   if ("taggar" in d && d.taggar != null) {
     const tf = taggarFel(d.taggar, sprak);
     if (tf) return tf;
@@ -1688,7 +1681,7 @@ export function inmatningsfel(d, sprak = "sv") {
     if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return "En anteckning har text, och ingen längd.";
     const text = str(d.text);
     if (!text) return felord("anteckningSaknarText", sprak);
-    if (text.length > MAX_BIBLIOTEKTEXT) return felord("textLangd", sprak, { n: text.length, max: MAX_BIBLIOTEKTEXT });
+    if (text.length > MAX_BIBLIOTEKTEXT) return `Texten är ${text.length} tecken. Taket är ${MAX_BIBLIOTEKTEXT}.`;
     return null;
   }
 
@@ -1718,9 +1711,9 @@ export function inmatningsfel(d, sprak = "sv") {
   if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return "En länk har en adress, och ingen längd.";
   const url = str(d.url);
   if (!url) return felord("lankSaknarAdress", sprak);
-  if (!/^https?:/.test(url)) return felord("adressHttp", sprak);
+  if (!/^https?:/.test(url)) return "Adressen ska börja med http eller https.";
   if (!ADRESSFORM.test(url)) return felord("adressOlaslig", sprak);
-  if (url.length > MAX_BIBLIOTEKURL) return felord("adressLangd", sprak, { n: url.length, max: MAX_BIBLIOTEKURL });
+  if (url.length > MAX_BIBLIOTEKURL) return `Adressen är ${url.length} tecken. Taket är ${MAX_BIBLIOTEKURL}.`;
   // ⛔ KÄLLAN HÄRLEDS, DEN VÄLJS INTE (0.128.0, regel 2). En `kalla` som inte är den adressen ger är ett fel, så att en klient inte kan sätta Spotifys märke på en annan adress.
   if ("kalla" in d && d.kalla != null && d.kalla !== lankKalla(url)) {
     return `Källan "${String(d.kalla)}" stämmer inte med adressen, som är "${lankKalla(url)}". Källan härleds ur adressen och väljs inte.`;

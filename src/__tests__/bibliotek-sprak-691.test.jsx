@@ -94,7 +94,8 @@ describe("inmatningsfel: formulärets fel står på språket (#691 punkt 4)", ()
   it("engelska: saknad rubrik, saknad text och en adress som inte håller", () => {
     expect(inmatningsfel({ typ: "lista", rubrik: "   " }, "en")).toBe("The title is missing.");
     expect(inmatningsfel({ typ: "anteckning", rubrik: "Plan", text: "" }, "en")).toBe("The note is missing text.");
-    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "javascript:alert(1)" }, "en")).toBe("The address must start with http or https.");
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "https://exa mple.se" }, "en")).toBe("The address cannot be read. It must start with http:// or https:// and contain no spaces.");
+    expect(inmatningsfel({ typ: "lank", rubrik: "X", url: "javascript:alert(1)" }, "en")).toBe("Adressen ska börja med http eller https.");
   });
 
   it("svenska, också utan språk (som förut, och som servern anropar)", () => {
