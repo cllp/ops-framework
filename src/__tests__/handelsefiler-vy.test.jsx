@@ -74,6 +74,13 @@ describe("OpsHandelsefiler", () => {
     expect(screen.getByText(/hör bara till händelsen/)).toBeInTheDocument();
   });
 
+  it("⛔ säger på engelska att filerna hör till händelsen, för den som valt engelska (cllp/lifehub.app#1457)", async () => {
+    const { kalla } = bygg();
+    render(<OpsHandelsefiler kalla={kalla} jag={KIM} kanLaggaTill sprak="en" />);
+    expect(await screen.findByText("Files added here belong only to the event.")).toBeInTheDocument();
+    expect(screen.queryByText(/hör bara till/)).toBeNull();
+  });
+
   it("Ladda upp finns för den som får lägga till, och inte för en läsare eller en icke-medlem", async () => {
     const { kalla } = bygg({ poster: [post("a", "Biljett")] });
     const { unmount } = render(<OpsHandelsefiler kalla={kalla} jag={KIM} kanLaggaTill />);

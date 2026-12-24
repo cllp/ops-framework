@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { definierade, forvalda } from "../lib/ord.js";
+import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { beskrivObjektbibliotek } from "../lib/bibliotek.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsBibliotek } from "./OpsBibliotek.jsx";
@@ -74,7 +74,7 @@ export function OpsPlatsfiler(props) {
 }
 
 /**
- * Det som skiljer ett slag från ett annat: hur appen bygger källan, meningen under "Inga filer än." och attributet sektionen bär (`data-handelsefiler`
+ * Det som skiljer ett slag från ett annat: hur appen bygger källan, ordet för meningen under "Inga filer än." och attributet sektionen bär (`data-handelsefiler`
  * är kvar som i 0.121.0, så att inget som letar efter det tappar det).
  * @type {Record<"handelse" | "arende", { plats: string, bygg: string, tom: string }>}
  */
@@ -82,17 +82,17 @@ const SLAG = {
   handelse: {
     plats: "en händelses plats",
     bygg: "createBibliotekskalla med groupId: handelseBibliotek(groupId, handelseId)",
-    tom: "Filer som läggs till här hör bara till händelsen.",
+    tom: "tomHandelse",
   },
   arende: {
     plats: "ett ärendes plats",
     bygg: "createBibliotekskalla med groupId: arendeBibliotek(groupId, inkorgspostens id)",
-    tom: "Filer som läggs till här hör bara till ärendet.",
+    tom: "tomArende",
   },
 };
 
 /** @param {any} p */
-function PlatsfilerRitad({ slag: kravtSlag, kalla, jag, kanLaggaTill, rubrik, laddaUppEtikett, grupper, onDela, filUrl, hamtaAdress, hamtaFil, onFyllLjud, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, delningar, delningGruppdel, gruppnamn, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank }) {
+function PlatsfilerRitad({ slag: kravtSlag, sprak, kalla, jag, kanLaggaTill, rubrik, laddaUppEtikett, grupper, onDela, filUrl, hamtaAdress, hamtaFil, onFyllLjud, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, delningar, delningGruppdel, gruppnamn, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank }) {
   const rubrikId = useId();
   const [vald, setVald] = useState(/** @type {any} */ (null));
   const [skapar, setSkapar] = useState(/** @type {"fil" | null} */ (null));
@@ -139,7 +139,7 @@ function PlatsfilerRitad({ slag: kravtSlag, kalla, jag, kanLaggaTill, rubrik, la
       </div>
       <OpsBibliotek
         inbaddad
-        tomText={SLAG[objekt.slag].tom}
+        tomText={ordet(ORD_OPSPLATSFILER, SLAG[objekt.slag].tom, sprak)}
         kalla={kalla}
         jag={jag}
         vald={vald}
@@ -188,4 +188,6 @@ function PlatsfilerRitad({ slag: kravtSlag, kalla, jag, kanLaggaTill, rubrik, la
 export const ORD_OPSPLATSFILER = {
   rubrik: { sv: "Filer", en: "Files" },
   laddaUppEtikett: { sv: "Ladda upp", en: "Upload" },
+  tomHandelse: { sv: "Filer som läggs till här hör bara till händelsen.", en: "Files added here belong only to the event." },
+  tomArende: { sv: "Filer som läggs till här hör bara till ärendet.", en: "Files added here belong only to the case." },
 };
