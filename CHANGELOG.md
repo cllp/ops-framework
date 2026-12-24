@@ -9,6 +9,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.346.0
+
+- `OpsGruppSida` tar `medlemslista`: appens egen medlemslista ritas på medlemmarnas plats och sidan ritar då inte sin (cllp/lifehub.app#1552).
+- `OpsMedlemslista`: raderna tar `avatarTillagg`, så att online-pricken sitter på bilden.
+- Den kompakta agentraden ritar ingen grå punkt längre. En punkt syns bara när en status är känd (arbetar eller väckt).
+
+Bibliotekets fel som en person kan möta följer valt språk (#691 punkt 4). `inmatningsfel`, filprövningen och `filadressFel` tar `sprak`. Med engelska valt står till exempel "The title is missing." i stället för "Rubriken saknas.". Fel till utvecklaren står kvar på svenska. Förvalet är svenska. Del av cllp/lifehub.app#1676.
+
 ## 0.345.0
 
 Kompakt medlemsrad, räknartext och detaljvy för person och AI-agent i gruppens medlemmar (cllp/lifehub.app#1552 skiva 1). Raden har ingen utfälld växel. Räknaren säger till exempel "2 personer · 2 AI". Ett tryck öppnar detaljen. API-nycklar ritas inte som medlemmar. Befintliga `OpsMedlemsrad` och `OpsMedlemmar` är oförändrade om appen inte väljer det nya.
