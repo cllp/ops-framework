@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.347.0
+
+Kalenderns svenska ord som stod kvar på engelska följer nu det valda språket: tipset i sidokolumnen, dagpanelen, snabbtitten, appraden, veckovalet och knappen Idag i `OpsCalendar`, hela `OpsKalendrar` (rubriker, hjälptexter, formulär, felmeddelande och skärmläsarnamn), och i `OpsAppShell` kalenderraden och kalenderväljaren i Ny händelse samt raden Spela in. Appens, gruppens och kalendrarnas namn översätts inte. Svenska texter är oförändrade. Också `OpsSkapaPanel` ("Skapas i") och `OpsSkapaI` (rubrik, Avbryt och tomtext) följer språket, och appens egna ord går före. `byggGruppkalender` och `byggMinKalender` tar `sprak` för felen som Hantera kalendrar visar (förval svenska, ordagrant som förut). En ny gruppkalender går att skapa med appen på engelska: namnet sparas som svenska, som är reserven, i stället för att byggaren kastar. Del av cllp/lifehub.app#1457.
+
+TALK: ikonen på agentens knapp och på Fortsätt med krymper inte längre till en prick när namnet är långt. Namnet kortas i stället. Del av cllp/lifehub.app#1703.
+
 ## 0.346.0
 
 - `OpsGruppSida` tar `medlemslista`: appens egen medlemslista ritas på medlemmarnas plats och sidan ritar då inte sin (cllp/lifehub.app#1552).
