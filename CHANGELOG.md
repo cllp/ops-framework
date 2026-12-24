@@ -9,6 +9,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.345.0
+
+Kompakt medlemsrad, räknartext och detaljvy för person och AI-agent i gruppens medlemmar (cllp/lifehub.app#1552 skiva 1). Raden har ingen utfälld växel. Räknaren säger till exempel "2 personer · 2 AI". Ett tryck öppnar detaljen. API-nycklar ritas inte som medlemmar. Befintliga `OpsMedlemsrad` och `OpsMedlemmar` är oförändrade om appen inte väljer det nya.
+
+`ordnaEfter` och `normaliseraTaggar` finns nu också i `ops-framework/node`, samma funktioner som i huvudingången, så servern kan ordna kort och skriva taggar utan att dra in React. Rättar cllp/ops-framework#772.
+
+Toppradens mätning sätter bara state när antal, bredd eller tak faktiskt ändras. Förut kunde `useToppradRyms` gå i en slinga (React #185) när raden mättes, och `huvudmeny-matt --bevisa` kraschade i bevis 4. Rättar cllp/ops-framework#729.
+
 ## 0.344.0
 
 Saknas en sökväg läser `useCollection` och `useLiveCollection` inget: inga rader, inget fel, och de laddar inte. Förut kastade Firestore och hela sidan gick sönder. Minnesadaptern nekar nu en tom sökväg som Firestore gör, så att ett prov ser felet. Rättar cllp/lifehub.app#1661.
