@@ -3,6 +3,7 @@ import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsPill } from "./OpsPill.jsx";
+import { agentVakenLage } from "../lib/agentvaken.js";
 import { OpsAgentVaken } from "./OpsAgentVaken.jsx";
 
 /**
@@ -14,6 +15,7 @@ const ORD_OPSMEDLEMSRAD = {
   agare: { sv: "Ägare", en: "Owner" },
   admin: { sv: "Admin", en: "Admin" },
   gast: { sv: "Gäst", en: "Guest" },
+  medlem: { sv: "Medlem", en: "Member" },
   konto: { sv: "Konto", en: "Account" },
   avstangd: { sv: "Avstängd", en: "Off" },
 };
@@ -49,15 +51,19 @@ const ORD_OPSMEDLEMSRAD = {
  * @param {unknown} [props.agentDok] (cllp/lifehub.app#1543 skiva a) Agentens statusdokument. Samma källa som chattens statusrad.
  * @param {boolean} [props.agentVackt] Sant bara när väckningen är känd. Utelämnad: ingen svag punkt.
  * @param {string} [props.sprak] Språket för förvalen. Utelämnat: `useOpsSprak()`.
- * @param {{ ai?: string, agare?: string, admin?: string, gast?: string, konto?: string, avstangd?: string }} [props.etiketter]
+ * @param {{ ai?: string, agare?: string, admin?: string, gast?: string, medlem?: string, konto?: string, avstangd?: string }} [props.etiketter]
+ * @param {boolean} [props.kompakt] (cllp/lifehub.app#1552) Personens roll står under namnet, utan piller. Agenten behåller pillret AI.
+ *   Utelämnad: raden är som förut, med piller för Ägare, Admin och Gäst.
  */
-export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritasSomAgent, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, utseende, avatarTillagg, agentDok = null, agentVackt = false, sprak, etiketter }) {
+export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritasSomAgent, konto = false, roll, undertext, avstangd = false, laddar = false, saknas = false, utseende, avatarTillagg, agentDok = null, agentVackt = false, sprak, etiketter, kompakt = false }) {
   const sprakKontext = useOpsSprak();
   const t = { ...forvalda(ORD_OPSMEDLEMSRAD, sprak ?? sprakKontext), ...definierade(etiketter ?? {}) };
   // Märket och pillret AI följer ritningen; namnet och agentens läge följer `agent`.
   const marke = agent || ritasSomAgent === true;
   const avatar = <OpsIdentity name={name} seed={seed} imageUrl={imageUrl || undefined} icon={icon} size="medlem" rund={!marke} agent={marke} utseende={utseende} />;
-  const harUnder = undertext !== undefined && undertext !== null && undertext !== "" && undertext !== false;
+  const rollUnder = kompakt && !agent ? (roll === "agare" ? t.agare : roll === "admin" ? t.admin : roll === "gast" ? t.gast : t.medlem) : "";
+  const under = undertext !== undefined && undertext !== null && undertext !== "" && undertext !== false ? undertext : rollUnder;
+  const harUnder = Boolean(under);
   return (
     <span className="flex min-w-0 flex-1 items-center gap-3" data-medlemsrad-form="">
       {avatarTillagg ? (
@@ -70,13 +76,21 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritas
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
-          {agent ? (
+          {agent && !kompakt ? (
             <span
               className={cx("min-w-0 text-etikett", laddar || avstangd ? "text-ink-muted" : "text-ink")}
               data-namn-saknas={saknas && !laddar ? "" : undefined}
               data-namn-laddas={laddar ? "" : undefined}
             >
               <OpsAgentVaken namn={name} dok={agentDok} vackt={agentVackt} sprak={sprak} />
+            </span>
+          ) : agent ? (
+            <span
+              className={cx("min-w-0 truncate text-etikett", laddar || avstangd ? "text-ink-muted" : "text-ink")}
+              data-namn-saknas={saknas && !laddar ? "" : undefined}
+              data-namn-laddas={laddar ? "" : undefined}
+            >
+              {name}
             </span>
           ) : (
             <span
@@ -97,17 +111,17 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritas
               <OpsPill tone="neutral" size="liten">{t.konto}</OpsPill>
             </span>
           ) : null}
-          {roll === "agare" ? (
+          {!kompakt && roll === "agare" ? (
             <span className="shrink-0" data-pill="agare">
               <OpsPill tone="success" size="liten">{t.agare}</OpsPill>
             </span>
           ) : null}
-          {roll === "admin" ? (
+          {!kompakt && roll === "admin" ? (
             <span className="shrink-0" data-pill="admin">
               <OpsPill tone="neutral" size="liten">{t.admin}</OpsPill>
             </span>
           ) : null}
-          {roll === "gast" ? (
+          {!kompakt && roll === "gast" ? (
             <span className="shrink-0" data-pill="gast">
               <OpsPill tone="neutral" size="liten">{t.gast}</OpsPill>
             </span>
@@ -118,12 +132,23 @@ export function OpsMedlemsrad({ name, seed, imageUrl, icon, agent = false, ritas
             </span>
           ) : null}
         </span>
-        {harUnder ? (
-          <span className="truncate text-liten text-ink-muted" data-medlemsrad-under="">
-            {undertext}
+        {harUnder || (kompakt && agent) ? (
+          <span className="flex min-w-0 items-center gap-1.5 text-liten text-ink-muted" data-medlemsrad-under="">
+            {kompakt && agent ? <KompaktAgentpunkt namn={name} dok={agentDok} vackt={agentVackt} /> : null}
+            {harUnder ? <span className="min-w-0 truncate">{under}</span> : null}
           </span>
         ) : null}
       </span>
     </span>
   );
+}
+
+/**
+ * Punkten på den kompakta agentraden, samma läge som #1543. Skissen för #1552 ritar också en grå punkt när agenten vilar.
+ * @param {{ namn: string, dok: unknown, vackt: boolean }} p
+ */
+function KompaktAgentpunkt({ namn, dok, vackt }) {
+  const lage = agentVakenLage({ dok, vackt }).lage;
+  const farg = lage === "arbetar" ? "bg-success" : lage === "vackt" ? "bg-success/40" : "bg-ink-muted";
+  return <span role="img" aria-label={namn} data-agent-vaken-punkt={lage} className={cx("size-2 shrink-0 rounded-full", farg)} />;
 }

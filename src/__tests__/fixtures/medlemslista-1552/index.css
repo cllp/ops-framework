@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "../../../../tokens/tokens.css";
+@source "../../../components";
+@source "./";
+
+html, body, #rot {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
