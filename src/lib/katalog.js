@@ -46,6 +46,7 @@
 import { GRUPPKULOR_FORM } from "./gruppfarg.js";
 import { SLAGPLATSER } from "./slag.js";
 import { byggNamn, text } from "./sprak.js";
+import { ordet } from "./ord.js";
 
 /**
  * Fälten en kategori får bära. Allt annat avvisas.
@@ -232,6 +233,44 @@ export function slugUrNamn(namn, max) {
 }
 
 /**
+ * De av `byggKategori`s fel en person kan möta i Hantera kalendrar, på svenska och engelska (cllp/lifehub.app#1457). Förvalet är svenska,
+ * ordagrant som förut. Resten (id, groupId, faser, textnycklar) är fel till utvecklaren och står kvar på svenska. Fältnamnen är data.
+ * @type {import("./ord.js").Ordbok}
+ */
+const ORD_KATALOGFEL = {
+  forFalt: { sv: '{falt} för "{id}"', en: '{falt} for "{id}"' },
+  falten: { sv: "fälten", en: "the fields" },
+  okanda: {
+    sv: 'känns inte igen. En kategori bär {falt}. Är det text som ska visas hör den hemma i texter, alltså texter: { {forsta}: { sv: "..." } }, och där följer den med i stället för att försvinna.',
+    en: 'are not recognised. A category carries {falt}. Text that is to be shown belongs in texter, that is texter: { {forsta}: { sv: "..." } }, where it is kept instead of disappearing.',
+  },
+  namn: { sv: "namn", en: "name" },
+  svKravs: {
+    sv: "sv krävs. Svenska är reserven för alla andra språk, så ett namn utan svenska har ingenting att falla tillbaka på.",
+    en: "sv is required. Swedish is the fallback for every other language, so a name without Swedish has nothing to fall back on.",
+  },
+  farg: {
+    sv: "måste vara en palettplats ({platser}){kulor}, inte {varde}. En hex i konfigurationen följer inte med när mörkt läge eller en ny identitet kommer.",
+    en: "must be a palette slot ({platser}){kulor}, not {varde}. A hex value in the configuration does not follow dark mode or a new identity.",
+  },
+  ellerKulor: { sv: " eller en kulör, kulor:0 till kulor:359", en: " or a hue, kulor:0 to kulor:359" },
+  ikonKravs: {
+    sv: "krävs. En kategori utan ikon ritas som ett hål i en rad som har ikoner överallt annars.",
+    en: "is required. A category without an icon is drawn as a gap in a row that has icons everywhere else.",
+  },
+  ikonOkand: {
+    sv: "finns inte i tillåtelselistan ({lista}). Ett fritt namn blir en tom ruta i vyn, och en tom ruta ser ut som ett fel i appen i stället för ett fel i konfigurationen.",
+    en: "is not in the list of allowed icons ({lista}). A free name becomes an empty box in the view, and an empty box looks like a fault in the app rather than in the configuration.",
+  },
+  ochTill: { sv: "{lista} och {antal} till", en: "{lista} and {antal} more" },
+};
+
+/** @param {string} nyckel @param {string} sprak @param {Record<string, unknown>} [vard] @returns {string} */
+function katalogord(nyckel, sprak, vard = {}) {
+  return ordet(ORD_KATALOGFEL, nyckel, sprak).replace(/\{(\w+)\}/g, (/** @type {string} */ hel, /** @type {string} */ n) => (Object.hasOwn(vard, n) ? String(vard[n]) : hel));
+}
+
+/**
  * Bygger en kategori, eller kastar med skälet.
  *
  * ⛔ KASTAR I STÄLLET FÖR ATT LAGA. En kategori med okänd fas kunde fås att
@@ -240,7 +279,7 @@ export function slugUrNamn(namn, max) {
  * och inte data, samma regel som resten av ramverket.
  *
  * @param {Record<string, any>} d
- * @param {{ ikoner?: readonly string[], platser?: readonly number[], katalog?: string, textnycklar?: readonly string[], faser?: boolean, farger?: boolean, grupp?: boolean, kulorer?: boolean }} [config]
+ * @param {{ ikoner?: readonly string[], platser?: readonly number[], katalog?: string, textnycklar?: readonly string[], faser?: boolean, farger?: boolean, grupp?: boolean, kulorer?: boolean, sprak?: string }} [config] `sprak`: språket på de fel en person kan möta, förval svenska.
  *   `kulorer` (0.238.0, cllp/lifehub.app#882, förval `false`): färgen får också vara en KULÖR, `kulor:<grader>` (`GRUPPKULOR_FORM`),
  *   utöver platserna. Bara gruppkalendrarna, som väljer kulör sedan 0.238.0 och vars äldre toner (platserna 1 till 6) läses vidare.
  *   Slagpalettens kategorier har det inte: deras platser ska gå att skilja åt utan ord (`OpsFargval.jsx`, palettläget).
@@ -249,9 +288,11 @@ export function slugUrNamn(namn, max) {
  *   vid `KATEGORIFALT`.
  * @returns {Kategori}
  */
-export function byggKategori(d, { ikoner, platser = SLAGPLATSER, katalog = "katalog", textnycklar, faser = true, farger = true, grupp = true, kulorer = false } = {}) {
+export function byggKategori(d, { ikoner, platser = SLAGPLATSER, katalog = "katalog", textnycklar, faser = true, farger = true, grupp = true, kulorer = false, sprak = "sv" } = {}) {
+  const o = (/** @type {string} */ nyckel, /** @type {Record<string, unknown>} */ vard = {}) => katalogord(nyckel, sprak, vard);
   const var_ = (/** @type {string} */ falt, /** @type {string} */ skal) =>
     new Error(`${katalog}: ${falt} ${skal}`);
+  const forFalt = (/** @type {string} */ falt, /** @type {string} */ id_) => o("forFalt", { falt, id: id_ });
 
   const id = rensa(d && d.id);
   if (!id) throw var_("id", "krävs. Det är nyckeln varje rad i databasen pekar på.");
@@ -270,17 +311,15 @@ export function byggKategori(d, { ikoner, platser = SLAGPLATSER, katalog = "kata
    */
   const okanda = Object.keys(d && typeof d === "object" ? d : {}).filter((n) => !KATEGORIFALT.includes(n));
   if (okanda.length > 0) {
-    throw var_(
-      `fälten ${okanda.join(", ")} för "${id}"`,
-      `känns inte igen. En kategori bär ${KATEGORIFALT.join(", ")}. Är det text som ska visas hör den hemma i texter, alltså texter: { ${okanda[0]}: { sv: "..." } }, och där följer den med i stället för att försvinna.`,
-    );
+    throw var_(forFalt(`${o("falten")} ${okanda.join(", ")}`, id), o("okanda", { falt: KATEGORIFALT.join(", "), forsta: okanda[0] }));
   }
 
   let namn;
   try {
     namn = byggNamn(d.namn && typeof d.namn === "object" ? d.namn : { sv: rensa(d.namn) });
   } catch (fel) {
-    throw var_(`namn för "${id}"`, fel instanceof Error ? fel.message.replace(/^byggNamn: /, "") : String(fel));
+    // `byggNamn` har ett enda fel: svenska saknas.
+    throw var_(forFalt(o("namn"), id), fel instanceof Error && !fel.message.startsWith("byggNamn: sv krävs") ? fel.message : o("svKravs"));
   }
 
   /*
@@ -309,19 +348,14 @@ export function byggKategori(d, { ikoner, platser = SLAGPLATSER, katalog = "kata
   const kulor = kulorer && typeof d.farg === "string" && GRUPPKULOR_FORM.test(d.farg) ? d.farg : null;
   const farg = kulor ?? Number(d.farg);
   if (farger && kulor === null && !platser.includes(/** @type {number} */ (farg))) {
-    throw var_(
-      `farg för "${id}"`,
-      `måste vara en palettplats (${platser.join(", ")})${kulorer ? " eller en kulör, kulor:0 till kulor:359" : ""}, inte ${JSON.stringify(d.farg)}. En hex i konfigurationen följer inte med när mörkt läge eller en ny identitet kommer.`,
-    );
+    throw var_(forFalt("farg", id), o("farg", { platser: platser.join(", "), kulor: kulorer ? o("ellerKulor") : "", varde: JSON.stringify(d.farg) }));
   }
 
   const ikon = rensa(d.ikon);
-  if (!ikon) throw var_(`ikon för "${id}"`, "krävs. En kategori utan ikon ritas som ett hål i en rad som har ikoner överallt annars.");
+  if (!ikon) throw var_(forFalt("ikon", id), o("ikonKravs"));
   if (ikoner && !ikoner.includes(ikon)) {
-    throw var_(
-      `ikon "${ikon}" för "${id}"`,
-      `finns inte i tillåtelselistan (${ikoner.length > 20 ? `${ikoner.slice(0, 20).join(", ")} och ${ikoner.length - 20} till` : ikoner.join(", ")}). Ett fritt namn blir en tom ruta i vyn, och en tom ruta ser ut som ett fel i appen i stället för ett fel i konfigurationen.`,
-    );
+    const lista = ikoner.length > 20 ? o("ochTill", { lista: ikoner.slice(0, 20).join(", "), antal: ikoner.length - 20 }) : ikoner.join(", ");
+    throw var_(forFalt(`ikon "${ikon}"`, id), o("ikonOkand", { lista }));
   }
 
   /*

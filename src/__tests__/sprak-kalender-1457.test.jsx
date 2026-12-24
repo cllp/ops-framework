@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { OpsAppShell, useOppnaSkapa } from "../components/OpsAppShell.jsx";
 import { OpsCalendar } from "../components/OpsCalendar.jsx";
 import { OpsKalendrar } from "../components/OpsKalendrar.jsx";
+import { OpsSkapaI } from "../components/OpsSkapaI.jsx";
+import { OpsSkapaPanel } from "../components/OpsSkapaPanel.jsx";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
 import { byggGruppkalender, byggMinKalender } from "../lib/kalendrar.js";
 
@@ -162,5 +164,103 @@ describe("TALK: agentens ikon krymper inte (#1703)", () => {
     const knapp = screen.getByRole("button", { name: "Ekonomiassistenten för hela koncernen" });
     expect(knapp.querySelector("[data-talk-valikon]")?.classList.contains("shrink-0")).toBe(true);
     expect(knapp.querySelector("span.truncate")).not.toBeNull();
+  });
+});
+
+describe("Skapa-panelen och Skapa i på det valda språket (#1457)", () => {
+  const panel = (/** @type {any} */ extra = {}) => (
+    <OpsSkapaPanel titel="T" onTillbaka={vi.fn()} skapasI="Alfa AB" onByt={vi.fn()} {...extra}>
+      <p>x</p>
+    </OpsSkapaPanel>
+  );
+  const valjare = (/** @type {any} */ extra = {}) => <OpsSkapaI open onOpenChange={vi.fn()} onValj={vi.fn()} {...extra} />;
+
+  it.each([
+    ["sv", "Skapas i: Alfa AB", "Skapa i", "Avbryt", "Inga destinationer tillgängliga."],
+    ["en", "Created in: Alfa AB", "Create in", "Cancel", "No destinations available."],
+  ])("%s", (sprak, rad, rubrik, avbryt, tom) => {
+    medSprak(sprak, panel());
+    expect(screen.getByRole("button", { name: rad })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: avbryt })).toBeInTheDocument();
+    cleanup();
+    medSprak(sprak, valjare());
+    expect(screen.getByRole("heading", { name: rubrik })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: avbryt })).toBeInTheDocument();
+    expect(screen.getByText(tom)).toBeInTheDocument();
+  });
+
+  it("appens egna ord går före", () => {
+    medSprak("en", panel({ skapasIEtikett: "Hos", avbrytEtikett: "Nej" }));
+    expect(screen.getByRole("button", { name: "Hos: Alfa AB" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nej" })).toBeInTheDocument();
+    cleanup();
+    medSprak("en", valjare({ rubrik: "Välj", avbrytEtikett: "Nej", tomText: "Tomt" }));
+    expect(screen.getByRole("heading", { name: "Välj" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nej" })).toBeInTheDocument();
+    expect(screen.getByText("Tomt")).toBeInTheDocument();
+  });
+});
+
+describe("felen ur kalenderbyggarna (#1457)", () => {
+  const g = { id: "board", namn: { sv: "Styrelsen" }, farg: 1, ikon: "kalender", ordning: 0, groupId: "g", arkiverad: false, texter: {}, forvald: false, iFlodet: false };
+  const m = { id: "eget", namn: "Eget", farg: 1, ikon: "kalender", ordning: 0, forvald: false, iFlodet: false, arkiverad: false };
+  const fel = (/** @type {() => unknown} */ f) => {
+    try {
+      f();
+    } catch (e) {
+      return /** @type {Error} */ (e).message;
+    }
+    return null;
+  };
+  const fall = [
+    () => [byggGruppkalender, { ...g, farg: 99 }],
+    () => [byggGruppkalender, { ...g, namn: { en: "a" } }],
+    () => [byggGruppkalender, { ...g, ikon: "" }],
+    () => [byggMinKalender, { ...m, namn: "" }],
+    () => [byggMinKalender, { ...m, namn: "a".repeat(500) }],
+    () => [byggMinKalender, { ...m, forvald: "ja" }],
+  ].map((f) => /** @type {[(d: any, sprak?: string) => unknown, any]} */ (f()));
+
+  it("utan språk och på svenska är de ordagrant som förut", () => {
+    const forr = [
+      "gruppkalendrar: farg för \"board\" måste vara en palettplats (1, 2, 3, 4, 5, 6) eller en kulör, kulor:0 till kulor:359, inte 99. En hex i konfigurationen följer inte med när mörkt läge eller en ny identitet kommer.",
+      "gruppkalendrar: namn för \"board\" sv krävs. Svenska är reserven för alla andra språk, så ett namn utan svenska har ingenting att falla tillbaka på.",
+      "gruppkalendrar: ikon för \"board\" krävs. En kategori utan ikon ritas som ett hål i en rad som har ikoner överallt annars.",
+      "minaKalendrar: namn för \"eget\" krävs. En kalender utan namn går inte att välja i filtret.",
+      "minaKalendrar: namn för \"eget\" är 500 tecken, taket är 80.",
+      "minaKalendrar: forvald för \"eget\" måste vara true eller false, inte \"ja\"."
+];
+    expect(fall.map(([bygg, d]) => fel(() => bygg(d)))).toEqual(forr);
+    expect(fall.map(([bygg, d]) => fel(() => bygg(d, "sv")))).toEqual(forr);
+  });
+
+  it("på engelska finns ingen svensk mening kvar", () => {
+    for (const [bygg, d] of fall) expect(fel(() => bygg(d, "en"))).not.toMatch(/ för | krävs|måste|tecken|Det är|En kalender/);
+  });
+
+  it("Hantera kalendrar visar felet på engelska", async () => {
+    const user = userEvent.setup();
+    const onSpara = vi.fn();
+    medSprak(
+      "en",
+      <OpsKalendrar groupId={G} gruppNamn="Alfa AB" kanAndraGruppens gruppens={[{ ...gk("Board"), ikon: "nope" }]} mina={[]} onSparaGruppens={onSpara} onSparaMina={vi.fn()} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Edit Board" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(screen.getByRole("alert")).toHaveTextContent('ikon "nope" for "board" is not in the list of allowed icons');
+    expect(onSpara).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["en", "New calendar", "Name", "Create calendar", { sv: "Board" }],
+    ["sv", "Ny kalender", "Namn", "Skapa kalender", { sv: "Board" }],
+  ])("en ny gruppkalender går att skapa (%s): svenskan är reserven", async (sprak, ny, namn, skapa, forvantat) => {
+    const user = userEvent.setup();
+    const onSpara = vi.fn();
+    medSprak(sprak, <OpsKalendrar groupId={G} gruppNamn="Alfa AB" kanAndraGruppens gruppens={[]} mina={[]} onSparaGruppens={onSpara} onSparaMina={vi.fn()} />);
+    await user.click(screen.getAllByRole("button", { name: ny })[0]);
+    await user.type(screen.getByRole("textbox", { name: namn }), "Board");
+    await user.click(screen.getByRole("button", { name: skapa }));
+    expect(onSpara.mock.calls[0]?.[0][0].namn).toEqual(forvantat);
   });
 });

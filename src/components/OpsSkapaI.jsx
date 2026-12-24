@@ -1,7 +1,16 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { forvalda } from "../lib/ord.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
 import { BockIkon } from "./icons.jsx";
 import { radKlass } from "../lib/radKlass.js";
+
+/** Väljarens egna ord. Appens ord går före. */
+const ORD = {
+  rubrik: { sv: "Skapa i", en: "Create in" },
+  avbryt: { sv: "Avbryt", en: "Cancel" },
+  tom: { sv: "Inga destinationer tillgängliga.", en: "No destinations available." },
+};
 
 /**
  * "Skapa i": appens egna mål för det som skapas (0.31.0; utan grupper sedan 0.35.0).
@@ -33,9 +42,9 @@ import { radKlass } from "../lib/radKlass.js";
  * @param {string | null} [props.valdSektion] (0.37.0) Sektionen den valda raden står i. Utelämnad: bara id jämförs, som förut.
  * @param {(id: string, sektionId: string) => void} props.onValj
  * @param {ReadonlyArray<{ id: string, rubrik: string, poster: ReadonlyArray<{ id: string, namn: string, ikon?: import("react").ReactNode }> }>} [props.sektioner]
- * @param {string} [props.rubrik] Förval "Skapa i".
- * @param {string} [props.avbrytEtikett] Förval "Avbryt".
- * @param {string} [props.tomText]
+ * @param {string} [props.rubrik] Förval "Skapa i" eller "Create in" efter appens språk.
+ * @param {string} [props.avbrytEtikett] Förval "Avbryt" eller "Cancel" efter appens språk.
+ * @param {string} [props.tomText] Förval "Inga destinationer tillgängliga." eller "No destinations available."
  */
 export function OpsSkapaI({
   open,
@@ -44,10 +53,12 @@ export function OpsSkapaI({
   valdSektion,
   onValj,
   sektioner = [],
-  rubrik = "Skapa i",
-  avbrytEtikett = "Avbryt",
-  tomText = "Inga destinationer tillgängliga.",
+  rubrik,
+  avbrytEtikett,
+  tomText,
 }) {
+  const sprak = useOpsSprak();
+  const o = forvalda(ORD, sprak);
   const tom = sektioner.every((s) => s.poster.length === 0);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -61,7 +72,7 @@ export function OpsSkapaI({
           )}
         >
           <div className="px-4 py-3">
-            <Dialog.Title className="m-0 text-rubrik text-ink">{rubrik}</Dialog.Title>
+            <Dialog.Title className="m-0 text-rubrik text-ink">{rubrik ?? o.rubrik}</Dialog.Title>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-2 py-2">
             {sektioner.map((s) => (
@@ -83,11 +94,11 @@ export function OpsSkapaI({
                 </ul>
               </section>
             ))}
-            {tom ? <p className="m-0 px-3 py-6 text-center text-etikett text-ink-muted">{tomText}</p> : null}
+            {tom ? <p className="m-0 px-3 py-6 text-center text-etikett text-ink-muted">{tomText ?? o.tom}</p> : null}
           </div>
           <div className="flex justify-end px-2 py-2">
             <Dialog.Close className="inline-flex min-h-11 cursor-pointer items-center rounded-base px-4 text-etikett font-medium text-ink-secondary transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
-              {avbrytEtikett}
+              {avbrytEtikett ?? o.avbryt}
             </Dialog.Close>
           </div>
         </Dialog.Content>

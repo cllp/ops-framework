@@ -90,7 +90,7 @@ export function OpsKalendrar({ gruppens, mina, groupId, kanAndraGruppens, onSpar
         lasText={o.lasText}
         sprak={sprak}
         // ⛔ En rad som bär ett avvecklat fält (en kalender sparad före 0.129.0, skickad hit ovaliderad) ska gå att spara: fältet släpps här, inte först av skrivvägen som vägrar det.
-        bygg={(r) => byggGruppkalender({ ...utanAvvecklade(r), groupId })}
+        bygg={(r) => byggGruppkalender({ ...utanAvvecklade(r), groupId }, sprak)}
         onSpara={onSparaGruppens}
       />
       <Sektion
@@ -102,7 +102,7 @@ export function OpsKalendrar({ gruppens, mina, groupId, kanAndraGruppens, onSpar
         kanAndra
         lasText=""
         sprak={sprak}
-        bygg={(r) => byggMinKalender(r)}
+        bygg={(r) => byggMinKalender(r, sprak)}
         onSpara={onSparaMina}
         delning={delning}
       />
@@ -231,7 +231,10 @@ function Sektion({ slag, rubrik, hjalp, tomText, lista, kanAndra, lasText, sprak
       return;
     }
     const gammal = utkast.id ? lista.find((k) => k.id === utkast.id) : null;
-    const namnFalt = slag === "grupp" ? { ...(gammal && typeof gammal.namn === "object" ? gammal.namn : {}), [sprak]: namn } : namn;
+    // ⛔ SVENSKAN ÄR RESERVEN och krävs av byggaren: en ny gruppkalender som döps på engelska får namnet även på svenska, annars kastar
+    // `byggNamn` och kalendern går inte att skapa (cllp/lifehub.app#1457). Ett svenskt namn som redan finns rörs inte.
+    const tidigare = gammal && typeof gammal.namn === "object" ? gammal.namn : {};
+    const namnFalt = slag !== "grupp" ? namn : sprak !== "sv" && !tidigare.sv ? { sv: namn } : { ...tidigare, [sprak]: namn };
     /** @type {Record<string, any>} */
     const rad = gammal
       ? { ...utanAvvecklade(gammal), namn: namnFalt, farg: utkast.farg, ikon: utkast.ikon }

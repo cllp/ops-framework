@@ -44,6 +44,7 @@
 
 import { byggKategori, ID_FORM, KATEGORIFALT, katalognyckel, valjbara } from "./katalog.js";
 import { text } from "./sprak.js";
+import { ordet } from "./ord.js";
 import { STANDARD_TIDSZON } from "./format.js";
 import { GRUPPKULOR_FORM } from "./gruppfarg.js";
 import { KATALOGNAMN } from "./markeformer.js";
@@ -211,16 +212,47 @@ const rensa = (v) => (typeof v === "string" ? v.trim() : "");
  */
 
 /**
+ * Felen ur kalenderbyggarna på svenska och engelska (cllp/lifehub.app#1457): Hantera kalendrar visar dem. Förvalet är svenska, ordagrant som förut.
+ * @type {import("./ord.js").Ordbok}
+ */
+const ORD_KALENDERFEL = {
+  avvecklat: {
+    sv: 'fältet {falt} för "{id}" finns inte längre (0.129.0). Kalendern väljs på ärendet och inte via en etikett på kalendern. Skicka raden utan fältet.',
+    en: 'the field {falt} for "{id}" no longer exists (0.129.0). The calendar is chosen on the issue, not through a label on the calendar. Send the row without the field.',
+  },
+  boolean: { sv: "{var}: {falt} måste vara true eller false, inte {varde}.", en: "{var}: {falt} must be true or false, not {varde}." },
+  falt: { sv: '{falt} för "{id}"', en: '{falt} for "{id}"' },
+  minaOkanda: { sv: 'fälten {okanda} för "{id}" känns inte igen. En av mina kalendrar bär {falt}.', en: 'the fields {okanda} for "{id}" are not recognised. One of my calendars carries {falt}.' },
+  minaId: { sv: 'id "{id}" krävs och får bara innehålla små bokstäver, siffror, - och _.', en: 'id "{id}" is required and may only contain lower-case letters, digits, - and _.' },
+  minaNamn: { sv: 'namn för "{id}" krävs. En kalender utan namn går inte att välja i filtret.', en: 'name for "{id}" is required. A calendar without a name cannot be picked in the filter.' },
+  minaNamnLangd: { sv: 'namn för "{id}" är {antal} tecken, taket är {max}.', en: 'name for "{id}" is {antal} characters, the limit is {max}.' },
+  minaFarg: {
+    sv: 'farg för "{id}" måste vara en kulör, kulor:0 till kulor:359, eller en äldre ton {toner}, inte {varde}.',
+    en: 'farg for "{id}" must be a hue, kulor:0 to kulor:359, or an older tone {toner}, not {varde}.',
+  },
+  minaIkon: {
+    sv: 'ikon "{ikon}" för "{id}" är inte ett ikonnamn: små bokstäver, siffror, - och _, högst {max} tecken, till exempel {exempel} eller ett namn ur ikonkatalogen som music.',
+    en: 'ikon "{ikon}" for "{id}" is not an icon name: lower-case letters, digits, - and _, at most {max} characters, for example {exempel} or a name from the icon catalogue such as music.',
+  },
+  minaOrdning: { sv: 'ordning för "{id}" måste vara ett heltal.', en: 'ordning for "{id}" must be a whole number.' },
+};
+
+/** @param {string} nyckel @param {string} sprak @param {Record<string, unknown>} [vard] @returns {string} */
+function kalenderord(nyckel, sprak, vard = {}) {
+  return ordet(ORD_KALENDERFEL, nyckel, sprak).replace(/\{(\w+)\}/g, (/** @type {string} */ hel, /** @type {string} */ n) => (Object.hasOwn(vard, n) ? String(vard[n]) : hel));
+}
+
+/**
  * `forvald` och `iFlodet` som riktiga booleaner, eller kast.
  *
  * ⛔ KASTAR PÅ ALLT SOM INTE ÄR `true`, `false` ELLER UTELÄMNAT. En sträng "false" hade annars blivit sann i en
  * JavaScript-jämförelse och falsk i regeln (`is bool`), och då hade klienten trott att den sparat något regeln nekar.
  *
- * @param {unknown} v @param {string} falt @param {string} var_ @returns {boolean}
+ * @param {unknown} v @param {string} falt @param {string} id @param {string} var_ @param {string} sprak @returns {boolean}
  */
-function bool(v, falt, var_) {
+function bool(v, falt, id, var_, sprak) {
   if (v === undefined) return false;
-  if (typeof v !== "boolean") throw new Error(`${var_}: ${falt} måste vara true eller false, inte ${JSON.stringify(v)}.`);
+  if (typeof v !== "boolean") throw new Error(kalenderord("boolean", sprak, { var: var_, falt: kalenderord("falt", sprak, { falt, id }), varde: JSON.stringify(v) }));
   return v;
 }
 
@@ -232,15 +264,14 @@ function bool(v, falt, var_) {
  * släpper fältet ur gamla rader innan den kommer hit, så en rad som lästs ur databasen når aldrig det här felet.
  *
  * @param {Record<string, any>} d
+ * @param {string} [sprak] Språket felen skrivs på (cllp/lifehub.app#1457). Förval svenska.
  * @returns {Gruppkalender}
  */
-export function byggGruppkalender(d) {
+export function byggGruppkalender(d, sprak = "sv") {
   const { forvald, iFlodet, ...resten } = d && typeof d === "object" ? d : /** @type {Record<string, any>} */ ({});
   for (const falt of AVVECKLADE_KALENDERFALT) {
     if (resten[falt] !== undefined) {
-      throw new Error(
-        `gruppkalendrar: fältet ${falt} för "${String(resten.id)}" finns inte längre (0.129.0). Kalendern väljs på ärendet och inte via en etikett på kalendern. Skicka raden utan fältet.`,
-      );
+      throw new Error(`gruppkalendrar: ${kalenderord("avvecklat", sprak, { falt, id: String(resten.id) })}`);
     }
     // Ett `undefined` är "inte angivet" och passerar, men nyckeln ska inte följa med till `byggKategori`, som avvisar okända nycklar.
     delete resten[falt];
@@ -249,13 +280,13 @@ export function byggGruppkalender(d) {
    * ⛔ `fas` AVVISAS AV `byggKategori` (`faser: false`), SÅ DEN BEHÖVER INTE KONTROLLERAS HÄR. Det som tas bort nedan
    * är nyckeln `fas: null` som bygget alltid lägger till, inte ett värde någon skickat in.
    */
-  const bas = byggKategori(resten, { katalog: "gruppkalendrar", faser: false, platser: KALENDERFARGER, ikoner: KALENDERIKONER, kulorer: true });
+  const bas = byggKategori(resten, { katalog: "gruppkalendrar", faser: false, platser: KALENDERFARGER, ikoner: KALENDERIKONER, kulorer: true, sprak });
   const { fas: _fas, ...utanFas } = bas;
   const id = bas.id;
   return {
     .../** @type {Omit<Gruppkalender, "forvald" | "iFlodet">} */ (/** @type {unknown} */ (utanFas)),
-    forvald: bool(forvald, `forvald för "${id}"`, "gruppkalendrar"),
-    iFlodet: bool(iFlodet, `iFlodet för "${id}"`, "gruppkalendrar"),
+    forvald: bool(forvald, "forvald", id, "gruppkalendrar", sprak),
+    iFlodet: bool(iFlodet, "iFlodet", id, "gruppkalendrar", sprak),
   };
 }
 
@@ -376,20 +407,21 @@ function heltalEllerHeltalstext(v) {
  * Bygger en av mina kalendrar, eller kastar.
  *
  * @param {Record<string, any>} d
+ * @param {string} [sprak] Språket felen skrivs på (cllp/lifehub.app#1457). Förval svenska.
  * @returns {MinKalender}
  */
-export function byggMinKalender(d) {
+export function byggMinKalender(d, sprak = "sv") {
   const var_ = "minaKalendrar";
   const r = d && typeof d === "object" ? d : {};
   const okanda = Object.keys(r).filter((f) => !(/** @type {readonly string[]} */ (MINKALENDERFALT)).includes(f));
   const id = rensa(r.id);
-  if (okanda.length > 0) throw new Error(`${var_}: fälten ${okanda.join(", ")} för "${id}" känns inte igen. En av mina kalendrar bär ${MINKALENDERFALT.join(", ")}.`);
-  if (!ID_FORM.test(id)) throw new Error(`${var_}: id "${id}" krävs och får bara innehålla små bokstäver, siffror, - och _.`);
+  if (okanda.length > 0) throw new Error(`${var_}: ${kalenderord("minaOkanda", sprak, { okanda: okanda.join(", "), id, falt: MINKALENDERFALT.join(", ") })}`);
+  if (!ID_FORM.test(id)) throw new Error(`${var_}: ${kalenderord("minaId", sprak, { id })}`);
   const namn = rensa(r.namn);
-  if (!namn) throw new Error(`${var_}: namn för "${id}" krävs. En kalender utan namn går inte att välja i filtret.`);
-  if (namn.length > MAX_KALENDERNAMN) throw new Error(`${var_}: namn för "${id}" är ${namn.length} tecken, taket är ${MAX_KALENDERNAMN}.`);
+  if (!namn) throw new Error(`${var_}: ${kalenderord("minaNamn", sprak, { id })}`);
+  if (namn.length > MAX_KALENDERNAMN) throw new Error(`${var_}: ${kalenderord("minaNamnLangd", sprak, { id, antal: namn.length, max: MAX_KALENDERNAMN })}`);
   const farg = kalenderfargUt(r.farg);
-  if (farg === null) throw new Error(`${var_}: farg för "${id}" måste vara en kulör, kulor:0 till kulor:359, eller en äldre ton ${KALENDERFARGER.join(", ")}, inte ${JSON.stringify(r.farg)}.`);
+  if (farg === null) throw new Error(`${var_}: ${kalenderord("minaFarg", sprak, { id, toner: KALENDERFARGER.join(", "), varde: JSON.stringify(r.farg) })}`);
   const ikon = rensa(r.ikon);
   /*
    * ⛔ IKONEN PRÖVAS MOT REGLERNAS FORM, INTE MOT LISTAN (granskningen av PR 464). En ikon som en nyare version av ramverket lagt till i `KALENDERIKONER` finns inte i den här listan; hade
@@ -397,19 +429,19 @@ export function byggMinKalender(d) {
    * Den behålls, och ritas med reservikonen (`kalenderIkonKomponent`). Listan är det väljaren erbjuder, och reglerna prövar samma form som här (`ikonFormOk`).
    */
   if (!ikonFormOk(ikon)) {
-    throw new Error(`${var_}: ikon "${String(ikon).slice(0, 60)}" för "${id}" är inte ett ikonnamn: små bokstäver, siffror, - och _, högst ${MAX_KALENDERIKON} tecken, till exempel ${KALENDERIKONER[0]} eller ett namn ur ikonkatalogen som music.`);
+    throw new Error(`${var_}: ${kalenderord("minaIkon", sprak, { ikon: String(ikon).slice(0, 60), id, max: MAX_KALENDERIKON, exempel: KALENDERIKONER[0] })}`);
   }
   const ordning = r.ordning === undefined ? 0 : Number(r.ordning);
-  if (!Number.isInteger(ordning)) throw new Error(`${var_}: ordning för "${id}" måste vara ett heltal.`);
+  if (!Number.isInteger(ordning)) throw new Error(`${var_}: ${kalenderord("minaOrdning", sprak, { id })}`);
   return {
     id,
     namn,
     farg: /** @type {1|2|3|4|5|6|string} */ (farg),
     ikon,
     ordning,
-    forvald: bool(r.forvald, `forvald för "${id}"`, var_),
-    iFlodet: bool(r.iFlodet, `iFlodet för "${id}"`, var_),
-    arkiverad: bool(r.arkiverad, `arkiverad för "${id}"`, var_),
+    forvald: bool(r.forvald, "forvald", id, var_, sprak),
+    iFlodet: bool(r.iFlodet, "iFlodet", id, var_, sprak),
+    arkiverad: bool(r.arkiverad, "arkiverad", id, var_, sprak),
   };
 }
 
@@ -511,7 +543,7 @@ export function byggKalenderpost(d, config = {}) {
   if (beskrivning.length > MAX_POSTBESKRIVNING) throw new Error(`${var_}: beskrivning för "${id}" är ${beskrivning.length} tecken, taket är ${MAX_POSTBESKRIVNING}.`);
   const plats = rensa(r.plats);
   if (plats.length > MAX_POSTPLATS) throw new Error(`${var_}: plats för "${id}" är ${plats.length} tecken, taket är ${MAX_POSTPLATS}.`);
-  const heldag = bool(r.heldag, `heldag för "${id}"`, var_);
+  const heldag = bool(r.heldag, "heldag", id, var_, "sv");
   const form = heldag ? DATUMFORM : TIDPUNKTSFORM;
   const formText = heldag ? "YYYY-MM-DD (heldag)" : "YYYY-MM-DDTHH:MM";
   const start = rensa(r.start);
@@ -520,7 +552,7 @@ export function byggKalenderpost(d, config = {}) {
   if (!form.test(slut)) throw new Error(`${var_}: slut "${slut}" för "${id}" ska vara ${formText}.`);
   if (!giltigtDatum(start.slice(0, 10)) || !giltigtDatum(slut.slice(0, 10))) throw new Error(`${var_}: ett datum för "${id}" finns inte i kalendern (${start} till ${slut}).`);
   if (slut < start) throw new Error(`${var_}: slut ${slut} för "${id}" är före start ${start}.`);
-  return { id, kalenderId, titel, beskrivning, plats, start, slut, heldag, blockerar: bool(r.blockerar, `blockerar för "${id}"`, var_) };
+  return { id, kalenderId, titel, beskrivning, plats, start, slut, heldag, blockerar: bool(r.blockerar, "blockerar", id, var_, "sv") };
 }
 
 /**
