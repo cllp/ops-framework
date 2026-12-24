@@ -53,7 +53,7 @@ export function SieForhandsvisning({ hamta, sokvag, namn }) {
         if (kvar) setLage(tolkad.ok ? { lage: "klar", sie: tolkad.sie } : { lage: "text", blob });
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;

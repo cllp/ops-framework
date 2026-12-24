@@ -57,7 +57,7 @@ export function OfficeForhandsvisning({ hamta, sokvag, namn, sort }) {
         }
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;

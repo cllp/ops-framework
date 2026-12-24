@@ -1156,7 +1156,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
    */
   function laddaUppLjud(fil) {
     setRostFel("");
-    const prov = ljudfilFel(fil);
+    const prov = ljudfilFel(fil, sprak);
     if (prov) {
       setRostFel(prov);
       return;
@@ -1205,7 +1205,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
       ko.forstaNamn = "";
     }
     for (const fil of filer) {
-      const prov = filInmatningsfel({ namn: fil.name, mime: mimeForFil(fil.name, fil.type), byte: fil.size });
+      const prov = filInmatningsfel({ namn: fil.name, mime: mimeForFil(fil.name, fil.type), byte: fil.size }, sprak);
       if (prov) {
         ko.fel.push(lord("slappFelFil").replace("{namn}", fil.name).replace("{fel}", prov));
       } else {
@@ -1370,7 +1370,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
           // ⛔ Byt namn på en lista rör inte posterna (0.128.0): de skickas med som de är.
           ? { id: byter.id, typ: byter.typ, rubrik: namnUtkast, poster: Array.isArray(byter.poster) ? [...byter.poster] : [] }
           : { id: byter.id, typ: byter.typ, rubrik: namnUtkast, url: byter.url ?? "" };
-    const felNamn = inmatningsfel(inmatning);
+    const felNamn = inmatningsfel(inmatning, sprak);
     if (felNamn) {
       setNamnFel(felNamn);
       return;
@@ -2338,7 +2338,7 @@ function useFilAdresser(poster, vald, filUrl, hamtaAdress, paBegaran = false, be
         })
         .catch((e) => {
           if (!kvar) return;
-          setFel((f) => ({ ...f, [s]: filadressFel(e) }));
+          setFel((f) => ({ ...f, [s]: filadressFel(e, sprakRef.current) }));
         })
         .finally(() => {
           pagaende.current.delete(s);
@@ -3953,7 +3953,7 @@ function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLadd
    */
   async function sparaSomAnteckning(tolkad, rubrikAttSpara, id) {
     const inmatning = { typ: "anteckning", rubrik: rubrikAttSpara, text: tolkad.text, ...(id ? { id } : {}) };
-    const fel = inmatningsfel(inmatning);
+    const fel = inmatningsfel(inmatning, sprak);
     if (fel) {
       setFormfel(fel);
       return false;
@@ -4073,7 +4073,7 @@ function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLadd
           ? { typ, rubrik, poster: post && !skapar && Array.isArray(post.poster) ? [...post.poster] : [], ...(post && !skapar ? { id: post.id } : {}) }
           // ⛔ Omslaget skickas alltid, och `null` när det inte hör till adressen som sparas (0.128.0): det tar bort ett omslag som tillhörde en annan låt.
           : { typ, rubrik, url: nyUrl, bild: bildFor === nyUrl ? bild : null, ...(post && !skapar ? { id: post.id } : {}) };
-    const fel = inmatningsfel(inmatning);
+    const fel = inmatningsfel(inmatning, sprak);
     if (fel) {
       setFormfel(fel);
       return false;
@@ -4182,7 +4182,7 @@ function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLadd
               }
               // ⛔ EN .MD ÄR MARKDOWN OAVSETT VAD WEBBLÄSAREN SÄGER (0.209.0, #706): text/markdown, text/x-markdown eller ingenting. Bara när en ny post skapas blir den en anteckning; att byta fil på en filpost är som förut.
               const md = Boolean(skapar) && arMarkdownFilnamn(vald.name);
-              const fel = filInmatningsfel({ namn: vald.name, mime: md ? "text/markdown" : mimeForFil(vald.name, vald.type), byte: vald.size });
+              const fel = filInmatningsfel({ namn: vald.name, mime: md ? "text/markdown" : mimeForFil(vald.name, vald.type), byte: vald.size }, sprak);
               setMdFil(null);
               senasteMd.current = md ? vald : null;
               if (fel) {

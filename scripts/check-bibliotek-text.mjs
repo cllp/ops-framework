@@ -18,7 +18,7 @@
  * och 4 i `lib/biblioteklista.js` (`LISTRADTEXT.saknas`, `LISTRADTEXT.lista`, `LISTA_I_LISTA_TEXT`, `LISTA_FLYTT_TEXT`). Dessutom skrev
  * dialogen för en delad länk "Valid until" följt av en svensk månad, eftersom `ljudDatum` anropades utan språket. Taket var noll och vakten
  * grön hela tiden, för den mätte inte filerna där texten stod. Nu läser den alla tre, med taket noll för var och en. Sedan #691 läser den
- * också `lib/bibliotek.js`, med taket satt till antalet (se `FILER`).
+ * också `lib/bibliotek.js`, med taket satt till antalet (se `FILER`). Punkt 4 i #691 sänkte taket när `inmatningsfel` fick ordposter.
  *
  * ══ ⛔ ETT TAK SOM BARA FÅR SJUNKA ═══════════════════════════════════════
  *
@@ -67,11 +67,11 @@ export const FILER = [
   { fil: "src/lib/biblioteklista.js", tak: 0, golvJsx: 0, golvOrd: 8 },
   /*
    * ⛔ lib/bibliotek.js MED TAKET SATT TILL ANTALET (cllp/ops-framework#691). `ljudRubrik` stod här och gav "Röstinspelning" med engelska valt,
-   * och vakten läste inte filen. Filen bär också `inmatningsfel` och `postFel`, valideringen som servern och API:et använder, med sina svenska
-   * texter: de är ett eget arbete (#691, punkt 4), eftersom frågan följer med vilket språk ett fel från API:et ska ha. Taket är därför antalet
-   * mätt 2026-12-07 med `ljudRubrik` på ordpost, 84, och inte noll. Det FÅR BARA SJUNKA: en ny svensk text här gör vakten röd.
+   * och vakten läste inte filen. Punkt 4 (#691) flyttade `inmatningsfel`, `postFel` och filprövningens fel till ordposter. Kvar, mätt efter det:
+   * taggregexen (inte en text som visas), `beskrivObjektbibliotek` (orden i utvecklarfel), `anteckningsrubrikNu` (en sparad rubrik) och
+   * `kortRubrik`s reserv "Post". Taket FÅR BARA SJUNKA: en ny svensk text här gör vakten röd.
    */
-  { fil: "src/lib/bibliotek.js", tak: 84, golvJsx: 0, golvOrd: 10 },
+  { fil: "src/lib/bibliotek.js", tak: 7, golvJsx: 0, golvOrd: 10 },
 ];
 
 const SVENSKA_TECKEN = /[åäöÅÄÖ]/;

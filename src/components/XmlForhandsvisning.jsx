@@ -58,7 +58,7 @@ export function XmlForhandsvisning({ hamta, sokvag, namn }) {
         else setLage({ lage: "xml", ...formateraXml(las.rot), avbruten: las.avbruten });
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;

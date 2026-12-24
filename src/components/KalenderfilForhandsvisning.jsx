@@ -44,7 +44,7 @@ export function KalenderfilForhandsvisning({ hamta, sokvag, namn, sort }) {
         else setLage({ lage: "vcf", kontakter: t.kontakter });
       })
       .catch((e) => {
-        if (kvar) setLage({ lage: "fel", fel: filadressFel(e) });
+        if (kvar) setLage({ lage: "fel", fel: filadressFel(e, sprak) });
       });
     return () => {
       kvar = false;
