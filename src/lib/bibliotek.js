@@ -536,9 +536,10 @@ export function filtakRegel(mime, storlek, radbrott = " ") {
 export const FILFALT = /** @type {const} */ (["sokvag", "namn", "mime", "byte", "klar"]);
 
 /**
- * Felen som `inmatningsfel`, `postFel` och filprövningen ger, på svenska och engelska (cllp/ops-framework#691 punkt 4).
- * Vyn (`OpsBibliotek`) visar dem för personen, så de följer `sprak`. Förvalet är svenska: servern och API:et anropar utan språk
- * och får samma text som förut, tills API:et har ett språkfält.
+ * Fel en person kan möta i Biblioteket, på svenska och engelska (cllp/ops-framework#691 punkt 4).
+ * Bara det vyn visar: filhämtning, filväljaren, saknad rubrik eller text, och länkens adress.
+ * Resten av `inmatningsfel` och `postFel` är fel till utvecklaren och står kvar på svenska.
+ * Förvalet är svenska.
  * @type {import("./ord.js").Ordbok}
  */
 const ORD_BIBLIOTEKFEL = {
@@ -546,13 +547,6 @@ const ORD_BIBLIOTEKFEL = {
   filEjBehorighet: { sv: "Du har inte behörighet att öppna filen.", en: "You do not have permission to open the file." },
   filEjHamtad: { sv: "Filen gick inte att hämta just nu. Försök igen om en stund.", en: "The file could not be fetched right now. Try again in a moment." },
   filIngenAdress: { sv: "Filen har ingen adress.", en: "The file has no address." },
-  htmlBaraVersion: { sv: "Bara ett HTML-dokument eller en ritning har versioner.", en: "Only an HTML document or a drawing has versions." },
-  htmlVersionObjekt: { sv: "version ska vara ett objekt med nr, av och tid.", en: "version must be an object with nr, av and tid." },
-  htmlVersionFalt: { sv: "Versionen har fälten {falt}, och de hör inte dit.", en: "The version has the fields {falt}, and they do not belong there." },
-  htmlVersionNr: { sv: "Versionens nr ska vara ett heltal från 2 till {max}. Version 1 har inget fält.", en: "The version nr must be an integer from 2 to {max}. Version 1 has no field." },
-  htmlVersionTid: { sv: "Versionens tid ska vara ett heltal, millisekunder.", en: "The version time must be an integer, in milliseconds." },
-  htmlVersionSaknarSkrivare: { sv: "Versionen saknar vem som skrev den.", en: "The version is missing who wrote it." },
-  htmlVersionManniska: { sv: "En version skrivs av en medlem, och typen på den som skrev är manniska.", en: "A version is written by a member, and the writer type is manniska." },
   inteLjudfil: { sv: "Det där är inte en ljudfil. Välj en ljudfil: m4a, mp3, wav, aac, ogg eller flac.", en: "That is not an audio file. Choose an audio file: m4a, mp3, wav, aac, ogg or flac." },
   filSaknarNamn: { sv: "Filen saknar namn.", en: "The file is missing a name." },
   filnamnLangd: { sv: "Filnamnet är {n} tecken. Taket är {max}.", en: "The file name is {n} characters. The limit is {max}." },
@@ -564,66 +558,14 @@ const ORD_BIBLIOTEKFEL = {
   familjLjud: { sv: "ljud", en: "audio" },
   familjVideo: { sv: "video", en: "video" },
   tom: { sv: "(tom)", en: "(empty)" },
-  filSaknas: { sv: "Filen saknas.", en: "The file is missing." },
-  filFalt: { sv: "Filen har fälten {falt}, och de hör inte dit.", en: "The file has the fields {falt}, and they do not belong there." },
-  filKlar: { sv: "Filens klar-markering ska vara sant eller falskt.", en: "The file ready flag must be true or false." },
-  sokvagSaknas: { sv: "Sökvägen saknas.", en: "The path is missing." },
-  sokvagLangd: { sv: "Sökvägen är {n} tecken. Taket är {max}.", en: "The path is {n} characters. The limit is {max}." },
-  sokvagOlaslig: { sv: "Sökvägen går inte att läsa.", en: "The path cannot be read." },
-  utskriftText: { sv: "Utskriften ska vara text.", en: "The transcript must be text." },
-  utskriftLangd: { sv: "Utskriften är {n} tecken. Taket är {max}.", en: "The transcript is {n} characters. The limit is {max}." },
-  utskriftBaraLjud: { sv: "Bara ett ljud har en utskrift.", en: "Only an audio item has a transcript." },
-  ljudMetaBara: { sv: "Bara ett ljud har längd och våg.", en: "Only an audio item has length and waveform." },
-  durationMs: { sv: "durationMs ska vara ett heltal i millisekunder, från 1 till {max}.", en: "durationMs must be an integer in milliseconds, from 1 to {max}." },
-  vagForm: { sv: "Vågen ska vara en sträng med {n} tecken, ett per topp, ur A-Z, a-z, 0-9, - och _.", en: "The waveform must be a string of {n} characters, one per peak, from A-Z, a-z, 0-9, - and _." },
-  utskriftJobbBara: { sv: "Bara ett ljud har ett utskriftsjobb.", en: "Only an audio item has a transcription job." },
-  utskriftJobbObjekt: { sv: "utskriftJobb ska vara ett objekt.", en: "utskriftJobb must be an object." },
-  typOkand: { sv: "Biblioteket känner typen \"{typ}\". Giltiga: {giltiga}.", en: "The library does not know the type \"{typ}\". Valid: {giltiga}." },
   rubrikSaknas: { sv: "Rubriken saknas.", en: "The title is missing." },
   rubrikLangd: { sv: "Rubriken är {n} tecken. Taket är {max}.", en: "The title is {n} characters. The limit is {max}." },
-  listaFremmande: { sv: "En lista har rubrik och poster, och fältet {falt} hör inte dit.", en: "A list has a title and items, and the field {falt} does not belong there." },
-  anteckningFremmande: { sv: "En anteckning har text, och fältet {falt} hör inte dit.", en: "A note has text, and the field {falt} does not belong there." },
-  anteckningAdress: { sv: "En anteckning har text, och ingen adress.", en: "A note has text, and no address." },
-  anteckningFil: { sv: "En anteckning har text, och ingen fil.", en: "A note has text, and no file." },
-  anteckningUtskrift: { sv: "En anteckning har text, och ingen utskrift.", en: "A note has text, and no transcript." },
-  anteckningUtskriftJobb: { sv: "En anteckning har text, och inget utskriftsjobb.", en: "A note has text, and no transcription job." },
-  anteckningLangd: { sv: "En anteckning har text, och ingen längd.", en: "A note has text, and no length." },
   anteckningSaknarText: { sv: "Anteckningen saknar text.", en: "The note is missing text." },
   textLangd: { sv: "Texten är {n} tecken. Taket är {max}.", en: "The text is {n} characters. The limit is {max}." },
-  filFremmande: { sv: "En fil har en fil, och fältet {falt} hör inte dit.", en: "A file item has a file, and the field {falt} does not belong there." },
-  filBrodtext: { sv: "En fil har en fil, och ingen brödtext.", en: "A file item has a file, and no body text." },
-  filAdress: { sv: "En fil har en fil, och ingen adress.", en: "A file item has a file, and no address." },
-  lankPoster: { sv: "En länk har en adress, och inga poster.", en: "A link has an address, and no items." },
-  lankVersion: { sv: "En länk har en adress, och ingen version.", en: "A link has an address, and no version." },
-  lankBrodtext: { sv: "En länk har en adress, och ingen brödtext.", en: "A link has an address, and no body text." },
-  lankFil: { sv: "En länk har en adress, och ingen fil.", en: "A link has an address, and no file." },
-  lankUtskrift: { sv: "En länk har en adress, och ingen utskrift.", en: "A link has an address, and no transcript." },
-  lankUtskriftJobb: { sv: "En länk har en adress, och inget utskriftsjobb.", en: "A link has an address, and no transcription job." },
-  lankLangd: { sv: "En länk har en adress, och ingen längd.", en: "A link has an address, and no length." },
   lankSaknarAdress: { sv: "Länken saknar adress.", en: "The link is missing an address." },
   adressHttp: { sv: "Adressen ska börja med http eller https.", en: "The address must start with http or https." },
   adressOlaslig: { sv: "Adressen går inte att läsa. Den ska börja med http:// eller https:// och sakna mellanslag.", en: "The address cannot be read. It must start with http:// or https:// and contain no spaces." },
   adressLangd: { sv: "Adressen är {n} tecken. Taket är {max}.", en: "The address is {n} characters. The limit is {max}." },
-  kallaStammerInte: { sv: "Källan \"{kalla}\" stämmer inte med adressen, som är \"{harledd}\". Källan härleds ur adressen och väljs inte.", en: "The source \"{kalla}\" does not match the address, which is \"{harledd}\". The source is derived from the address and is not chosen." },
-  omslagHttps: { sv: "Omslaget ska vara en https-adress utan mellanslag.", en: "The cover must be an https address without spaces." },
-  omslagLangd: { sv: "Omslagets adress är {n} tecken. Taket är {max}.", en: "The cover address is {n} characters. The limit is {max}." },
-  listaSaknarPoster: { sv: "Listan saknar poster. En tom lista har poster: [].", en: "The list is missing items. An empty list has items: []." },
-  listaLangd: { sv: "Listan har {n} poster. Taket är {max}.", en: "The list has {n} items. The limit is {max}." },
-  listaPostid: { sv: "\"{id}\" är inte ett postid. Ett id har bokstäver, siffror, - och _, högst 128 tecken, utan snedstreck.", en: "\"{id}\" is not an item id. An id has letters, digits, - and _, at most 128 characters, without slashes." },
-  listaDubblett: { sv: "Samma post står två gånger i listan.", en: "The same item appears twice in the list." },
-  postSaknas: { sv: "Posten saknas.", en: "The item is missing." },
-  postOkandaFalt: { sv: "Fälten {falt} hör inte till en bibliotekspost.", en: "The fields {falt} do not belong to a library item." },
-  gruppId: { sv: "Gruppen \"{grupp}\" är inte ett grupp-id.", en: "The group \"{grupp}\" is not a group id." },
-  handelseBibliotekStor: { sv: "En händelses bibliotek", en: "An event library" },
-  arendeBibliotekStor: { sv: "Ett ärendes bibliotek", en: "A case library" },
-  objektHarFiler: { sv: "{objekt} har filer, och inga anteckningar, länkar eller listor.", en: "{objekt} has files, and no notes, links or lists." },
-  postSaknarSkapare: { sv: "Posten saknar vem som skrev den.", en: "The item is missing who wrote it." },
-  postManniska: { sv: "En bibliotekspost skrivs av en medlem, och typen på skaparen är manniska.", en: "A library item is written by a member, and the creator type is manniska." },
-  skapareFalt: { sv: "Skaparen har fälten {falt}, och de hör inte dit.", en: "The creator has the fields {falt}, and they do not belong there." },
-  skapadHeltal: { sv: "skapad ska vara ett heltal, millisekunder.", en: "skapad must be an integer, in milliseconds." },
-  andradHeltal: { sv: "andrad ska vara ett heltal, millisekunder.", en: "andrad must be an integer, in milliseconds." },
-  andradForeSkapad: { sv: "andrad ligger före skapad.", en: "andrad is before skapad." },
-  skaparensVia: { sv: "Skaparens {fel}", en: "The creator's {fel}" },
 };
 
 /**
@@ -810,24 +752,23 @@ export function lagringsContentDisposition(mime, namn) {
  * Skälet till att postens `version` inte håller, eller `null`. En post utan fältet är version 1 och håller. Fältet hör bara till ett HTML-dokument.
  *
  * @param {Record<string, unknown>} d Hela posten.
- * @param {string} [sprak] Förval svenska (#691).
  * @returns {string | null}
  */
-export function htmlVersionFel(d, sprak = "sv") {
+export function htmlVersionFel(d) {
   if (!("version" in d) || d.version == null) return null;
   const fil = /** @type {{ mime?: unknown } | undefined} */ (d.fil && typeof d.fil === "object" ? d.fil : undefined);
-  if (!arVersioneratMime(fil?.mime)) return felord("htmlBaraVersion", sprak);
+  if (!arVersioneratMime(fil?.mime)) return "Bara ett HTML-dokument eller en ritning har versioner.";
   const v = d.version;
-  if (typeof v !== "object" || Array.isArray(v)) return felord("htmlVersionObjekt", sprak);
+  if (typeof v !== "object" || Array.isArray(v)) return "version ska vara ett objekt med nr, av och tid.";
   const okanda = Object.keys(v).filter((k) => !(/** @type {readonly string[]} */ (HTMLVERSIONSFALT).includes(k)));
-  if (okanda.length > 0) return felord("htmlVersionFalt", sprak, { falt: okanda.join(", ") });
+  if (okanda.length > 0) return `Versionen har fälten ${okanda.join(", ")}, och de hör inte dit.`;
   const { nr, av, tid } = /** @type {Record<string, unknown>} */ (v);
-  if (!Number.isInteger(nr) || /** @type {number} */ (nr) < 2 || /** @type {number} */ (nr) > MAX_HTMLVERSION) return felord("htmlVersionNr", sprak, { max: MAX_HTMLVERSION });
-  if (!Number.isInteger(tid) || /** @type {number} */ (tid) < 0) return felord("htmlVersionTid", sprak);
-  if (!av || typeof av !== "object") return felord("htmlVersionSaknarSkrivare", sprak);
+  if (!Number.isInteger(nr) || /** @type {number} */ (nr) < 2 || /** @type {number} */ (nr) > MAX_HTMLVERSION) return `Versionens nr ska vara ett heltal från 2 till ${MAX_HTMLVERSION}. Version 1 har inget fält.`;
+  if (!Number.isInteger(tid) || /** @type {number} */ (tid) < 0) return "Versionens tid ska vara ett heltal, millisekunder.";
+  if (!av || typeof av !== "object") return "Versionen saknar vem som skrev den.";
   const skrivare = byggSkapare(/** @type {any} */ (av));
-  if (!skrivare.uid) return felord("htmlVersionSaknarSkrivare", sprak);
-  if (skrivare.typ !== "manniska") return felord("htmlVersionManniska", sprak);
+  if (!skrivare.uid) return "Versionen saknar vem som skrev den.";
+  if (skrivare.typ !== "manniska") return "En version skrivs av en medlem, och typen på den som skrev är manniska.";
   return null;
 }
 
@@ -1477,20 +1418,20 @@ export function filInmatningsfel(fil, sprak = "sv") {
  * Hela filobjektet, inklusive sökvägen appen gav.
  *
  * @param {unknown} fil
- * @param {string} [sprak] Förval svenska (#691).
+ * @param {string} [sprak] Förval svenska (#691). Gäller det filväljaren kan visa; sökvägen är appens.
  * @returns {string | null}
  */
 export function filFel(fil, sprak = "sv") {
-  if (!fil || typeof fil !== "object") return felord("filSaknas", sprak);
+  if (!fil || typeof fil !== "object") return "Filen saknas.";
   const okanda = Object.keys(/** @type {object} */ (fil)).filter((k) => !(/** @type {readonly string[]} */ (FILFALT).includes(k)));
-  if (okanda.length > 0) return felord("filFalt", sprak, { falt: okanda.join(", ") });
+  if (okanda.length > 0) return `Filen har fälten ${okanda.join(", ")}, och de hör inte dit.`;
   const yta = filInmatningsfel(/** @type {any} */ (fil), sprak);
   if (yta) return yta;
-  if ("klar" in /** @type {object} */ (fil) && typeof (/** @type {any} */ (fil).klar) !== "boolean") return felord("filKlar", sprak);
+  if ("klar" in /** @type {object} */ (fil) && typeof (/** @type {any} */ (fil).klar) !== "boolean") return "Filens klar-markering ska vara sant eller falskt.";
   const sokvag = str(/** @type {any} */ (fil).sokvag);
-  if (!sokvag) return felord("sokvagSaknas", sprak);
-  if (sokvag.length > MAX_BIBLIOTEKSOKVAG) return felord("sokvagLangd", sprak, { n: sokvag.length, max: MAX_BIBLIOTEKSOKVAG });
-  if (sokvag.startsWith("/") || sokvag.includes("\\") || sokvag.split("/").includes("..")) return felord("sokvagOlaslig", sprak);
+  if (!sokvag) return "Sökvägen saknas.";
+  if (sokvag.length > MAX_BIBLIOTEKSOKVAG) return `Sökvägen är ${sokvag.length} tecken. Taket är ${MAX_BIBLIOTEKSOKVAG}.`;
+  if (sokvag.startsWith("/") || sokvag.includes("\\") || sokvag.split("/").includes("..")) return "Sökvägen går inte att läsa.";
   return null;
 }
 
@@ -1499,13 +1440,12 @@ export function filFel(fil, sprak = "sv") {
  *
  * @param {unknown} text
  * @param {{ mime?: unknown } | null | undefined} fil
- * @param {string} [sprak] Förval svenska (#691).
  * @returns {string | null}
  */
-export function utskriftFel(text, fil, sprak = "sv") {
-  if (typeof text !== "string") return felord("utskriftText", sprak);
-  if (text.length > MAX_BIBLIOTEKUTSKRIFT) return felord("utskriftLangd", sprak, { n: text.length, max: MAX_BIBLIOTEKUTSKRIFT });
-  if (filSort(fil?.mime) !== "ljud") return felord("utskriftBaraLjud", sprak);
+export function utskriftFel(text, fil) {
+  if (typeof text !== "string") return "Utskriften ska vara text.";
+  if (text.length > MAX_BIBLIOTEKUTSKRIFT) return `Utskriften är ${text.length} tecken. Taket är ${MAX_BIBLIOTEKUTSKRIFT}.`;
+  if (filSort(fil?.mime) !== "ljud") return "Bara ett ljud har en utskrift.";
   return null;
 }
 
@@ -1513,25 +1453,24 @@ export function utskriftFel(text, fil, sprak = "sv") {
  * Längd och våg hör bara till ett ljud, och bara i den form listan kan rita.
  *
  * @param {Record<string, unknown>} d
- * @param {string} [sprak] Förval svenska (#691).
  * @returns {string | null}
  */
-export function ljudMetaFel(d, sprak = "sv") {
+export function ljudMetaFel(d) {
   const harD = "durationMs" in d && d.durationMs != null;
   const harP = "peaks" in d && d.peaks != null;
   const ljud = d.typ === "fil" && filSort(/** @type {{ mime?: unknown }} */ (d.fil)?.mime) === "ljud";
   if (!ljud) {
-    if (harD || harP) return felord("ljudMetaBara", sprak);
+    if (harD || harP) return "Bara ett ljud har längd och våg.";
     return null;
   }
   if (harD) {
     const ms = d.durationMs;
     if (!Number.isInteger(ms) || /** @type {number} */ (ms) < 1 || /** @type {number} */ (ms) > MAX_LJUD_MS) {
-      return felord("durationMs", sprak, { max: MAX_LJUD_MS });
+      return `durationMs ska vara ett heltal i millisekunder, från 1 till ${MAX_LJUD_MS}.`;
     }
   }
   if (harP && !peaksGiltiga(d.peaks)) {
-    return felord("vagForm", sprak, { n: LJUD_STOLPAR });
+    return `Vågen ska vara en sträng med ${LJUD_STOLPAR} tecken, ett per topp, ur A-Z, a-z, 0-9, - och _.`;
   }
   return null;
 }
@@ -1544,13 +1483,12 @@ export function ljudMetaFel(d, sprak = "sv") {
  * klienten får aldrig skriva det (reglerna), så formen är serverns att hålla.
  *
  * @param {Record<string, unknown>} d
- * @param {string} [sprak] Förval svenska (#691).
  * @returns {string | null}
  */
-export function utskriftJobbFel(d, sprak = "sv") {
+export function utskriftJobbFel(d) {
   if (!("utskriftJobb" in d) || d.utskriftJobb == null) return null;
-  if (d.typ !== "fil" || filSort(/** @type {{ mime?: unknown }} */ (d.fil)?.mime) !== "ljud") return felord("utskriftJobbBara", sprak);
-  if (typeof d.utskriftJobb !== "object" || Array.isArray(d.utskriftJobb)) return felord("utskriftJobbObjekt", sprak);
+  if (d.typ !== "fil" || filSort(/** @type {{ mime?: unknown }} */ (d.fil)?.mime) !== "ljud") return "Bara ett ljud har ett utskriftsjobb.";
+  if (typeof d.utskriftJobb !== "object" || Array.isArray(d.utskriftJobb)) return "utskriftJobb ska vara ett objekt.";
   return null;
 }
 
@@ -1713,8 +1651,9 @@ export function farFlyttaTill(post, jag, malId) {
  *
  * Vyn anropar den här. Källan anropar `postFel`, som lägger till resten.
  *
- * ⛔ SPRÅKET ÄR VYNS (cllp/ops-framework#691 punkt 4). Före det här tog funktionen inget språk, så "Rubriken saknas." och de andra
- * felen stod på svenska med engelska valt. Förvalet är svenska, så servern och API:et får samma text som förut.
+ * ⛔ SPRÅKET ÄR VYNS (cllp/ops-framework#691 punkt 4). Före det här tog funktionen inget språk, så "Rubriken saknas." stod på svenska
+ * med engelska valt. Bara de fel en person kan möta följer `sprak`. Resten är fel till utvecklaren och står kvar på svenska.
+ * Förvalet är svenska, så servern och API:et får samma text som förut.
  *
  * @param {Record<string, unknown>} d
  * @param {string} [sprak] Förval svenska.
@@ -1723,7 +1662,7 @@ export function farFlyttaTill(post, jag, malId) {
 export function inmatningsfel(d, sprak = "sv") {
   const typ = str(d.typ);
   if (!(/** @type {readonly string[]} */ (BIBLIOTEKTYPER).includes(typ))) {
-    return felord("typOkand", sprak, { typ: typ || felord("tom", sprak), giltiga: BIBLIOTEKTYPER.join(", ") });
+    return `Biblioteket känner typen "${typ || "(tom)"}". Giltiga: ${BIBLIOTEKTYPER.join(", ")}.`;
   }
   const rubrik = str(d.rubrik);
   if (!rubrik) return felord("rubrikSaknas", sprak);
@@ -1735,18 +1674,18 @@ export function inmatningsfel(d, sprak = "sv") {
 
   if (typ === "lista") {
     const f = fremmandeFalt(d, ["text", "url", "kalla", "bild", "fil", "utskrift", "utskriftJobb", "durationMs", "peaks", "version"]);
-    if (f) return felord("listaFremmande", sprak, { falt: f });
-    return listaFel(d.poster, sprak);
+    if (f) return `En lista har rubrik och poster, och fältet ${f} hör inte dit.`;
+    return listaFel(d.poster);
   }
 
   if (typ === "anteckning") {
     const fa = fremmandeFalt(d, ["kalla", "bild", "poster", "version"]);
-    if (fa) return felord("anteckningFremmande", sprak, { falt: fa });
-    if ("url" in d && d.url != null && str(d.url) !== "") return felord("anteckningAdress", sprak);
-    if ("fil" in d && d.fil != null) return felord("anteckningFil", sprak);
-    if ("utskrift" in d && d.utskrift != null) return felord("anteckningUtskrift", sprak);
-    if ("utskriftJobb" in d && d.utskriftJobb != null) return felord("anteckningUtskriftJobb", sprak);
-    if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return felord("anteckningLangd", sprak);
+    if (fa) return `En anteckning har text, och fältet ${fa} hör inte dit.`;
+    if ("url" in d && d.url != null && str(d.url) !== "") return "En anteckning har text, och ingen adress.";
+    if ("fil" in d && d.fil != null) return "En anteckning har text, och ingen fil.";
+    if ("utskrift" in d && d.utskrift != null) return "En anteckning har text, och ingen utskrift.";
+    if ("utskriftJobb" in d && d.utskriftJobb != null) return "En anteckning har text, och inget utskriftsjobb.";
+    if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return "En anteckning har text, och ingen längd.";
     const text = str(d.text);
     if (!text) return felord("anteckningSaknarText", sprak);
     if (text.length > MAX_BIBLIOTEKTEXT) return felord("textLangd", sprak, { n: text.length, max: MAX_BIBLIOTEKTEXT });
@@ -1755,28 +1694,28 @@ export function inmatningsfel(d, sprak = "sv") {
 
   if (typ === "fil") {
     const ff = fremmandeFalt(d, ["kalla", "bild", "poster"]);
-    if (ff) return felord("filFremmande", sprak, { falt: ff });
-    if ("text" in d && d.text != null && str(d.text) !== "") return felord("filBrodtext", sprak);
-    if ("url" in d && d.url != null && str(d.url) !== "") return felord("filAdress", sprak);
+    if (ff) return `En fil har en fil, och fältet ${ff} hör inte dit.`;
+    if ("text" in d && d.text != null && str(d.text) !== "") return "En fil har en fil, och ingen brödtext.";
+    if ("url" in d && d.url != null && str(d.url) !== "") return "En fil har en fil, och ingen adress.";
     const filfel = filFel(d.fil, sprak);
     if (filfel) return filfel;
-    const metaf = ljudMetaFel(d, sprak);
+    const metaf = ljudMetaFel(d);
     if (metaf) return metaf;
-    const versionf = htmlVersionFel(d, sprak);
+    const versionf = htmlVersionFel(d);
     if (versionf) return versionf;
-    const jobbf = utskriftJobbFel(d, sprak);
+    const jobbf = utskriftJobbFel(d);
     if (jobbf) return jobbf;
     if (!("utskrift" in d) || d.utskrift == null) return null;
-    return utskriftFel(d.utskrift, /** @type {any} */ (d.fil), sprak);
+    return utskriftFel(d.utskrift, /** @type {any} */ (d.fil));
   }
 
-  if ("poster" in d && d.poster != null) return felord("lankPoster", sprak);
-  if ("version" in d && d.version != null) return felord("lankVersion", sprak);
-  if ("text" in d && d.text != null && str(d.text) !== "") return felord("lankBrodtext", sprak);
-  if ("fil" in d && d.fil != null) return felord("lankFil", sprak);
-  if ("utskrift" in d && d.utskrift != null) return felord("lankUtskrift", sprak);
-  if ("utskriftJobb" in d && d.utskriftJobb != null) return felord("lankUtskriftJobb", sprak);
-  if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return felord("lankLangd", sprak);
+  if ("poster" in d && d.poster != null) return "En länk har en adress, och inga poster.";
+  if ("version" in d && d.version != null) return "En länk har en adress, och ingen version.";
+  if ("text" in d && d.text != null && str(d.text) !== "") return "En länk har en adress, och ingen brödtext.";
+  if ("fil" in d && d.fil != null) return "En länk har en adress, och ingen fil.";
+  if ("utskrift" in d && d.utskrift != null) return "En länk har en adress, och ingen utskrift.";
+  if ("utskriftJobb" in d && d.utskriftJobb != null) return "En länk har en adress, och inget utskriftsjobb.";
+  if (("durationMs" in d && d.durationMs != null) || ("peaks" in d && d.peaks != null)) return "En länk har en adress, och ingen längd.";
   const url = str(d.url);
   if (!url) return felord("lankSaknarAdress", sprak);
   if (!/^https?:/.test(url)) return felord("adressHttp", sprak);
@@ -1784,12 +1723,12 @@ export function inmatningsfel(d, sprak = "sv") {
   if (url.length > MAX_BIBLIOTEKURL) return felord("adressLangd", sprak, { n: url.length, max: MAX_BIBLIOTEKURL });
   // ⛔ KÄLLAN HÄRLEDS, DEN VÄLJS INTE (0.128.0, regel 2). En `kalla` som inte är den adressen ger är ett fel, så att en klient inte kan sätta Spotifys märke på en annan adress.
   if ("kalla" in d && d.kalla != null && d.kalla !== lankKalla(url)) {
-    return felord("kallaStammerInte", sprak, { kalla: String(d.kalla), harledd: lankKalla(url) });
+    return `Källan "${String(d.kalla)}" stämmer inte med adressen, som är "${lankKalla(url)}". Källan härleds ur adressen och väljs inte.`;
   }
   if ("bild" in d && d.bild != null) {
     const bild = typeof d.bild === "string" ? d.bild : "";
-    if (!BILDFORM.test(bild)) return felord("omslagHttps", sprak);
-    if (bild.length > MAX_BIBLIOTEKURL) return felord("omslagLangd", sprak, { n: bild.length, max: MAX_BIBLIOTEKURL });
+    if (!BILDFORM.test(bild)) return "Omslaget ska vara en https-adress utan mellanslag.";
+    if (bild.length > MAX_BIBLIOTEKURL) return `Omslagets adress är ${bild.length} tecken. Taket är ${MAX_BIBLIOTEKURL}.`;
   }
   return null;
 }
@@ -1814,18 +1753,17 @@ function fremmandeFalt(d, falt) {
  * id från en annan plats blir en rad som säger "Finns inte längre" och aldrig innehåll från en annan plats.
  *
  * @param {unknown} poster
- * @param {string} [sprak] Förval svenska (#691).
  * @returns {string | null}
  */
-export function listaFel(poster, sprak = "sv") {
-  if (!Array.isArray(poster)) return felord("listaSaknarPoster", sprak);
-  if (poster.length > MAX_LISTPOSTER) return felord("listaLangd", sprak, { n: poster.length, max: MAX_LISTPOSTER });
+export function listaFel(poster) {
+  if (!Array.isArray(poster)) return "Listan saknar poster. En tom lista har poster: [].";
+  if (poster.length > MAX_LISTPOSTER) return `Listan har ${poster.length} poster. Taket är ${MAX_LISTPOSTER}.`;
   for (const id of poster) {
     if (typeof id !== "string" || !POSTIDFORM.test(id)) {
-      return felord("listaPostid", sprak, { id: typeof id === "string" ? id : String(id) });
+      return `"${typeof id === "string" ? id : String(id)}" är inte ett postid. Ett id har bokstäver, siffror, - och _, högst 128 tecken, utan snedstreck.`;
     }
   }
-  if (new Set(poster).size !== poster.length) return felord("listaDubblett", sprak);
+  if (new Set(poster).size !== poster.length) return "Samma post står två gånger i listan.";
   return null;
 }
 
@@ -1833,45 +1771,41 @@ export function listaFel(poster, sprak = "sv") {
  * Hela dokumentet, eller skälet till att det inte får skrivas.
  *
  * @param {Record<string, unknown>} d
- * @param {string} [sprak] Förval svenska (#691). Servern och API:et anropar utan språk.
  * @returns {string | null}
  */
-export function postFel(d, sprak = "sv") {
-  if (!d || typeof d !== "object") return felord("postSaknas", sprak);
+export function postFel(d) {
+  if (!d || typeof d !== "object") return "Posten saknas.";
   const okanda = Object.keys(d).filter((k) => k !== "id" && !(/** @type {readonly string[]} */ (BIBLIOTEKFALT).includes(k)));
-  if (okanda.length > 0) return felord("postOkandaFalt", sprak, { falt: okanda.join(", ") });
+  if (okanda.length > 0) return `Fälten ${okanda.join(", ")} hör inte till en bibliotekspost.`;
 
-  const yta = inmatningsfel(d, sprak);
+  const yta = inmatningsfel(d);
   if (yta) return yta;
 
   const groupId = str(d.groupId);
-  if (!ID_FORM.test(groupId) && !MITTFORM.test(groupId) && !arObjektbibliotek(groupId) && !arPlatsBibliotek(groupId)) return felord("gruppId", sprak, { grupp: groupId });
+  if (!ID_FORM.test(groupId) && !MITTFORM.test(groupId) && !arObjektbibliotek(groupId) && !arPlatsBibliotek(groupId)) return `Gruppen "${groupId}" är inte ett grupp-id.`;
   // ⛔ EN HÄNDELSES OCH ETT ÄRENDES BIBLIOTEK HAR BARA FILER (0.121.0, 0.122.0). En anteckning eller en länk på en händelse är händelsens beskrivning en gång till
   // (regel 2), och på ett ärende är den ärendets text och kommentarerna.
-  const objekt = beskrivObjektbibliotek(groupId);
-  if (objekt && str(d.typ) !== "fil") {
-    const objektnamn = objekt.slag === "handelse" ? felord("handelseBibliotekStor", sprak) : felord("arendeBibliotekStor", sprak);
-    return felord("objektHarFiler", sprak, { objekt: objektnamn });
-  }
+  const objektord = beskrivObjektbibliotek(groupId)?.ord;
+  if (objektord && str(d.typ) !== "fil") return `${objektord[0].toUpperCase()}${objektord.slice(1)} har filer, och inga anteckningar, länkar eller listor.`;
 
   const stampel = /** @type {Record<string, unknown>} */ (d.skapadAv && typeof d.skapadAv === "object" ? d.skapadAv : {});
   // ⛔ `via` (0.135.0, lifehub.app#409): en post som en personlig API-nyckel skrev åt personen bär `via`. Servern skriver den (Admin SDK), så felet ska
   // kunna återges som text. `byggSkapare` kastar på ett via som inte håller, och `postFel` svarar med en sträng i stället för att kasta.
   if (stampel.via !== undefined && stampel.via !== null) {
     const viaProblem = viaFel(stampel.via);
-    if (viaProblem) return felord("skaparensVia", sprak, { fel: viaProblem });
-    if (!str(stampel.uid)) return felord("postSaknarSkapare", sprak);
+    if (viaProblem) return `Skaparens ${viaProblem}`;
+    if (!str(stampel.uid)) return "Posten saknar vem som skrev den.";
   }
   const skapadAv = byggSkapare(/** @type {any} */ (stampel));
-  if (!skapadAv.uid) return felord("postSaknarSkapare", sprak);
-  if (skapadAv.typ !== "manniska") return felord("postManniska", sprak);
+  if (!skapadAv.uid) return "Posten saknar vem som skrev den.";
+  if (skapadAv.typ !== "manniska") return "En bibliotekspost skrivs av en medlem, och typen på skaparen är manniska.";
   const skaparnycklar = Object.keys(stampel);
   const extraSkapare = skaparnycklar.filter((k) => !(/** @type {readonly string[]} */ (SKAPARFALT_SERVER).includes(k)));
-  if (extraSkapare.length > 0) return felord("skapareFalt", sprak, { falt: extraSkapare.join(", ") });
+  if (extraSkapare.length > 0) return `Skaparen har fälten ${extraSkapare.join(", ")}, och de hör inte dit.`;
 
-  if (!Number.isInteger(d.skapad)) return felord("skapadHeltal", sprak);
-  if (!Number.isInteger(d.andrad)) return felord("andradHeltal", sprak);
-  if (/** @type {number} */ (d.andrad) < /** @type {number} */ (d.skapad)) return felord("andradForeSkapad", sprak);
+  if (!Number.isInteger(d.skapad)) return "skapad ska vara ett heltal, millisekunder.";
+  if (!Number.isInteger(d.andrad)) return "andrad ska vara ett heltal, millisekunder.";
+  if (/** @type {number} */ (d.andrad) < /** @type {number} */ (d.skapad)) return "andrad ligger före skapad.";
   return null;
 }
 

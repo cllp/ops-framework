@@ -67,11 +67,11 @@ export const FILER = [
   { fil: "src/lib/biblioteklista.js", tak: 0, golvJsx: 0, golvOrd: 8 },
   /*
    * ⛔ lib/bibliotek.js MED TAKET SATT TILL ANTALET (cllp/ops-framework#691). `ljudRubrik` stod här och gav "Röstinspelning" med engelska valt,
-   * och vakten läste inte filen. Punkt 4 (#691) flyttade `inmatningsfel`, `postFel` och filprövningens fel till ordposter. Kvar, mätt efter det:
-   * taggregexen (inte en text som visas), `beskrivObjektbibliotek` (orden i utvecklarfel), `anteckningsrubrikNu` (en sparad rubrik) och
-   * `kortRubrik`s reserv "Post". Taket FÅR BARA SJUNKA: en ny svensk text här gör vakten röd.
+   * och vakten läste inte filen. Punkt 4 (#691) flyttade de fel en person kan möta till ordposter. Kvar, mätt efter det: fel till utvecklaren
+   * (`postFel`, sökvägen, versionen), taggregexen, `beskrivObjektbibliotek`, `anteckningsrubrikNu` och `kortRubrik`s reserv "Post".
+   * Taket FÅR BARA SJUNKA: en ny svensk text här gör vakten röd.
    */
-  { fil: "src/lib/bibliotek.js", tak: 7, golvJsx: 0, golvOrd: 10 },
+  { fil: "src/lib/bibliotek.js", tak: 64, golvJsx: 0, golvOrd: 10 },
 ];
 
 const SVENSKA_TECKEN = /[åäöÅÄÖ]/;

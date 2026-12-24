@@ -103,10 +103,13 @@ describe("inmatningsfel: formulärets fel står på språket (#691 punkt 4)", ()
     expect(inmatningsfel({ typ: "anteckning", rubrik: "Plan", text: "" })).toBe("Anteckningen saknar text.");
   });
 
-  it("postFel utan språk är svenska, med engelska följer ytan", () => {
+  it("postFel är svenska, som servern och API:et anropar den", () => {
     const rad = { groupId: "cps-ab", typ: "anteckning", rubrik: "", text: "x", skapadAv: skapare, skapad: tid, andrad: tid };
     expect(postFel(rad)).toBe("Rubriken saknas.");
-    expect(postFel(rad, "en")).toBe("The title is missing.");
+  });
+
+  it("ett utvecklarfel står kvar på svenska också med engelska", () => {
+    expect(postFel({ groupId: "cps-ab", typ: "anteckning", rubrik: "A", text: "x", skapadAv: skapare, skapad: tid, andrad: tid - 1 })).toBe("andrad ligger före skapad.");
   });
 
   it("filInmatningsfel på engelska när filen är tom", () => {
