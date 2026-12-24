@@ -189,7 +189,9 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
       </div>
 
       {snabbval.length > 0 ? (
-        <div className="mb-6 grid grid-cols-3 gap-2" data-gruppsida-snabbval="">
+        // ⛔ (cllp/lifehub.app#1232) Kolumnerna följer bredden: en grupp kan ha många verktyg, och de ska inte trängas på en rad. 8.5rem ger två i bredd
+        // på telefon och fem i sidans bredaste läge. `auto-fill` och inte `auto-fit`, så att en ensam ruta inte sträcks över hela raden.
+        <div className="mb-6 grid grid-cols-[repeat(auto-fill,minmax(min(8.5rem,100%),1fr))] gap-2" data-gruppsida-snabbval="">
           {snabbval.map((s, i) => (
             <button
               // eslint-disable-next-line react/no-array-index-key -- ⛔ snabbval har inget eget id, och listan sorteras inte om under sidans liv.
@@ -200,7 +202,7 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
               className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-base bg-raised p-3 text-ink transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <span className="flex text-accent [&_svg]:size-5">{s.icon}</span>
-              <span className="text-meta font-medium">{s.label}</span>
+              <span className="max-w-full text-center text-meta font-medium break-words">{s.label}</span>
             </button>
           ))}
         </div>
