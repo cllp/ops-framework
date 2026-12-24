@@ -139,6 +139,15 @@ describe("⛔ OpsGruppSida", () => {
     expect(document.querySelector("[data-gruppsida-snabbval]")).toBeNull();
   });
 
+  it("⛔ snabbvalens kolumner följer bredden och inte ett låst antal, och ett långt namn bryts först när det inte ryms (cllp/lifehub.app#1232)", () => {
+    render(<OpsGruppSida grupp={G} snabbval={[{ icon: <i />, label: "Dokumentsamlingen", onClick: () => {} }]} />);
+    const rutnat = /** @type {HTMLElement} */ (document.querySelector("[data-gruppsida-snabbval]"));
+    // jsdom lägger inte ut något: det som går att mäta här är regeln. Utläggningen är tittad på i Chromium vid 390, 768 och 1280 px.
+    expect(rutnat.className).toContain("grid-cols-[repeat(auto-fill,minmax(min(8.5rem,100%),1fr))]");
+    expect(rutnat.className).not.toMatch(/\bgrid-cols-\d/);
+    expect(screen.getByText("Dokumentsamlingen")).toHaveClass("max-w-full", "text-center", "break-words");
+  });
+
   it("tillbaka, en tom medlemslista säger det, och grupp krävs", async () => {
     const onTillbaka = vi.fn();
     render(<OpsGruppSida grupp={G} onTillbaka={onTillbaka} />);

@@ -863,7 +863,7 @@ export function OpsGastGrupp({ grupp, api, onNekad, renderOmrostning, ritaTypIko
             // (0.215.0) En projektgäst svarar inte i skiva 1: servern skickar inga summor, och vyn ritar ingen svarsrad (inte heller felet "kunde inte hämtas").
             h.kravSvar === true && !projekt ? (
               detalj.svar ? (
-                <OpsSvarSummor summa={detalj.svar} onSvara={svara} rubrik={t.rubrikSvar} />
+                <OpsSvarSummor summa={detalj.svar} onSvara={svara} rubrik={t.rubrikSvar} sprak={sprak} />
               ) : (
                 <p role="alert" className="m-0 text-etikett text-danger">{t.svarSaknas}</p>
               )
