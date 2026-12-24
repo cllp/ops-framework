@@ -9,6 +9,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.349.0
+
+- Gruppens sida: snabbvalen står så många i bredd som får plats, i stället för alltid tre. På telefon två per rad, på dator upp till fem, och många verktyg fortsätter på nästa rad. Långa namn visas helt.
+
+- Svaren på en händelse (Kommer, Kanske, Kommer inte, sammanställningen, Svar önskas, du och felraden) står på engelska när språket är engelska. Gästens summor likaså.
+
+- TALK: agentens namn på knappen står helt, på högst tre rader, i stället för att kapas.
+
 ## 0.348.0
 
 - Kalenderns och de andra katalogernas inställningar står på engelska i en engelsk app: knapparna, arkiverade, formuläret, felen och raderna under Senaste ändringarna. Kategoriernas namn och appens egna ord ändras inte.
