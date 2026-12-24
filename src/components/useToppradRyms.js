@@ -81,7 +81,10 @@ export function useToppradRyms(radRef, antal) {
   const barnIakttagare = useRef(/** @type {ResizeObserver | null} */ (null));
   const tak = lage && lage.antal === antal && (bredd === null || lage.bredd === bredd) ? lage.tak : null;
 
-  // Ingen beroendelista: varje rendering kan ha ändrat vad som står i raden (en räknare, en ny åtgärd). setLage med samma värde gör ingen ny rendering.
+  // Ingen beroendelista: varje rendering kan ha ändrat vad som står i raden (en räknare, en ny åtgärd).
+  // ⛔ #729: `setLage` med ett nytt objekt är alltid ett nytt värde för React, även när antal, bredd och tak är desamma. Förut blev det en
+  // slinga (React #185) när raden inte rymdes och taket inte kunde sjunka, till exempel när mätningen i `huvudmeny-matt --bevisa` tog fram
+  // ikonerna kroken gömt. Samma fält ger samma objekt, och då blir det ingen ny rendering.
   useLayoutEffect(() => {
     const rad = radRef.current;
     if (!rad || antal === 0) return;
@@ -95,7 +98,9 @@ export function useToppradRyms(radRef, antal) {
       return lank ? lank.getBoundingClientRect().width > 0 : false;
     }).length;
     if (synliga === 0) return;
-    setLage({ antal, bredd: rad.clientWidth, tak: synliga - 1 });
+    const nastaBredd = rad.clientWidth;
+    const nastaTak = synliga - 1;
+    setLage((forra) => (forra && forra.antal === antal && forra.bredd === nastaBredd && forra.tak === nastaTak ? forra : { antal, bredd: nastaBredd, tak: nastaTak }));
   });
 
   // ⛔ BREDDEN ÄR STATE, INTE EN NOLLSTÄLLNING. Första försöket satte taket till `null` vid en ny bredd, och när det redan var `null` (ut till 430 px, där
@@ -104,7 +109,7 @@ export function useToppradRyms(radRef, antal) {
   useEffect(() => {
     const rad = radRef.current;
     if (!rad || typeof ResizeObserver === "undefined") return undefined;
-    const iakttagare = new ResizeObserver(() => setBredd(rad.clientWidth));
+    const iakttagare = new ResizeObserver(() => setBredd((forra) => (forra === rad.clientWidth ? forra : rad.clientWidth)));
     iakttagare.observe(rad);
     const barn = new ResizeObserver(() => setVarv((v) => v + 1));
     barnIakttagare.current = barn;

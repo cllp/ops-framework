@@ -32,6 +32,8 @@ const APPENS_NAMN = [
   "postFel", "olastaI", "STANDARD_TIDSZON", "byggMinKalender", "INBJUDNING_GILTIGHET_DAGAR",
   // (cllp/ops-framework#596) Filens typ i appens API (`filer/ny` i `functions/apifiler.js`): samma `mimeForFil` som Ny fil i Biblioteket.
   "mimeForFil", "mimeUrFilnamn", "GEOJSON_MIME",
+  // (cllp/ops-framework#772) Tavlan och taggarna på servern: samma funktioner som vyn, så att lifehub.app kan ta bort `functions/ramverkskopior.js`.
+  "ordnaEfter", "normaliseraTaggar",
 ];
 
 /**
@@ -123,7 +125,7 @@ describe("nodingången är ren", () => {
 
 describe("nodingången har allt appens funktioner hämtar", () => {
   it("listan har golv", () => {
-    expect(APPENS_NAMN.length).toBeGreaterThanOrEqual(43);
+    expect(APPENS_NAMN.length).toBeGreaterThanOrEqual(45);
   });
 
   it.each(APPENS_NAMN)("%s finns, och är samma värde som huvudingångens", (namn) => {
