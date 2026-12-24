@@ -86,7 +86,7 @@ describe("meningen om vad som hände", () => {
   it("säger vad som döptes om till vad", () => {
     const rad = byggKonfigandring({ handelse: "andrad", groupId: GRUPP, id: "uppgift", fore: FORE, efter: EFTER, nu: NU });
     expect(beskrivKonfigandring(rad)).toBe("Uppgifter döptes om till Ärenden");
-    expect(beskrivKonfigandring(rad, "en")).toBe("Tasks döptes om till Cases");
+    expect(beskrivKonfigandring(rad, "en")).toBe("Tasks was renamed to Cases");
   });
 
   it("⛔ bygger meningen ur RADEN och inte ur dagens katalog", () => {

@@ -1934,7 +1934,7 @@ function OpsAppShellRitad({
   } else if (skapaForm?.kind === "modul") {
     const r = skapaForm.registrering;
     const typer = typerAttValja(r.katalog, skapa?.kataloger ?? []);
-    const skapaSprak = skapa?.sprak ?? "sv";
+    const skapaSprak = skapa?.sprak ?? sprak;
     // ⛔ 0.37.0: EN POST I EN AV MINA KALENDRAR HAR INGEN TYP (`KALENDERPOSTFALT`), så typvalet ritas inte och `typ` är `null`.
     const egenPost = skapaKalender?.slag === "mina";
     const begard = skapaTyp[r.id];
@@ -1951,7 +1951,9 @@ function OpsAppShellRitad({
       : [];
     const tillaggProp = tillaggLista.length > 0 ? skapaTillaggProp(tillaggLista, skapaTillagg, skapaTillaggRef, skapa?.aktivGrupp) : undefined;
     skapaHarFormKonsument = true;
-    skapaModalTitel = skapaForm.redigera ? redigeraHandelseEtikett : text(r.namn, skapaSprak);
+    // ⛔ cllp/lifehub.app#1712: RUBRIKEN FÖR EN NY HÄNDELSE LÄSES VID VARJE RENDERING. `r.namn` är fruset när formuläret öppnades, och ett
+    // `?skapa=handelse` i adressen öppnas innan profilens språk hunnit läsas: rubriken stod då kvar på "Ny händelse" i en engelsk app.
+    skapaModalTitel = skapaForm.redigera ? redigeraHandelseEtikett : r.id === "handelse" && skapa?.handelse ? nyHandelseEtikett : text(r.namn, skapaSprak);
     // ⛔ 0.103.0: EN NY HÄNDELSE HAR ALLTID EN DAG. CP 2026-10-14: "default datum är idag (det skall alltid ställas in om det inte
     // finns nåt datum)". Förut fick formuläret `datum: null` när panelen öppnades utan dag (plusset, TALK-fältets ikon, långtrycket
     // på Kalender), och då var dagen tom tills personen valde. Dagen är idag i `STANDARD_TIDSZON`, samma "idag" som kalendern ramar
@@ -2514,7 +2516,7 @@ function OpsAppShellRitad({
           <OpsSkapa
             registreringar={skapa?.registreringar ?? []}
             lage={skapa?.lage ?? null}
-            sprak={skapa?.sprak}
+            sprak={skapa?.sprak ?? sprak}
             ikonRitare={skapa?.ikonRitare}
             ariaLabel={skapaLabel}
             onValj={(r) => oppna({ kind: "modul", registrering: r })}
@@ -2612,14 +2614,16 @@ function OpsAppShellRitad({
    * bottenrad, gruppanel) ritas inte. Kvar är hemikonen till vänster och profilen till höger, och på dator hamburgaren.
    */
   const iOversikt = Boolean(grupper?.oversikt?.aktiv);
-  // Samma ord som raden i växlaren (`OpsGruppvaxlare` slår upp med `grupper.sprak ?? ""`), så att knappen och raden aldrig heter olika.
-  const oversiktEtikett = grupper?.oversikt ? grupper.oversikt.etikett || forvalda(ORD_OPSOVERSIKT, grupper.sprak ?? "").etikett : "";
+  // ⛔ cllp/lifehub.app#1712: UTAN `grupper.sprak` GÄLLER SKALETS SPRÅK. Här stod `?? ""`, som ordboken läser som svenska, så en engelsk app fick svenska.
+  const grupperSprak = grupper?.sprak ?? sprak;
+  // Samma ord som raden i växlaren (`OpsGruppvaxlare` får `grupperSprak`), så att knappen och raden aldrig heter olika.
+  const oversiktEtikett = grupper?.oversikt ? grupper.oversikt.etikett || forvalda(ORD_OPSOVERSIKT, grupperSprak).etikett : "";
   /*
    * ⛔ 0.227.0: HUSET GÅR TILL GRUPPENS START NÄR APPEN GER `grupper.hem` (CP 2026-11-14, se `HemKnapp`). Bara inne i en grupp: i
    * översikten är huset platsen man står på, som förut. Raden Översikt i växlaren ritas då alltid, eftersom huset inte leder dit.
    */
   const gruppHem = grupper?.hem && !iOversikt ? grupper.hem : null;
-  const gruppHemEtikett = gruppHem ? gruppHem.etikett || ordet(TEXT_SKAL, "gruppensStart", grupper?.sprak ?? "") : "";
+  const gruppHemEtikett = gruppHem ? gruppHem.etikett || ordet(TEXT_SKAL, "gruppensStart", grupperSprak) : "";
   /*
    * ⛔ #727: HUSET ÄR ALLTID SYNLIGT NÄR APPEN GER `grupper` (CP 2026-12-10, "Kör på 2"). Vart ett tryck går, i den ordningen:
    *   1. I översiktsläget (`oversikt.aktiv`): huset är platsen man står på, markerat, och ett tryck anropar `oversikt.onValj` som förut.
@@ -2636,7 +2640,7 @@ function OpsAppShellRitad({
   ) : grupper.oversikt ? (
     <HemKnapp etikett={oversiktEtikett} onValj={grupper.oversikt.onValj} />
   ) : (
-    <HemKnapp etikett={forvalda(ORD_OPSOVERSIKT, grupper.sprak ?? "").etikett} markerad />
+    <HemKnapp etikett={forvalda(ORD_OPSOVERSIKT, grupperSprak).etikett} markerad />
   );
   /*
    * ⛔ 0.113.0: ÖVERSIKTEN HAR GRUPPENS BOTTENRAD, OCH DEN ÄR HEMGRUPPENS (CP 2026-10-16, cllp/lifehub.app#319). Appen anger
@@ -2661,7 +2665,7 @@ function OpsAppShellRitad({
       }
     : onNavigate;
   const aktivGrupp = grupper && !iOversikt ? grupper.lista.find((g) => g.id === grupper.aktiv) : undefined;
-  const gruppUndertext = aktivGrupp ? text(aktivGrupp.namn, grupper?.sprak ?? sprak).toLocaleUpperCase(grupper?.sprak ?? sprak) : undefined;
+  const gruppUndertext = aktivGrupp ? text(aktivGrupp.namn, grupperSprak).toLocaleUpperCase(grupperSprak) : undefined;
   const panelProp = grupper ? { panelInfalld: Boolean(grupper.infalld) } : {};
   // ⛔ 0.52.0: MED `hubbar` HETER MÄRKET DEN AKTIVA HUBBEN ("MY HUB"), om appen inte satt `brand`. Märket och listan säger då
   // samma sak om var man är, ur en och samma uppgift.
@@ -3056,7 +3060,7 @@ function OpsAppShellRitad({
                   grupper={grupper.lista}
                   aktiv={grupper.aktiv}
                   onValj={grupper.onValj}
-                  sprak={grupper.sprak}
+                  sprak={grupperSprak}
                   listEtikett={grupper.listEtikett}
                   ingenGruppEtikett={grupper.ingenGruppEtikett}
                   tomText={grupper.tomText}
@@ -3413,7 +3417,7 @@ function OpsAppShellRitad({
               onRedigera={grupperOnRedigera}
               infalld={grupper.infalld}
               onInfalld={grupper.onInfalld}
-              sprak={grupper.sprak}
+              sprak={grupperSprak}
               listEtikett={grupper.listEtikett}
               skapaEtikett={grupper.skapaEtikett}
               tomText={grupper.tomText}
@@ -3484,7 +3488,7 @@ function OpsAppShellRitad({
         langtryckText={forvalda(ORD_OPSBOTTOMNAV, sprak).langtryckText}
         menuExtras={flytandeNavigering ? undefined : menuExtras}
         // ⛔ #685, #727: långtrycket på Meny öppnar gruppanelen, med ett namn som skärmläsaren får som en egen knapp.
-        menyLangtryck={oppnaGruppanel ? { etikett: ordet(ORD_OPSGRUPPANELGLAS, "langtryck", grupper?.sprak ?? sprak), onLangtryck: oppnaGruppanel } : undefined}
+        menyLangtryck={oppnaGruppanel ? { etikett: ordet(ORD_OPSGRUPPANELGLAS, "langtryck", grupperSprak), onLangtryck: oppnaGruppanel } : undefined}
         meny={flytandeNavigering ? undefined : meny ? { sprak, ...meny, app: [...flyttadeRader, ...(meny.app ?? [])] } : meny}
         ark={apparArk && apparHref ? {
           href: apparHref,
@@ -3506,7 +3510,7 @@ function OpsAppShellRitad({
           onHem={gruppHem?.onValj}
           onSkapa={grupperOnSkapa}
           onRedigera={grupperOnRedigera}
-          sprak={grupper.sprak}
+          sprak={grupperSprak}
           rubrik={grupper.etikett}
           listEtikett={grupper.listEtikett}
           tomText={grupper.tomText}

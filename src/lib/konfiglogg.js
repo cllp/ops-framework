@@ -56,6 +56,7 @@
  */
 
 import { text } from "./sprak.js";
+import { ordet } from "./ord.js";
 
 /**
  * Fälten på en loggrad, och det enda stället listan står.
@@ -119,6 +120,15 @@ export function byggKonfigandring(d = {}) {
   };
 }
 
+/** Meningarna på båda språken (cllp/lifehub.app#1712). @type {import("./ord.js").Ordbok} */
+const ORD_KONFIGMENING = {
+  tillagd: { sv: "{namn} lades till", en: "{namn} was added" },
+  arkiverad: { sv: "{namn} arkiverades", en: "{namn} was archived" },
+  framtagen: { sv: "{namn} togs fram ur arkivet", en: "{namn} was restored from the archive" },
+  omdopt: { sv: "{namn} döptes om till {till}", en: "{namn} was renamed to {till}" },
+  andrad: { sv: "{namn} ändrades", en: "{namn} was changed" },
+};
+
 /**
  * En mening om vad som hände, på valt språk.
  *
@@ -136,11 +146,13 @@ export function beskrivKonfigandring(rad, sprak = "sv") {
   // ⛔ `kategori` för nya rader, `id` för de gamla där dokument-id:t ÄR kategori-id:t (se filhuvudet).
   const namnet = namnEfter || namnFore || /** @type {any} */ (rad).kategori || /** @type {any} */ (rad).id;
 
-  if (rad.handelse === "tillagd") return `${namnet} lades till`;
-  if (rad.handelse === "arkiverad") return `${namnet} arkiverades`;
-  if (rad.handelse === "framtagen") return `${namnet} togs fram ur arkivet`;
-  if (namnFore && namnEfter && namnFore !== namnEfter) return `${namnFore} döptes om till ${namnEfter}`;
-  return `${namnet} ändrades`;
+  const mening = (/** @type {string} */ nyckel, /** @type {string} */ namn, /** @type {string} */ till = "") =>
+    ordet(ORD_KONFIGMENING, nyckel, sprak).replace("{namn}", () => namn).replace("{till}", () => till);
+  if (rad.handelse === "tillagd") return mening("tillagd", namnet);
+  if (rad.handelse === "arkiverad") return mening("arkiverad", namnet);
+  if (rad.handelse === "framtagen") return mening("framtagen", namnet);
+  if (namnFore && namnEfter && namnFore !== namnEfter) return mening("omdopt", namnFore, namnEfter);
+  return mening("andrad", namnet);
 }
 
 /**

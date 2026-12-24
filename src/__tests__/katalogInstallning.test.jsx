@@ -185,7 +185,7 @@ describe("inställningsvyn", () => {
 
   it("⛔ cllp/lifehub.app#1343: på engelska heter valen Green, Ochre och Blue, med den korta hjälptexten", () => {
     rita({ sprak: "en" });
-    fireEvent.click(screen.getByRole("button", { name: "Lägg till kategori" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add category" }));
     expect(screen.getByText("The colour shows as a dot in the calendar.")).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText(/^Colour/));
     expect(within(screen.getByRole("group", { name: /^(Färger|Colours)$/ })).getAllByRole("button").map((b) => b.textContent)).toEqual(["Green", "Ochre", "Blue"]);
