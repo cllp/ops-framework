@@ -7,10 +7,11 @@
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwind from "@tailwindcss/postcss";
-import { chromium } from "playwright";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+
+import { startaWebblasare } from "./lib/matVyport.mjs";
 
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "__tests__", "fixtures", "medlemslista-1552");
 
@@ -29,8 +30,7 @@ if (!adress) {
   throw new Error("medlemslista-linje-1552: Vite gav ingen adress.");
 }
 
-const chrome = process.env.OPS_CHROMIUM || "/usr/local/bin/google-chrome";
-const browser = await chromium.launch({ executablePath: chrome, headless: true });
+const { browser } = await startaWebblasare();
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(adress, { waitUntil: "networkidle" });
