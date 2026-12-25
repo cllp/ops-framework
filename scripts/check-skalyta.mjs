@@ -52,6 +52,7 @@
  *       node scripts/check-skalyta.mjs --bara-gruppanelen  bara avsnitt 68, gruppanelen vid 390 px och huset vid 390 och 1280 px, ljust och mörkt: formen, trycket på gruppikonen, långtryck på Meny, trycket utanför och inget svep (cllp/ops-framework#727), i scripts/lib/skalytaGruppanelen.mjs
  *       node scripts/check-skalyta.mjs --bara-hubbar     bara avsnitt 69, hubbarna i profilen och inte i Byt grupp eller vid märket, två hubbar vid 390 och 1280 px och en hubb vid 390 px (0.289.0, cllp/lifehub.native#30), i scripts/lib/skalytaHubbar.mjs
  *       node scripts/check-skalyta.mjs --bara-mer        bara avsnitt 70, Sök och ⋮ Mer i gruppchatten, ett samtal med en person och tråden vid 390 px, ljust och mörkt, och rubrikraden vid 768 och 1280 px (cllp/lifehub.app#1742), i scripts/lib/skalytaMer.mjs
+ *       node scripts/check-skalyta.mjs --bara-hem        bara avsnitt 71, Hem som första fliken: fyra flikar och mikrofonen vid 320 till 430 px i varje textstorlek, på svenska och engelska, och toppraden vid 768 till 1280 px (cllp/lifehub.app#1743), i scripts/lib/skalytaHem.mjs
  *       node scripts/check-skalyta.mjs --bara-skapanavigering  bara avsnitt 33, skapa-panelen låser inte navigeringen (krysset vid 390 px, #1348)
  *       node scripts/check-skalyta.mjs --bara-handelseredigering  bara avsnitt 36, ändra händelse vid 390 och 1280 px (#1348)
  *       node scripts/check-skalyta.mjs --bara-talkpaneler  bara avsnitt 67, TALK ovanpå panelerna: skapa-panelen och ärendet i detalj vid 390 och 1280 px (0.231.0, cllp/ops-framework#602), i scripts/lib/skalytaTalkPaneler.mjs
@@ -89,6 +90,7 @@ import { gruppanelen } from "./lib/skalytaGruppanelen.mjs";
 import { talkPaneler } from "./lib/skalytaTalkPaneler.mjs";
 import { hubbarnasPlats } from "./lib/skalytaHubbar.mjs";
 import { merISamtalen } from "./lib/skalytaMer.mjs";
+import { hemSomFlik } from "./lib/skalytaHem.mjs";
 import { fokusKort } from "./lib/fokusKort.mjs";
 import { distUtanKommentarer } from "./lib/dist-text.mjs";
 import { TEXTSKALA_EN, TEXTSTORLEK_ATTRIBUT } from "../src/lib/textstorlek.js";
@@ -1231,6 +1233,14 @@ if (argv.includes("--bara-hubbar")) {
 // `--bara-mer`: bara avsnitt 70, Sök och ⋮ Mer i varje samtal på telefon (cllp/lifehub.app#1742). Hela körningen kör det också.
 if (argv.includes("--bara-mer")) {
   await merISamtalen(verktyg0106);
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
+// `--bara-hem`: bara avsnitt 71, Hem som första fliken (cllp/lifehub.app#1743). Hela körningen kör det också.
+if (argv.includes("--bara-hem")) {
+  await hemSomFlik(verktyg0106);
   await browser.close();
   avsluta();
   process.exit(0);
@@ -10244,6 +10254,7 @@ await vantraden(verktyg0106);
 await profilKonto(verktyg0106);
 await hubbarnasPlats(verktyg0106);
 await merISamtalen(verktyg0106);
+await hemSomFlik(verktyg0106);
 await talkPaneler(verktyg0106);
 await gruppanelen(verktyg0106);
 await kalenderEtiketter();

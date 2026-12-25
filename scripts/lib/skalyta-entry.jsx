@@ -3122,6 +3122,93 @@ function KommentarBildScen() {
   );
 }
 
+/*
+ * cllp/lifehub.app#1743, avsnitt 71: Hem som första fliken. `window.__aktiv` är en JSON-sträng: `flytande` (LifeHubs rad, annars den klassiska med
+ * Meny), `sprak` och `grupp` (g1 är den egna gruppen med starten "/", g2 en annan med starten /grupp/g2, som i LifeHub). Startsidan är byggd av det
+ * som redan finns: `OpsGruppSida` utan `onTillbaka`, appens läge i `fore` och verktygsrutorna ur `OpsGruppHubb ram={false}`. Mot ett bygge före
+ * #1743 läses `fasta.hem` inte, och samma scen visar hur det var.
+ */
+function HemScen() {
+  const { flytande = true, sprak = "sv", grupp = "g2", appar = 0 } = JSON.parse(window.__aktiv ?? "{}");
+  const startsida = (id) => (id === "g1" ? "/" : `/grupp/${id}`);
+  const [aktiv, setAktiv] = useState(grupp);
+  const [href, setHref] = useState(startsida(grupp));
+  const en = sprak === "en";
+  const lista = [
+    { id: "g1", namn: "Claes Philip", roll: "agare", farg: "1" },
+    { id: "g2", namn: "Föreningen Kulturrum i Visby", roll: "admin", farg: "5" },
+    { id: "g3", namn: "Dev", roll: "medlem", farg: "3" },
+  ];
+  const verktyg = [["bibliotek", "Bibliotek", "Library", FileText], ["ekonomi", "Ekonomi", "Finance", Wallet], ["meddelanden", "Meddelanden", "Messages", Inbox], ["bokning", "Bokning", "Booking", Calendar]].map(([id, sv, eng, Ikon]) =>
+    Ops.defineModule({ id, namn: { sv, en: eng }, nav: [], routes: [], samlingar: [], kallor: {}, skapar: [], hubb: { ikon: <Ikon size={IKON} />, rutt: `/${id}`, startsida: "lista", delar: [{ id: "lista", namn: { sv, en: eng }, ikon: <Ikon size={IKON} />, rutt: `/${id}/lista` }] } }),
+  );
+  const denna = { ...lista.find((g) => g.id === aktiv), moduler: verktyg.map((m) => m.id) };
+  const navigera = (h, e) => {
+    e?.preventDefault?.();
+    setHref(h);
+  };
+  const onValj = (id) => {
+    setAktiv(id);
+    setHref(startsida(id));
+  };
+  const rad = (rubrik, under) => (
+    <div className="flex min-h-11 flex-col justify-center rounded-kort border border-line bg-surface px-4 py-3">
+      <span className="text-brod font-medium text-ink">{rubrik}</span>
+      <span className="text-meta text-ink-secondary">{under}</span>
+    </div>
+  );
+  const poster = Ops.hubbPoster(Ops.hubbForGrupp({ grupp: denna, moduler: verktyg }).kort, { sprak });
+  const Etikett = Ops.OpsSectionLabel;
+  return (
+    <Ops.OpsSprakProvider sprak={sprak}>
+      <OpsAppShell
+        brand="LIFE HUB"
+        sprak={sprak}
+        fasta={{ hem: { href: startsida(aktiv) }, idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }}
+        moduler={poster}
+        activeHref={href}
+        onNavigate={navigera}
+        grupper={{ lista, aktiv, onValj, infalld: false, onInfalld: () => {}, onSkapa: () => {} }}
+        actions={
+          <>
+            {flytande ? null : <OpsThemeToggle />}
+            <OpsIconLink href="/inkorg" icon={<Inbox size={IKON} />} label={en ? "Inbox" : "Inkorg"} badge={3} onNavigate={navigera} />
+            <OpsIconLink href="/sok" icon={<Search size={IKON} />} label={en ? "Search" : "Sök"} onNavigate={navigera} />
+            {verktyg.slice(0, appar).map((m) => <OpsIconLink key={m.id} kvarIHuvudet href={`/${m.id}`} icon={m.hubb.ikon} label={en ? m.namn.en : m.namn.sv} onNavigate={navigera} />)}
+            {flytande ? null : <OpsIconLink href="/fraga" icon={<Sparkles size={IKON} />} label={en ? "Ask" : "Fråga"} onNavigate={navigera} />}
+          </>
+        }
+        talk={{ onTalk: () => {} }}
+        skapa={{ handelse: <p>Formulär</p> }}
+        meny={{ sektioner: [], onLoggaUt: () => {} }}
+        {...(flytande
+          ? { flytandeNavigering: true, profilInnehall: <OpsIdentity name="Claes Philip" seed="u1" size="md" />, profilNamn: "Claes Philip", onProfil: () => {} }
+          : { anvandare: <OpsIconLink avatar href="/profil" label={en ? "My profile" : "Min profil"} icon={<OpsIdentity name="Claes Philip" seed="u1" size="md" />} /> })}
+      >
+        {href === startsida(aktiv) ? (
+          <Ops.OpsGruppSida
+            key={aktiv}
+            grupp={{ ...denna, beskrivning: en ? "4 people, 2 agents" : "4 människor, 2 agenter" }}
+            sprak={sprak}
+            medlemslista={null}
+            fore={
+              <div className="flex flex-col gap-6">
+                <section className="flex flex-col gap-2"><Etikett>{en ? "Needs you" : "Kräver dig"}</Etikett>{rad(en ? "Approve: Help in search" : "Godkänn: Hjälp i sökningen", en ? "Tested, waiting for you" : "Provat, väntar på dig")}</section>
+                <section className="flex flex-col gap-2"><Etikett>{en ? "Next" : "Näst"}</Etikett>{rad(en ? "Board meeting" : "Styrelsemöte", en ? "Saturday 26 December, 18:00" : "Lördag 26 december, 18.00")}</section>
+                <Ops.OpsGruppHubb ram={false} grupp={denna} moduler={verktyg} sprak={sprak} onNavigate={navigera} />
+              </div>
+            }
+          >
+            <div aria-hidden="true" className="h-96" />
+          </Ops.OpsGruppSida>
+        ) : (
+          <Ops.OpsView><p data-annan-sida="" className="text-brod">{href}</p></Ops.OpsView>
+        )}
+      </OpsAppShell>
+    </Ops.OpsSprakProvider>
+  );
+}
+
 function Scen() {
   const s = window.__skal;
   if (s === "menyer") return <Menyer />;
@@ -3535,6 +3622,7 @@ function Scen() {
   if (s === "chattbilaga") return <ChattBilagaScen />;
   if (s === "chattinfo") return <ChattinfoScen />;
   if (s === "chattmer") return <ChattMerScen />;
+  if (s === "hem") return <HemScen />;
   if (s === "chattsidled") return <ChattSidledScen />;
   if (s === "chattsidled-gast") return <ChattSidledGastScen />;
   // Profilen med Life Hub-kontot (0.229.0, avsnitt 66): kortet, växlaren SV/EN bredvid ett långt namn, kontoknappen och Radera.
