@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.355.0
+
+Gruppnamnet i toppraden kortas av när fyra flikar inte får plats bredvid det (cllp/lifehub.app#1743). I den klassiska raden, med Hem och Meny, gick flikarna in över ett långt gruppnamn från 768 till 1024 px: 6,5 px i textstorleken Mellan och 17 i Stor. Namnet har högst 120 px där, mot 160 förut. Den flytande raden är oförändrad. Skalytevakten godtar inget överlapp längre.
+
+Verktygens namn kapas inte längre. På en smal telefon stod "Meddelande" i stället för Meddelanden i verktygsmenyn: fyra fasta spalter gav en ruta smalare än ordet. Nu får verktygsmenyn och sidan Verktyg så många spalter som det längsta namnet ryms i, och snabbmenyns namn kortas inte (cllp/lifehub.app#1748).
+
 ## 0.354.0
 
 - Långtryck (eller högerklick, eller Shift+F10) på en rad i kalenderns dagpanel öppnar samma val som på Idag: Öppna, källans egna åtgärder och Dela. Del av cllp/lifehub.app#1340.
