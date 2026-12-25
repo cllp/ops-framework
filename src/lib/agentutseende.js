@@ -49,6 +49,29 @@ export function ritasRadenSomAgent(rad) {
 }
 
 /**
+ * Det appen svarar på `agentFor(uid)` i `OpsKommentarer` och `OpsOmrostning`.
+ *
+ * - `null` eller `undefined`: en människa.
+ * - `{ utseende, bild }`: en agent, ritad med märket och antennen.
+ * - `{ program: true, bild }` (cllp/lifehub.app#1437): ett program, en API-nyckel. Det är aldrig en medlem och ritas med sin bild, aldrig med
+ *   antennen eller AI-märket och aldrig med en människas initialer. `bild` ska vara appens nyckelbild. Saknas den ritar komponenten en nyckel.
+ *
+ * @typedef {{ program?: boolean, utseende?: Agentutseende, bild?: string }} Agentsvar
+ */
+
+/**
+ * Så ritas den som ett `agentFor`-svar handlar om. EN läsare av svaret, så att komponenterna inte kan säga olika om ett program.
+ *
+ * @param {Agentsvar | null | undefined} svar
+ * @param {boolean} [sagdAgent] Sant när posten själv säger att en agent skrev den. Ett program vinner över det.
+ * @returns {{ program: boolean, agent: boolean, bild: string | undefined, utseende: Agentutseende | undefined }}
+ */
+export function ritasSvaret(svar, sagdAgent = false) {
+  if (svar?.program === true) return { program: true, agent: false, bild: svar.bild || undefined, utseende: undefined };
+  return { program: false, agent: sagdAgent || Boolean(svar), bild: svar?.bild || undefined, utseende: svar?.utseende };
+}
+
+/**
  * Det som ska ritas. Saknat eller okänt värde ger förvalet, var för sig: `ikon: null` ritas som agentikonen, och färgen blir grå.
  *
  * ⛔ KASTAR ALDRIG. En rad som en nyare app skrivit med en ikon som den här versionen inte känner ska ritas, inte fälla listan.

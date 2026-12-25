@@ -1,10 +1,12 @@
 import { useId, useState } from "react";
 import { cx } from "../lib/cx.js";
 import { forvalda } from "../lib/ord.js";
+import { ritasSvaret } from "../lib/agentutseende.js";
 import { jamforbar, MAX_ALTERNATIVTEXT } from "../lib/samtal.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { fokuseraVidVisning } from "../lib/stillaFokus.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
+import { IKON_FOR } from "./ikonlexikon.js";
 import { BockIkon, KryssIkon, PlusIkon } from "./icons.jsx";
 
 /**
@@ -51,15 +53,17 @@ const omrostningstextFel = (text, max, t) => (text.trim().length > max ? (t.omro
  * Ansiktena för dem som röstat, högst `OMROSTNING_ANSIKTEN` och sedan "+N".
  *
  * @param {{ roster: ReadonlyArray<string>, namnFor: (uid: string) => string, bildFor?: (uid: string) => string | undefined,
- *   agentFor?: (uid: string) => ({ utseende?: import("../lib/agentutseende.js").Agentutseende } | null) }} props `agentFor` ger ett svar för en agent och `null` för en människa.
+ *   agentFor?: (uid: string) => (import("../lib/agentutseende.js").Agentsvar | null) }} props `agentFor` ger ett svar för en agent och `null` för en människa.
+ *   (cllp/lifehub.app#1437) `{ program: true, bild }` är ett program: `bild` (annars `bildFor`) ritas utan antenn, och utan båda en nyckel.
  */
 export function OpsOmrostningAnsikten({ roster, namnFor, bildFor, agentFor }) {
   if (!roster.length) return null;
   return (
     <span aria-hidden="true" data-ansikten="" className="relative flex shrink-0 items-center -space-x-1.5 [&>*]:rounded-full [&>*]:ring-2 [&>*]:ring-surface [&>[data-agentmarke]]:rounded-[30%]">
       {roster.slice(0, OMROSTNING_ANSIKTEN).map((u) => {
-        const agent = agentFor?.(u);
-        return <OpsIdentity key={u} name={namnFor(u)} seed={u} imageUrl={bildFor?.(u)} size="xs" rund agent={Boolean(agent)} utseende={agent?.utseende} />;
+        const ritad = ritasSvaret(agentFor?.(u));
+        const bild = (ritad.program ? ritad.bild : undefined) ?? bildFor?.(u);
+        return <OpsIdentity key={u} name={namnFor(u)} seed={u} imageUrl={bild} icon={ritad.program ? IKON_FOR.program : undefined} size="xs" rund agent={ritad.agent} utseende={ritad.utseende} />;
       })}
       {roster.length > OMROSTNING_ANSIKTEN ? (
         <span data-fler-ansikten="" className="inline-flex size-5 items-center justify-center bg-sunken text-mikro font-medium text-ink-secondary">
@@ -92,7 +96,7 @@ export function OpsOmrostningAnsikten({ roster, namnFor, bildFor, agentFor }) {
  *   antalRostande: number,
  *   namnFor: (uid: string) => string,
  *   bildFor?: (uid: string) => string | undefined,
- *   agentFor?: (uid: string) => ({ utseende?: import("../lib/agentutseende.js").Agentutseende } | null),
+ *   agentFor?: (uid: string) => (import("../lib/agentutseende.js").Agentsvar | null),
  *   onRosta?: (alternativId: string) => void,
  *   laddad?: boolean,
  *   last?: boolean,
