@@ -35,6 +35,9 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 - `check-statusord` känner till appens del "Läget" på gruppens första sida. Undantag som gäller strängar i appen märks `iAppen` och räknas inte som oanvända när vakten läser ramverket. Del av cllp/lifehub.app#1745.
 
+- En pausad agent säger det överallt i Meddelanden: i samtalslistan, på agentens egen sida, i samtalets rubrik och när man väljer mottagare för ett nytt meddelande. Märket tonas ned och raden visar appens `undertext`, annars Pausad. Del av cllp/lifehub.app#1739.
+- `OpsGruppHubb` med `rutmeny`: tipset under rutorna säger "Håll in ett verktyg för fler val." Del av cllp/lifehub.app#1340.
+
 ## 0.353.0
 
 - Tillbaka från en händelse på telefonen: den som stod långt ned i Idag kommer tillbaka till exakt samma plats. Förut hamnade man upp till 69 px fel längst ned i listan, varje gång med webbläsarens bakåt och ibland med Tillbaka. Gäller alla vyer med detaljläget: skalet byter tillbaka toppraden och bottenraden i samma svep som vyn visas. Del av cllp/lifehub.app#1736.

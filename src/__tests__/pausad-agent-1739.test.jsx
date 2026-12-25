@@ -82,6 +82,59 @@ describe("@-listan med en pausad agent", () => {
   });
 });
 
+describe("samtalslistan, rubriken och nytt meddelande", () => {
+  const lista = async (/** @type {Record<string, any>} */ extra = {}) => {
+    const kalla = createMemorySource({});
+    const s = /** @type {any} */ (createSamtalskalla({ kalla, omnamnanden: true, amnen: true }));
+    await s.oppnaGrupp({ groupId: "g", uid: "anna" });
+    for (const agent of ["agent_p", "agent_g"]) {
+      const samtal = await s.oppnaPrivat({ groupId: "g", uid: "anna", annan: agent, slag: "agent" });
+      await s.skicka(samtal.id, { text: "Hej", av: "anna" });
+    }
+    return render(<OpsMeddelanden kalla={s} uid="anna" groupId="g" gruppNamn="G" medlemmar={MEDLEMMAR} {...extra} />);
+  };
+
+  it("⛔ agentens rad i listan säger pausen och har ett nedtonat märke, de andra är som förut", async () => {
+    const { container } = await lista();
+    await waitFor(() => expect(container.querySelector('[data-agentrad="agent_p"]')).not.toBeNull());
+    const rad = /** @type {HTMLElement} */ (container.querySelector('[data-agentrad="agent_p"]'));
+    expect(rad.textContent).toMatch(/^Claude, pausad till kl 9: budgeten är slut/);
+    expect(rad.querySelector("[data-agent-pausad]")).not.toBeNull();
+    expect(container.querySelectorAll("[data-agent-pausad]")).toHaveLength(1);
+    expect(container.querySelector('[data-agentrad="agent_g"]')?.textContent).toMatch(/^Grok, (?!pausad)/);
+  });
+
+  it("⛔ agentens egen sida säger det under namnet", async () => {
+    const { container } = await lista({ valtAgent: "agent_p" });
+    const rubrik = await screen.findByRole("heading", { name: "Claude" });
+    expect(rubrik.parentElement?.textContent).toContain("pausad till kl 9: budgeten är slut");
+    expect(container.querySelectorAll("[data-agent-pausad]").length).toBeGreaterThan(0);
+  });
+
+  it("⛔ nytt meddelande visar pausen under namnet, och agenten går att välja", async () => {
+    await lista({ nytt: true });
+    const val = await screen.findByRole("checkbox", { name: "Claude, pausad till kl 9: budgeten är slut" }).catch(() => screen.getByRole("radio", { name: "Claude, pausad till kl 9: budgeten är slut" }));
+    expect(val.querySelector("[data-pausrad]")?.textContent).toBe("Pausad till kl 9: budgeten är slut");
+    fireEvent.click(val);
+    expect(val).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("⛔ i samtalet står pausen där det annars står vem som ser det, och utan paus är raden som förut", async () => {
+    const kalla = createMemorySource({});
+    const s = /** @type {any} */ (createSamtalskalla({ kalla, omnamnanden: true, amnen: true }));
+    for (const [agent, vantat] of /** @type {const} */ ([["agent_p", /pausad till kl 9: budgeten är slut/i], ["agent_g", null]])) {
+      const samtal = await s.oppnaPrivat({ groupId: "g", uid: "anna", annan: agent, slag: "agent" });
+      await s.skicka(samtal.id, { text: "Hej", av: "anna" });
+      const { container, unmount } = render(<OpsMeddelanden kalla={s} uid="anna" groupId="g" gruppNamn="G" medlemmar={MEDLEMMAR} valt={samtal.id} />);
+      await waitFor(() => expect(container.querySelector("[data-ops-samtal] [data-privat-rad]")).not.toBeNull());
+      const rad = container.querySelector("[data-ops-samtal] [data-privat-rad]")?.textContent ?? "";
+      if (vantat) expect(rad).toMatch(vantat);
+      else expect(rad).not.toMatch(/pausad/i);
+      unmount();
+    }
+  });
+});
+
 describe("märket", () => {
   it("pausad tonar ned bild och antenn, och namnet säger det", () => {
     render(<OpsAgentMarke name="Claude" imageUrl="https://exempel.test/a.png" pausad />);
