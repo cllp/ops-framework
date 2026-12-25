@@ -4320,7 +4320,10 @@ for (const tema of /** @type {const} */ (["light", "dark"])) {
 // CP 2026-09-29 23:30: "Gruppkortet skall ha lite mer info i sig som i SessionStudio." Kortet (SS `GroupCard.jsx`) mäts på dator, där gruppanelen finns (från 1024 px):
 // (i) för alla, penna bara för ägare och admin, knappen 26 px (p-1.5 + 14), namn 12 px/600, antal 10 px, fyra avatarer om 20 px plus "+N", valt kort i gruppens färg
 // (kant och en yta vid ca 6 procent), märket 20 px i gruppens färg eller ikon. Detaljsidan (SS `GroupDetailView.jsx`) mäts vid 390 och 1280 px: kolumn 768, märke 56,
-// rubrik 20 px/600, beskrivning 14, ort 12, tre snabbval i en rad (p-3, ikon 20, text 12/500), medlemsrubrik 12 px versaler, avatar 32, etikett 10 px versaler.
+// rubrik 20 px/600, beskrivning 14, ort 12, snabbvalen i ett rutnät (p-3, ikon 20, text 12/500), medlemsrubrik 12 px versaler, avatar 32, etikett 10 px versaler.
+// ⛔ SNABBVALEN FÖLJER INTE LÄNGRE SS grid-cols-3 (cllp/lifehub.app#1232, CP 2026-12-08 21.26: "Jag tycker inte snabbvalen skall trängas på en rad. Men kan
+// ha många snabbval. Alla verktyg i gruppen."). Kolumnantalet följer bredden med rutor på minst 8.5rem: två vid 390 px och fem i sidans bredaste läge (768 px).
+// De tre snabbvalen här står alltså på två rader på telefonen. Tomma spår räknas med (`auto-fill`), så att talet gäller också en grupp med många verktyg.
 {
   const { page, context } = await oppna("gruppkort", { width: 1280, height: 800 }, standardtema, 1, "g1");
   try {
@@ -4390,6 +4393,9 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
       const marke = rot.querySelector("[data-gruppsida-rubrik] span[role=img]");
       const sn = [...rot.querySelectorAll("[data-gruppsida-snabbval] > button")];
       const snR = sn.map((b) => b.getBoundingClientRect());
+      // Rutnätets spår som webbläsaren lade ut dem: ett tomt spår står med (auto-fill), ett hopfällt är 0 px (auto-fit).
+      const rutnat = rot.querySelector("[data-gruppsida-snabbval]");
+      const spar = rutnat ? cs(rutnat).gridTemplateColumns.split(" ").map(parseFloat) : [];
       const snText = sn[0] ? sn[0].querySelector("span:last-child") : null;
       const snIkon = sn[0] ? sn[0].querySelector("svg") : null;
       const rub = rot.querySelector("[data-gruppsida-medlemmar] h2");
@@ -4405,7 +4411,11 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
         marke: marke ? marke.getBoundingClientRect().width : null, markeBg: marke ? cs(marke).backgroundColor : null, ton3: sonda("ops-gruppmarke"),
         h1: h1 ? { fs: cs(h1).fontSize, fw: cs(h1).fontWeight } : null,
         beskr: beskr ? cs(beskr).fontSize : null, ort: ort ? cs(ort).fontSize : null,
-        snAntal: sn.length, snEnRad: snR.length === 3 && snR.every((r) => Math.abs(r.top - snR[0].top) < 1),
+        snAntal: sn.length, snSpar: spar,
+        snForstaRaden: snR.filter((r) => Math.abs(r.top - snR[0].top) < 1).length,
+        // Varje ruta står i sitt spår i läsordning, också på rad två, och är lika bred som spåret.
+        snIRutnatet: snR.length > 0 && spar.length > 0 && snR.every((r, i) => Math.abs(r.left - snR[i % spar.length].left) < 1 && Math.abs(r.width - spar[i % spar.length]) < 1),
+        snRymsText: sn.every((b) => b.scrollWidth <= b.clientWidth),
         snPad: sn[0] ? cs(sn[0]).paddingTop : null, snText: snText ? { fs: cs(snText).fontSize, fw: cs(snText).fontWeight } : null, snIkon: snIkon ? snIkon.getBoundingClientRect().width : null,
         rub: rub ? { fs: cs(rub).fontSize, tt: cs(rub).textTransform } : null,
         rader: rader.length, av: av ? av.getBoundingClientRect().width : null,
@@ -4419,7 +4429,10 @@ for (const [namn, vp] of /** @type {const} */ ([["1280 px", { width: 1280, heigh
     krav(d.marke !== null && Math.abs(d.marke - 56) < 0.6 && d.markeBg === d.ton3, `gruppsida ${namn}: märket är ${d.marke} px med bakgrund ${d.markeBg}, väntat 56 och plattan i ton 3:s kulör 29 (${d.ton3}).`);
     krav(d.h1 !== null && d.h1.fs === "20px" && d.h1.fw === "600", `gruppsida ${namn}: rubriken är ${JSON.stringify(d.h1)}, väntat 20 px och 600 (SS text-xl font-semibold).`);
     krav(d.beskr === "14px" && d.ort === "12px", `gruppsida ${namn}: beskrivning ${d.beskr} och ort ${d.ort}, väntat 14px och 12px (SS text-sm, text-xs).`);
-    krav(d.snAntal === 3 && d.snEnRad, `gruppsida ${namn}: ${d.snAntal} snabbval, i en rad ${d.snEnRad}, väntat 3 i en rad (SS grid-cols-3).`);
+    // 390 px: två kolumner. 1280 px: fem (kolumnen är 768 px). Se citatet vid avsnittets början.
+    const kolumner = vp.width === 390 ? 2 : 5;
+    krav(d.snAntal === 3 && d.snSpar.length === kolumner && d.snSpar.every((b) => b >= 136 && Math.abs(b - d.snSpar[0]) < 1), `gruppsida ${namn}: ${d.snAntal} snabbval i spåren ${JSON.stringify(d.snSpar)}, väntat 3 snabbval och ${kolumner} lika breda spår om minst 136 px (lifehub.app#1232).`);
+    krav(d.snForstaRaden === Math.min(3, kolumner) && d.snIRutnatet && d.snRymsText, `gruppsida ${namn}: ${d.snForstaRaden} snabbval på första raden, i rutnätet ${d.snIRutnatet}, texten ryms ${d.snRymsText}, väntat ${Math.min(3, kolumner)}, true, true (lifehub.app#1232).`);
     krav(d.snPad === "12px" && d.snIkon === 20 && d.snText !== null && d.snText.fs === "12px" && d.snText.fw === "500", `gruppsida ${namn}: snabbvalet har luft ${d.snPad}, ikon ${d.snIkon} och text ${JSON.stringify(d.snText)}, väntat 12px, 20, 12px/500 (SS p-3, w-5, text-xs font-medium).`);
     krav(d.rub !== null && d.rub.fs === "12px" && d.rub.tt === "uppercase", `gruppsida ${namn}: medlemsrubriken är ${JSON.stringify(d.rub)}, väntat 12 px versaler.`);
     krav(d.rader === 3 && d.av !== null && Math.abs(d.av - 32) < 0.6, `gruppsida ${namn}: ${d.rader} medlemsrader med avatar ${d.av} px, väntat 3 och 32 (SS Avatar size={8}).`);
