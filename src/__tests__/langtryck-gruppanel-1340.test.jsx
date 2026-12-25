@@ -85,7 +85,7 @@ describe("långtryck i gruppanelen på telefon", () => {
     const knapp = await screen.findByRole("button", { name: "Claes" });
     hall(knapp);
     fireEvent.click(knapp);
-    expect(await val()).toEqual(["Inställningar för Claes"]);
+    expect(await val()).toEqual(["Inställningar"]);
     expect(onValj).not.toHaveBeenCalled();
     delete window.matchMedia;
   });

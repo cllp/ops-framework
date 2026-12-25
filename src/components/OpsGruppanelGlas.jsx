@@ -5,7 +5,8 @@ import { cx } from "../lib/cx.js";
 import { gruppRutaKlass } from "../lib/radKlass.js";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { text } from "../lib/sprak.js";
-import { forvalda } from "../lib/ord.js";
+import { forvalda, ordet } from "../lib/ord.js";
+import { ORD_VERKTYGSMENY } from "../lib/verktygsmeny.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { RadMeny } from "./useRadMeny.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
@@ -170,7 +171,7 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
                   const kugghjul = arVald && typeof onRedigera === "function" && (g.roll === "agare" || g.roll === "admin");
                   // ⛔ HÅLL IN RADEN FÖR SAMMA VAL SOM KUGGHJULET (lifehub.app#1340). Utan kugghjul har raden inget långtryck.
                   const installningar = ord.installningar.replace("{namn}", namn);
-                  const poster = kugghjul ? [{ id: "installningar", etikett: installningar, ikon: <KugghjulIkon size={16} />, onValj: () => stang("val", () => onRedigera?.(g.id)) }] : [];
+                  const poster = kugghjul ? [{ id: "installningar", etikett: ordet(ORD_VERKTYGSMENY, "installningar", sprak ?? kontext), ikon: <KugghjulIkon size={16} />, onValj: () => stang("val", () => onRedigera?.(g.id)) }] : [];
                   return (
                     <RadMeny key={g.id} namn={namn} poster={poster} hoppaOver={(mal) => mal instanceof Element && Boolean(mal.closest("[data-gruppanel-glas-installningar]"))}>
                       {(rad) => (
