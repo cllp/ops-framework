@@ -288,19 +288,21 @@ export function installningarFor(modul) {
 /**
  * Lägger till eller tar bort ett modul-id i huvudmenyn, utan att röra ordningen på de andra.
  *
- * ⛔ Kastar när `pa` är sant, modulen inte redan står i listan och listan redan har `HUVUDMENY_MAX` poster (0.177.0). Att ta bort kastar aldrig.
+ * ⛔ Kastar när `pa` är sant, modulen inte redan står i listan och listan redan är full (0.177.0): `HUVUDMENY_MAX`, eller `max` för personens egna
+ * verktyg som har ett annat tak (lifehub.app#1340). Att ta bort kastar aldrig.
  *
  * @param {ReadonlyArray<string> | null | undefined} huvudmeny
  * @param {string} modulId
  * @param {boolean} pa
+ * @param {number} [max]
  * @returns {string[]}
  */
-export function sattHuvudmeny(huvudmeny, modulId, pa) {
+export function sattHuvudmeny(huvudmeny, modulId, pa, max = HUVUDMENY_MAX) {
   const lista = Array.isArray(huvudmeny) ? [...huvudmeny] : [];
   if (pa) {
     if (lista.includes(modulId)) return lista;
     // ⛔ SKRIVVÄGEN NEKAR FLER ÄN TAKET (0.177.0), och nekar med ord. En lista som tyst lämnades oförändrad hade fått reglaget att se ut att fungera.
-    if (lista.length >= HUVUDMENY_MAX) throw new Error(`sattHuvudmeny: ${ORD_HUVUDMENY_FULL.full.sv.replace("{antal}", String(HUVUDMENY_MAX))} "${modulId}" lades inte till.`);
+    if (lista.length >= max) throw new Error(`sattHuvudmeny: ${ORD_HUVUDMENY_FULL.full.sv.replace("{antal}", String(max))} "${modulId}" lades inte till.`);
     return [...lista, modulId];
   }
   return lista.filter((id) => id !== modulId);

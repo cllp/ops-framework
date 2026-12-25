@@ -17,7 +17,7 @@ import { useRadMeny } from "./useRadMeny.jsx";
 import { LANGTRYCK_SYNS } from "./useLangtryck.js";
 import { verktygsmenyPoster } from "../lib/verktygsmeny.js";
 import { medInstallningslage } from "../lib/apparark.js";
-import { PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
+import { PERSONLIGA_VERKTYG_TAK, PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 
 export { OpsHubTillbaka };
 import { text } from "../lib/sprak.js";
@@ -115,7 +115,7 @@ export function OpsHub({
   return ram ? <OpsView>{innehall}</OpsView> : innehall;
 }
 
-/** @type {Record<"sv"|"en", { rubrik: string, tomRubrik: string, tomText: (namn: string, medVag: boolean) => string, valbara: string, ingaValbara: string, installera: string, agarenInstallerar: string, tillaggRubrik: string, synsPa: string, synsPaEgenYta: string, synsPaIngenting: string, ingaRitbara: string, ingaRitbaraText: string, saknadRubrik: string, interegistrerad: (id: string) => string, ingetKort: (id: string) => string, moduler: (namn: string) => string, om: (namn: string) => string, oppna: (namn: string) => string, stang: string, delar: string, ingetNytt: string, delarText: string, anpassa: string, anpassaAria: string, anpassaRubrik: string, langtryckTips: string }>} */
+/** @type {Record<"sv"|"en", { rubrik: string, tomRubrik: string, tomText: (namn: string, medVag: boolean) => string, valbara: string, ingaValbara: string, installera: string, agarenInstallerar: string, tillaggRubrik: string, synsPa: string, synsPaEgenYta: string, synsPaIngenting: string, ingaRitbara: string, ingaRitbaraText: string, saknadRubrik: string, interegistrerad: (id: string) => string, ingetKort: (id: string) => string, moduler: (namn: string) => string, om: (namn: string) => string, oppna: (namn: string) => string, stang: string, delar: string, ingetNytt: string, delarText: string, anpassa: string, anpassaAria: string, anpassaRubrik: string, langtryckTips: string, langtryckTipsMeny: string }>} */
 const GRUPPHUBB_TEXT = {
   sv: {
     tomRubrik: "Gruppen har inga verktyg ännu",
@@ -147,6 +147,7 @@ const GRUPPHUBB_TEXT = {
     anpassaAria: "Anpassa verktygen i toppen",
     anpassaRubrik: "Verktyg i toppen",
     langtryckTips: "Håll in ett verktyg för att skapa något nytt i det.",
+    langtryckTipsMeny: "Håll in ett verktyg för fler val.",
   },
   en: {
     tomRubrik: "The group has no tools yet",
@@ -178,6 +179,7 @@ const GRUPPHUBB_TEXT = {
     anpassaAria: "Customize the tools in the top bar",
     anpassaRubrik: "Tools in the top bar",
     langtryckTips: "Press and hold a tool to create something new in it.",
+    langtryckTipsMeny: "Press and hold a tool for more options.",
   },
 };
 
@@ -635,9 +637,10 @@ function ValbarPost({ modul: m, sprak, t, installera, onNavigate, visaAgarRad, a
  * @param {{ val: import("./PersonligaVerktyg.jsx").PersonligaVerktyg, oppen: boolean, onOppen: (oppen: boolean) => void }} [props.anpassa] (0.329.0, lifehub.app#1349)
  *   Personens verktyg i toppen. CP 2026-12-15: valet görs under Anpassa i Verktyg, "som ska synas tydligt". Huvudet får knappen Anpassa, och öppen visar
  *   sidan samma formulär som verktygsbladet ovanför rutorna. `oppen` styrs av appen, så att en rad i Menyn kan leda hit öppen.
- * @param {{ huvudmeny?: ReadonlyArray<string> | null, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<unknown>, onFlytta?: () => void }} [props.rutmeny]
+ * @param {{ huvudmeny?: ReadonlyArray<string> | null, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<unknown>, onFlytta?: () => void, utanInstallningar?: ReadonlyArray<string> }} [props.rutmeny]
  *   (lifehub.app#1340) Långtrycket på en ruta utan egen genväg öppnar Öppna, Inställningar, Visa i huvudmenyn och Flytta. Utan propen är rutorna som förut. Skicka
  *   `onSparaHuvudmeny` bara till den som får ändra huvudmenyn. `onFlytta` saknas: Flytta öppnar Anpassa när `anpassa` finns, annars visas det inte.
+ *   `utanInstallningar`: id:n på verktyg som inte har några inställningar. Med `anpassa` gäller personens tak för huvudmenyn, inte gruppens.
  */
 export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, sprak: sprakProp, info, badge, badgeText, ram = true, installera, atgard, ikoner, genvagar, anpassa, rutmeny }) {
   validatePersonligaVerktyg(anpassa?.val);
@@ -678,8 +681,8 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
     const gaTill = (/** @type {string} */ href) => (onNavigate ? onNavigate(href, { preventDefault() {} }) : window.location.assign(href));
     return verktygsmenyPoster({
       oppna: () => gaTill(post.href),
-      installningar: () => gaTill(medInstallningslage(post.href)),
-      huvudmeny: typeof rutmeny.onSparaHuvudmeny === "function" ? { lista: rutmeny.huvudmeny, modulId: post.id, onSpara: rutmeny.onSparaHuvudmeny } : null,
+      installningar: rutmeny.utanInstallningar?.includes(post.id) ? null : () => gaTill(medInstallningslage(post.href)),
+      huvudmeny: typeof rutmeny.onSparaHuvudmeny === "function" ? { lista: rutmeny.huvudmeny, modulId: post.id, onSpara: rutmeny.onSparaHuvudmeny, max: anpassa ? PERSONLIGA_VERKTYG_TAK.dator : undefined } : null,
       flytta: rutmeny.onFlytta ?? (anpassa ? () => anpassa.onOppen(true) : null),
       sprak: sprak === "en" ? "en" : "sv",
     });
@@ -716,8 +719,8 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
           action={tillaggningsbara.length > 0 ? undefined : <p className="m-0 text-etikett text-ink-secondary">{t.ingaValbara}</p>}
         />
       )}
-      {poster.length > 0 && poster.some((p) => genvagar?.[p.id]?.skapa || genvagar?.[p.id]?.langtryck) ? (
-        <p data-grupphubb-langtryck="" className="m-0 text-hjalp text-ink-secondary">{t.langtryckTips}</p>
+      {poster.length > 0 && (rutmeny || poster.some((p) => genvagar?.[p.id]?.skapa || genvagar?.[p.id]?.langtryck)) ? (
+        <p data-grupphubb-langtryck="" className="m-0 text-hjalp text-ink-secondary">{rutmeny ? t.langtryckTipsMeny : t.langtryckTips}</p>
       ) : null}
       {tillaggsmoduler.length > 0 ? (
         <section aria-label={t.tillaggRubrik} data-hubb-tillagg="" className="flex w-full flex-col gap-2 text-left">

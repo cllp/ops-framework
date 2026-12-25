@@ -270,7 +270,8 @@ describe("OpsAppShell apparArk", () => {
       const ekonomi = within(screen.getByRole("dialog")).getByRole("link", { name: "Ekonomi" });
       fireEvent.pointerDown(ekonomi);
       act(() => { vi.advanceTimersByTime(500); });
-      expect(onNavigate).toHaveBeenCalledWith("/ekonomi?lage=installningar", null);
+      // ⛔ Aldrig null: appens onNavigate anropar preventDefault() på det den får, och kastade.
+    expect(onNavigate).toHaveBeenCalledWith("/ekonomi?lage=installningar", expect.objectContaining({ preventDefault: expect.any(Function) }));
     } finally {
       vi.useRealTimers();
     }
@@ -300,7 +301,8 @@ describe("OpsAppShell apparArk", () => {
     const { onNavigate } = skal();
     fireEvent.click(within(screen.getByRole("navigation", { name: "Snabbnavigering" })).getByRole("button", { name: "Verktyg" }));
     fireEvent.keyDown(within(screen.getByRole("dialog")).getByRole("link", { name: "Ekonomi" }), { key: "F10", shiftKey: true });
-    expect(onNavigate).toHaveBeenCalledWith("/ekonomi?lage=installningar", null);
+    // ⛔ Aldrig null: appens onNavigate anropar preventDefault() på det den får, och kastade.
+    expect(onNavigate).toHaveBeenCalledWith("/ekonomi?lage=installningar", expect.objectContaining({ preventDefault: expect.any(Function) }));
   });
 
   it("skift-enter öppnar inställningsläget", () => {

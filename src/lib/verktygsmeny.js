@@ -18,7 +18,7 @@ export const ORD_VERKTYGSMENY = {
  * @param {object} val
  * @param {() => void} val.oppna
  * @param {(() => void) | null} [val.installningar] Bara ett verktyg i gruppens modullista har inställningar.
- * @param {{ lista: ReadonlyArray<string> | null | undefined, modulId: string, onSpara: (huvudmeny: string[]) => void | Promise<unknown> } | null} [val.huvudmeny] Bara för den som får ändra huvudmenyn.
+ * @param {{ lista: ReadonlyArray<string> | null | undefined, modulId: string, onSpara: (huvudmeny: string[]) => void | Promise<unknown>, max?: number } | null} [val.huvudmeny] Bara för den som får ändra huvudmenyn. `max`: raden rymmer ett annat antal än gruppens (personens egna verktyg).
  * @param {(() => void) | null} [val.flytta] Öppnar det ställe där ordningen ändras.
  * @param {string} val.sprak
  * @returns {import("../components/OpsAtgardsblad.jsx").Atgard[]}
@@ -31,13 +31,14 @@ export function verktygsmenyPoster({ oppna, installningar, huvudmeny, flytta, sp
   if (huvudmeny) {
     const lista = Array.isArray(huvudmeny.lista) ? huvudmeny.lista : [];
     const finns = lista.includes(huvudmeny.modulId);
-    const full = !finns && lista.length >= HUVUDMENY_MAX;
+    const max = huvudmeny.max ?? HUVUDMENY_MAX;
+    const full = !finns && lista.length >= max;
     p.push({
       id: "huvudmeny",
       etikett: finns ? t("taBort") : t("visa"),
-      ...(full ? { avstangd: true, forklaring: ordet(ORD_HUVUDMENY_FULL, "full", sprak).replace("{antal}", String(HUVUDMENY_MAX)) } : {}),
+      ...(full ? { avstangd: true, forklaring: ordet(ORD_HUVUDMENY_FULL, "full", sprak).replace("{antal}", String(max)) } : {}),
       // `avstangd` gör att posten inte väljs, så `sattHuvudmeny` anropas aldrig när raden är full.
-      onValj: () => void huvudmeny.onSpara(sattHuvudmeny(lista, huvudmeny.modulId, !finns)),
+      onValj: () => void huvudmeny.onSpara(sattHuvudmeny(lista, huvudmeny.modulId, !finns, max)),
     });
   }
   if (flytta) p.push({ id: "flytta", etikett: t("flytta"), onValj: flytta });

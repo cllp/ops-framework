@@ -88,3 +88,15 @@ export function agentutseende(utseende) {
 
 /** (cllp/lifehub.app#1739) Ordet för en pausad agent, där appen inte gett en egen undertext och som märkets alternativtext. */
 export const ORD_AGENTPAUS = { pausad: { sv: "pausad", en: "paused" }, pausadRad: { sv: "Pausad", en: "Paused" } };
+
+/**
+ * (cllp/lifehub.app#1739) Raden om pausen för en medlem: appens `undertext`, annars "Pausad". Tom när medlemmen inte är pausad.
+ * @param {{ pausad?: boolean, undertext?: string } | null | undefined} m @param {string} sprak
+ */
+export const pausradFor = (m, sprak) => (m?.pausad === true ? m.undertext?.trim() || ORD_AGENTPAUS.pausadRad[sprak === "en" ? "en" : "sv"] : "");
+
+/** Samma rad efter ett namn och ett komma: "Claude, pausad till kl 9". @param {{ pausad?: boolean, undertext?: string } | null | undefined} m @param {string} sprak */
+export const pausradEfterNamn = (m, sprak) => {
+  const rad = pausradFor(m, sprak);
+  return rad.charAt(0).toLocaleLowerCase(sprak) + rad.slice(1);
+};
