@@ -29,12 +29,6 @@ import { FORVALD_TEXTSTORLEK, TEXTSTORLEK_ATTRIBUT, TEXTSTORLEKAR } from "../../
 const TELEFONER = [320, 360, 375, 390, 430];
 const BREDA = [768, 820, 1024, 1280];
 const ORD = /** @type {const} */ ({ sv: ["Hem", "Idag", "Kalender", "Verktyg"], en: ["Home", "Today", "Calendar", "Tools"] });
-/**
- * ⛔ KÄND SKULD, FÅR BARA SJUNKA (samma skuld som `SKULD_TAK` i `huvudmeny-matt.mjs`). Den klassiska raden vid 768 px med ett långt gruppnamn, TALK, tema,
- * profil och fästa verktyg: flikarna låg över gruppnamnet redan med tre flikar och huset, 12,1 px i Mellan och 22,7 i Stor, mätt mot bygget före #1743. Med Hem är
- * det 5,3 och 18,3. Den flytande raden (LifeHub) har ingen skuld.
- */
-const SKULD_TAK = /** @type {Record<string, number>} */ ({ mellan: 5.5, stor: 18.5 });
 const r1 = (/** @type {number} */ n) => Math.round(n * 10) / 10;
 
 /** @param {import("playwright").Page} page @param {string} storlek */
@@ -120,8 +114,8 @@ async function matBredder(v, flytande, sprak, appar = 0) {
         } else {
           const krock = m.flikar.flatMap((f) => m.grannar.filter((g) => pa(f, g)).map((g) => `${f.namn} på ${g.namn}`));
           const overlapp = Math.max(0, ...m.flikar.flatMap((f) => m.grannar.filter((g) => pa(f, g)).map((g) => Math.min(f.hoger, g.hoger) - Math.max(f.x, g.x))));
-          const skuld = !flytande && appar && bredd === 768 ? SKULD_TAK[storlek] ?? 0 : 0;
-          v.krav(overlapp <= skuld, `${namn}: ${krock.join(", ")} (${r1(overlapp)} px${skuld ? `, känd skuld högst ${skuld}` : ""}).`);
+          // Ingen skuld kvar: från 768 till 1024 px viker gruppnamnet för flikarna. Förut låg de över det, 5 till 18 px i den klassiska raden.
+          v.krav(overlapp === 0, `${namn}: ${krock.join(", ")} (${r1(overlapp)} px).`);
           v.krav(m.radRullar !== null && m.radRullar <= 0, `${namn}: toppraden rullar ${m.radRullar} px i sidled.`);
           v.krav(m.flikar.every((f) => f.x >= 0 && f.hoger <= m.vw), `${namn}: en flik är utanför fönstret.`);
           v.krav(m.grannar.length >= 3, `${namn}: bara ${m.grannar.length} andra kontroller i huvudet. Golv: annars mäts ingen trängsel.`);

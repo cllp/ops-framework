@@ -1063,6 +1063,13 @@ export function useOppnaHandelse() {
 }
 
 /**
+ * ⛔ FYRA FLIKAR OCH ETT LÅNGT GRUPPNAMN FRÅN 768 TILL 1024 PX (cllp/lifehub.app#1743). I den klassiska raden, med Hem, TALK, tema, profil och verktyg, gick
+ * flikarna in över gruppnamnet: 6,5 px i Mellan och 17 i Stor vid 768 px, när varje verktyg redan stod bakom «. Namnet kortas därför av vid 120 px där, i
+ * stället för 160. Den flytande raden har färre ikoner och behåller sitt.
+ */
+const SMALARE_GRUPPNAMN = "md:max-lg:[&_[data-gruppvaxlare]]:max-w-30";
+
+/**
  * En yta i huvudet som går att hålla in (0.103.0): gruppväxlaren, där långtrycket är "Ny grupp". Samma `useSkapaGenvag` som
  * bottenradens ikoner. Utan mottagare är det en vanlig `div` utan händelser.
  * ⛔ `tips={false}` för gruppväxlaren: ett tryck på den öppnar ett ark över skärmen, och en tipsrad under arket hade setts av
@@ -3080,7 +3087,7 @@ function OpsAppShellRitad({
               med `OpsPanel`.
             */}
             {grupper ? (
-              <GenvagRam nyckel="grupp" hogerklick ikon={grupper.etikett ?? "Byt grupp"} tips={false} className={cx(iOversikt ? "min-w-0" : "min-w-0 lg:hidden", flytandeNavigering && "ops-glas rounded-card p-0.5")}>
+              <GenvagRam nyckel="grupp" hogerklick ikon={grupper.etikett ?? "Byt grupp"} tips={false} className={cx(iOversikt ? "min-w-0" : "min-w-0 lg:hidden", flytandeNavigering ? "ops-glas rounded-card p-0.5" : harHemflik && SMALARE_GRUPPNAMN)}>
                 {/* ⛔ 0.139.0: RADEN ÖVERSIKT RITAS BARA NÄR HEMIKONEN INTE GÖR DET. I en grupp (`grupper.oversikt` given och inte `aktiv`) är hemikonen i
                     huvudet vägen till Översikten (0.138.0), och en rad i växlaren ovanför hemgruppens egen var en andra väg till samma plats. I översikten är
                     växlarens knapp hemikonen och `oversikt` behövs för dess namn, så där skickas den in som förut.
