@@ -2632,7 +2632,7 @@ function useMedia(fraga) {
  * Panelen med platserna till höger (0.266.0, cllp/lifehub.app#988), som Chattinfo i chatten. Ett klick visar platsens filer, och den man står i är markerad.
  * Medan en rad dras lyser de platser upp där den får släppas, och de andra är dämpade med skälet som verktygstips. Platsen raden redan ligger på är varken eller.
  *
- * @param {{ platser: readonly { id: string, namn: string }[], plats: string, onPlats: (id: string) => void, onStang: () => void, drar: { id: string } | null, over: string | null, skalFor: (id: string) => string | null, visaTips: boolean, sprak: "sv" | "en", ny?: { befintliga: ReadonlyArray<{ id: string, namn: string }>, onNy: NonNullable<import("./BibliotekPlatser.jsx").EgnaPlatser["onNy"]>, onKlar?: (svar: any) => void } | null }} props
+ * @param {{ platser: readonly { id: string, namn: string }[], plats: string, onPlats: (id: string) => void, onStang: () => void, drar: { id: string } | null, over: string | null, skalFor: (id: string) => string | null, visaTips: boolean, sprak: "sv" | "en", ny?: { befintliga: ReadonlyArray<{ id: string, namn: string }>, onNy: NonNullable<import("./BibliotekPlatser.jsx").EgnaPlatser["onNy"]>, onKlar?: (svar: any) => void } | null , platsPoster?: ((id: string) => import("./OpsAtgardsblad.jsx").Atgard[]) | null }} props
  */
 function Platspanel({ platser, plats, onPlats, onStang, drar, over, skalFor, visaTips, sprak, ny = null, platsPoster = null }) {
   const o = (/** @type {keyof typeof ORD_BIBLIOTEKLISTA} */ k) => ordet(ORD_BIBLIOTEKLISTA, k, sprak);
@@ -2720,7 +2720,7 @@ function Platspanel({ platser, plats, onPlats, onStang, drar, over, skalFor, vis
  * filter, Inställningar och den här väljaren på samma skärmar. Väljaren byter bibliotek, den filtrerar inte, så den har
  * `GruppvalIkon` (`IKON_FOR.gruppval`), och den står efter namnet som i varje annan väljare där pilen säger "välj en annan".
  *
- * @param {{ platser: readonly { id: string, namn: string }[], plats: string, onPlats: (id: string) => void, ny?: { befintliga: ReadonlyArray<{ id: string, namn: string }>, onNy: NonNullable<import("./BibliotekPlatser.jsx").EgnaPlatser["onNy"]>, onKlar?: (svar: any) => void } | null }} props
+ * @param {{ platser: readonly { id: string, namn: string }[], plats: string, onPlats: (id: string) => void, ny?: { befintliga: ReadonlyArray<{ id: string, namn: string }>, onNy: NonNullable<import("./BibliotekPlatser.jsx").EgnaPlatser["onNy"]>, onKlar?: (svar: any) => void } | null , platsPoster?: ((id: string) => import("./OpsAtgardsblad.jsx").Atgard[]) | null }} props
  *   `ny` (0.155.0) ritar raden "Ny plats" sist i listan. Över `PLATSER_UTAN_SOK` rader får listan ett sökfält. `platsPoster` (lifehub.app#1340) ger långtryckets poster för en plats.
  */
 export function PlatsValjare({ platser, plats, onPlats, ny = null, platsPoster = null }) {

@@ -12,7 +12,7 @@ import { useLangtryck, arKontextTangent, LANGTRYCK_KLASS } from "./useLangtryck.
  * @param {object} val
  * @param {string} val.namn Radens namn, för menyns namn.
  * @param {import("./OpsAtgardsblad.jsx").Atgard[]} val.poster Utan poster finns inget långtryck, och `props` är tomma.
- * @param {(mal: EventTarget) => boolean} [val.hoppaOver] Delar av raden med sitt eget tryck.
+ * @param {(mal: EventTarget | null) => boolean} [val.hoppaOver] Delar av raden med sitt eget tryck.
  */
 export function useRadMeny({ namn, poster, hoppaOver }) {
   const [punkt, setPunkt] = useState(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
@@ -75,7 +75,7 @@ export function useRadMeny({ namn, poster, hoppaOver }) {
  * @param {object} props
  * @param {string} props.namn
  * @param {import("./OpsAtgardsblad.jsx").Atgard[]} props.poster
- * @param {(mal: EventTarget) => boolean} [props.hoppaOver]
+ * @param {(mal: EventTarget | null) => boolean} [props.hoppaOver]
  * @param {(rad: { props: Record<string, any>, klass: string }) => import("react").ReactNode} props.children
  */
 export function RadMeny({ namn, poster, hoppaOver, children }) {

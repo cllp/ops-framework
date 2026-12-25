@@ -1228,7 +1228,8 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
  *   två hubbar eller fler. ⛔ 0.289.0: ingen chevron vid märket och inga hubbar i Byt grupp längre (CP 2026-12-04, cllp/lifehub.native#30:
  *   "Byta grupp gör man ofta. Byta hubb sällan"). Samma form som förut. Utelämnad: skalet som förut. Se `OpsHubbar.jsx`.
  * @param {string} [props.hubbEtikett] (0.52.0) Utan verkan sedan 0.289.0: chevronen den namngav finns inte. Tas emot så att en app som skickar den inte går sönder.
- * @param {{ moduler: ReadonlyArray<import("../lib/modul.js").Modul>, grupp: { moduler: ReadonlyArray<string>, huvudmeny?: ReadonlyArray<string> | null } | null, farAndra: boolean, onOrdning?: (moduler: string[]) => void | Promise<void>, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<void>, href?: string }} [props.apparArk] (0.89.0) Gör fliken Appar till ett ark i stället för en navigering. `href` är flikens adress, förval `fasta.hub.href`. Utelämnad: Appar navigerar som förut.
+ * @param {{ moduler: ReadonlyArray<import("../lib/modul.js").Modul>, grupp: { moduler: ReadonlyArray<string>, huvudmeny?: ReadonlyArray<string> | null } | null, farAndra: boolean, onOrdning?: (moduler: string[]) => void | Promise<void>, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<void>, rutmeny?: boolean, href?: string }} [props.apparArk] (0.89.0) Gör fliken Appar till ett ark i stället för en navigering. `href` är flikens adress, förval `fasta.hub.href`. Utelämnad: Appar navigerar som förut.
+ *   `rutmeny` (lifehub.app#1340): långtrycket på en ruta i arket öppnar Öppna, Inställningar, Visa i huvudmenyn och Flytta. Förval false. En ruta med eget långtryck behåller det.
  *   `onSparaHuvudmeny` (0.177.0) är SAMMA callback som `ModulRam.onSparaHuvudmeny` (reglaget "Visa i huvudmenyn"). Med den, och när `farAndra` är sant, går en appikon i toppraden att hålla in: "Ta bort från huvudmenyn" skriver `groups.huvudmeny` utan appen. Utan den ritas inget långtryck på ikonerna. Ikonen hör ihop med appen genom adressen: `hubb.rutt` i `moduler`.
  * @param {string} [props.nyttMeddelandeEtikett] (0.34.0) Ramverkets rad för `skapa.nyttMeddelande`. Förval "Nytt meddelande".
  * @param {string} [props.skapaTypEtikett] Etikett på typväljaren i en modul-registrerings modal.
@@ -1411,6 +1412,9 @@ function OpsAppShellRitad({
     }
     if (!Array.isArray(apparArk.moduler)) {
       throw new Error("OpsAppShell: apparArk.moduler krävs, appens registrerade moduler. Utan listan kan arket inte visa gruppens appar.");
+    }
+    if (apparArk.rutmeny !== undefined && typeof apparArk.rutmeny !== "boolean") {
+      throw new Error("OpsAppShell: apparArk.rutmeny måste vara true eller false, eller utelämnas.");
     }
     if (apparArk.onSparaHuvudmeny !== undefined && typeof apparArk.onSparaHuvudmeny !== "function") {
       throw new Error("OpsAppShell: apparArk.onSparaHuvudmeny måste vara en funktion (huvudmeny: string[]) => void | Promise<void>, eller utelämnas. Det är den som tar en app ur toppraden vid ett långtryck.");
@@ -3603,6 +3607,8 @@ function OpsAppShellRitad({
           grupp={apparArk.grupp ?? null}
           farAndra={apparArk.farAndra}
           onOrdning={apparArk.onOrdning}
+          rutmeny={apparArk.rutmeny}
+          onSparaHuvudmeny={apparArk.onSparaHuvudmeny}
           personligaVerktyg={personligaVerktyg}
           allaHref={apparHref}
           onNavigate={onActivate}

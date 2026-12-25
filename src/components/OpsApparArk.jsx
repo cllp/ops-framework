@@ -13,6 +13,8 @@ import { OpsVantar } from "./OpsVantar.jsx";
 import { LANGTRYCK_KLASS, LANGTRYCK_SYNS, useLangtryck } from "./useLangtryck.js";
 import { OpsCountBadge } from "./counter.jsx";
 import { useVerktygGenvag } from "./OpsSkapaGenvag.jsx";
+import { useRadMeny } from "./useRadMeny.jsx";
+import { verktygsmenyPoster } from "../lib/verktygsmeny.js";
 
 /**
  * App-arket (0.89.0).
@@ -98,8 +100,11 @@ export const ORD_OPSAPPARARK = {
  * @param {boolean} [props.flytande] (cllp/lifehub.app#1351) Med skalets flytande rad är arket ett KORT under 768 px: det flyter ovanför bottenraden med
  *   samma luft mot raden som mellan raden och skärmens kant, har rundade hörn runt om och luft mot sidorna, stiger upp ur Verktyg-fliken och tonar ned
  *   sidan bakom lite. Raden syns hela tiden och går att trycka på. Förval false: arket som förut.
+ * @param {boolean} [props.rutmeny] (lifehub.app#1340) Långtrycket på en ruta öppnar en meny (Öppna, Inställningar, Visa i huvudmenyn, Flytta) i stället för att gå rakt till
+ *   inställningarna. ⛔ Förval false: allt som förut. En ruta med ett eget långtryck ("Ny …" hos personens verktyg) behåller det alltid.
+ * @param {(huvudmeny: string[]) => void | Promise<unknown>} [props.onSparaHuvudmeny] Med `rutmeny`: "Visa i huvudmenyn" i menyn, för den som får ändra (`farAndra`).
  */
-export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate, personligaVerktyg, flytande = false }) {
+export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate, personligaVerktyg, flytande = false, rutmeny = false, onSparaHuvudmeny }) {
   validatePersonligaVerktyg(personligaVerktyg);
   if (typeof farAndra !== "boolean") {
     throw new Error("OpsApparArk: farAndra krävs som true eller false. Utan propen syns Byt ordning för den som inte får ordna, eller tvärtom.");
@@ -241,6 +246,24 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
       if (!samma) spara(ordningMedSynliga(medKarna(grupp.moduler, moduler ?? []), propIds, ut), ut);
     }
     nollstallPek();
+  };
+
+  /**
+   * Menyns poster för en ruta, eller tom lista utan `rutmeny` (lifehub.app#1340). Bara det appen kan utföra.
+   * @param {{ id: string, href: string }} rad
+   */
+  const rutansPoster = (rad) => {
+    if (!rutmeny) return [];
+    const modul = gruppRader.find((r) => r.href === rad.href);
+    // Flytta går till det ställe där ordningen ändras: Anpassa för personens verktyg, annars Byt ordning för den som får.
+    const flyttaRad = personligaVerktyg ? () => setAnpassar(true) : farAndra && typeof onOrdning === "function" ? oppnaOrdning : null;
+    return verktygsmenyPoster({
+      oppna: () => ga(rad.href, undefined),
+      installningar: modul ? () => ga(medInstallningslage(rad.href), undefined) : null,
+      huvudmeny: modul && farAndra && typeof onSparaHuvudmeny === "function" ? { lista: grupp?.huvudmeny, modulId: modul.id, onSpara: onSparaHuvudmeny } : null,
+      flytta: flyttaRad,
+      sprak,
+    });
   };
 
   const flytta = (/** @type {string} */ id, /** @type {number} */ steg) => {
@@ -421,12 +444,13 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
                 ) : (
                   <li key={rad.id} className="min-w-0">
                     {personligaVerktyg && "post" in rad && rad.post ? (
-                      <VerktygArkRuta rad={rad} post={/** @type {import("../lib/nav.js").NavPost} */ (rad.post)} sprak={sprak} badgeText={t("nya")} onOppna={(e) => ga(rad.href, e)} />
+                      <VerktygArkRuta rad={rad} post={/** @type {import("../lib/nav.js").NavPost} */ (rad.post)} poster={rutansPoster(rad)} sprak={sprak} badgeText={t("nya")} onOppna={(e) => ga(rad.href, e)} />
                     ) : (
                     <ArkRuta
                       rad={rad}
                       sprak={sprak}
                       installningarEtikett={t("installningar")}
+                      poster={rutansPoster(rad)}
                       onOppna={(e) => ga(rad.href, e)}
                       onInstallningar={gruppRader.some((r) => r.href === rad.href) ? (e) => ga(medInstallningslage(rad.href), e) : undefined}
                     />
@@ -537,20 +561,24 @@ function OrdnaRuta({ rad, sprak, flyttaEtikett, vansterEtikett, hogerEtikett, fo
  * @param {string} props.installningarEtikett
  * @param {(e: any) => void} props.onOppna
  * @param {(e: any) => void} [props.onInstallningar] Bara destinationer med riktiga modulinställningar.
+ * @param {import("./OpsAtgardsblad.jsx").Atgard[]} props.poster Menyn vid långtryck (`rutmeny`). Tom: långtrycket går till inställningarna, som förut.
  */
-function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar }) {
+function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar, poster }) {
   const namn = text(rad.namn, sprak);
   // ⛔ #1340: ETT LÅNGTRYCK, EN KROK. Rutan hade en egen timer, och utan synlig hållning, haptik eller Shift+F10. Nu är det `useLangtryck`: samma hålltid som överallt,
   // klicket efter släppet sväljs, rutan trycks in medan den hålls och högerklick öppnar inställningarna. Musen håller inte in (`utanMus`): den har högerklick.
-  const lang = useLangtryck({ onLangtryck: onInstallningar ? () => onInstallningar(null) : null, hogerklick: true, utanMus: true, haptik: true });
+  const direkt = poster.length === 0 ? onInstallningar : undefined;
+  const lang = useLangtryck({ onLangtryck: direkt ? () => direkt(null) : null, hogerklick: true, utanMus: true, haptik: true });
+  const meny = useRadMeny({ namn, poster });
   return (
+    <>
     <a
       href={rad.href}
       data-ark-id={rad.id}
       aria-label={namn}
-      title={onInstallningar ? installningarEtikett : undefined}
-      aria-keyshortcuts={lang.kortkommando}
-      {...lang.handelser}
+      title={direkt ? installningarEtikett : undefined}
+      aria-keyshortcuts={meny.aktiv ? "Shift+F10" : lang.kortkommando}
+      {...(meny.aktiv ? meny.props : lang.handelser)}
       onKeyDown={(e) => {
         // Shift+Enter är ramverkets äldre tangent för rutan och står kvar bredvid Shift+F10.
         if (onInstallningar && e.key === "Enter" && e.shiftKey) {
@@ -558,17 +586,19 @@ function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar })
           onInstallningar(e);
           return;
         }
-        lang.handelser.onKeyDown?.(e);
+        (meny.aktiv ? meny.props : lang.handelser).onKeyDown?.(e);
       }}
       onClick={(e) => {
         // `onClickCapture` i kroken har redan svalt klicket efter ett långtryck.
         onOppna(e);
       }}
-      className={onInstallningar ? `${rutaKlass()} ${LANGTRYCK_KLASS} ${LANGTRYCK_SYNS}` : rutaKlass()}
+      className={direkt || meny.aktiv ? `${rutaKlass()} ${LANGTRYCK_KLASS} ${LANGTRYCK_SYNS}` : rutaKlass()}
     >
       <Ikonruta ikon={rad.ikon} />
       <span className="line-clamp-2 w-full">{namn}</span>
     </a>
+    {meny.meny}
+    </>
   );
 }
 
@@ -586,23 +616,28 @@ function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar })
  * @param {string} props.sprak
  * @param {string} props.badgeText
  * @param {(e: any) => void} props.onOppna
+ * @param {import("./OpsAtgardsblad.jsx").Atgard[]} props.poster Menyn vid långtryck (`rutmeny`), bara på ett verktyg utan "Ny …".
  */
-function VerktygArkRuta({ rad, post, sprak, badgeText, onOppna }) {
+function VerktygArkRuta({ rad, post, sprak, badgeText, onOppna, poster }) {
   const namn = text(rad.namn, sprak);
   const genvag = useVerktygGenvag({ skapa: post.skapa, langtryck: post.langtryck, label: namn });
+  // ⛔ "Ny …" VINNER (CP 2026-12-15): menyn ges bara den ruta som inte har något långtryck alls, så att inget byter betydelse.
+  const meny = useRadMeny({ namn, poster: genvag.aktiv ? [] : poster });
   return (
+    <>
     <a
       href={rad.href}
       data-ark-id={rad.id}
       {...genvag.handelser}
       data-skapa-genvag={genvag.aktiv && !post.langtryck ? post.skapa ?? undefined : undefined}
       data-langtryck={genvag.aktiv && post.langtryck ? "" : undefined}
-      aria-keyshortcuts={genvag.kortkommando}
+      aria-keyshortcuts={meny.aktiv ? "Shift+F10" : genvag.kortkommando}
+      {...meny.props}
       onClick={(e) => {
         genvag.tryckt();
         onOppna(e);
       }}
-      className={cx(rutaKlass(), "relative", genvag.klass)}
+      className={cx(rutaKlass(), "relative", genvag.klass, meny.aktiv && cx(meny.klass, LANGTRYCK_SYNS))}
     >
       <Ikonruta ikon={rad.ikon} />
       <span className="line-clamp-2 w-full">{namn}</span>
@@ -614,6 +649,8 @@ function VerktygArkRuta({ rad, post, sprak, badgeText, onOppna }) {
         </span>
       ) : null}
     </a>
+    {meny.meny}
+    </>
   );
 }
 
