@@ -425,7 +425,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
               ref={helaNamn}
               aria-label={ordnar ? t("ordning") : t("lista")}
               role={ordnar ? "listbox" : "list"}
-              className={cx("m-0 grid list-none grid-cols-4 gap-2 p-0", ordnar && "touch-none select-none")}
+              className={cx("-mx-2 my-0 grid list-none grid-cols-4 gap-x-1 gap-y-2 p-0 md:mx-0", ordnar && "touch-none select-none")}
               onPointerDown={ordnar ? borja : undefined}
               onPointerMove={ordnar ? under : undefined}
               onPointerUp={ordnar ? slapp : undefined}

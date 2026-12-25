@@ -119,8 +119,20 @@ export async function verktygsnamn({ oppna, krav, matt, bildmapp }) {
       await page.waitForSelector(NAMNVAL.ark);
       await page.waitForTimeout(300);
       const spalter = await page.evaluate(() => getComputedStyle(/** @type {Element} */ (document.querySelector("[data-appar-ark] ul"))).gridTemplateColumns.split(" ").length);
+      // ⛔ MARGINAL, INTE BARA SPALTANTALET (2026-12-25): samma text ritas någon pixel bredare på en annan dator, och 375 px gav tre spalter på GitHub och fyra här.
+      const luft = await page.evaluate(() => {
+        const lista = /** @type {HTMLElement} */ (document.querySelector("[data-appar-ark] ul"));
+        return Math.min(...[.../** @type {NodeListOf<HTMLElement>} */ (lista.querySelectorAll("[data-verktygsnamn]"))].map((n) => {
+          const plats = n.offsetWidth;
+          n.style.width = "min-content";
+          const ord = n.offsetWidth;
+          n.style.width = "";
+          return plats - ord;
+        }));
+      });
+      krav(luft >= 3, `ark ${bredd} px: det längsta ordet har ${luft} px kvar i sin ruta, väntat minst 3.`);
       krav(spalter === 4, `ark ${bredd} px, förvald textstorlek, namn upp till "Meddelanden": ${spalter} spalter, väntat 4.`);
-      matt.push(`verktygsnamn ark ${bredd} px utan långa sammansättningar: ${spalter} spalter`);
+      matt.push(`verktygsnamn ark ${bredd} px utan långa sammansättningar: ${spalter} spalter, ${luft} px luft`);
     } catch (e) {
       krav(false, `ark4 ${bredd} px: provet avbröts (${String(/** @type {Error} */ (e).message).split("\n")[0]}).`);
     }
