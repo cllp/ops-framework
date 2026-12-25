@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
 import { validateLangtryck, validateNav, validateSkapaNyckel } from "../lib/nav.js";
+import { useHelaNamn } from "./useHelaNamn.js";
 import { OpsCountBadge } from "./counter.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsSpinner } from "./OpsSpinner.jsx";
@@ -255,10 +256,13 @@ function tillaggText(m, t, sprak) {
  * Panelen under ett kort är densamma som förut och hamnar fortfarande på raden under (`col-span-full`, `grid-flow-row-dense`).
  */
 const KORTPAR = "m-0 grid list-none grid-cols-2 gap-2 p-0 grid-flow-row-dense md:grid-cols-3";
-/** Kortets yta: ikonen överst, namnet och raden under. `pr-12` lämnar plats åt (i) i hörnet. */
-const VERKTYGSKORT = "flex h-full min-h-24 w-full min-w-0 flex-col items-start gap-2 rounded-card p-3 pr-12 text-left transition-colors duration-(--duration-fast) ease-standard";
+/**
+ * Kortets yta: ikonen överst, namnet och raden under. ⛔ Ingen reserverad högermarginal för (i) (cllp/lifehub.app#1748): (i) står i höjd med ikonen och namnet
+ * börjar under den, och med `pr-12` blev namnets rad 80 px vid 320 px och "Meddelanden" klipptes.
+ */
+const VERKTYGSKORT = "flex h-full min-h-24 w-full min-w-0 flex-col items-start gap-2 rounded-card p-3 text-left transition-colors duration-(--duration-fast) ease-standard";
 const IKONRUTA = "relative flex size-10 shrink-0 items-center justify-center rounded-lg [&_svg]:size-5";
-const KORTNAMN = "block truncate text-etikett font-medium";
+const KORTNAMN = "line-clamp-2 text-etikett font-medium";
 /** Två rader, inte en: i halv bredd vid 390 px klipptes "Skatten förfaller 12 oktober" efter "1" (mätt i skalytan). */
 const KORTRAD = "line-clamp-2 break-words text-meta text-ink-secondary";
 /** (i) i det installerade kortets övre högra hörn. Träffytan är 44 px. */
@@ -285,6 +289,7 @@ const INFO_HORN = "absolute top-0.5 right-0.5 flex size-11 items-center justify-
  * @param {((post: { id: string, href: string }) => import("./OpsAtgardsblad.jsx").Atgard[]) | null} [props.rutansPoster] Menyn vid långtryck (lifehub.app#1340).
  */
 function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sprak, t, oppen, setOppen, genvagar, rutansPoster }) {
+  const helaNamn = useHelaNamn();
   const basId = useId();
   /** @type {import("react").MutableRefObject<Record<string, HTMLButtonElement | null>>} */
   const knappar = useRef({});
@@ -294,7 +299,7 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
     knappar.current[href]?.focus();
   };
   return (
-    <ul aria-label={ariaLabel} data-verktygsrutor="" className={KORTPAR}>
+    <ul ref={helaNamn} aria-label={ariaLabel} data-verktygsrutor="" className={KORTPAR}>
       {poster.flatMap((m, i) => {
         const aktiv = m.href === activeHref;
         const ar = oppen === `v:${m.href}`;
@@ -314,7 +319,7 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
                 {m.icon ?? <HubIkon size={20} />}
               </span>
               <span className="w-full min-w-0">
-                <span className={KORTNAMN}>{m.label}</span>
+                <span data-verktygsnamn="" className={KORTNAMN}>{m.label}</span>
                 {lage ? <span data-verktyg-rad="" className={KORTRAD}>{lage}</span> : null}
               </span>
               {/* ⛔ MÄRKET STÅR SIST I LÄNKEN, så att länkens namn blir "Ekonomi 3 nya" och inte "3 nya Ekonomi": skärmläsaren läser i källans
@@ -438,11 +443,12 @@ function VerktygKortLank({ post, genvag, meny: menyPoster = [], onNavigate, clas
  * @param {Readonly<Record<string, import("react").ReactNode>>} [props.ikoner] Se `OpsGruppHubb`.
  */
 function ValbaraRutor({ moduler, sprak, t, installera, onNavigate, visaAgarRad = false, oppen, setOppen, ikoner }) {
+  const helaNamn = useHelaNamn();
   const medVag = Boolean(installera && (installera.href || installera.onClick || installera.onInstallera));
   return (
     <section className="flex w-full flex-col gap-2 text-left">
       <h2 className="m-0 text-etikett font-medium text-ink">{t.valbara}</h2>
-      <ul aria-label={t.valbara} data-hubb-valbara="" className={KORTPAR}>
+      <ul ref={helaNamn} aria-label={t.valbara} data-hubb-valbara="" className={KORTPAR}>
         {moduler.map((m) => (
           <ValbarPost
             key={m.id}
@@ -500,7 +506,7 @@ function ValbarPost({ modul: m, sprak, t, installera, onNavigate, visaAgarRad, a
         {upptagen ? <OpsSpinner size="sm" decorative /> : m.hubb?.ikon ? /** @type {import("react").ReactNode} */ (m.hubb.ikon) : ikon ?? <PlusIkon size={20} />}
       </span>
       <span className="w-full min-w-0">
-        <span className={cx(KORTNAMN, "text-ink")}>{namn}</span>
+        <span data-verktygsnamn="" className={cx(KORTNAMN, "text-ink")}>{namn}</span>
         {/* Länkens och knappens namn är "Lägg till Ekonomi" (`aria-label`), så raden är bara för ögat. */}
         {medVag ? (
           <span aria-hidden="true" data-hubb-lagg-till="" className={cx(KORTRAD, "text-accent")}>

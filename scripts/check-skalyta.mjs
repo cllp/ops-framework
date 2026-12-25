@@ -42,6 +42,7 @@
  *       node scripts/check-skalyta.mjs --bilder <mapp>   skriver skärmbilderna dit (för montaget, regel 12)
  *       node scripts/check-skalyta.mjs --bara-chatt      bara avsnitt 29g, chattens nattskiva (#273), för en snabb körning
  *       node scripts/check-skalyta.mjs --bara-spelrad    bara avsnitt 24, spelraden mot mikrofonknappen och ytan (0.176.0, cllp/lifehub.app#417)
+ *       node scripts/check-skalyta.mjs --bara-verktygsnamn  bara avsnitt 72, inget verktygsnamn kapas i arket, snabbmenyn eller på gruppens sida från 320 px (cllp/lifehub.app#1748), i scripts/lib/skalyta1748.mjs
  *       node scripts/check-skalyta.mjs --bara-appar      bara Appar-hyllan mot plusknappen (0.90.6)
  *       node scripts/check-skalyta.mjs --bara-kalenderrader  bara avsnitt 52f, kalendermenyns rader och knapparna under dem ligger inte i varandra, 390 och 1280 px mörkt (0.241.0)
  *       node scripts/check-skalyta.mjs --bara-verktyg    bara avsnitt 52e, Alla verktyg överst i Verktyg-menyn vid 390 px, ljust och mörkt (0.234.0)
@@ -90,6 +91,7 @@ import { gruppanelen } from "./lib/skalytaGruppanelen.mjs";
 import { talkPaneler } from "./lib/skalytaTalkPaneler.mjs";
 import { hubbarnasPlats } from "./lib/skalytaHubbar.mjs";
 import { merISamtalen } from "./lib/skalytaMer.mjs";
+import { verktygsnamn } from "./lib/skalyta1748.mjs";
 import { hemSomFlik } from "./lib/skalytaHem.mjs";
 import { fokusKort } from "./lib/fokusKort.mjs";
 import { distUtanKommentarer } from "./lib/dist-text.mjs";
@@ -1209,6 +1211,14 @@ if (argv.includes("--bara-sidled")) {
 if (argv.includes("--bara-vantar")) {
   await vantraden(verktyg0106);
   await profilKonto(verktyg0106);
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
+// `--bara-verktygsnamn`: bara avsnitt 72, verktygsnamnen hela (cllp/lifehub.app#1748). Hela körningen kör det också.
+if (argv.includes("--bara-verktygsnamn")) {
+  await verktygsnamn(verktyg0106);
   await browser.close();
   avsluta();
   process.exit(0);
@@ -10245,6 +10255,7 @@ async function kalenderdelning() {
 
 await apparArkHylla();
 await apparArkOrdning();
+await verktygsnamn(verktyg0106);
 await textfaltMedTal();
 await talkValOchForslag();
 await chattepiken0106(verktyg0106);

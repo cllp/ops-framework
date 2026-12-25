@@ -4109,8 +4109,10 @@ radens egen nyckel), använd till exempel `id-nummer`. `rubrikfalt` är id på e
 
 ## Utgivning: taggar, inte SHA:er
 
-Varje tagg `vX.Y.Z` ger en **GitHub-release med en packad tarboll**
-(`.github/workflows/publish.yml`). En konsument installerar den direkt:
+Varje version `X.Y.Z` ger taggen `vX.Y.Z` och en **GitHub-release med en packad tarboll**
+(`.github/workflows/publish.yml`). Den startar av sig själv när en ny version i `package.json` mergas
+till main (cllp/lifehub.app#1756), och går också att starta med en tagg eller knappen. En konsument
+installerar den direkt:
 
 ```bash
 npm install https://github.com/cllp/ops-framework/releases/download/v0.67.0/ops-framework-0.67.0.tgz
