@@ -13,6 +13,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { fargTillKulor } from "../lib/gruppfarg.js";
 import { useSmalSkarm } from "./OpsPanel.jsx";
+import { RadMeny } from "./useRadMeny.jsx";
 import { ORD_OPSGRUPPANELGLAS } from "./gruppanelGlasOrd.js";
 import { GruppanelExtraRad } from "./GruppanelExtraRad.jsx";
 import { valideraExtraRader } from "../lib/appensRader.js";
@@ -224,14 +225,19 @@ function GruppanelRader({ grupper, aktiv, onValj, sprak, listEtikett, tomText, r
           ...(kanRedigera ? [{ icon: <AndraIkon size={14} />, label: redigeraEtikett, onClick: () => onRedigera?.(g.id) }] : []),
         ];
 
+        // ⛔ SAMMA VAL SOM PÅ RADEN, HÅLL IN KORTET (lifehub.app#1340). Kortets egna knappar har sina egna tryck.
+        const poster = alla.map((a, i) => ({ id: `atgard-${i}`, etikett: a.label, ikon: a.icon, onValj: a.onClick }));
+
         return (
+          <RadMeny key={g.id} namn={namn} poster={poster} hoppaOver={(mal) => mal instanceof Element && Boolean(mal.closest("button:not([data-gruppkort-val]), a"))}>
+            {(rad) => (
           // ⛔ `GroupCard.jsx` rad 59-66: `<div onClick>`, INTE en `<button>`.
           // Se filhuvudet: en knapp kan inte innehålla åtgärdsknapparna
           // nedan. `role="button"`/`tabIndex`/`onKeyDown` läggs till för
           // tangentbordet, något förlagan saknar.
           <li
-            key={g.id}
             data-gruppkort={g.id}
+            {...rad.props}
             onClick={valj}
             style={vald ? valdStil(g.farg).style : undefined}
             className={cx(
@@ -239,6 +245,7 @@ function GruppanelRader({ grupper, aktiv, onValj, sprak, listEtikett, tomText, r
               RADIE,
               "has-[[data-gruppkort-val]:focus-visible]:outline-2 has-[[data-gruppkort-val]:focus-visible]:outline-offset-2 has-[[data-gruppkort-val]:focus-visible]:outline-accent",
               vald ? valdStil(g.farg).className : "border-line bg-surface hover:border-line-strong",
+              rad.klass,
             )}
           >
             {/*
@@ -349,6 +356,8 @@ function GruppanelRader({ grupper, aktiv, onValj, sprak, listEtikett, tomText, r
               </div>
             ) : null}
           </li>
+            )}
+          </RadMeny>
         );
       })}
     </ul>
@@ -394,8 +403,11 @@ function EnkelGruppanelRader({ grupper, aktiv, onValj, onValjOchStang, sprak, li
         const kanRedigera = typeof onRedigera === "function" && (g.roll === "agare" || g.roll === "admin");
         // Samma förval som panelen. Inte ett parameterförval: check-sprak får inte stiga.
         const pennNamn = redigeraEtikett || "Redigera grupp";
+        const poster = kanRedigera ? [{ id: "redigera", etikett: pennNamn, ikon: <AndraIkon size={16} />, onValj: () => onRedigera(g.id) }] : [];
         return (
-          <li key={g.id} className="flex items-stretch gap-1">
+          <RadMeny key={g.id} namn={namn} poster={poster} hoppaOver={(mal) => mal instanceof Element && Boolean(mal.closest("[data-grupp-penna]"))}>
+            {(rad) => (
+          <li {...rad.props} className={cx("flex items-stretch gap-1", rad.klass)}>
             <button
               type="button"
               onClick={() => valj(g.id)}
@@ -423,6 +435,7 @@ function EnkelGruppanelRader({ grupper, aktiv, onValj, onValjOchStang, sprak, li
             {kanRedigera ? (
               <button
                 type="button"
+                data-grupp-penna=""
                 aria-label={`${pennNamn}, ${namn}`}
                 title={pennNamn}
                 onClick={() => onRedigera(g.id)}
@@ -436,6 +449,8 @@ function EnkelGruppanelRader({ grupper, aktiv, onValj, onValjOchStang, sprak, li
               </button>
             ) : null}
           </li>
+            )}
+          </RadMeny>
         );
       })}
     </ul>

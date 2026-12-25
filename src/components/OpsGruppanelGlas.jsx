@@ -7,6 +7,7 @@ import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { text } from "../lib/sprak.js";
 import { forvalda } from "../lib/ord.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
+import { RadMeny } from "./useRadMeny.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { useSmalSkarmLage } from "./OpsPanel.jsx";
 import { KugghjulIkon, PlusIkon } from "./icons.jsx";
@@ -167,8 +168,13 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
                   const namn = text(g.namn, sprak);
                   const arVald = g.id === aktiv;
                   const kugghjul = arVald && typeof onRedigera === "function" && (g.roll === "agare" || g.roll === "admin");
+                  // ⛔ HÅLL IN RADEN FÖR SAMMA VAL SOM KUGGHJULET (lifehub.app#1340). Utan kugghjul har raden inget långtryck.
+                  const installningar = ord.installningar.replace("{namn}", namn);
+                  const poster = kugghjul ? [{ id: "installningar", etikett: installningar, ikon: <KugghjulIkon size={16} />, onValj: () => stang("val", () => onRedigera?.(g.id)) }] : [];
                   return (
-                    <li key={g.id} className="flex items-center gap-1">
+                    <RadMeny key={g.id} namn={namn} poster={poster} hoppaOver={(mal) => mal instanceof Element && Boolean(mal.closest("[data-gruppanel-glas-installningar]"))}>
+                      {(rad) => (
+                    <li {...rad.props} className={cx("flex items-center gap-1", rad.klass)}>
                       <button
                         type="button"
                         ref={(el) => {
@@ -195,7 +201,7 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
                         <button
                           type="button"
                           data-gruppanel-glas-installningar=""
-                          aria-label={ord.installningar.replace("{namn}", namn)}
+                          aria-label={installningar}
                           onClick={() => stang("val", () => onRedigera(g.id))}
                           className="flex size-11 shrink-0 items-center justify-center rounded-base text-ink-secondary hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
@@ -203,6 +209,8 @@ export function OpsGruppanelGlas({ oppen, onOppen, grupper, aktiv, onValj, onHem
                         </button>
                       ) : null}
                     </li>
+                      )}
+                    </RadMeny>
                   );
                 })}
               </ul>

@@ -1,7 +1,5 @@
-import { useRef, useState } from "react";
-import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { SvepRad } from "./SvepRad.jsx";
-import { useLangtryck, arKontextTangent, LANGTRYCK_KLASS } from "./useLangtryck.js";
+import { useRadMeny } from "./useRadMeny.jsx";
 import { cx } from "../lib/cx.js";
 
 /**
@@ -22,68 +20,23 @@ import { cx } from "../lib/cx.js";
  */
 export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   if (bockaAv && !bockaAvEtikett) throw new Error(`RadGester: svepet på raden "${namn}" saknar sitt ord (bockaAvEtikett). Ett svep utan ord är en gest ingen kan läsa upp.`);
-  const [punkt, setPunkt] = useState(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
-  // Punkten där fingret gick ner, och raden den träffade, så att menyn öppnas vid raden och inte i ett hörn (0.329.0: raden bestämmer höjden, se `radSidoRekt`).
-  const senaste = useRef(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
-  /** Dit fokus går när en meny som öppnats med tangentbordet stängs. */
-  const aterFokus = useRef(/** @type {HTMLElement | null} */ (null));
-  const harMeny = poster.length > 0;
-  const { handelser, stoppaSlappet } = useLangtryck({
-    onLangtryck: harMeny ? () => setPunkt(senaste.current ?? { x: 0, y: 0 }) : null,
-    hogerklick: true,
-    utanMus: true,
-    haptik: true,
-    // Ett tryck på en rads egen öppna-knapp (`OpsListrad`, `oppna`) är inget tryck på raden (cllp/lifehub.app#1489).
-    hoppaOver: (mal) => mal instanceof Element && Boolean(mal.closest("[data-listrad-oppna]")),
-  });
-  /** @param {any} e */
-  const minnsPunkt = (e) => {
-    if (typeof e.clientX === "number") senaste.current = { x: e.clientX, y: e.clientY, rad: e.currentTarget instanceof Element ? e.currentTarget : null };
-  };
-  // ⛔ TANGENTEN HAR INGEN PUNKT (lifehub.app#1340). Utan den här stod menyn i skärmens hörn, eller där ett tidigare klick hade träffat. Nu öppnas den
-  // vid det som har fokus, under raden, och fokus går dit igen när den stängs.
-  /** @param {any} e */
-  const minnsTangent = (e) => {
-    if (!arKontextTangent(e) || !(e.target instanceof HTMLElement) || !(e.currentTarget instanceof Element)) return;
-    senaste.current = { x: e.target.getBoundingClientRect().left, y: e.currentTarget.getBoundingClientRect().bottom, rad: e.currentTarget };
-    aterFokus.current = e.target;
-  };
+  // Ett tryck på en rads egen öppna-knapp (`OpsListrad`, `oppna`) är inget tryck på raden (cllp/lifehub.app#1489).
+  const radMeny = useRadMeny({ namn, poster, hoppaOver: (mal) => mal instanceof Element && Boolean(mal.closest("[data-listrad-oppna]")) });
   const inre = (
-    <div
-      data-ops-radgester=""
-      className={cx(harMeny && LANGTRYCK_KLASS)}
-      {...handelser}
-      onPointerDownCapture={minnsPunkt}
-      onContextMenuCapture={minnsPunkt}
-      onKeyDownCapture={minnsTangent}
-      // Klicket som följer släppet efter ett långtryck öppnar inte raden.
-      onClickCapture={stoppaSlappet}
-    >
+    <div data-ops-radgester="" className={cx(radMeny.klass)} {...radMeny.props}>
       {children}
     </div>
   );
   return (
     <>
       {bockaAv ? (
-        <SvepRad onBockaAv={bockaAv} etikett={bockaAvEtikett ?? ""} avbruten={punkt !== null}>
+        <SvepRad onBockaAv={bockaAv} etikett={bockaAvEtikett ?? ""} avbruten={radMeny.oppen}>
           {inre}
         </SvepRad>
       ) : (
         inre
       )}
-      {harMeny ? (
-        <OpsAtgardsblad
-          namn={namn}
-          poster={poster}
-          baraKnapp
-          utanKnapp
-          aterFokus={aterFokus}
-          oppnadVid={punkt}
-          onOppnadVid={(oppen) => {
-            if (!oppen) setPunkt(null);
-          }}
-        />
-      ) : null}
+      {radMeny.meny}
     </>
   );
 }
