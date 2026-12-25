@@ -1,5 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useRef } from "react";
+import { useContext, useRef } from "react";
+import { PortalMalKontext } from "../lib/portalmal.js";
 import { cx } from "../lib/cx.js";
 import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
 import { PANEL, skyddaOvanforPanel, usePanelRegistrering, useRotmarke } from "../lib/panellager.js";
@@ -56,8 +57,9 @@ const STORLEKAR = {
  *   huvudknappen längst till höger, samma fot som `OpsSkapaPanel`. Modalen ritar inget streck ovanför den.
  * @param {string} [props.closeLabel] Skärmläsarnamn på stängknappen. Ska översättas.
  * @param {import("react").ReactNode} props.children
+ * @param {() => void} [props.aterFokus] (cllp/lifehub.app#1502) Vart fokus går när modalen stängs, för en modal utan `Dialog.Trigger`.
  */
-export function OpsModal({ open, onOpenChange, title, description, size = "md", footer, closeLabel: closeLabelProp, children }) {
+export function OpsModal({ open, onOpenChange, title, description, size = "md", footer, closeLabel: closeLabelProp, aterFokus, children }) {
   // 0.172.0 (cllp/lifehub.app#580): förvalet på appens språk.
   const sprak = useOpsSprak();
   const closeLabel = closeLabelProp ?? (sprak === "en" ? "Close" : "Stäng");
@@ -69,15 +71,16 @@ export function OpsModal({ open, onOpenChange, title, description, size = "md", 
     throw new Error("OpsModal: title krävs. Skärmläsaren annonserar titeln när dialogen öppnas, och utan den vet användaren inte vad som hände.");
   }
 
-  usePanelRegistrering(open);
+  const mal = useContext(PortalMalKontext);
+  usePanelRegistrering(open && !mal);
   // ⛔ Foten håller sig undan den flytande mikrofonen på datorn (cllp/lifehub.app#1360): en reservation till höger, inget z-index.
   const fotRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const undan = useUndanMikrofonen(fotRef);
   // Bottenradens kant under bladet tar bladets färg (`raised`) i stället för panelernas (`canvas`). Se `tokens.css`, granskningen av 0.235.0.
-  useRotmarke("data-ops-blad-oppet", open);
+  useRotmarke("data-ops-blad-oppet", open && !mal);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
+      <Dialog.Portal container={mal ?? undefined}>
         <Dialog.Overlay data-ops-modal-sloja="" className="fixed inset-x-0 top-0 bottom-(--panel-botten) z-(--z-overlay) bg-scrim md:bottom-0" />
         {/* `max-h` + inre scroll i stället för fast höjd: en modal med fast höjd
             klipper sitt innehåll så fort texten översätts till ett längre språk
@@ -91,6 +94,14 @@ export function OpsModal({ open, onOpenChange, title, description, size = "md", 
           {...{ [PANEL]: "" }}
           data-ops-modal=""
           onInteractOutside={skyddaOvanforPanel}
+          onCloseAutoFocus={
+            aterFokus
+              ? (e) => {
+                  e.preventDefault();
+                  aterFokus();
+                }
+              : undefined
+          }
           className={cx(
             "fixed inset-x-0 bottom-(--panel-botten) z-(--z-modal) flex max-h-[calc(100dvh-var(--safe-top)-var(--panel-botten))] w-full flex-col",
             "rounded-t-lg border border-line bg-raised pb-(--panel-sakerhet) shadow-lg max-md:border-b-0",

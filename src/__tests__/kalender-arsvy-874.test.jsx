@@ -52,11 +52,13 @@ describe("⛔ Visa året i kalendern (#874)", () => {
     expect(document.querySelector("[data-ops-arsvy]")).toBeNull();
   });
 
-  it("ett tryck på en dag stänger året och väljer dagen i kalendern", async () => {
+  // cllp/lifehub.app#1502: trycket öppnar numera dagrutan, och "Visa i kalendern" gör det trycket gjorde förut.
+  it("Visa i kalendern i dagrutan stänger året och väljer dagen i kalendern", async () => {
     render(<OpsCalendar ariaLabel="Kalender" today={IDAG} monthsBack={1} monthsForward={1} entries={POSTER} kalendrar={KALENDRAR} arsvy />);
     fireEvent.click(screen.getByRole("button", { name: "Visa året" }));
     await screen.findByRole("dialog", { name: "Året 2027" }, { timeout: 5000 });
     fireEvent.click(/** @type {HTMLElement} */ (document.querySelector('[data-arsvy-dag="2027-07-06"]')));
+    fireEvent.click(screen.getByRole("button", { name: "Visa i kalendern" }));
     expect(document.querySelector("[data-ops-arsvy]")).toBeNull();
     const piller = document.querySelectorAll("[data-datumpiller]");
     expect(piller).toHaveLength(1);

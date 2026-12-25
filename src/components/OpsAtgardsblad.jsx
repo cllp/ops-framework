@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
+import { PortalMalKontext } from "../lib/portalmal.js";
 import { MoreVertical } from "lucide-react";
 import { cx } from "../lib/cx.js";
 import { ordet } from "../lib/ord.js";
@@ -68,6 +69,7 @@ export const ORD_OPSATGARDSBLAD = {
  */
 export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = false, kort = false, overst, oppnadVid = null, onOppnadVid, utanKnapp = false, slapp, aterFokus }) {
   const sprak = useOpsSprak();
+  const portalMal = useContext(PortalMalKontext);
   const [inreOppen, setOppen] = useState(false);
   // ⛔ ÖPPNAD UTIFRÅN (0.190.0): en punkt betyder öppen. Rutan stängs av samma vägar som annars (utanför, Escape, en post), och `onOppnadVid(false)` släpper punkten.
   const utifran = oppnadVid !== null && typeof oppnadVid === "object";
@@ -304,7 +306,7 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
     <Popover.Root open={oppen} onOpenChange={(v) => oppna(v, "knapp")}>
       {baraKnapp && !utifran && !utanKnapp ? null : <Popover.Anchor virtualRef={ankare} />}
       {rad}
-      <Popover.Portal>
+      <Popover.Portal container={portalMal ?? undefined}>
         <Popover.Content
           align="end"
           sideOffset={4}

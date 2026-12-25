@@ -51,10 +51,11 @@ export const ORD_ARSVY = {
  * @param {ReadonlySet<string>} [props.inlasta] Månaderna (`YYYY-MM`) kalendern har poster för. Utan den räknas alla som inlästa.
  * @param {(ar: number) => void} props.onAr
  * @param {(dag: string) => void} props.onValjDag
+ * @param {string | null} [props.valdDag] (cllp/lifehub.app#1502) Den dag vars ruta är öppen. Skickas den (också `null`) säger dagens knapp att den öppnar en ruta.
  * @param {(ar: number, month: number) => void} props.onValjManad
  * @param {() => void} props.onStang
  */
-export function OpsKalenderAr({ ar, poster, kalendrar, forvaldId, arSynlig, onVaxla, locale = "sv-SE", today, inlasta, onAr, onValjDag, onValjManad, onStang }) {
+export function OpsKalenderAr({ ar, poster, kalendrar, forvaldId, arSynlig, onVaxla, locale = "sv-SE", today, inlasta, onAr, onValjDag, valdDag, onValjManad, onStang }) {
   const sprak = String(locale).toLowerCase().startsWith("en") ? "en" : "sv";
   const o = forvalda(ORD_ARSVY, sprak);
   const band = useMemo(() => arsband(poster, { kalendrar, forvaldId }), [poster, kalendrar, forvaldId]);
@@ -71,6 +72,21 @@ export function OpsKalenderAr({ ar, poster, kalendrar, forvaldId, arSynlig, onVa
   const ram = useRef(/** @type {HTMLDivElement | null} */ (null));
   useEffect(() => {
     ram.current?.focus();
+  }, []);
+  // ⛔ (cllp/lifehub.app#1502) RULLNINGEN STÅR KVAR NÄR ÅRET SYNS IGEN. En händelse som öppnas ur dagrutan döljer kalendern, och en dold yta tappar sin `scrollTop`.
+  const rulle = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const topp = useRef(0);
+  useEffect(() => {
+    const el = rulle.current;
+    if (!el || typeof ResizeObserver !== "function") return undefined;
+    let dold = el.clientHeight === 0;
+    const obs = new ResizeObserver(() => {
+      const nuDold = el.clientHeight === 0;
+      if (dold && !nuDold && el.scrollTop !== topp.current) el.scrollTop = topp.current;
+      dold = nuDold;
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
   }, []);
   /** @param {import("react").KeyboardEvent<HTMLDivElement>} e */
   const fangaTab = (e) => {
@@ -125,7 +141,14 @@ export function OpsKalenderAr({ ar, poster, kalendrar, forvaldId, arSynlig, onVa
           <KryssIkon size={18} />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div
+        ref={rulle}
+        data-arsvy-rulle=""
+        onScroll={(e) => {
+          if (e.currentTarget.clientHeight > 0) topp.current = e.currentTarget.scrollTop;
+        }}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
         <div className="grid grid-cols-2 gap-x-4 gap-y-6 p-4 landscape:grid-cols-4 sm:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 12 }, (_, month) => {
             const manadsnamn = `${namn[month]} ${ar}`;
@@ -157,7 +180,7 @@ export function OpsKalenderAr({ ar, poster, kalendrar, forvaldId, arSynlig, onVa
                     const efter = alla.length - rader.filter(Boolean).length;
                     const etikett = `${dag} ${namn[month]}${alla.length ? `: ${alla.map(namnPa).join(", ")}` : `, ${o.inget}`}`;
                     return (
-                      <button key={nyckel} type="button" aria-label={etikett} data-arsvy-dag={nyckel} onClick={() => onValjDag(nyckel)} className={cx("flex min-h-8 flex-col items-stretch gap-px rounded px-px pt-0.5 text-center hover:bg-surface-2", nyckel === idag && "ring-1 ring-accent")}>
+                      <button key={nyckel} type="button" aria-label={etikett} data-arsvy-dag={nyckel} onClick={() => onValjDag(nyckel)} aria-haspopup={valdDag !== undefined ? "dialog" : undefined} aria-expanded={valdDag !== undefined ? nyckel === valdDag : undefined} data-arsvy-vald={nyckel === valdDag ? "" : undefined} className={cx("flex min-h-8 flex-col items-stretch gap-px rounded px-px pt-0.5 text-center hover:bg-surface-2", nyckel === idag && "ring-1 ring-accent", nyckel === valdDag && "bg-surface-2 ring-2 ring-ink-secondary")}>
                         <span className="text-hjalp leading-none text-ink-secondary">{dag}</span>
                         {rader.map((k, r) => (
                           <span key={k ? k.id : `tom${r}`} aria-hidden="true" data-arsvy-band={k ? k.id : undefined} data-arsvy-kulor={k ? k.kulor : undefined} className={cx("h-1 rounded-full", k ? KULORKLASS.prick : "")} style={k ? kulorStil(k.kulor) : undefined} />
