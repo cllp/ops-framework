@@ -13,6 +13,10 @@ import { OpsView, OpsViewHeader } from "./OpsView.jsx";
 import { radKlass } from "../lib/radKlass.js";
 import { OpsHubTillbaka, OpsVyAtgard } from "./OpsTillbaka.jsx";
 import { useVerktygGenvag } from "./OpsSkapaGenvag.jsx";
+import { useRadMeny } from "./useRadMeny.jsx";
+import { LANGTRYCK_SYNS } from "./useLangtryck.js";
+import { verktygsmenyPoster } from "../lib/verktygsmeny.js";
+import { medInstallningslage } from "../lib/apparark.js";
 import { PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 
 export { OpsHubTillbaka };
@@ -276,8 +280,9 @@ const INFO_HORN = "absolute top-0.5 right-0.5 flex size-11 items-center justify-
  * @param {string | null} props.oppen Nyckeln för den öppna panelen, delad med de streckade rutorna: en panel åt gången på sidan.
  * @param {(nyckel: string | null) => void} props.setOppen
  * @param {Readonly<Record<string, Verktygsgenvag>>} [props.genvagar] Långtrycket per modul-id (0.329.0).
+ * @param {((post: { id: string, href: string }) => import("./OpsAtgardsblad.jsx").Atgard[]) | null} [props.rutansPoster] Menyn vid långtryck (lifehub.app#1340).
  */
-function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sprak, t, oppen, setOppen, genvagar }) {
+function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sprak, t, oppen, setOppen, genvagar, rutansPoster }) {
   const basId = useId();
   /** @type {import("react").MutableRefObject<Record<string, HTMLButtonElement | null>>} */
   const knappar = useRef({});
@@ -298,6 +303,7 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
             <VerktygKortLank
               post={m}
               genvag={genvagar?.[m.id] ?? null}
+              meny={rutansPoster?.(m) ?? []}
               onNavigate={onNavigate}
               aria-current={aktiv ? "page" : undefined}
               className={cx(VERKTYGSKORT, "border border-line bg-surface text-ink shadow-sm hover:bg-raised", KORT_FOKUS, (aktiv || ar) && "ring-2 ring-accent")}
@@ -351,26 +357,33 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
  * på sidan Verktyg. `genvag` är appens `skapa` eller `langtryck` för verktyget (`genvagar` på `OpsGruppHubb`), och utan den går rutan inte att
  * hålla in och beter sig som förut. Rutan dämpas medan den hålls, som bottenraden.
  *
- * @param {{ post: { href: string, label: string }, genvag: Verktygsgenvag | null, onNavigate?: (href: string, event: any) => void, className: string, "aria-current"?: "page", children: import("react").ReactNode }} props
+ * ⛔ Menyn (lifehub.app#1340) ges bara den ruta som inte har något långtryck: "Ny …" vinner, så att inget byter betydelse.
+ *
+ * @param {{ post: { href: string, label: string }, genvag: Verktygsgenvag | null, meny: import("./OpsAtgardsblad.jsx").Atgard[], onNavigate?: (href: string, event: any) => void, className: string, "aria-current"?: "page", children: import("react").ReactNode }} props
  */
-function VerktygKortLank({ post, genvag, onNavigate, className, children, ...rest }) {
+function VerktygKortLank({ post, genvag, meny: menyPoster = [], onNavigate, className, children, ...rest }) {
   const g = useVerktygGenvag({ skapa: genvag?.skapa, langtryck: genvag?.langtryck, label: post.label });
+  const meny = useRadMeny({ namn: post.label, poster: g.aktiv ? [] : menyPoster });
   return (
+    <>
     <a
       href={post.href}
       {...g.handelser}
       data-skapa-genvag={g.aktiv && !genvag?.langtryck ? genvag?.skapa ?? undefined : undefined}
       data-langtryck={g.aktiv && genvag?.langtryck ? "" : undefined}
-      aria-keyshortcuts={g.kortkommando}
+      aria-keyshortcuts={meny.aktiv ? "Shift+F10" : g.kortkommando}
+      {...meny.props}
       aria-current={rest["aria-current"]}
       onClick={(e) => {
         g.tryckt();
         onNavigate?.(post.href, e);
       }}
-      className={cx(className, g.klass)}
+      className={cx(className, g.klass, meny.aktiv && cx(meny.klass, LANGTRYCK_SYNS))}
     >
       {children}
     </a>
+    {meny.meny}
+    </>
   );
 }
 
@@ -622,8 +635,11 @@ function ValbarPost({ modul: m, sprak, t, installera, onNavigate, visaAgarRad, a
  * @param {{ val: import("./PersonligaVerktyg.jsx").PersonligaVerktyg, oppen: boolean, onOppen: (oppen: boolean) => void }} [props.anpassa] (0.329.0, lifehub.app#1349)
  *   Personens verktyg i toppen. CP 2026-12-15: valet görs under Anpassa i Verktyg, "som ska synas tydligt". Huvudet får knappen Anpassa, och öppen visar
  *   sidan samma formulär som verktygsbladet ovanför rutorna. `oppen` styrs av appen, så att en rad i Menyn kan leda hit öppen.
+ * @param {{ huvudmeny?: ReadonlyArray<string> | null, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<unknown>, onFlytta?: () => void }} [props.rutmeny]
+ *   (lifehub.app#1340) Långtrycket på en ruta utan egen genväg öppnar Öppna, Inställningar, Visa i huvudmenyn och Flytta. Utan propen är rutorna som förut. Skicka
+ *   `onSparaHuvudmeny` bara till den som får ändra huvudmenyn. `onFlytta` saknas: Flytta öppnar Anpassa när `anpassa` finns, annars visas det inte.
  */
-export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, sprak: sprakProp, info, badge, badgeText, ram = true, installera, atgard, ikoner, genvagar, anpassa }) {
+export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, sprak: sprakProp, info, badge, badgeText, ram = true, installera, atgard, ikoner, genvagar, anpassa, rutmeny }) {
   validatePersonligaVerktyg(anpassa?.val);
   if (anpassa && (typeof anpassa.oppen !== "boolean" || typeof anpassa.onOppen !== "function")) {
     throw new Error("OpsGruppHubb: anpassa kräver val, oppen (true eller false) och onOppen. En knapp som inte öppnar något är en tyst nedsläppsväg.");
@@ -656,6 +672,18 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
   const valbarSektion = tillaggningsbara.length > 0 ? (
     <ValbaraRutor moduler={tillaggningsbara} sprak={sprak} t={t} installera={installera} onNavigate={onNavigate} visaAgarRad={harInnehall} oppen={oppen} setOppen={setOppen} ikoner={ikoner} />
   ) : null;
+  /** @param {{ id: string, href: string }} post */
+  const rutansPoster = (post) => {
+    if (!rutmeny) return [];
+    const gaTill = (/** @type {string} */ href) => (onNavigate ? onNavigate(href, { preventDefault() {} }) : window.location.assign(href));
+    return verktygsmenyPoster({
+      oppna: () => gaTill(post.href),
+      installningar: () => gaTill(medInstallningslage(post.href)),
+      huvudmeny: typeof rutmeny.onSparaHuvudmeny === "function" ? { lista: rutmeny.huvudmeny, modulId: post.id, onSpara: rutmeny.onSparaHuvudmeny } : null,
+      flytta: rutmeny.onFlytta ?? (anpassa ? () => anpassa.onOppen(true) : null),
+      sprak: sprak === "en" ? "en" : "sv",
+    });
+  };
   const innehall = (
     <div className="flex flex-col gap-4" data-grupphubb={grupp.id}>
       {/* ⛔ SIDAN HAR VYNS TUNNA HUVUD (0.103.0), som Meddelanden: ikonen, "Appar" och appens åtgärd. CP 2026-10-14: "App panelen och
@@ -678,7 +706,7 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
         </section>
       ) : null}
       {poster.length > 0 ? (
-        <VerktygRutor poster={poster} activeHref={activeHref} onNavigate={onNavigate} ariaLabel={t.moduler(gruppnamn)} badgeText={badgeText ?? (sprak === "en" ? "new" : "nya")} sprak={sprak === "en" ? "en" : "sv"} t={t} oppen={oppen} setOppen={setOppen} genvagar={genvagar} />
+        <VerktygRutor poster={poster} activeHref={activeHref} onNavigate={onNavigate} ariaLabel={t.moduler(gruppnamn)} badgeText={badgeText ?? (sprak === "en" ? "new" : "nya")} sprak={sprak === "en" ? "en" : "sv"} t={t} oppen={oppen} setOppen={setOppen} genvagar={genvagar} rutansPoster={rutansPoster} />
       ) : tillaggsmoduler.length > 0 ? null : saknade.length > 0 ? (
         <OpsEmpty title={t.ingaRitbara} description={t.ingaRitbaraText} />
       ) : (

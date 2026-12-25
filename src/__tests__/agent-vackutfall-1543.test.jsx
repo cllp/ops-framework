@@ -143,3 +143,16 @@ describe("reglerna och källan (#1543)", () => {
     expect(() => createSamtalskalla({ kalla: createMemorySource({}), vackutfall: "last" })).toThrow(/krockar med last/);
   });
 });
+
+describe("⛔ en pausad agents egen mening (cllp/lifehub.app#1739)", () => {
+  it("visas i stället för den gemensamma texten", async () => {
+    const kalla = levandeKalla();
+    const s = createSamtalskalla({ kalla, status: "status", vackutfall: "vackutfall" });
+    const samtal = await s.oppnaPrivat({ groupId: "g", uid: "anna", annan: "agent_a", slag: "agent" });
+    const medlemmar = MEDLEMMAR.map((m) => (m.userId === "agent_a" ? { ...m, pausad: true, pausBesked: "Claude är pausad till kl 9: budgeten är slut." } : m));
+    render(<OpsSamtal kalla={s} uid="anna" samtal={samtal} rubrik="Claude" namnFor={namnFor} medlemmar={medlemmar} />);
+    await skicka();
+    await servern(kalla, s, samtal.id, { utfall: "ej", orsak: "pausad" });
+    await waitFor(() => expect(rad()?.textContent).toBe("Claude är pausad till kl 9: budgeten är slut."));
+  });
+});

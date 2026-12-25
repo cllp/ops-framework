@@ -85,3 +85,6 @@ export function agentutseende(utseende) {
   const farg = AGENT_FARGER.find((n) => n === u.farg) ?? AGENT_FORVALSFARG;
   return { ikon, farg };
 }
+
+/** (cllp/lifehub.app#1739) Ordet för en pausad agent, där appen inte gett en egen undertext och som märkets alternativtext. */
+export const ORD_AGENTPAUS = { pausad: { sv: "pausad", en: "paused" }, pausadRad: { sv: "Pausad", en: "Paused" } };

@@ -6,6 +6,8 @@ import { trimSomRegeln } from "../lib/bibliotek.js";
 import { ordet } from "../lib/ord.js";
 import { radKlass, skapaNyttKlass } from "../lib/radKlass.js";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
+import { RadMeny } from "./useRadMeny.jsx";
+import { cx } from "../lib/cx.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
 import { OpsModal } from "./OpsModal.jsx";
@@ -215,39 +217,47 @@ function ArkivDialog({ atgard, egna, sprak, t, onStang, onKlar }) {
 }
 
 /**
- * Menyn för den plats som visas just nu, bredvid växlaren: ⋮ med Byt namn och Arkivera. Ritas bara för en egen plats som personen får ändra (`farAndraPlats`), och i övrigt inte alls.
+ * Vad man kan göra med en plats i ⋮ och med ett långtryck på dess rad (lifehub.app#1340): samma poster, beslutade här en gång.
  *
  * ⛔ EN FÖRVALTAD PLATS har inte Byt namn och Arkivera (reglerna nekar dem): där står i stället en rad "Sköts från <modulens namn>", en länk när appen gav en adress och annars en avstängd rad med skälet.
  *
- * @param {{ plats: import("../lib/platser.js").Plats, jag: any, egna: EgnaPlatser, sprak: string, onArkiverad: (plats: import("../lib/platser.js").Plats) => void, onNavigate?: (href: string, event: any) => void }} props
+ * @param {{ plats: import("../lib/platser.js").Plats, jag: any, egna: EgnaPlatser, sprak: string, onNavigate?: (href: string, event: any) => void, onAtgard: (slag: "namn" | "arkivera", plats: import("../lib/platser.js").Plats) => void }} val
+ * @returns {import("./OpsAtgardsblad.jsx").Atgard[]}
  */
-export function PlatsMeny({ plats, jag, egna, sprak, onArkiverad, onNavigate }) {
+export function platsPoster({ plats, jag, egna, sprak, onNavigate, onAtgard }) {
   const t = (/** @type {keyof typeof ORD_BIBLIOTEKPLATSER} */ nyckel) => ordet(ORD_BIBLIOTEKPLATSER, nyckel, sprak);
-  const [atgard, setAtgard] = useState(/** @type {null | { slag: "namn" | "arkivera", plats: import("../lib/platser.js").Plats }} */ (null));
   const forv = forvaltare(plats, egna);
   if (forv) {
     const etikett = t("skotsFran").replace("{namn}", forv.namn);
     const { href } = forv;
-    /** @type {import("./OpsAtgardsblad.jsx").Atgard} */
-    const rad = href
-      ? { id: "plats-skots-fran", etikett, ikon: <ExternalLink size={16} aria-hidden="true" />, onValj: () => { if (typeof onNavigate === "function") onNavigate(href, undefined); else if (typeof window !== "undefined") window.location.assign(href); } }
-      : { id: "plats-skots-fran", etikett, ikon: <ExternalLink size={16} aria-hidden="true" />, avstangd: true, forklaring: t("skotsHint"), onValj: () => {} };
-    return (
-      <span data-bibliotek-plats-meny="" data-bibliotek-plats-forvaltad="" className="inline-flex shrink-0">
-        <OpsAtgardsblad namn={plats.namn} poster={[rad]} baraKnapp />
-      </span>
-    );
+    return [
+      href
+        ? { id: "plats-skots-fran", etikett, ikon: <ExternalLink size={16} aria-hidden="true" />, onValj: () => { if (typeof onNavigate === "function") onNavigate(href, undefined); else if (typeof window !== "undefined") window.location.assign(href); } }
+        : { id: "plats-skots-fran", etikett, ikon: <ExternalLink size={16} aria-hidden="true" />, avstangd: true, forklaring: t("skotsHint"), onValj: () => {} },
+    ];
   }
-  if (!farAndraPlats(plats, jag)) return null;
-  /** @type {import("./OpsAtgardsblad.jsx").Atgard[]} */
-  const poster = [
-    ...(egna.onByttNamn ? [{ id: "plats-namn", etikett: t("bytNamn"), ikon: <Pencil size={16} aria-hidden="true" />, onValj: () => setAtgard({ slag: "namn", plats }) }] : []),
-    ...(egna.onArkivera ? [{ id: "plats-arkivera", etikett: t("arkivera"), ikon: <Archive size={16} aria-hidden="true" />, onValj: () => setAtgard({ slag: "arkivera", plats }) }] : []),
+  if (!farAndraPlats(plats, jag)) return [];
+  return [
+    ...(egna.onByttNamn ? [{ id: "plats-namn", etikett: t("bytNamn"), ikon: <Pencil size={16} aria-hidden="true" />, onValj: () => onAtgard("namn", plats) }] : []),
+    ...(egna.onArkivera ? [{ id: "plats-arkivera", etikett: t("arkivera"), ikon: <Archive size={16} aria-hidden="true" />, onValj: () => onAtgard("arkivera", plats) }] : []),
   ];
-  if (poster.length === 0) return null;
-  return (
-    <span data-bibliotek-plats-meny="" className="inline-flex shrink-0">
-      <OpsAtgardsblad namn={plats.namn} poster={poster} baraKnapp />
+}
+
+/**
+ * Platsernas långtryck för väljaren och platspanelen: posterna för en plats (på dess adress) och dialogerna de öppnar. Dialogerna ägs här, utanför
+ * väljarens popover, så att de står kvar när listan stängs.
+ *
+ * @param {{ egna: EgnaPlatser | null, jag: any, sprak: string, onNavigate?: (href: string, event: any) => void, onArkiverad: (plats: import("../lib/platser.js").Plats) => void }} val
+ */
+export function usePlatsAtgarder({ egna, jag, sprak, onNavigate, onArkiverad }) {
+  const [atgard, setAtgard] = useState(/** @type {null | { slag: "namn" | "arkivera", plats: import("../lib/platser.js").Plats }} */ (null));
+  return {
+    /** @param {string} adress @returns {import("./OpsAtgardsblad.jsx").Atgard[]} */
+    poster: (adress) => {
+      const plats = egna?.platser.find((p) => p.plats === adress);
+      return egna && plats && !plats.arkiverad ? platsPoster({ plats, jag, egna, sprak, onNavigate, onAtgard: (slag, p) => setAtgard({ slag, plats: p }) }) : [];
+    },
+    dialoger: egna ? (
       <PlatsDialoger
         atgard={atgard}
         egna={egna}
@@ -258,6 +268,35 @@ export function PlatsMeny({ plats, jag, egna, sprak, onArkiverad, onNavigate }) 
           if (slag === "arkivera") onArkiverad(p);
         }}
       />
+    ) : null,
+  };
+}
+
+/**
+ * Menyn för den plats som visas just nu, bredvid växlaren: ⋮ med Byt namn och Arkivera. Ritas bara för en egen plats som personen får ändra (`farAndraPlats`), och i övrigt inte alls.
+ *
+ * @param {{ plats: import("../lib/platser.js").Plats, jag: any, egna: EgnaPlatser, sprak: string, onArkiverad: (plats: import("../lib/platser.js").Plats) => void, onNavigate?: (href: string, event: any) => void }} props
+ */
+export function PlatsMeny({ plats, jag, egna, sprak, onArkiverad, onNavigate }) {
+  const [atgard, setAtgard] = useState(/** @type {null | { slag: "namn" | "arkivera", plats: import("../lib/platser.js").Plats }} */ (null));
+  const poster = platsPoster({ plats, jag, egna, sprak, onNavigate, onAtgard: (slag, p) => setAtgard({ slag, plats: p }) });
+  if (poster.length === 0) return null;
+  const forvaltad = Boolean(plats.forvaltas);
+  return (
+    <span data-bibliotek-plats-meny="" data-bibliotek-plats-forvaltad={forvaltad ? "" : undefined} className="inline-flex shrink-0">
+      <OpsAtgardsblad namn={plats.namn} poster={poster} baraKnapp />
+      {forvaltad ? null : (
+        <PlatsDialoger
+          atgard={atgard}
+          egna={egna}
+          sprak={sprak}
+          onStang={() => setAtgard(null)}
+          onKlar={(slag, p) => {
+            setAtgard(null);
+            if (slag === "arkivera") onArkiverad(p);
+          }}
+        />
+      )}
     </span>
   );
 }
@@ -297,8 +336,16 @@ export function PlatsInstallningar({ egna, jag, sprak }) {
           {egna.platser.map((p) => {
             const far = farAndraPlats(p, jag);
             const forv = forvaltare(p, egna);
+            // ⛔ HÅLL IN RADEN FÖR SAMMA VAL SOM KNAPPARNA PÅ DEN (lifehub.app#1340).
+            const poster = [
+              ...(!forv && far && egna.onByttNamn ? [{ id: "plats-namn", etikett: t("bytNamn"), ikon: <Pencil size={16} aria-hidden="true" />, onValj: () => setAtgard({ slag: "namn", plats: p }) }] : []),
+              ...(!forv && far && !p.arkiverad && egna.onArkivera ? [{ id: "plats-arkivera", etikett: t("arkivera"), ikon: <Archive size={16} aria-hidden="true" />, onValj: () => setAtgard({ slag: "arkivera", plats: p }) }] : []),
+              ...(!forv && far && p.arkiverad && egna.onTaFram ? [{ id: "plats-ta-fram", etikett: t("taFram"), ikon: <RotateCcw size={16} aria-hidden="true" />, onValj: () => void taFram(p) }] : []),
+            ];
             return (
-              <li key={p.id} data-bibliotek-platsrad={p.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <RadMeny key={p.id} namn={p.namn} poster={poster} hoppaOver={(mal) => mal instanceof Element && Boolean(mal.closest("button, a"))}>
+                {(rad) => (
+              <li {...rad.props} data-bibliotek-platsrad={p.id} className={cx("flex min-w-0 flex-wrap items-center justify-between gap-2", rad.klass)}>
                 <span className="min-w-0 truncate">
                   {p.namn}
                   {p.arkiverad ? <span className="ml-2 text-meta text-ink-muted">{t("arkiverad")}</span> : null}
@@ -328,6 +375,8 @@ export function PlatsInstallningar({ egna, jag, sprak }) {
                   </span>
                 ) : null}
               </li>
+                )}
+              </RadMeny>
             );
           })}
         </ul>

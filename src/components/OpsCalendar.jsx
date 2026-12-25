@@ -76,9 +76,14 @@ import { useHelskarm } from "./useHelskarm.js";
 import { OpsListrad, OpsListradLista, listradnamn } from "./OpsListrad.jsx";
 import { OpsKalenderLista } from "./OpsKalenderLista.jsx";
 import { OpsExternPanel } from "./OpsExternPanel.jsx";
+import { OpsModal } from "./OpsModal.jsx";
+import { PortalMalKontext } from "../lib/portalmal.js";
+import { useRotmarke } from "../lib/panellager.js";
 import { OpsRadPanel } from "./OpsRadPanel.jsx";
 import { useRadkallor } from "../lib/radkallorkontext.js";
 import { kallaForRad, losKnapprad } from "../lib/radkallor.js";
+import { radPoster } from "../lib/radPoster.js";
+import { RadGester } from "./RadGester.jsx";
 import { ValRad } from "./ValRad.jsx";
 
 /**
@@ -232,6 +237,7 @@ const SVEPSTEG = 40;
  * @type {Record<string, { sv: string, en: string }>}
  */
 export const ORD_KALENDERYTA = {
+  visaIKalendern: { sv: "Visa i kalendern", en: "Show in calendar" },
   taBortDag: { sv: "Ta bort {dag}", en: "Remove {dag}" },
   oppna: { sv: "Öppna", en: "Open" },
   till: { sv: "till", en: "to" },
@@ -382,9 +388,9 @@ function iDoltLager(el) {
  * länken (`HandelseLank`) och hela raden är dess yta, som SS-appens rad: ingen pil eller annat märke (en pil bredvid utfällningen tog 24 px av en titel i en bubbla som är 239 px bred vid 390, och "Löneutbetalning" gick in under den; en pil efter titeln hamnade ensam på en egen rad). Utfällningen
  * (status, länk, detaljer) ligger kvar ovanpå med `z-10` och tar sina egna tryck.
  *
- * @param {{ dayKey: string, entry: import("../lib/calendar.js").CalendarEntry, statusWords: Record<string, string>, locale: string, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string> }} props
+ * @param {{ dayKey: string, entry: import("../lib/calendar.js").CalendarEntry, statusWords: Record<string, string>, locale: string, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string>, langtryck: (e: import("../lib/calendar.js").CalendarEntry) => import("./OpsAtgardsblad.jsx").Atgard[] }} props
  */
-function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasbara }) {
+function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasbara, langtryck }) {
   const o = useKalenderord(locale);
   const oppnaId = entry.handelseId && oppna ? entry.handelseId : null;
   const rubrik = listradnamn(entry.title, locale);
@@ -442,8 +448,12 @@ function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasb
     </div>
   ) : null;
 
+  // ⛔ SAMMA LÅNGTRYCK SOM IDAGS RADER (lifehub.app#1340). Utan något att göra har raden inget långtryck alls.
+  const poster = langtryck(entry);
+
   return (
     <OpsListrad
+      omslag={poster.length > 0 ? (inre) => <RadGester namn={rubrik} poster={poster}>{inre}</RadGester> : undefined}
       namn={rubrik}
       titel={titel}
       slag={entry.slag}
@@ -536,6 +546,94 @@ function Postrulle({ children }) {
 }
 
 /**
+ * Posternas rader, i dagpanelen och i årsvyns dagruta (cllp/lifehub.app#1502): samma ordning, samma rubriker och samma rad på båda ställena.
+ *
+ * ⛔ GRUPP OCH MINA SOM RUBRIKER, BARA NÄR BÅDA FINNS (SS-appen: en dag med bara gruppens poster har ingen rubrik). En post utan kalender är gruppens
+ * (en händelse ligger alltid i gruppen).
+ *
+ * @param {{ rader: { dayKey: string, p: import("../lib/calendar.js").CalendarEntry }[], arMin: (e: import("../lib/calendar.js").CalendarEntry) => boolean, statusWords: Record<string, string>, locale: string, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string>, langtryck: (e: import("../lib/calendar.js").CalendarEntry) => import("./OpsAtgardsblad.jsx").Atgard[] }} props
+ */
+function Postlista({ rader, arMin, statusWords, locale, oppna, oppnaExtern, lasbara, langtryck }) {
+  const o = useKalenderord(locale);
+  const mina = rader.filter((r) => arMin(r.p));
+  const gruppens = rader.filter((r) => !arMin(r.p));
+  const avsnitt = mina.length > 0 && gruppens.length > 0 ? [{ rubrik: o.grupp, rader: gruppens }, { rubrik: o.mina, rader: mina }] : [{ rubrik: "", rader }];
+  return (
+    <>
+      {avsnitt.map((a) => (
+        <div key={a.rubrik || "alla"}>
+          {a.rubrik ? <p data-postrubrik={a.rubrik} className="m-0 px-3 pt-1 pb-1 text-mikro font-semibold uppercase tracking-wider text-ink-muted">{a.rubrik}</p> : null}
+          <OpsListradLista ariaLabel={a.rubrik || undefined}>
+            {a.rader.map((r) => (
+              <Postkort key={`${r.dayKey}-${r.p.id}`} dayKey={r.dayKey} entry={r.p} statusWords={statusWords} oppna={oppna} oppnaExtern={oppnaExtern} lasbara={lasbara} langtryck={langtryck} locale={locale} />
+            ))}
+          </OpsListradLista>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Rubriken i årsvyns dagruta: "Fredag 18 juni". @param {string} dayKey @param {string} locale */
+function dagrubrik(dayKey, locale) {
+  const text = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${dayKey}T12:00:00Z`));
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
+/**
+ * Årsvyns dagruta (cllp/lifehub.app#1502, CP 2026-12-25): ett tryck på en dag i året öppnar dagens poster ovanpå året. Kryss, Escape eller ett tryck
+ * utanför stänger, och man är kvar i året. "Visa i kalendern" gör det trycket gjorde förut.
+ *
+ * ⛔ RUTAN ÄR `OpsModal` (ark nere på telefonen, centrerad på datorn) OCH RADERNA ÄR DAGPANELENS (`Postlista`), med samma dolda kalendrar och filter.
+ * ⛔ Inget eget tak på listan: modalens kropp rullar.
+ *
+ * @param {Omit<Parameters<typeof Postlista>[0], "rader"> & { dayKey: string, poster: import("../lib/calendar.js").CalendarEntry[], ramar?: ReadonlyArray<{ id: string, namn: string, kulor: number }>, lager?: import("react").ReactNode, onStang: () => void, onVisa: () => void, aterFokus: () => void }} props
+ */
+function ArsDagRuta({ dayKey, poster, ramar, lager, onStang, onVisa, aterFokus, ...lista }) {
+  const sprakKalender = useKalenderSprak(lista.locale);
+  const o = useKalenderord(lista.locale);
+  const rubrik = dagrubrik(dayKey, lista.locale);
+  return (
+    <OpsModal
+      open
+      onOpenChange={(oppen) => (oppen ? undefined : onStang())}
+      title={rubrik}
+      size="sm"
+      closeLabel={o.stang.replace("{dag}", rubrik)}
+      aterFokus={aterFokus}
+      footer={
+        <div className="w-full">
+          <button type="button" data-arsvy-visa="" onClick={onVisa} className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md text-etikett font-semibold text-accent hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent">
+            <KalenderIkon size={16} />
+            {o.visaIKalendern}
+          </button>
+        </div>
+      }
+    >
+      <div data-arsvy-dagruta={dayKey} className="-mx-3 flex flex-col gap-2">
+        {ramar ? (
+          <div className="px-3">
+            <RamarRad lista={ramar} sprak={sprakKalender} />
+          </div>
+        ) : null}
+        {poster.length === 0 ? (
+          <p className="m-0 px-3 py-2 text-meta text-ink-muted">{o.ingaDagen}</p>
+        ) : (
+          <div>
+            <Postlista rader={poster.map((p) => ({ dayKey, p }))} {...lista} />
+          </div>
+        )}
+        {lager ? (
+          <div data-lagerbubbla="" className={cx("mx-3 rounded-xl p-3", DAGPANEL_YTA)}>
+            {lager}
+          </div>
+        ) : null}
+      </div>
+    </OpsModal>
+  );
+}
+
+/**
  * De valda dagarnas poster: piller överst, korten till vänster, antalet och skapa-rutan till höger.
  *
  * ══ ⛔ VAR DEN LIGGER, OCH VARFÖR DET ÄR TVÅ OLIKA SVAR ════════════════
@@ -560,9 +658,9 @@ function Postrulle({ children }) {
  * ⛔ (0.257.0, cllp/lifehub.app#890) `oversikt`: veckolägets lista över veckans dagar med poster, när ingen dag är vald. Den är inget urval, så den har varken stängkryss,
  * Escape eller kryss i pillren: allt det hade tagit bort något ingen valt, och knappen hade inte gjort någonting.
  *
- * @param {{ days: { dayKey: string, entries: import("../lib/calendar.js").CalendarEntry[] }[], statusWords: Record<string, string>, onClose: () => void, onTaBort: (dayKey: string) => void, onSkapa?: () => void, locale: string, arMin: (e: import("../lib/calendar.js").CalendarEntry) => boolean, lager?: import("react").ReactNode, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string>, ramarForDag: (dayKey: string) => ReadonlyArray<{ id: string, namn: string, kulor: number }> | undefined, oversikt?: boolean }} props
+ * @param {{ days: { dayKey: string, entries: import("../lib/calendar.js").CalendarEntry[] }[], statusWords: Record<string, string>, onClose: () => void, onTaBort: (dayKey: string) => void, onSkapa?: () => void, locale: string, arMin: (e: import("../lib/calendar.js").CalendarEntry) => boolean, lager?: import("react").ReactNode, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string>, ramarForDag: (dayKey: string) => ReadonlyArray<{ id: string, namn: string, kulor: number }> | undefined, oversikt?: boolean, langtryck: (e: import("../lib/calendar.js").CalendarEntry) => import("./OpsAtgardsblad.jsx").Atgard[] }} props
  */
-function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin, lager, oppna, oppnaExtern, lasbara, ramarForDag, oversikt = false }) {
+function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin, lager, oppna, oppnaExtern, lasbara, ramarForDag, oversikt = false, langtryck }) {
   const sprakKalender = useKalenderSprak(locale);
   const o = useKalenderord(locale);
   const panelYta = useRef(/** @type {HTMLElement | null} */ (null));
@@ -576,6 +674,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
   const sedda = new Set();
   const kort = days.map((d) => ({ dayKey: d.dayKey, entries: d.entries.filter((e) => (sedda.has(e.id) ? false : (sedda.add(e.id), true))) }));
   const antal = sedda.size;
+  const rader = kort.flatMap((d) => d.entries.map((p) => ({ dayKey: d.dayKey, p })));
 
   /*
    * ⛔ ESCAPE STÄNGER, och den lyssnaren sitter på fönstret och inte på panelen.
@@ -591,15 +690,6 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
     window.addEventListener("keydown", vid);
     return () => window.removeEventListener("keydown", vid);
   }, [onClose, oversikt]);
-
-  /*
-   * ⛔ GRUPP OCH MINA SOM RUBRIKER, BARA NÄR BÅDA FINNS (SS-appen: en dag med bara gruppens poster har ingen rubrik). En post
-   * utan kalender är gruppens (en händelse ligger alltid i gruppen).
-   */
-  const rader = kort.flatMap((d) => d.entries.map((p) => ({ dayKey: d.dayKey, p })));
-  const mina = rader.filter((r) => arMin(r.p));
-  const gruppens = rader.filter((r) => !arMin(r.p));
-  const avsnitt = mina.length > 0 && gruppens.length > 0 ? [{ rubrik: o.grupp, rader: gruppens }, { rubrik: o.mina, rader: mina }] : [{ rubrik: "", rader }];
 
   return (
     <section ref={panelYta} aria-label={name} data-dagpanel="" data-ops-doljer-flytande-skapa="" className="flex w-full flex-col gap-2 px-1 py-3 lg:p-0">
@@ -654,25 +744,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
             // geometri, flytande-skal-1313). Raderna har sin egen luft (`OpsListrad`, `px-3`).
             <div className="-m-1.5 min-w-0">
             <Postrulle>
-              {avsnitt.map((a) => (
-                <div key={a.rubrik || "alla"}>
-                  {a.rubrik ? <p data-postrubrik={a.rubrik} className="m-0 px-3 pt-1 pb-1 text-mikro font-semibold uppercase tracking-wider text-ink-muted">{a.rubrik}</p> : null}
-                  <OpsListradLista ariaLabel={a.rubrik || undefined}>
-                    {a.rader.map((r) => (
-                      <Postkort
-                        key={`${r.dayKey}-${r.p.id}`}
-                        dayKey={r.dayKey}
-                        entry={r.p}
-                        statusWords={statusWords}
-                        oppna={oppna}
-                        oppnaExtern={oppnaExtern}
-                        lasbara={lasbara}
-                        locale={locale}
-                      />
-                    ))}
-                  </OpsListradLista>
-                </div>
-              ))}
+              <Postlista rader={rader} arMin={arMin} statusWords={statusWords} locale={locale} oppna={oppna} oppnaExtern={oppnaExtern} lasbara={lasbara} langtryck={langtryck} />
             </Postrulle>
             </div>
           )}
@@ -1602,6 +1674,22 @@ export function OpsCalendar({
     if (e.extern) setExternId(e.id);
     else setRadId(e.id);
   }, []);
+  /** Långtryckets poster för en post i dagpanelen (lifehub.app#1340), samma väg som Idags rader (`radPoster`). @param {import("../lib/calendar.js").CalendarEntry} e @param {((id: string) => void) | null} [handelse] @param {(e: import("../lib/calendar.js").CalendarEntry) => void} [extern] */
+  const langtryckForPost = (e, handelse = oppnaHandelse, extern = oppnaExtern) => {
+    const handelseId = e.handelseId;
+    const oppna = handelseId ? (handelse ? () => handelse(handelseId) : null) : lasbara.has(e.id) ? () => extern(e) : null;
+    const k = handelseId ? null : kallaForRad(radkallorK, e.id);
+    return radPoster({
+      oppna,
+      losta: k ? losKnapprad(k.manifest, e, "OpsCalendar") : null,
+      // En länk går samma väg som i läspanelens knapprad: en vanlig adress.
+      ga: (href, nyFlik) => {
+        if (nyFlik) window.open(href, "_blank", "noopener");
+        else window.location.assign(href);
+      },
+      sprak: sprakKalender === "en" ? "en" : "sv",
+    });
+  };
 
   // ⛔ LÄSNINGEN KAN KASTA (SecurityError när webbläsaren blockerar lagring), och då ska kalendern ritas utan minne, inte falla (0.257.0, #890).
   const lagringen = lagring || webblasarlagring();
@@ -1767,7 +1855,68 @@ export function OpsCalendar({
   const arRam = useRef(/** @type {HTMLDivElement | null} */ (null));
   // ⛔ LAGRET PÅ iPHONE (lifehub.app#1337, CP 2026-12-15: "Den stänger när man försöker scrolla"). Webbläsarens helskärm stängs av ett svep
   // nedåt på iPhone och iPad, och årsvyn rullas just så. Kartan valde lagret av samma skäl (`undvikSvep`, se `useHelskarm`).
-  const { lage: arLage, oppna: oppnaAr, avsluta: stangAr } = useHelskarm(arRam, { undvikSvep: true });
+  // ⛔ (cllp/lifehub.app#1502) DAGRUTAN. `arDag` är dagen vars ruta är öppen. `arDold` är sant medan kalendern ligger dold (skalets händelsepanel): då ritas
+  // ingen ruta, och lagret rör varken Escape eller rullningen. `aterDag` är rutan som ska tillbaka när man kommer tillbaka från händelsen.
+  const [arDag, setArDag] = useState(/** @type {string | null} */ (null));
+  const [arDold, setArDold] = useState(false);
+  const aterDag = useRef(/** @type {string | null} */ (null));
+  const { lage: arLage, oppna: oppnaAr, avsluta: stangAr, tillLagret } = useHelskarm(arRam, {
+    undvikSvep: true,
+    vilande: arDold,
+    // Escape i webbläsarens helskärm går inte att fånga: med rutan öppen stängs rutan, och året blir kvar som lager.
+    behallVidLamnad: () => {
+      if (!arDag) return false;
+      setArDag(null);
+      return true;
+    },
+  });
+  useRotmarke("data-ops-arsvy-oppet", Boolean(arLage) && !arDold);
+  useEffect(() => {
+    if (!arLage) {
+      setArDag(null);
+      setArDold(false);
+      aterDag.current = null;
+      return undefined;
+    }
+    const las = () => {
+      const el = arRam.current;
+      setArDold(Boolean(el && el.closest("[hidden], [inert]")));
+    };
+    las();
+    const obs = new MutationObserver(las);
+    obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "inert"] });
+    return () => obs.disconnect();
+  }, [arLage]);
+  useEffect(() => {
+    if (!arDold && aterDag.current) {
+      setArDag(aterDag.current);
+      aterDag.current = null;
+    }
+  }, [arDold]);
+  /*
+   * ⛔ EN POST ÖPPNAS UR DAGRUTAN SOM UR DAGPANELEN. Först lämnas webbläsarens helskärm: det som öppnas ritas utanför årets yta. En händelse stänger rutan,
+   * så att en app som lägger något över kalendern i stället för att dölja den inte möts av en modal; döljs kalendern kommer rutan tillbaka med den.
+   */
+  const oppnaHandelseFranAr = oppnaHandelse
+    ? (/** @type {string} */ id) => {
+        tillLagret();
+        aterDag.current = arDag;
+        setArDag(null);
+        oppnaHandelse(id);
+      }
+    : null;
+  const oppnaExternFranAr = (/** @type {import("../lib/calendar.js").CalendarEntry} */ e) => {
+    tillLagret();
+    oppnaExtern(e);
+  };
+  const langtryckFranAr = (/** @type {import("../lib/calendar.js").CalendarEntry} */ e) =>
+    langtryckForPost(e, oppnaHandelseFranAr, oppnaExternFranAr).map((p) => ({
+      ...p,
+      onValj: () => {
+        tillLagret();
+        p.onValj();
+      },
+    }));
   const [arVisat, setArVisat] = useState(() => (today ?? new Date()).getFullYear());
   const arKnapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
   // ⛔ FOKUS TILLBAKA PÅ KNAPPEN NÄR ÅRET STÄNGS, hur det än stängs (krysset, Escape, webbläsarens egen helskärm, ett tryck på en dag). Annars hamnar det på
@@ -2145,7 +2294,7 @@ export function OpsCalendar({
         <div
           ref={arRam}
           data-kalender-arsvy-yta={arLage || undefined}
-          className={arLage === "fonster" ? "fixed inset-0 z-[1000] h-dvh bg-canvas pt-(--safe-top) pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left)" : arLage ? "h-full bg-canvas" : "hidden"}
+          className={arLage === "fonster" ? "fixed inset-0 z-[200] h-dvh bg-canvas pt-(--safe-top) pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left)" : arLage ? "h-full bg-canvas" : "hidden"}
         >
           {arLage ? (
             <LatGrans fel={<p role="alert" data-kalender-arsvy-lasfel="" className="m-0 p-4 text-etikett text-danger">{ORD_ARSVY_LAT.lasfel[String(locale).toLowerCase().startsWith("en") ? "en" : "sv"]}</p>}>
@@ -2161,11 +2310,10 @@ export function OpsCalendar({
               today={today}
               inlasta={inlastaManader}
               onAr={setArVisat}
+              valdDag={arDag}
               onValjDag={(dag) => {
-                stangAr();
-                setVeckaStart(veckansDagar(dag)[0]);
-                setValda([dag]);
-                visaManad(dag.slice(0, 7));
+                aterDag.current = null;
+                setArDag(dag);
               }}
               onValjManad={(ar, month) => {
                 stangAr();
@@ -2173,6 +2321,31 @@ export function OpsCalendar({
               }}
               onStang={stangAr}
             />
+              {arDag && !arDold ? (
+                <PortalMalKontext.Provider value={arRam.current}>
+                  <ArsDagRuta
+                    dayKey={arDag}
+                    poster={byKey.get(arDag) || []}
+                    ramar={ramarForDag(arDag)}
+                    lager={daglager ? daglager([arDag]) : undefined}
+                    arMin={arMin}
+                    statusWords={statusWords}
+                    locale={locale}
+                    oppna={oppnaHandelseFranAr}
+                    oppnaExtern={oppnaExternFranAr}
+                    lasbara={lasbara}
+                    langtryck={langtryckFranAr}
+                    onStang={() => setArDag(null)}
+                    aterFokus={() => /** @type {HTMLElement | null | undefined} */ (arRam.current?.querySelector(`[data-arsvy-dag="${arDag}"]`))?.focus({ preventScroll: true })}
+                    onVisa={() => {
+                      stangAr();
+                      setVeckaStart(veckansDagar(arDag)[0]);
+                      setValda([arDag]);
+                      visaManad(arDag.slice(0, 7));
+                    }}
+                  />
+                </PortalMalKontext.Provider>
+              ) : null}
               </Suspense>
             </LatGrans>
           ) : null}
@@ -2504,6 +2677,7 @@ export function OpsCalendar({
             oppna={oppnaHandelse}
             oppnaExtern={oppnaExtern}
             lasbara={lasbara}
+            langtryck={langtryckForPost}
             ramarForDag={ramarForDag}
             lager={daglager ? daglager(days.map((d) => d.dayKey)) : null}
           />

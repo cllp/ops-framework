@@ -41,7 +41,8 @@ const flagga = (/** @type {string} */ n) => {
   return i >= 0 ? argv[i + 1] : undefined;
 };
 const rot = path.resolve(flagga("--rot") ?? path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
-const GOLV = 2091;
+// 2402: höjt 2026-12-25 när grenen för cllp/lifehub.app#1340 och #1739 (bilder och prov) tog antalet lästa filer till 2529.
+const GOLV = 2402;
 const golv = Number(flagga("--golv") ?? GOLV);
 const GOLV_MARGINAL = 1.2;
 

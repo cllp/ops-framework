@@ -51,6 +51,8 @@
  *       node scripts/check-skalyta.mjs --bara-vantar     bara avsnitt 65 och 66, väntraden (OpsVantar) rör sig vid 390 px och står still men syns med reducerad rörelse, och profilens Life Hub-konto vid 390 och 1280 px (0.229.0), i scripts/lib/skalytaVantar.mjs
  *       node scripts/check-skalyta.mjs --bara-gruppanelen  bara avsnitt 68, gruppanelen vid 390 px och huset vid 390 och 1280 px, ljust och mörkt: formen, trycket på gruppikonen, långtryck på Meny, trycket utanför och inget svep (cllp/ops-framework#727), i scripts/lib/skalytaGruppanelen.mjs
  *       node scripts/check-skalyta.mjs --bara-hubbar     bara avsnitt 69, hubbarna i profilen och inte i Byt grupp eller vid märket, två hubbar vid 390 och 1280 px och en hubb vid 390 px (0.289.0, cllp/lifehub.native#30), i scripts/lib/skalytaHubbar.mjs
+ *       node scripts/check-skalyta.mjs --bara-mer        bara avsnitt 70, Sök och ⋮ Mer i gruppchatten, ett samtal med en person och tråden vid 390 px, ljust och mörkt, och rubrikraden vid 768 och 1280 px (cllp/lifehub.app#1742), i scripts/lib/skalytaMer.mjs
+ *       node scripts/check-skalyta.mjs --bara-hem        bara avsnitt 71, Hem som första fliken: fyra flikar och mikrofonen vid 320 till 430 px i varje textstorlek, på svenska och engelska, och toppraden vid 768 till 1280 px (cllp/lifehub.app#1743), i scripts/lib/skalytaHem.mjs
  *       node scripts/check-skalyta.mjs --bara-skapanavigering  bara avsnitt 33, skapa-panelen låser inte navigeringen (krysset vid 390 px, #1348)
  *       node scripts/check-skalyta.mjs --bara-handelseredigering  bara avsnitt 36, ändra händelse vid 390 och 1280 px (#1348)
  *       node scripts/check-skalyta.mjs --bara-talkpaneler  bara avsnitt 67, TALK ovanpå panelerna: skapa-panelen och ärendet i detalj vid 390 och 1280 px (0.231.0, cllp/ops-framework#602), i scripts/lib/skalytaTalkPaneler.mjs
@@ -87,6 +89,8 @@ import { profilKonto, vantraden } from "./lib/skalytaVantar.mjs";
 import { gruppanelen } from "./lib/skalytaGruppanelen.mjs";
 import { talkPaneler } from "./lib/skalytaTalkPaneler.mjs";
 import { hubbarnasPlats } from "./lib/skalytaHubbar.mjs";
+import { merISamtalen } from "./lib/skalytaMer.mjs";
+import { hemSomFlik } from "./lib/skalytaHem.mjs";
 import { fokusKort } from "./lib/fokusKort.mjs";
 import { distUtanKommentarer } from "./lib/dist-text.mjs";
 import { TEXTSKALA_EN, TEXTSTORLEK_ATTRIBUT } from "../src/lib/textstorlek.js";
@@ -234,7 +238,7 @@ async function oppna(scen, viewport, tema = standardtema, skala = 1, aktiv = nul
   // ⛔ Chattens scen har en fast klocka, samma dag som scenens meddelanden (2026-10-06 från 09:00). Utan den stod det "I går"
   // eller ett annat datum i bilderna beroende på när de togs, och de gick inte att återskapa (granskningen av PR 286).
   // Rörelse av, också: en puls eller en övergång mitt i en bild gör att samma scen ger en annan bild.
-  if (scen === "chattnatt" || scen === "chattinfo" || scen === "amnen" || scen.startsWith("chattsidled") || scen.startsWith("chatt0106")) {
+  if (scen === "chattnatt" || scen === "chattinfo" || scen === "chattmer" || scen === "amnen" || scen.startsWith("chattsidled") || scen.startsWith("chatt0106")) {
     await page.clock.setFixedTime(new Date(2026, 9, 6, 22, 0));
     await page.emulateMedia({ reducedMotion: "reduce" });
   }
@@ -1221,6 +1225,22 @@ if (argv.includes("--bara-gruppanelen")) {
 // `--bara-hubbar`: bara avsnitt 69, hubbarnas plats (0.289.0, cllp/lifehub.native#30). Hela körningen kör det också.
 if (argv.includes("--bara-hubbar")) {
   await hubbarnasPlats(verktyg0106);
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
+// `--bara-mer`: bara avsnitt 70, Sök och ⋮ Mer i varje samtal på telefon (cllp/lifehub.app#1742). Hela körningen kör det också.
+if (argv.includes("--bara-mer")) {
+  await merISamtalen(verktyg0106);
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
+// `--bara-hem`: bara avsnitt 71, Hem som första fliken (cllp/lifehub.app#1743). Hela körningen kör det också.
+if (argv.includes("--bara-hem")) {
+  await hemSomFlik(verktyg0106);
   await browser.close();
   avsluta();
   process.exit(0);
@@ -5053,7 +5073,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     matt.push(`${namn}, privat samtal: rad "${samtal.privatRad}", bubblor ${JSON.stringify(samtal.bubblor)}, skrivfältets nederkant ${samtal.formNederkant} (ytans ${samtal.vyNederkant}, fönstret ${samtal.vh}), listan ${samtal.listaSynlig ? "synlig" : "dold"}, Tillbaka ${samtal.tillbaka ? "synlig" : "saknas"}`);
     krav(samtal.privatRad === "Bara ni två ser det här" && samtal.privatSynlig, `${namn}: samtalets huvud säger "${samtal.privatRad}", väntat "Bara ni två ser det här" synligt (CP:s beslut 1; på telefon i den smala radens undertitel, #1468).`);
     if (vp.width < 768) {
-      krav(!!samtal.detalj && samtal.detalj.titel.length > 0 && samtal.detalj.tillbakaSynlig && samtal.detalj.sok && samtal.detalj.atgarder === 2 && !samtal.detalj.egenRad, `${namn}: detaljläget på telefon (#1468): den smala raden ska bära samtalets namn, Tillbaka och två åtgärder (Sök i samtalet och Chattinfo) och samtalets egen rubrikrad ska inte ritas (${JSON.stringify(samtal.detalj)}).`);
+      krav(!!samtal.detalj && samtal.detalj.titel.length > 0 && samtal.detalj.tillbakaSynlig && samtal.detalj.sok && samtal.detalj.atgarder === 2 && !samtal.detalj.egenRad, `${namn}: detaljläget på telefon (#1468): den smala raden ska bära samtalets namn, Tillbaka och två åtgärder (Sök i samtalet, och Chattinfo eller ⋮ Mer, #1742) och samtalets egen rubrikrad ska inte ritas (${JSON.stringify(samtal.detalj)}).`);
       krav(!samtal.bottenrad && samtal.navH === 0, `${namn}: detaljläget på telefon (#1468) ska inte ha någon bottenrad (finns ${samtal.bottenrad}, --bottom-nav-h ${samtal.navH}).`);
     }
     krav(samtal.bubblor.length >= 3, `${namn}: ${samtal.bubblor.length} bubblor, väntat minst 3. Golv.`);
@@ -10233,6 +10253,8 @@ await nyttAlternativFalt(verktyg0106);
 await vantraden(verktyg0106);
 await profilKonto(verktyg0106);
 await hubbarnasPlats(verktyg0106);
+await merISamtalen(verktyg0106);
+await hemSomFlik(verktyg0106);
 await talkPaneler(verktyg0106);
 await gruppanelen(verktyg0106);
 await kalenderEtiketter();

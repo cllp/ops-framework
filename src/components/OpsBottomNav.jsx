@@ -70,9 +70,23 @@ const MAX_UTAN_MENY = 5;
 const MAX_IN_ROW_WITH_ACTION = 3;
 
 /**
+ * Så många flikar kan skalet be om bredvid mittknappen (`antalFlikar`, cllp/lifehub.app#1743): Hem, Idag, Kalender och Verktyg.
+ *
+ * ⛔ MÄTT, INTE ANTAGET (`check-skalyta --bara-hem`). Med lika breda platser fick "Kalender" 51 px av 320 bredvid mikrofonen och Meny, och med texten i
+ * Stor behöver ordet 64. Med fyra flikar får varje plats därför bredd efter sitt ord, aldrig under 44 px (`tat` i `platsKlass`): Hem och Idag är
+ * korta, och det de inte behöver går till Kalender och Verktyg. Med tre flikar är platserna lika breda som förut.
+ * ⛔ Under 360 px räckte inte det heller med texten i Stor: Kalender klipptes 8 px och Verktyg 7. Där är luften runt orden 2 px i stället för 4, och
+ * den flytande raden har 12 px till skärmkanten och 8 px till mikrofonen i stället för 16 och 12. Ordet går före luften: ingen etikett tas bort.
+ */
+const MAX_ANTAL_FLIKAR = 4;
+
+/**
  * @param {object} props
  * @param {import("../lib/nav.js").NavPost[]} props.nav
  * @param {import("../lib/nav.js").NavPost[]} [props.moreNav] Överlopp till Mer-sheeten. ⛔ När skalet skickar den här är det SAMMA lista som header-hamburgaren (`nav.slice(smaltTak)`). Utan den (fristående användning) beräknas överlopp från `tak`.
+ * @param {number} [props.antalFlikar] (cllp/lifehub.app#1743) Hur många av `nav` som står i raden, 1 till 4, när det inte är förvalet (tre med
+ *   `primaryAction`, fem med `utanMeny`, annars fyra). Skalet ger 4 när appen har `fasta.hem`. ⛔ Utan den hade den fjärde fliken bredvid mikrofonen
+ *   försvunnit utan ett ord, eftersom skalet säger att inget ligger i Meny.
  * @param {string} props.activeHref
  * @param {(href: string, event: any) => void} [props.onNavigate]
  * @param {string} [props.menuLabel] Text på Meny-platsen.
@@ -104,6 +118,7 @@ const MAX_IN_ROW_WITH_ACTION = 3;
 function OpsBottomNavRitad({
   nav,
   moreNav,
+  antalFlikar,
   activeHref,
   onNavigate,
   primaryAction,
@@ -121,6 +136,9 @@ function OpsBottomNavRitad({
   menyLangtryck,
 }) {
   validateNav(nav, "OpsBottomNav");
+  if (antalFlikar !== undefined && !(Number.isInteger(antalFlikar) && antalFlikar >= 1 && antalFlikar <= MAX_ANTAL_FLIKAR)) {
+    throw new Error(`OpsBottomNav: antalFlikar ska vara ett heltal från 1 till ${MAX_ANTAL_FLIKAR}, eller utelämnas. Fick ${JSON.stringify(antalFlikar)}. Fler flikar ryms inte på en telefon.`);
+  }
   if (typeof flytande !== "boolean") throw new Error("OpsBottomNav: flytande ska vara boolean.");
   if (flytande && !utanMeny) throw new Error("OpsBottomNav: flytande kräver utanMeny, menyn ska nås via skalets profil.");
   if (menyLangtryck !== undefined) validateLangtryck({ label: menuLabel, langtryck: menyLangtryck }, "OpsBottomNav: menyLangtryck");
@@ -153,8 +171,10 @@ function OpsBottomNavRitad({
     throw new Error("OpsBottomNav: primaryAction.langtryck måste vara en funktion eller utelämnas. En knapp som ser ut att gå att hålla in och inte gör något är värre än ingen genväg.");
   }
 
-  const tak = primaryAction ? MAX_IN_ROW_WITH_ACTION : utanMeny ? MAX_UTAN_MENY : MAX_IN_ROW;
+  const tak = antalFlikar ?? (primaryAction ? MAX_IN_ROW_WITH_ACTION : utanMeny ? MAX_UTAN_MENY : MAX_IN_ROW);
   const inRow = nav.slice(0, tak);
+  // Skalets fyra flikar: bredd efter ordet, se `MAX_ANTAL_FLIKAR`. Den som inte ger `antalFlikar` har lika breda platser som förut.
+  const tat = antalFlikar !== undefined && inRow.length > MAX_IN_ROW_WITH_ACTION;
 
   // Knappen delar raden på mitten. Udda antal flikar ger en extra till vänster,
   // vilket är rätt håll: den första fliken är den man trycker oftast.
@@ -220,7 +240,7 @@ function OpsBottomNavRitad({
         {...{ [OVANFOR_PANEL]: "" }}
         data-panel-oppen={panelOppen ? "" : undefined}
         data-tangentbord={tangentbordUppe ? "uppe" : undefined}
-        className={cx("pointer-events-none fixed inset-x-0 bottom-0 px-4 pb-(--safe-bottom) md:hidden", panelOppen ? "z-[calc(var(--z-modal)+1)]" : "z-(--z-chrome)", tangentbordUppe && "hidden")}
+        className={cx("pointer-events-none fixed inset-x-0 bottom-0 px-4 pb-(--safe-bottom) md:hidden", tat && "max-[359px]:px-3", panelOppen ? "z-[calc(var(--z-modal)+1)]" : "z-(--z-chrome)", tangentbordUppe && "hidden")}
       >
         {/* ⛔ INGEN KANT I DEN FLYTANDE RADEN (cllp/lifehub.app#1351). 0.322.1 ritade här `data-panelkant`, en solid remsa i panelens färg
             bakom kapseln medan en panel var öppen, för att dölja 16 px mellan panelen och kapseln. CP 2026-12-15: "Se hur panelen huggs av vid
@@ -231,11 +251,11 @@ function OpsBottomNavRitad({
             färg (bladets under ett blad) och slutar i en toning, inte i en kant. */}
         {/* Medan Verktyg-kortet är öppet tonas sidan ned under raden (slöjan), och då hade toningen stått som en ljus remsa över slöjan. */}
         {ark?.oppen ? null : <div data-ops-bottenton="" aria-hidden="true" className="ops-bottenton pointer-events-none absolute inset-x-0 bottom-0 -z-10" />}
-        <div className="mx-auto flex h-(--bottom-nav-h) max-w-md items-center gap-3">
-          <div data-flytande-kapsel="" className="ops-glas pointer-events-auto relative flex min-w-0 flex-1 items-stretch rounded-full px-2">
+        <div className={cx("mx-auto flex h-(--bottom-nav-h) max-w-md items-center gap-3", tat && "max-[359px]:gap-2")}>
+          <div data-flytande-kapsel="" className={cx("ops-glas pointer-events-auto relative flex min-w-0 flex-1 items-stretch rounded-full", tat ? "px-1" : "px-2")}>
             <FlikMarkering nyckel={`${activeHref}|${ark?.oppen ? "ark" : ""}`} />
             <Dampad pa={panelOppen}>
-              {inRow.map((entry) => <BottomPost key={entry.href} entry={entry} activeHref={activeHref} ark={ark} onClick={(e) => klick(entry.href, e)} badgeText={badgeText} flytande />)}
+              {inRow.map((entry) => <BottomPost key={entry.href} entry={entry} activeHref={activeHref} ark={ark} onClick={(e) => klick(entry.href, e)} badgeText={badgeText} tat={tat} flytande />)}
             </Dampad>
           </div>
           {primaryAction ? (
@@ -286,6 +306,7 @@ function OpsBottomNavRitad({
               ark={ark}
               onClick={(/** @type {any} */ e) => klick(entry.href, e)}
               badgeText={badgeText}
+              tat={tat}
             />
           ))}
         </Dampad>
@@ -304,6 +325,7 @@ function OpsBottomNavRitad({
               ark={ark}
               onClick={(/** @type {any} */ e) => klick(entry.href, e)}
               badgeText={badgeText}
+              tat={tat}
             />
           ))}
         </Dampad>
@@ -317,7 +339,7 @@ function OpsBottomNavRitad({
               {...menyLang.handelser}
               data-langtryck={menyLang.aktiv ? "" : undefined}
               aria-keyshortcuts={menyLang.kortkommando}
-              className={cx(platsKlass(false), menyLang.aktiv && cx(LANGTRYCK_KLASS, LANGTRYCK_SYNS))}
+              className={cx(platsKlass(false, false, tat), menyLang.aktiv && cx(LANGTRYCK_KLASS, LANGTRYCK_SYNS))}
             >
               <span className="inline-flex [&_svg]:size-6">
                 <MenuIcon size={24} />
@@ -587,14 +609,16 @@ function Dampad({ pa, children }) {
  * ⛔ 0.30.0 (#173): FÖRE VAR IKONEN 22 PX, ETIKETTEN 12 PX OCH INAKTIV FÄRG
  * `ink-secondary`. Tre tal som alla var lite för stora och en färg som var lite
  * för mörk, och tillsammans gjorde de att raden lät högre än förebilden.
- * @param {boolean} active @returns {string}
+ * @param {boolean} active @param {boolean} [flytande] @param {boolean} [tat] Skalets fyra flikar (`antalFlikar`). @returns {string}
  */
-function platsKlass(active, flytande = false) {
+function platsKlass(active, flytande = false, tat = false) {
   return cx(
     // ⛔ 0.62.0 (bolag-ops#565): `justify-start pt-2`, INTE `justify-center`. Ikonens läge bestäms uppifrån (SS paddingTop 8)
     // och lyftet är luft under etiketten (`--bottom-nav-lyft`). Centrerat steg ikonen bara halva höjdökningen i 0.59.1.
     // Platsen fyller hela radens höjd (`items-stretch` i raden), så hela kolumnen är träffyta, inte bara ikonen.
-    "relative flex min-h-11 flex-1 flex-col items-center justify-start px-1",
+    "relative flex min-h-11 flex-col items-center justify-start px-1",
+    // ⛔ cllp/lifehub.app#1743: med fyra flikar bredd efter ordet och aldrig under 44 px, annars lika breda. Se `MAX_ANTAL_FLIKAR`.
+    tat ? "min-w-11 flex-auto max-[359px]:px-0.5" : "flex-1",
     flytande ? "gap-(--flytande-flik-mellanrum) py-(--flytande-flik-luft)" : "gap-0.5 pt-2",
     "text-center transition-colors duration-(--duration-fast) ease-standard",
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
@@ -614,11 +638,12 @@ function platsKlass(active, flytande = false) {
  * CP 2026-12-14, #1313: flytande läge bär i stället valt med accent, kraftigare streck och svag ikonfyllning, utan platta.
  * @param {boolean} active
  * @param {boolean} [flytande]
+ * @param {boolean} [tat]
  */
-function ikonPlatta(active, flytande = false) {
+function ikonPlatta(active, flytande = false, tat = false) {
   // ⛔ `-my-0.5` TAR TILLBAKA PLATTANS `py-0.5`: plattan ritas 2 px utanför ikonen, men ikonen står kvar där `check-skalyta` mäter den
   // (8 px under radens överkant, bolag-ops#565). Utan den flyttade plattan ikonen 2 px nedåt, och `scaffold` blev röd på 30 kontroller (PR 591, 56793fc).
-  return cx("relative inline-flex items-center justify-center rounded-full px-3", flytande ? "[&_svg]:size-(--flytande-flik-ikon)" : "[&_svg]:size-6", !flytande && "-my-0.5 py-0.5", !flytande && active ? "bg-accent-subtle" : "", flytande && (active ? "[&_svg]:stroke-[2.1] [&_svg]:fill-accent/14" : "[&_svg]:stroke-[1.6]"));
+  return cx("relative inline-flex items-center justify-center rounded-full", tat ? "px-1.5" : "px-3", flytande ? "[&_svg]:size-(--flytande-flik-ikon)" : "[&_svg]:size-6", !flytande && "-my-0.5 py-0.5", !flytande && active ? "bg-accent-subtle" : "", flytande && (active ? "[&_svg]:stroke-[2.1] [&_svg]:fill-accent/14" : "[&_svg]:stroke-[1.6]"));
 }
 
 /** @param {boolean} active @param {boolean} [flytande] */
@@ -657,6 +682,9 @@ function FlikMarkering({ nyckel }) {
     if (typeof ResizeObserver !== "function") return undefined;
     const obs = new ResizeObserver(mat);
     obs.observe(el);
+    // ⛔ cllp/lifehub.app#1743: MED BREDD EFTER ORDET FLYTTAR FLIKARNA NÄR TEXTEN GÖR DET (typsnittet laddas, textstorleken ändras), utan att kapseln byter
+    // storlek. Därför iakttas flikarna också, annars hade ytan legat kvar bredvid sin flik.
+    for (const flik of el.querySelectorAll("a, button")) obs.observe(flik);
     return () => obs.disconnect();
   }, [nyckel]);
   useEffect(() => {
@@ -686,9 +714,9 @@ function FlikMarkering({ nyckel }) {
  * Medan arket är öppet är den knappen den enda aktiva fliken. Adressen rörs inte,
  * så när arket stängs är den tidigare fliken vald igen.
  *
- * @param {{ entry: import("../lib/nav.js").NavPost, activeHref: string, ark?: { href: string, oppen: boolean, onOppen: (oppen: boolean) => void, snabbmeny?: boolean, onTillSidan?: () => void }, onClick: (e: any) => void, badgeText: string, flytande?: boolean }} props
+ * @param {{ entry: import("../lib/nav.js").NavPost, activeHref: string, ark?: { href: string, oppen: boolean, onOppen: (oppen: boolean) => void, snabbmeny?: boolean, onTillSidan?: () => void }, onClick: (e: any) => void, badgeText: string, flytande?: boolean, tat?: boolean }} props
  */
-function BottomPost({ entry, activeHref, ark, onClick, badgeText, flytande = false }) {
+function BottomPost({ entry, activeHref, ark, onClick, badgeText, flytande = false, tat = false }) {
   const arArk = Boolean(ark && entry.href === ark.href);
   const active = ark?.oppen ? arArk : entryActive(entry, activeHref);
   // ⛔ 0.103.0: ETT LÅNGTRYCK PÅ IKONEN SKAPAR I MODULEN (`entry.skapa`), se `OpsSkapaGenvag.jsx`. Ett vanligt tryck gör det det
@@ -722,9 +750,9 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText, flytande = fal
           if (!ark.snabbmeny && !egen) genvag.tryckt();
           ark.onOppen(!ark.oppen);
         }}
-        className={cx(platsKlass(active, flytande), lang.aktiv ? LANGTRYCK_KLASS : "", egen && LANGTRYCK_SYNS)}
+        className={cx(platsKlass(active, flytande, tat), lang.aktiv ? LANGTRYCK_KLASS : "", egen && LANGTRYCK_SYNS)}
       >
-        <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande)}>
+        <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande, tat)}>
           {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
           {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="flik" /> : null}
         </span>
@@ -732,13 +760,13 @@ function BottomPost({ entry, activeHref, ark, onClick, badgeText, flytande = fal
       </button>
     );
   }
-  return <BottomLank entry={entry} active={active} onClick={onClick} badgeText={badgeText} genvag={langLank} flytande={flytande} />;
+  return <BottomLank entry={entry} active={active} onClick={onClick} badgeText={badgeText} genvag={langLank} flytande={flytande} tat={tat} />;
 }
 
 /**
- * @param {{ entry: import("../lib/nav.js").NavPost, active: boolean, onClick: (e: any) => void, badgeText: string, genvag: ReturnType<typeof useSkapaGenvag>, flytande?: boolean }} props
+ * @param {{ entry: import("../lib/nav.js").NavPost, active: boolean, onClick: (e: any) => void, badgeText: string, genvag: ReturnType<typeof useSkapaGenvag>, flytande?: boolean, tat?: boolean }} props
  */
-function BottomLank({ entry, active, onClick, badgeText, genvag, flytande = false }) {
+function BottomLank({ entry, active, onClick, badgeText, genvag, flytande = false, tat = false }) {
   return (
     <a
       href={entry.href}
@@ -757,9 +785,9 @@ function BottomLank({ entry, active, onClick, badgeText, genvag, flytande = fals
         onClick(e);
       }}
       aria-current={active ? "page" : undefined}
-      className={cx(platsKlass(active, flytande), genvag.klass)}
+      className={cx(platsKlass(active, flytande, tat), genvag.klass)}
     >
-      <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande)}>
+      <span data-bottenplatta={active ? "" : undefined} className={ikonPlatta(active, flytande, tat)}>
         {entry.icon ?? <span className="inline-block size-6 rounded-full border-2 border-current" aria-hidden="true" />}
         {typeof entry.badge === "number" ? <OpsCountBadge count={entry.badge} text={badgeText} placement="flik" /> : null}
       </span>

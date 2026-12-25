@@ -1412,6 +1412,16 @@
     --panel-lyft: calc(var(--bottom-nav-h) + var(--safe-bottom));
   }
 }
+/* ⛔ ÅRSVYN TÄCKER HUVUD OCH BOTTENRAD (cllp/lifehub.app#1502). Den ligger under dialogernas lager, så att en läspanel kan öppnas ovanpå året. En sådan
+ * panel går då till skärmens kanter, och raden ritas inte: annars lyftes den över året medan panelen var öppen. */
+:root:root:root[data-ops-arsvy-oppet] {
+  --panel-botten: 0px;
+  --panel-lyft: 0px;
+  --sloja-topp: 0px;
+}
+:root[data-ops-arsvy-oppet] [data-ops-bottenrad] {
+  visibility: hidden;
+}
 
 /* ─── Mikrofonen nere till höger på datorn (cllp/lifehub.app#1351, #1360). ───────────────────────────────────────────────────────────
  * Med den flytande raden står mikrofonen ensam nere till höger från 768 px (`data-ops-flytande-talk`, 3,5 rem, 1 rem från kanterna), och det

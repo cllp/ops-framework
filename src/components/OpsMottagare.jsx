@@ -5,7 +5,7 @@ import { arInbjudenAgent, farSkrivaPrivatTillAgent } from "../lib/grupp.js";
 import { forvalda } from "../lib/ord.js";
 import { BockIkon, GruppIkon } from "./icons.jsx";
 import { ORD_OPSGASTMOTTAGARE } from "./OpsGastMottagare.jsx";
-import { ritasRadenSomAgent } from "../lib/agentutseende.js";
+import { ORD_AGENTPAUS, ritasRadenSomAgent } from "../lib/agentutseende.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { usePersonnamn } from "./usePersonnamn.js";
@@ -41,7 +41,8 @@ import { usePersonnamn } from "./usePersonnamn.js";
  *
  * @param {object} props
  * @param {"arende" | "person"} [props.lage] Förval `"arende"`.
- * @param {ReadonlyArray<{ userId: string, namn?: string, bild?: string, epost?: string, typ?: string, status?: string, agentAv?: string, ritasSomAgent?: true, utseende?: import("../lib/agentutseende.js").Agentutseende }>} props.medlemmar Gruppens medlemskap. `epost` (0.234.0) visas när namnet saknas.
+ * @param {ReadonlyArray<{ userId: string, namn?: string, bild?: string, epost?: string, typ?: string, status?: string, agentAv?: string, ritasSomAgent?: true, utseende?: import("../lib/agentutseende.js").Agentutseende, pausad?: boolean, undertext?: string }>} props.medlemmar Gruppens medlemskap. `epost` (0.234.0) visas när namnet saknas.
+ *   (cllp/lifehub.app#1739) `undertext` står under namnet. `pausad` tonar ned agentens märke och säger "Pausad" när ingen undertext finns; raden går fortfarande att välja.
  * @param {string} [props.uid] Den inloggade. I personläget visas hen inte, i ärendeläget märks hen med `duEtikett`.
  * @param {import("../lib/samtal.js").Arendemottagare | null} props.value
  * @param {(m: import("../lib/samtal.js").Arendemottagare) => void} props.onChange
@@ -79,6 +80,7 @@ export function OpsMottagare({
   // Märket Gäst kommer ur ordboken (`ORD_OPSGASTMOTTAGARE`), på appens språk, och ett eget ord vinner (`gastEtikett`).
   const sprak = useOpsSprak();
   const gastText = gastEtikett ?? forvalda(ORD_OPSGASTMOTTAGARE, sprak).gast;
+  const paus = forvalda(ORD_AGENTPAUS, sprak);
   const aktiva = (medlemmar ?? []).filter((m) => m && m.userId && (m.status ?? "aktiv") === "aktiv");
   const personer = aktiva
     .filter((m) => (m.typ ?? "person") === "person" && (lage === "arende" || m.userId !== uid))
@@ -89,7 +91,7 @@ export function OpsMottagare({
    */
   const agenter = aktiva.filter((m) => m.typ === "agent" && (lage === "person" ? farSkrivaPrivatTillAgent(m, uid) : !arInbjudenAgent(m)));
 
-  /** @type {Array<{ nyckel: string, varde: import("../lib/samtal.js").Arendemottagare, namn: string, saknas?: boolean, gast?: boolean, ikon: import("react").ReactNode }>} */
+  /** @type {Array<{ nyckel: string, varde: import("../lib/samtal.js").Arendemottagare, namn: string, saknas?: boolean, gast?: boolean, pausad?: boolean, undertext?: string, ikon: import("react").ReactNode }>} */
   const rader = [];
   if (lage === "person" && helaGruppen) {
     rader.push({ nyckel: "grupp", varde: { slag: "grupp" }, namn: helaGruppen, ikon: gruppMarke ?? <OpsIdentity name={helaGruppen} seed="grupp" size="sm" icon={GruppIkon} /> });
@@ -108,11 +110,13 @@ export function OpsMottagare({
       varde: { slag: "person", uid: p.userId },
       namn: p.userId === uid ? `${namn} (${duEtikett})` : namn,
       saknas,
-      ikon: <OpsIdentity name={namn} seed={p.userId} imageUrl={p.bild || undefined} size="sm" rund agent={ritasRadenSomAgent(p)} utseende={p.utseende} />,
+      pausad: p.pausad === true,
+      undertext: p.undertext,
+      ikon: <OpsIdentity name={namn} seed={p.userId} imageUrl={p.bild || undefined} size="sm" rund agent={ritasRadenSomAgent(p)} utseende={p.utseende} pausad={p.pausad === true} />,
     });
   }
   for (const agent of lage === "arende" ? agenter.slice(0, 1) : agenter) {
-    rader.push({ nyckel: `agent:${agent.userId}`, varde: { slag: "agent", uid: agent.userId }, namn: agent.namn || agentNamn, ikon: <OpsIdentity name={agentNamn} seed={agent.userId} imageUrl={agent.bild || undefined} size="sm" agent utseende={agent.utseende} /> });
+    rader.push({ nyckel: `agent:${agent.userId}`, varde: { slag: "agent", uid: agent.userId }, namn: agent.namn || agentNamn, pausad: agent.pausad === true, undertext: agent.undertext, ikon: <OpsIdentity name={agentNamn} seed={agent.userId} imageUrl={agent.bild || undefined} size="sm" agent utseende={agent.utseende} pausad={agent.pausad === true} /> });
   }
 
   if (lage === "arende") {
@@ -162,8 +166,16 @@ export function OpsMottagare({
             <span aria-hidden="true" className="inline-flex shrink-0">
               {r.ikon}
             </span>
-            <span className="min-w-0 flex-1 truncate" data-namn-saknas={r.saknas ? "" : undefined}>
-              {r.namn}
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate" data-namn-saknas={r.saknas ? "" : undefined}>
+                {r.namn}
+              </span>
+              {r.undertext || r.pausad ? (
+                <span data-undertext="" className="text-meta wrap-anywhere text-ink-muted">
+                  {r.undertext || paus.pausadRad}
+                  {r.pausad && r.undertext && !r.undertext.toLocaleLowerCase("sv").includes(paus.pausad) ? <span className="sr-only">{`, ${paus.pausad}`}</span> : null}
+                </span>
+              ) : null}
             </span>
             {r.gast ? <span data-gast-markning="" className="shrink-0 rounded-full bg-sunken px-1.5 py-px text-mikro font-medium text-ink-secondary">{gastText}</span> : null}
             {ar ? (

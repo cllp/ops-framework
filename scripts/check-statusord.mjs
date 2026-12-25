@@ -77,7 +77,9 @@ if (!fs.existsSync(katalog)) {
  * `fil` matchas som ändelse på sökvägen, så listan fungerar från vilken
  * katalog vakten än pekas mot.
  *
- * @type {{ fil: string, fras: string, skal: string }[]}
+ * `iAppen`: strängen finns i appen, inte här. Då räknas undantaget inte som oanvänt när vakten läser ramverket.
+ *
+ * @type {{ fil: string, fras: string, skal: string, iAppen?: boolean }[]}
  */
 const UNDANTAG = [
   {
@@ -104,6 +106,12 @@ const UNDANTAG = [
     fil: "src/components/OpsJobb.jsx",
     fras: "Läge för {jobb}",
     skal: "ett återkommande jobbs läge (av, prov, skarpt, cllp/lifehub.app#888): hur jobbet körs, inte en status på en post. Ordet är designens och fältets (`lage`), och \"Status\" hade lästs som senaste utfallet, som står på raden under.",
+  },
+  {
+    fil: "src/data/lagetText.js",
+    fras: "Läget",
+    skal: "namnet på delen Läget på gruppens första sida i appen: hur arbetet står i stort, inte en status på en post (cllp/lifehub.app#1745).",
+    iAppen: true,
   },
 ];
 
@@ -200,7 +208,7 @@ if (fynd.length > 0) {
  * ett arkiv över strängar som togs bort för ett år sedan, och nästa läsare
  * tror att den beskriver koden.
  */
-const oanvanda = UNDANTAG.filter((u) => !anvanda.has(`${u.fil}::${u.fras}`));
+const oanvanda = UNDANTAG.filter((u) => !u.iAppen && !anvanda.has(`${u.fil}::${u.fras}`));
 if (oanvanda.length > 0 && !arg) {
   console.error(`check-statusord: ${oanvanda.length} undantag matchar ingen sträng längre. Ta bort dem.`);
   for (const u of oanvanda) console.error(`  ${u.fil}  "${u.fras}"`);

@@ -1,6 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
+ * Kontrollerna iakttas med sin luft (cllp/lifehub.app#1743). Flikarnas luft växer med en övergång när fönstret går över 1024 px, och en iakttagelse av
+ * bara innehållet hörde inte det: raden mättes mitt i övergången, och flikarna låg sedan 11 px över gruppnamnet och plusset utan en ny mätning.
+ */
+const HELA_RUTAN = /** @type {const} */ ({ box: "border-box" });
+
+/**
  * Ryms raden inte? Samma mått som mätningen (`scripts/huvudmeny-matt.mjs`, `hemikon-montage.mjs`): raden rullar i sidled, eller det som står längst ut
  * tränger in i radens högerpadding. Det andra är strängare än det första, eftersom en flexrad inte räknar sin padding till det som rullar: vid 360 px
  * slutade LifeHubs avatar 8 px in i paddingen utan att raden rullade. Ryms betyder samma sak här som där banden mättes.
@@ -90,7 +96,7 @@ export function useToppradRyms(radRef, antal) {
     if (!rad || antal === 0) return;
     // Kontrollerna kan bytas mellan renderingar (en ny app, en räknare), så de som finns nu iakttas här. Samma element två gånger är ingen ny iakttagelse.
     const iakttagare = barnIakttagare.current;
-    if (iakttagare) for (const el of rad.querySelectorAll("a, button, img")) iakttagare.observe(el);
+    if (iakttagare) for (const el of rad.querySelectorAll("a, button, img")) iakttagare.observe(el, HELA_RUTAN);
     if (!rymsInte(rad)) return;
     // Omslagen är `display: contents` (också långtryckets, `OpsHuvudmenyIkonVal`), så det är länken inuti som har en ruta, eller ingen när den är dold.
     const synliga = [...rad.querySelectorAll("[data-huvudmeny-plats]")].filter((omslag) => {
@@ -113,7 +119,7 @@ export function useToppradRyms(radRef, antal) {
     iakttagare.observe(rad);
     const barn = new ResizeObserver(() => setVarv((v) => v + 1));
     barnIakttagare.current = barn;
-    for (const el of rad.querySelectorAll("a, button, img")) barn.observe(el);
+    for (const el of rad.querySelectorAll("a, button, img")) barn.observe(el, HELA_RUTAN);
     return () => {
       iakttagare.disconnect();
       barn.disconnect();

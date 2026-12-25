@@ -60,18 +60,26 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
  *   - I skalet (`iSkalet`: användaragenten bär `LifeHubSkal`) väljs därför alltid lagret, i alla vyer, oavsett `undvikSvep`. Lagret ser
  *     likadant ut där (`viewport-fit=cover`), har en Stäng i stället för två, och lämnar höjden orörd.
  *
+ * ══ ⛔ NÅGOT ÖPPET OVANPÅ (cllp/lifehub.app#1502) ═════════════════════════════════════════════════════════════════════════════
+ *
+ *   - `vilande`: ytan ligger i ett dolt lager. Lagrets Escape och rullningslås släpps tills den syns igen.
+ *   - `behallVidLamnad()`: frågas när webbläsarens helskärm lämnas. Sant betyder att ytan blir kvar som lager (`fonster`).
+ *   - `tillLagret()`: lämnar webbläsarens helskärm och behåller ytan, innan något öppnas som ritas utanför den.
+ *
  * @param {{ current: HTMLElement | null }} yta Elementet som blir helskärm.
- * @param {{ start?: false | "helskarm" | "fonster", undvikSvep?: boolean }} [val] `start`: läget vyn hade när den lämnades (`behall`), för att börja i det
+ * @param {{ start?: false | "helskarm" | "fonster", undvikSvep?: boolean, vilande?: boolean, behallVidLamnad?: () => boolean }} [val] `start`: läget vyn hade när den lämnades (`behall`), för att börja i det
  *   igen. `undvikSvep`: lagret i stället för webbläsarens helskärm där ett svep stänger den.
- * @returns {{ lage: false | "helskarm" | "fonster", oppna: () => void, avsluta: () => void, behall: () => void }}
+ * @returns {{ lage: false | "helskarm" | "fonster", oppna: () => void, avsluta: () => void, behall: () => void, tillLagret: () => void }}
  */
-export function useHelskarm(yta, { start = false, undvikSvep = false } = {}) {
+export function useHelskarm(yta, { start = false, undvikSvep = false, vilande = false, behallVidLamnad } = {}) {
   const [lage, setLage] = useState(/** @type {false | "helskarm" | "fonster"} */ (false));
   /** Elementet kroken själv bad om helskärm för, så att avmonteringen bara avslutar sin egen. */
   const agd = useRef(/** @type {Element | null} */ (null));
   /** Satt av `behall()`: avmonteringen lämnar helskärmen kvar, eftersom vyn kommer tillbaka och tar över den (`start`). */
   const behalls = useRef(false);
   const startlage = useRef(start);
+  const lamnadRef = useRef(behallVidLamnad);
+  lamnadRef.current = behallVidLamnad;
 
   // ⛔ FÖRE MÅLNINGEN, så att en tavla som ska börja i helskärm aldrig syns en bild i vanligt läge.
   useLayoutEffect(() => {
@@ -93,6 +101,13 @@ export function useHelskarm(yta, { start = false, undvikSvep = false } = {}) {
   const avsluta = useCallback(() => {
     setLage(false);
     agd.current = null;
+    if (typeof document !== "undefined" && document.fullscreenElement && document.fullscreenElement === yta.current) document.exitFullscreen?.()?.catch(() => {});
+  }, [yta]);
+
+  /** Lämnar webbläsarens helskärm men behåller ytan, som lagret (cllp/lifehub.app#1502): det som ska ritas ovanpå ligger utanför ytan. */
+  const tillLagret = useCallback(() => {
+    agd.current = null;
+    setLage((nu) => (nu ? "fonster" : nu));
     if (typeof document !== "undefined" && document.fullscreenElement && document.fullscreenElement === yta.current) document.exitFullscreen?.()?.catch(() => {});
   }, [yta]);
 
@@ -119,7 +134,8 @@ export function useHelskarm(yta, { start = false, undvikSvep = false } = {}) {
     const vid = () => {
       if (document.fullscreenElement === yta.current) return;
       agd.current = null;
-      setLage(false);
+      // ⛔ (cllp/lifehub.app#1502) Säger den som äger ytan att något ligger öppet ovanpå, stänger Escape bara det och ytan blir kvar som lager.
+      setLage(lamnadRef.current?.() ? "fonster" : false);
     };
     document.addEventListener("fullscreenchange", vid);
     return () => document.removeEventListener("fullscreenchange", vid);
@@ -169,10 +185,12 @@ export function useHelskarm(yta, { start = false, undvikSvep = false } = {}) {
   }, [lage]);
 
   useEffect(() => {
-    if (lage !== "fonster") return undefined;
+    // ⛔ `vilande`: ytan ligger i ett dolt lager (en händelse är öppen ovanpå), och då rör lagret varken Escape eller sidans rullning.
+    if (lage !== "fonster" || vilande) return undefined;
     /** @param {KeyboardEvent} e */
     const tangent = (e) => {
-      if (e.key !== "Escape") return;
+      // En dialog eller meny ovanpå har redan tagit tangenten.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       e.preventDefault();
       setLage(false);
     };
@@ -184,9 +202,9 @@ export function useHelskarm(yta, { start = false, undvikSvep = false } = {}) {
       document.removeEventListener("keydown", tangent);
       rot.style.overflow = fore;
     };
-  }, [lage]);
+  }, [lage, vilande]);
 
-  return { lage, oppna, avsluta, behall };
+  return { lage, oppna, avsluta, behall, tillLagret };
 }
 
 /**
