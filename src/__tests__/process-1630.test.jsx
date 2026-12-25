@@ -188,3 +188,62 @@ describe("OpsProcess, ändra", () => {
     expect(screen.getByRole("menuitem", { name: "Move down" })).toBeTruthy();
   });
 });
+
+/*
+ * cllp/lifehub.app#1721: appen får fråga "Ta bort?" innan steget försvinner. Meddelandet och fokusflytten hör till att steget faktiskt
+ * lämnat `steg`, inte till trycket i menyn.
+ */
+describe("OpsProcess, appen frågar innan steget tas bort", () => {
+  /** @param {{ fraga: { svara?: (ja: boolean) => void } }} p */
+  function Fragande({ fraga }) {
+    const [steg, setSteg] = useState(BOKFORING);
+    const [, ritaOm] = useState(0);
+    return (
+      <OpsProcess
+        steg={[...steg]}
+        ariaLabel="Månaden"
+        andra={{
+          onOrdning: (ids) => setSteg(ids.map((id) => /** @type {any} */ (steg.find((s) => s.id === id)))),
+          onLaggTill: () => {},
+          onTaBort: (id) => {
+            fraga.svara = (ja) => (ja ? setSteg((nu) => nu.filter((s) => s.id !== id)) : ritaOm((n) => n + 1));
+          },
+        }}
+      />
+    );
+  }
+
+  const taBort = (/** @type {string} */ namn) => fireEvent.click(menyn(namn).getByRole("menuitem", { name: "Ta bort" }));
+
+  it("säger ingenting och flyttar inte fokus förrän steget är borta, och inte alls efter Avbryt", () => {
+    const fraga = /** @type {{ svara?: (ja: boolean) => void }} */ ({});
+    render(<Fragande fraga={fraga} />);
+    taBort("Oklart");
+    expect(screen.getByRole("status").textContent).toBe("");
+    const annan = screen.getByRole("button", { name: "Lägg till ett steg" });
+    act(() => annan.focus());
+    act(() => fraga.svara?.(false));
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(document.activeElement).toBe(annan);
+    expect(ordning()).toEqual(["a", "b", "c"]);
+  });
+
+  it("säger det och flyttar fokus när appen svarat ja", () => {
+    const fraga = /** @type {{ svara?: (ja: boolean) => void }} */ ({});
+    render(<Fragande fraga={fraga} />);
+    taBort("Oklart");
+    act(() => fraga.svara?.(true));
+    expect(screen.getByRole("status").textContent).toBe("Oklart är borttaget");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Åtgärder för Godkänn" }));
+  });
+
+  it("en annan ändring efter Avbryt glömmer det avbrutna borttaget", () => {
+    const fraga = /** @type {{ svara?: (ja: boolean) => void }} */ ({});
+    render(<Fragande fraga={fraga} />);
+    taBort("Oklart");
+    act(() => fraga.svara?.(false));
+    fireEvent.click(menyn("Kvitton").getByRole("menuitem", { name: "Flytta ned" }));
+    act(() => fraga.svara?.(true));
+    expect(screen.getByRole("status").textContent).toBe("Kvitton är steg 2 av 3");
+  });
+});

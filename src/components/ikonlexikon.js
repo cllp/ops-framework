@@ -86,7 +86,7 @@
  *   `KalenderIkon` och `AktivitetIkon`, samma bilder som skalets egna rader för dem.
  */
 
-import { Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, Menu, Palette, Plug, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed } from "lucide-react";
+import { Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, Menu, Palette, Plug, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed, KeyRound } from "lucide-react";
 
 /**
  * Betydelse till ikon. Fryst: en app som vill ha en annan bild för en betydelse ska ändra den här, inte skriva över den.
@@ -103,6 +103,7 @@ import { Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, Chevrons
  *   meddelande: import("lucide-react").LucideIcon,
  *   notiser: import("lucide-react").LucideIcon,
  *   agent: import("lucide-react").LucideIcon,
+ *   program: import("lucide-react").LucideIcon,
  *   hjalp: import("lucide-react").LucideIcon,
  *   gruppval: import("lucide-react").LucideIcon,
  *   mer: import("lucide-react").LucideIcon,
@@ -152,6 +153,8 @@ export const IKON_FOR = Object.freeze({
   meddelande: MessageSquare,
   notiser: Bell,
   agent: Bot,
+  // ⛔ ETT PROGRAM, EN API-NYCKEL (cllp/lifehub.app#1437). CP: en nyckel är aldrig en medlem, ritas aldrig som en agent och aldrig med initialer.
+  program: KeyRound,
   hjalp: CircleHelp,
   gruppval: ChevronsUpDown,
   mer: MoreHorizontal,
