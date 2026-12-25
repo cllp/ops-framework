@@ -2093,6 +2093,52 @@ function ChattinfoScen() {
 }
 
 /*
+ * Sök och ⋮ Mer i varje samtal på telefon (cllp/lifehub.app#1742, avsnitt 70). `window.__aktiv` väljer "grupp", "privat" eller "trad". Namnen är långa, så att
+ * raden prövas när de inte får plats, och samtalet har både mejladress och tystning, så att menyn bär allt som rubrikraden har på dator.
+ */
+const MEDLEMMAR_MER = [MEDLEMMAR_C[0], { userId: "bo", namn: "Bo Alexander Lindström-Wahlenberg Konstantinopoulou", typ: "person", status: "aktiv" }];
+let samtalsmer = null;
+function ChattMerScen() {
+  const [k, setK] = useState(samtalsmer);
+  if (!k) {
+    (async () => {
+      let t = new Date(2026, 9, 6, 9, 0).getTime();
+      const s = Ops.createSamtalskalla({ kalla: Ops.createMemorySource({}), klocka: () => (t += 60000), tradar: "tradar", tyst: "tyst" });
+      const g = await s.oppnaGrupp({ groupId: "g1", uid: "anna" });
+      const rot = await s.skicka(g.id, { text: "Vem bokar lokalen till föreningens årsmöte i november?", av: "bo" });
+      await s.skickaITrad(g.id, rot.id, { text: "Jag kollar i dag.", av: "anna" });
+      await s.skicka(g.id, { text: "Då tar jag kallelsen.", av: "anna" });
+      const p = await s.oppnaPrivat({ groupId: "g1", uid: "anna", annan: "bo" });
+      await s.skicka(p.id, { text: "Ska vi ta lunch på torsdag?", av: "bo" });
+      await s.skicka(p.id, { text: "Gärna, klockan tolv.", av: "anna" });
+      samtalsmer = { s, grupp: g.id, privat: p.id, trad: rot.id };
+      setK(samtalsmer);
+    })();
+  }
+  const aktiv = window.__aktiv ?? "grupp";
+  return (
+    <Full>
+      {k ? (
+        <Ops.OpsMeddelanden
+          kalla={k.s}
+          uid="anna"
+          groupId="g1"
+          gruppNamn="Claes Philip Staiger Konsulting och Förvaltning AB"
+          medlemmar={MEDLEMMAR_MER}
+          valt={aktiv === "privat" ? k.privat : k.grupp}
+          valtTrad={aktiv === "trad" ? k.trad : null}
+          onValjTrad={() => {}}
+          onValj={() => {}}
+          mejl="samtal@example.com"
+        />
+      ) : (
+        <p>Laddar</p>
+      )}
+    </Full>
+  );
+}
+
+/*
  * Chatten i sidled (cllp/lifehub.app#734, avsnitt 63). CP 2026-11-09 från sin iPhone: "Den bussar och scrollar i sidled. Man vill
  * inte scrolla chatten i sidled." En egen scen med det innehåll som kan göra en rad bredare än skärmen: en lång adress utan
  * mellanrum, ett långt ord, en markdowntabell, ett kodblock och inline-kod med en lång rad, en bred bild, en fil med långt namn,
@@ -3488,6 +3534,7 @@ function Scen() {
   if (s === "chattnatt") return <ChattNattScen />;
   if (s === "chattbilaga") return <ChattBilagaScen />;
   if (s === "chattinfo") return <ChattinfoScen />;
+  if (s === "chattmer") return <ChattMerScen />;
   if (s === "chattsidled") return <ChattSidledScen />;
   if (s === "chattsidled-gast") return <ChattSidledGastScen />;
   // Profilen med Life Hub-kontot (0.229.0, avsnitt 66): kortet, växlaren SV/EN bredvid ett långt namn, kontoknappen och Radera.
