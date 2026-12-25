@@ -1284,6 +1284,14 @@ if (argv.includes("--bara-skapapanel")) {
   process.exit(0);
 }
 
+// `--bara-handelsepanel` (cllp/lifehub.app#1736): bara avsnitt 35, händelsepanelen och vägen tillbaka till Idag. Hela körningen kör det också.
+if (argv.includes("--bara-handelsepanel")) {
+  await handelsepanelYta();
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
 // `--bara-skapanavigering` och `--bara-handelseredigering` (0.329.0, cllp/lifehub.app#1348): avsnitt 33 och 36, skapa-panelens väg ut (krysset) mätt för sig.
 if (argv.includes("--bara-skapanavigering") || argv.includes("--bara-handelseredigering")) {
   if (argv.includes("--bara-skapanavigering")) await skapaNavigeringYta();
@@ -6350,8 +6358,9 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
 //       har (en händelse utan plats och beskrivning ritar ingen tom ruta). Inget klipps: ingen horisontell överflödning, ingen text bredare än fönstret,
 //       en mycket lång rubrik och ett långt ord bryts.
 //   (d) VÄGEN TILLBAKA: Tillbaka, webbläsarens bakåt och en omladdning på adressen. Idag står kvar på sin flik och på sin rullning, kalendern med sin
-//       valda dag, sin månad och utan snabbtitt. Framåt öppnar panelen igen.
+//       valda dag, sin månad och utan snabbtitt. Framåt öppnar panelen igen. Rullningen i Idag mäts efter Tillbaka och efter webbläsarens bakåt (#1736).
 // Golv: minst två händelselänkar på fliken Idag, tre på Kommande och tre i dagpanelen, och minst nio mätta element i panelen.
+async function handelsepanelYta() {
 for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   const namn = `händelsepanelen ${vp.width}`;
   const context = await browser.newContext({ viewport: vp });
@@ -6440,6 +6449,21 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     krav(!(await panelOppen()) && adress() === null && await page.locator('[data-flik="kommande"]').getAttribute("aria-selected") === "true", `${namn}: efter Tillbaka står panelen ${await panelOppen() ? "kvar" : "borta"}, adressen är ${adress()} och fliken Kommande är ${await page.locator('[data-flik="kommande"]').getAttribute("aria-selected")}, väntat borta, ingen adress och vald.`);
     krav(Math.abs(yEfter - yFore) <= 2, `${namn}: rullningen var ${yFore} före och är ${yEfter} efter Tillbaka, väntat samma plats i Idag.`);
     krav(await page.getByRole("button", { name: /^Visa detaljer för Löneutbetalning/ }).getAttribute("aria-expanded") === "true", `${namn}: Löneutbetalningens utfällning är stängd efter Tillbaka, väntat kvar utfälld (vyn ska inte ha ritats om).`);
+    // ⛔ OCH WEBBLÄSARENS BAKÅT, LÄNGST NED I LISTAN (cllp/lifehub.app#1736). Skalet ritade detaljläget en bildruta för länge, så sidan var 69 px för kort när
+    // läget skulle återställas. Tillbaka-knappen föll ibland (18 av 70 under last), svepet bakåt på telefonen varje gång (20 av 20, 1011 blev 942).
+    // Golvet är att sidan står så långt ned att en kort sida inte räcker: annars mäts inget.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const yBotten = await page.evaluate(() => Math.round(window.scrollY));
+    krav(yBotten > 100 && await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight - window.scrollY) <= 2, `${namn}: Idag står på ${yBotten} px och inte längst ned (golv: annars syns inte en sida som är för kort).`);
+    const tr2 = await tag.boundingBox();
+    if (tr2) await page.mouse.click(tr2.x + tr2.width - 28, tr2.y + tr2.height / 2);
+    await page.waitForTimeout(300);
+    krav(await panelOppen() && adress() === "tag", `${namn}: tåget öppnades inte från listans slut (adress ${adress()}).`);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    const yBakat = await page.evaluate(() => Math.round(window.scrollY));
+    matt.push(`${namn}: rullningen i Idag ${yFore} blev ${yEfter} efter Tillbaka, ${yBotten} blev ${yBakat} efter webbläsarens bakåt`);
+    krav(!(await panelOppen()) && Math.abs(yBakat - yBotten) <= 2, `${namn}: rullningen var ${yBotten} före och är ${yBakat} efter webbläsarens bakåt (panelen ${await panelOppen() ? "kvar" : "borta"}), väntat samma plats i Idag.`);
 
     // ── (b), (c) panelen för styrelsemötet ───────────────────────────────────────────────────────────────────────
     await ga("?handelse=mote");
@@ -6565,6 +6589,8 @@ for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
   }
   await context.close();
 }
+}
+await handelsepanelYta();
 
 // ══ 36. ÄNDRA EN HÄNDELSE MOT SS EventDetail + EventEditRouteView VID 390 OCH 1280 PX (0.40.0, #214) ═══════════════════════
 // CP 2026-10-01: "Kolla med sessionstudio också så att det går att editera en händelse." SS har en penna i händelsens titelrad

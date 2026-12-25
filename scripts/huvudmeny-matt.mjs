@@ -35,7 +35,7 @@
  * 320 px: tabellen säger 1, och dold-klasserna visar 1 där också. Klungan tränger in 0 px. Mäts som alla andra bredder.
  *
  * ⛔ GOLV: minst 54 kapacitets- och 90 bruksmätpunkter måste ha hittat huvudet och minst en kontroll i det.
- * ⛔ BEVISET ÅT MOTSATT HÅLL (`--bevisa`), fyra gånger: (1) en dold-klass tas bort ur ikon 1 vid 320 px, och mätaren MÅSTE bli röd (raden klipps, appen står på två ställen).
+ * ⛔ BEVISET ÅT MOTSATT HÅLL (`--bevisa`), fyra gånger: (1) dold-klassen på ikon 1 sätts ur spel vid 320 px, och mätaren MÅSTE bli röd (raden klipps, appen står på två ställen).
  *    (2) den omvända klassen tas bort ur ikon 1 bakom « vid 400 px, och mätaren MÅSTE bli röd (appen står på två ställen). (3) « döljs vid 400 px, och mätaren MÅSTE bli röd (de
  *    dolda apparna står ingenstans). (4) LifeHubs rad vid 390 px med krokens tak upphävt (ikonerna den gömt tas fram, « döljs), och mätaren MÅSTE bli
  *    röd (raden rullar). Och utan kroken, mot dist från 0.259.0: scenen `tema` gav 25 röda mätpunkter, bland dem raden som rullar 8 px vid 390 px.
@@ -209,14 +209,22 @@ if (bevisa) {
   await forsta.context.close();
   /** @type {string[]} */
   const falsk = [];
-  // (1) Dold-klassen av ikon 1 borttagen vid 320 px: två ikoner där bara en ryms.
-  const ett = await matBruk(320, max, (page) => page.evaluate(() => {
-    const el = document.querySelector('[data-huvudmeny-plats="1"]');
-    if (el) el.className = el.className.replace("max-[360px]:hidden", "");
-    else throw new Error("ikon 1 saknar omslag");
+  // (1) Dold-klassen av ikon 1 biter inte vid 320 px: två ikoner där bara en ryms.
+  // ⛔ FELET MÅSTE STÅ KVAR (cllp/lifehub.app#1736). Förut togs klassen bort ur elementet, och det felet LAGAR skalet: ikonen byter storlek, `useToppradRyms`
+  // mäter om och gömmer den igen i nästa bildruta (mätt: bruten 0 ms, taket 0 satt och ikonen borta 14 till 21 ms senare). Hann bildrutan före mätningen
+  // var raden hel och beviset grönt: 15 av 100 utan last, 180 av 250 med tre lastprocesser. Nu är det en CSS-regel som kroken inte rår på, som ett band
+  // som ritas fel, och två bildrutor får gå innan det mäts. Skälen krävs vid namn, så att ett annat fel inte räknas som beviset.
+  const ett = await matBruk(320, max, (page) => page.evaluate(async () => {
+    if (!document.querySelector('[data-huvudmeny-plats="1"]')) throw new Error("ikon 1 saknar omslag");
+    const stil = document.createElement("style");
+    stil.textContent = '[data-huvudmeny-plats="1"] { display: contents !important; }';
+    document.head.append(stil);
+    for (let i = 0; i < 2; i += 1) await new Promise((klar) => requestAnimationFrame(klar));
   }));
-  console.log(`bevis 1: dold-klassen borttagen ur ikon 1 vid 320 px: ${ett.f.length ? `RÖTT som väntat (${ett.f.join(" | ")})` : "GRÖNT, och det är fel"}`);
-  if (ett.f.length === 0) falsk.push("bevis 1");
+  const klipps = ett.f.some((x) => x.includes("rullar i sidled") || x.includes("högerpaddingen"));
+  const tva = ett.f.some((x) => x.includes("TVÅ ställen"));
+  console.log(`bevis 1: dold-klassen satt ur spel på ikon 1 vid 320 px: ${klipps && tva ? `RÖTT som väntat (${ett.f.join(" | ")})` : `GRÖNT, och det är fel (${ett.f.join(" | ") || "inga brott"})`}`);
+  if (!klipps || !tva) falsk.push("bevis 1");
   // (2) Den omvända klassen borttagen ur ikon 1 bakom « vid 400 px: Meddelanden står i toppraden och bakom «.
   {
     const { page, context } = await rita(400, { lage: "tak", antal: max });
