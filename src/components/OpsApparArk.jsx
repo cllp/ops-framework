@@ -386,8 +386,8 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
             // ovanför skärmens kant. Kapselns överkant är `--safe-bottom + --bottom-nav-h - --bottom-nav-lyft / 2` från underkanten och luften under
             // den `--safe-bottom + --bottom-nav-lyft / 2`, så kortets underkant är summan. Ingen rak kant och inget band.
             flytande
-              ? "max-md:inset-x-[calc(1rem+var(--safe-left))] max-md:bottom-[calc(var(--bottom-nav-h)+2*var(--safe-bottom)+var(--spelrad-h,0px))] max-md:max-h-[min(24rem,60dvh)] max-md:rounded-card max-md:border max-md:border-line max-md:bg-surface max-md:shadow-lg md:border-line md:bg-surface md:shadow-lg"
-              : cx(radBehallare({ ark: true }), "inset-x-0 max-h-[min(24rem,70dvh)]", arkOvanforRad),
+              ? "max-md:inset-x-[calc(1rem+var(--safe-left))] max-md:bottom-[calc(var(--bottom-nav-h)+2*var(--safe-bottom)+var(--spelrad-h,0px))] max-md:max-h-[min(30rem,60dvh)] max-md:rounded-card max-md:border max-md:border-line max-md:bg-surface max-md:shadow-lg md:border-line md:bg-surface md:shadow-lg"
+              : cx(radBehallare({ ark: true }), "inset-x-0 max-h-[min(30rem,70dvh)]", arkOvanforRad),
             "md:inset-x-auto md:bottom-auto md:left-1/2 md:top-[calc(var(--safe-top)+var(--topbar-height)+0.5rem)] md:w-[28rem] md:max-w-[calc(100vw-2rem)] md:-translate-x-1/2 md:rounded-b-card md:border",
             !reducerad && "motion-safe:transition-transform motion-safe:duration-200",
           )}
