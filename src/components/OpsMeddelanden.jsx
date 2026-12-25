@@ -23,7 +23,7 @@ import { splitInline, utanLankar } from "../lib/markdown.js";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsModal } from "./OpsModal.jsx";
-import { ritasRadenSomAgent } from "../lib/agentutseende.js";
+import { ORD_AGENTPAUS, ritasRadenSomAgent } from "../lib/agentutseende.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsAgentMarke } from "./OpsAgentMarke.jsx";
 import { OpsOmrostning } from "./OpsOmrostning.jsx";
@@ -115,6 +115,9 @@ import { OpsVantar } from "./OpsVantar.jsx";
  *   Styr bara ritningen och pillret AI, aldrig `typ`-logiken. Appen sätter det efter läsningen och det sparas aldrig.
  * @property {string} [agentAv] (ADR 0002 skiva 4, cllp/lifehub.app#1415) Ägarens uid på en inbjuden agent. En sådan agent är någons, inte gruppens: ägaren startar ett samtal med den,
  *   andra bara när `andraFarSkrivaPrivat` är på (#1430). Där en agent har sin etikett står "Namn, agent för Ägare" när ägaren är medlem.
+ * @property {boolean} [pausad] (cllp/lifehub.app#1739) Agenten är pausad: den står sist i @-listan, nedtonad, och går inte att välja.
+ * @property {string} [undertext] (cllp/lifehub.app#1739) Raden under namnet i @-listan och mottagarväljaren. Utan den står "pausad" på en pausad.
+ * @property {string} [pausBesked] (cllp/lifehub.app#1739) Hela meningen när någon ändå nämnt agenten och servern svarar `pausad`. Utan den `texter.agentEjPausad`.
  * @property {boolean} [andraFarSkrivaPrivat] (#1430) Växeln på en inbjuden agents medlemskap: andra i gruppen får skriva privat till agenten. Av som förval.
  */
 
@@ -2377,6 +2380,7 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
     setText(`${nu}${nu && !/\s$/.test(nu) ? "\n" : ""}${lank}`);
   };
   const rostSprak = useOpsSprak();
+  const pausOrd = forvalda(ORD_AGENTPAUS, rostSprak);
   const ruta = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
   const listId = useId();
   const raknarId = useId();
@@ -2393,8 +2397,11 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
     const q = fraga.q.toLocaleLowerCase("sv");
     const personer = omnamnande.kandidater.filter((k) => k.namn.toLocaleLowerCase("sv").split(/\s+/).some((d) => d.startsWith(q)) || k.namn.toLocaleLowerCase("sv").startsWith(q));
     const alla = omnamnande.alla && t.allaNamn.toLocaleLowerCase("sv").startsWith(q) ? [{ uid: "alla", namn: t.allaNamn, typ: "alla" }] : [];
-    return [...personer, ...alla];
+    // ⛔ (cllp/lifehub.app#1739) PAUSADE SIST, efter "alla": de går inte att välja, så de står inte i vägen för dem som går.
+    const pausad = (/** @type {object} */ k) => /** @type {any} */ (k).pausad === true;
+    return [...personer.filter((k) => !pausad(k)), ...alla, ...personer.filter(pausad)];
   }, [omnamnande, fraga, t.allaNamn]);
+  const valbara = forslag.filter((k) => /** @type {any} */ (k).pausad !== true).length;
   const oppen = forslag.length > 0;
   useEffect(() => {
     if (!oppen) return;
@@ -2452,7 +2459,7 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
   const autoMellanslag = useRef(/** @type {number | null} */ (null));
   /** @param {{ uid: string, namn: string }} k */
   const valj = (k) => {
-    if (!fraga) return;
+    if (!fraga || /** @type {any} */ (k).pausad === true) return;
     const fore = text.slice(0, fraga.start);
     const efter = text.slice(fraga.start + 1 + fraga.q.length);
     const insatt = `@${k.namn} `;
@@ -2536,18 +2543,27 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
               key={k.uid}
               id={`${listId}-${i}`}
               role="option"
-              aria-selected={i === aktiv}
+              aria-selected={i === aktiv && i < valbara}
+              aria-disabled={/** @type {any} */ (k).pausad ? true : undefined}
               data-forslag={k.uid}
               onMouseDown={(e) => {
                 e.preventDefault();
                 valj(k);
               }}
-              className={cx("flex min-h-11 cursor-pointer items-center gap-2 rounded-base px-2 text-etikett text-ink", i === aktiv ? "bg-hover" : "")}
+              className={cx("flex min-h-11 items-center gap-2 rounded-base px-2 text-etikett", /** @type {any} */ (k).pausad ? "cursor-default text-ink-muted" : "cursor-pointer text-ink", i === aktiv && i < valbara ? "bg-hover" : "")}
             >
               <span aria-hidden="true" className="flex w-5 shrink-0 justify-center text-ink-muted">
-                {ritasRadenSomAgent(k) ? <OpsAgentMarke name={k.namn} utseende={/** @type {any} */ (k).utseende} imageUrl={/** @type {any} */ (k).bild} size="xs" /> : k.typ === "alla" ? <GruppIkon size={14} /> : "@"}
+                {ritasRadenSomAgent(k) ? <OpsAgentMarke name={k.namn} utseende={/** @type {any} */ (k).utseende} imageUrl={/** @type {any} */ (k).bild} size="xs" pausad={/** @type {any} */ (k).pausad === true} /> : k.typ === "alla" ? <GruppIkon size={14} /> : "@"}
               </span>
-              {k.typ === "agent" ? (
+              {/** @type {any} */ (k).pausad || /** @type {any} */ (k).undertext ? (
+                <span className="flex min-w-0 flex-col py-1">
+                  <span className="truncate">{k.namn}</span>
+                  <span data-undertext="" className="text-meta text-ink-muted">
+                    {/** @type {any} */ (k).undertext || pausOrd.pausad}
+                    {/** @type {any} */ (k).pausad && /** @type {any} */ (k).undertext && !/** @type {any} */ (k).undertext.toLocaleLowerCase("sv").includes(pausOrd.pausad) ? <span className="sr-only">{`, ${pausOrd.pausad}`}</span> : null}
+                  </span>
+                </span>
+              ) : k.typ === "agent" ? (
                 <OpsAgentVaken
                   namn={k.namn}
                   dok={statusDokForAgent(k.uid, { dok: agentStatus?.dok, alla: agentStatus?.alla, groupId })}
@@ -2599,10 +2615,16 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
           if (oppen) {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
-              setAktiv((a) => (a + (e.key === "ArrowDown" ? 1 : forslag.length - 1)) % forslag.length);
+              if (valbara) setAktiv((a) => (a + (e.key === "ArrowDown" ? 1 : valbara - 1)) % valbara);
               return;
             }
             if (e.key === "Enter" || e.key === "Tab") {
+              // Bara pausade kvar: listan stängs, Tab går vidare och ett andra Enter skickar.
+              if (!valbara) {
+                setFraga(null);
+                if (e.key === "Enter") e.preventDefault();
+                return;
+              }
               e.preventDefault();
               valj(forslag[aktiv] ?? forslag[0]);
               return;
@@ -2631,7 +2653,7 @@ export function Skrivfalt({ text, setText, skickar, onSkicka, texter: t, fokus =
         aria-invalid={forLang || undefined}
         aria-describedby={visaRaknare ? raknarId : undefined}
         aria-controls={oppen ? listId : undefined}
-        aria-activedescendant={oppen ? `${listId}-${aktiv}` : undefined}
+        aria-activedescendant={oppen && aktiv < valbara ? `${listId}-${aktiv}` : undefined}
         aria-autocomplete={omnamnande ? "list" : undefined}
         // ⛔ 16 PX PÅ TELEFON (0.106.0, #386 skiva 5): iOS Safari zoomar in på ett fält med mindre text när det får fokus, och sidan står
         // sedan inzoomad. `text-brod` är 16 px, `md:text-etikett` behåller 14 px på dator, som bubblorna.
@@ -2994,6 +3016,8 @@ function Bibliotekvaljare({ kalla, texter: t, onStang, onValt, onLank }) {
  * @typedef {object} Omnamnbar
  * @property {string} userId Det som skrivs i `namner` när personen nämns, samma sort id som en medlems.
  * @property {string} [namn] Namnet i listan. Utan det slås id:t upp som för en medlem (`namnFor`).
+ * @property {boolean} [pausad] (cllp/lifehub.app#1739) Som på en medlem.
+ * @property {string} [undertext] (cllp/lifehub.app#1739) Som på en medlem.
  * @property {string} [typ] Förval "agent".
  * @property {true} [ritasSomAgent] (cllp/lifehub.app#1633) Ritas med antenn utan att vara `typ: "agent"`.
  * @property {import("../lib/agentutseende.js").Agentutseende} [utseende] (cllp/lifehub.app#1633) Agentens valda ikon och färg.
@@ -3020,12 +3044,12 @@ function omnamnandeFor(kalla, slag, medlemmar, uid, namnFor, fler, deltagare) {
   const iSamtalet = slag === "flera" ? new Set(deltagare ?? []) : null;
   const kandidater = (medlemmar ?? [])
     .filter((m) => m && m.userId !== uid && (m.status ?? "aktiv") === "aktiv" && (!iSamtalet || iSamtalet.has(m.userId)))
-    .map((m) => ({ uid: m.userId, namn: namnFor(m.userId), typ: m.typ ?? "person", ritasSomAgent: m.ritasSomAgent, utseende: m.utseende, bild: m.bild }));
+    .map((m) => ({ uid: m.userId, namn: namnFor(m.userId), typ: m.typ ?? "person", ritasSomAgent: m.ritasSomAgent, utseende: m.utseende, bild: m.bild, pausad: m.pausad === true, undertext: m.undertext }));
   const finns = new Set([uid, ...kandidater.map((k) => k.uid)]);
   for (const o of fler ?? []) {
     if (!o || typeof o.userId !== "string" || o.userId === "" || finns.has(o.userId)) continue;
     finns.add(o.userId);
-    kandidater.push({ uid: o.userId, namn: o.namn?.trim() || namnFor(o.userId), typ: o.typ ?? "agent", ritasSomAgent: o.ritasSomAgent, utseende: o.utseende, bild: o.bild });
+    kandidater.push({ uid: o.userId, namn: o.namn?.trim() || namnFor(o.userId), typ: o.typ ?? "agent", ritasSomAgent: o.ritasSomAgent, utseende: o.utseende, bild: o.bild, pausad: o.pausad === true, undertext: o.undertext });
   }
   // (#1492) @alla hör till gruppens rum. I ett samtal med flera når ett @ bara deltagarna, och @alla hade lovat hela gruppen.
   return { kandidater, alla: slag !== "flera" };
@@ -4956,11 +4980,13 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
  * ⛔ EN LUGN ANIMATION, OCH INGEN ALLS FÖR DEN SOM BETT OM DET (`motion-safe:`). Raden är en `status` och läses upp en gång när
  * den kommer, inte vid varje punkt som tänds.
  *
- * @param {{ lage: ReturnType<typeof useAgentstatusdok>, vaknar?: { fel: boolean, lasfel?: boolean } | null, ej?: ReadonlyArray<{ uid: string, orsak: string, namnge: boolean }>, texter: Required<Meddelandetexter>, medlemmar?: ReadonlyArray<{ userId: string, namn?: string }> }} props `lage` ur
+ * @param {{ lage: ReturnType<typeof useAgentstatusdok>, vaknar?: { fel: boolean, lasfel?: boolean } | null, ej?: ReadonlyArray<{ uid: string, orsak: string, namnge: boolean }>, texter: Required<Meddelandetexter>, medlemmar?: ReadonlyArray<{ userId: string, namn?: string, pausBesked?: string }> }} props `lage` ur
  *   `useAgentstatusdok`, som samtalet också läser för skrivfältets stoppknapp: en lyssnare, två läsare. `vaknar` ur `useAgentVaknar`.
  */
 function Agentrad({ lage, vaknar = null, ej = [], texter: t, medlemmar }) {
   const namnet = (/** @type {string} */ id) => (medlemmar ?? []).find((m) => m?.userId === id)?.namn || id;
+  // (cllp/lifehub.app#1739) Agentens egen mening om pausen, när appen gett en: den nämner själv vem det gäller.
+  const besked = (/** @type {string} */ id) => (medlemmar ?? []).find((m) => m?.userId === id)?.pausBesked;
   // ⛔ EN RAD PER AGENT (cllp/lifehub.app#1461): appens egen agent (`agent`) ritas som förut, och varje extern agent med eget statusdokument får en rad med sitt namn.
   const andra = (lage.alla ?? []).filter((r) => r && r.id !== AGENTSTATUS_ID);
   return (
@@ -4971,8 +4997,7 @@ function Agentrad({ lage, vaknar = null, ej = [], texter: t, medlemmar }) {
         <p key={r.uid} data-agentstatus="ej" data-agentstatus-orsak={r.orsak} data-agentstatus-av={r.uid} role="status" className="m-0 mt-2 flex items-center gap-1.5 text-meta text-ink-muted">
           <AgentIkon size={14} />
           <span>
-            {r.namnge ? `${namnet(r.uid)}: ` : ""}
-            {ejText(t, r.orsak)}
+            {r.orsak === "pausad" && besked(r.uid) ? besked(r.uid) : `${r.namnge ? `${namnet(r.uid)}: ` : ""}${ejText(t, r.orsak)}`}
           </span>
         </p>
       ))}

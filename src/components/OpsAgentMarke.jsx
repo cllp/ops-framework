@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { cx } from "../lib/cx.js";
-import { agentutseende } from "../lib/agentutseende.js";
+import { ORD_AGENTPAUS, agentutseende } from "../lib/agentutseende.js";
+import { forvalda } from "../lib/ord.js";
 import { useAgentikonkatalog } from "./agentikonerLat.js";
 import { AgentAntenn, AgentIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * En agents märke: en fyrkant med rundade hörn, ikon eller bild, och en antenn uppe till höger (cllp/lifehub.app#1633).
@@ -47,8 +49,11 @@ const TONER = {
  * @param {keyof typeof AGENTMARKE_STORLEKAR} [props.size] Förval `md` (36 px).
  * @param {string} [props.imageUrl] Agentens egen bild.
  * @param {import("react").ComponentType<{ size?: number }>} [props.icon] Agentens egen ikon från appen, när ingen av de 24 är vald.
+ * @param {boolean} [props.pausad] (cllp/lifehub.app#1739) Agenten är pausad: hela märket (ikon, bild och antenn) tonas ned, och alternativtexten säger
+ *   "Namn, pausad". ⛔ Nedtoningen bär aldrig läget ensam: den som ritar märket bredvid ett namn säger det också i text.
  */
-export function OpsAgentMarke({ name, utseende, size = "md", imageUrl, icon }) {
+export function OpsAgentMarke({ name, utseende, size = "md", imageUrl, icon, pausad = false }) {
+  const sprak = useOpsSprak();
   const sida = AGENTMARKE_STORLEKAR[size];
   if (!sida) {
     throw new Error(`OpsAgentMarke: okänd size "${size}". Giltiga: ${Object.keys(AGENTMARKE_STORLEKAR).join(", ")}.`);
@@ -64,10 +69,11 @@ export function OpsAgentMarke({ name, utseende, size = "md", imageUrl, icon }) {
   const ikonSida = Math.round(sida * (sida >= 48 ? 0.46 : 0.55));
   return (
     <span
-      className={cx("relative inline-block shrink-0 align-middle", TONER[farg])}
+      className={cx("relative inline-block shrink-0 align-middle", TONER[farg], pausad && "opacity-50 grayscale")}
       style={{ width: sida, height: sida }}
       role="img"
-      aria-label={name}
+      aria-label={pausad ? `${name}, ${forvalda(ORD_AGENTPAUS, sprak).pausad}` : name}
+      data-agent-pausad={pausad ? "" : undefined}
       data-agentmarke=""
       data-agent-ikon={Vald ? ikon : "bot"}
       data-agent-farg={farg}
