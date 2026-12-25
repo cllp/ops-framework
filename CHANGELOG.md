@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.353.0
+
+- Tillbaka från en händelse på telefonen: den som stod långt ned i Idag kommer tillbaka till exakt samma plats. Förut hamnade man upp till 69 px fel längst ned i listan, varje gång med webbläsarens bakåt och ibland med Tillbaka. Gäller alla vyer med detaljläget: skalet byter tillbaka toppraden och bottenraden i samma svep som vyn visas. Del av cllp/lifehub.app#1736.
+
 ## 0.352.0
 
 - Kommentarer och omröstningar: ett program (en API-nyckel) ritas med appens nyckelbild, utan agentens antenn och AI-märke och aldrig med initialer. Appen säger det med agentFor(uid): { program: true, bild }. Del av cllp/lifehub.app#1437.
