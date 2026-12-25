@@ -4,6 +4,7 @@ import { OpsSkrollNavigeringKontext, useSkrollNavigering } from "./navigeringVid
 import { DoljNarKlar } from "./skapaPanelStatus.js";
 import { OpsDetaljlageKontext, useSmalSkarm } from "./detaljlage.js";
 import { OpsDetaljRad } from "./OpsDetaljRad.jsx";
+import { useLangtryck, LANGTRYCK_KLASS, LANGTRYCK_SYNS } from "./useLangtryck.js";
 import { Children, cloneElement, Component, createContext, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "react";
 import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
@@ -2249,6 +2250,9 @@ function OpsAppShellRitad({
     [smalSkarm],
   );
   const oppnaGruppanel = grupper ? () => setGruppanelOppen(true) : undefined;
+  // ⛔ SAMMA LÅNGTRYCK SOM BOTTENRADENS MENY (lifehub.app#1340): i flytande läge står Meny i toppen, och den ska bära gruppanelen. Panelen finns bara
+  // under `md`, så knappen har inget långtryck på en bred skärm.
+  const toppMenyLang = useLangtryck({ onLangtryck: flytandeNavigering && smalSkarm ? oppnaGruppanel ?? null : null, hogerklick: true, utanMus: true, haptik: true });
   // ⛔ EN FUNKTION FÖR ATT ÖPPNA SKAPA-LISTAN PÅ TELEFON (0.176.0, cllp/lifehub.app#582). Mikrofonens långtryck, bottenradens plus utan `talk`
   // och den flytande Skapa-knappen går alla hit. Tre kopior hade kunnat glida isär i vad de öppnar.
   // ⛔ 0.184.0: MED `snabbmenyer` ÖPPNAR SAMMA FUNKTION SNABBMENYN, INTE ARKET.
@@ -3294,7 +3298,12 @@ function OpsAppShellRitad({
             {visaHamburgare || flytandeNavigering ? (
               <Popover.Root open={merOppen} onOpenChange={stangMenyn}>
                 <Popover.Trigger
+                  {...toppMenyLang.handelser}
+                  aria-keyshortcuts={toppMenyLang.aktiv ? toppMenyLang.kortkommando : undefined}
+                  data-langtryck={toppMenyLang.aktiv ? "" : undefined}
                   className={cx(
+                    toppMenyLang.aktiv && LANGTRYCK_KLASS,
+                    toppMenyLang.aktiv && LANGTRYCK_SYNS,
                     // ⛔ INGEN bar `inline-flex` här. Tailwind skriver `.hidden`
                     // före `.inline-flex` i CSS:et, så när båda sitter på
                     // knappen vinner den senare och hamburgaren syns PÅ MOBIL
