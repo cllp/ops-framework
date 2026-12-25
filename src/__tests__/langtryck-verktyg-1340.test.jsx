@@ -156,6 +156,15 @@ describe("sidan Verktygs rutor", () => {
     expect(spara).toHaveBeenCalledWith([]);
   });
 
+  it("⛔ tipset under rutorna säger det som gäller: fler val med menyn, skapa något nytt utan", () => {
+    const genvagar = { ekonomi: { langtryck: { etikett: "Ny post", onLangtryck: vi.fn() } } };
+    rita({ genvagar });
+    expect(screen.getByText("Håll in ett verktyg för att skapa något nytt i det.")).toBeInTheDocument();
+    cleanup();
+    rita({ genvagar, rutmeny: {} });
+    expect(screen.getByText("Håll in ett verktyg för fler val.")).toBeInTheDocument();
+  });
+
   it("ett verktyg utan inställningar har inte det valet", async () => {
     rita({ rutmeny: { onSparaHuvudmeny: vi.fn(), utanInstallningar: ["ekonomi"] } });
     hall(kort());

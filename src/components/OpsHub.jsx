@@ -115,7 +115,7 @@ export function OpsHub({
   return ram ? <OpsView>{innehall}</OpsView> : innehall;
 }
 
-/** @type {Record<"sv"|"en", { rubrik: string, tomRubrik: string, tomText: (namn: string, medVag: boolean) => string, valbara: string, ingaValbara: string, installera: string, agarenInstallerar: string, tillaggRubrik: string, synsPa: string, synsPaEgenYta: string, synsPaIngenting: string, ingaRitbara: string, ingaRitbaraText: string, saknadRubrik: string, interegistrerad: (id: string) => string, ingetKort: (id: string) => string, moduler: (namn: string) => string, om: (namn: string) => string, oppna: (namn: string) => string, stang: string, delar: string, ingetNytt: string, delarText: string, anpassa: string, anpassaAria: string, anpassaRubrik: string, langtryckTips: string }>} */
+/** @type {Record<"sv"|"en", { rubrik: string, tomRubrik: string, tomText: (namn: string, medVag: boolean) => string, valbara: string, ingaValbara: string, installera: string, agarenInstallerar: string, tillaggRubrik: string, synsPa: string, synsPaEgenYta: string, synsPaIngenting: string, ingaRitbara: string, ingaRitbaraText: string, saknadRubrik: string, interegistrerad: (id: string) => string, ingetKort: (id: string) => string, moduler: (namn: string) => string, om: (namn: string) => string, oppna: (namn: string) => string, stang: string, delar: string, ingetNytt: string, delarText: string, anpassa: string, anpassaAria: string, anpassaRubrik: string, langtryckTips: string, langtryckTipsMeny: string }>} */
 const GRUPPHUBB_TEXT = {
   sv: {
     tomRubrik: "Gruppen har inga verktyg ännu",
@@ -147,6 +147,7 @@ const GRUPPHUBB_TEXT = {
     anpassaAria: "Anpassa verktygen i toppen",
     anpassaRubrik: "Verktyg i toppen",
     langtryckTips: "Håll in ett verktyg för att skapa något nytt i det.",
+    langtryckTipsMeny: "Håll in ett verktyg för fler val.",
   },
   en: {
     tomRubrik: "The group has no tools yet",
@@ -178,6 +179,7 @@ const GRUPPHUBB_TEXT = {
     anpassaAria: "Customize the tools in the top bar",
     anpassaRubrik: "Tools in the top bar",
     langtryckTips: "Press and hold a tool to create something new in it.",
+    langtryckTipsMeny: "Press and hold a tool for more options.",
   },
 };
 
@@ -717,8 +719,8 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
           action={tillaggningsbara.length > 0 ? undefined : <p className="m-0 text-etikett text-ink-secondary">{t.ingaValbara}</p>}
         />
       )}
-      {poster.length > 0 && poster.some((p) => genvagar?.[p.id]?.skapa || genvagar?.[p.id]?.langtryck) ? (
-        <p data-grupphubb-langtryck="" className="m-0 text-hjalp text-ink-secondary">{t.langtryckTips}</p>
+      {poster.length > 0 && (rutmeny || poster.some((p) => genvagar?.[p.id]?.skapa || genvagar?.[p.id]?.langtryck)) ? (
+        <p data-grupphubb-langtryck="" className="m-0 text-hjalp text-ink-secondary">{rutmeny ? t.langtryckTipsMeny : t.langtryckTips}</p>
       ) : null}
       {tillaggsmoduler.length > 0 ? (
         <section aria-label={t.tillaggRubrik} data-hubb-tillagg="" className="flex w-full flex-col gap-2 text-left">

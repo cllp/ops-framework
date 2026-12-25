@@ -23,7 +23,7 @@ import { splitInline, utanLankar } from "../lib/markdown.js";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsModal } from "./OpsModal.jsx";
-import { ORD_AGENTPAUS, ritasRadenSomAgent } from "../lib/agentutseende.js";
+import { ORD_AGENTPAUS, pausradEfterNamn, pausradFor, ritasRadenSomAgent } from "../lib/agentutseende.js";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsAgentMarke } from "./OpsAgentMarke.jsx";
 import { OpsOmrostning } from "./OpsOmrostning.jsx";
@@ -1114,6 +1114,8 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
    */
   const agentensRad = (/** @type {string} */ id) => {
     const rad = namn.get(id);
+    // ⛔ (cllp/lifehub.app#1739) PAUSEN GÅR FÖRE: den som ska skriva till agenten behöver veta att den inte svarar.
+    if (rad?.pausad) return pausradEfterNamn(rad, sprak);
     if (!arInbjudenAgent(rad)) return t.gruppensAgent;
     const agare = agentensAgare(medlemmar, rad);
     return agare ? t.agentFor.replace("{namn}", namnFor(agare.userId)) : "";
@@ -1285,7 +1287,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
     if (r.samtal.slag === "projekt") return <OpsIdentity name={rubrikFor(r)} seed={r.samtal.id} size={storlek} icon={MappIkon} />;
     if (r.samtal.slag === "flera") return <OpsIdentity name={rubrikFor(r)} seed={r.samtal.id} size={storlek} icon={GruppIkon} />;
     const m = namn.get(r.motpart ?? "");
-    if (r.samtal.slag === "agent" || ritasRadenSomAgent(m)) return <OpsIdentity name={m?.namn || t.agent} seed={r.motpart ?? "agent"} imageUrl={m?.bild || undefined} size={storlek} agent utseende={m?.utseende} />;
+    if (r.samtal.slag === "agent" || ritasRadenSomAgent(m)) return <OpsIdentity name={m?.namn || t.agent} seed={r.motpart ?? "agent"} imageUrl={m?.bild || undefined} size={storlek} agent utseende={m?.utseende} pausad={m?.pausad === true} />;
     return <OpsIdentity name={namnFor(r.motpart ?? "")} seed={r.motpart ?? ""} imageUrl={m?.bild || undefined} size={storlek} rund />;
   };
   /** @param {typeof rader[number]} r */
@@ -1460,7 +1462,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                       >
                         <span className="relative shrink-0">
                           <span aria-hidden="true" className="inline-flex">
-                            <OpsIdentity name={m?.namn || t.agent} seed={post.agent} imageUrl={m?.bild || undefined} size="md" agent utseende={m?.utseende} />
+                            <OpsIdentity name={m?.namn || t.agent} seed={post.agent} imageUrl={m?.bild || undefined} size="md" agent utseende={m?.utseende} pausad={m?.pausad === true} />
                           </span>
                           <OpsCountBadge count={post.olasta} fler={post.olastaFler} text={t.olastaText} placement="corner" />
                         </span>
@@ -1588,7 +1590,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             agent={nyAgent}
             utkast={nyttUtkast}
             samtalsprops={{ postkort, onStoppaAgent, namnFor, medlemmar, sprak, texter: t, onBifoga, franBiblioteket, mejl, onVisaAgent, onForslag, onRedigera, meddelandeHref, flerOmnamnbara, talIFaltet }}
-            marke={<OpsIdentity name={namn.get(nyAgent)?.namn || t.agent} seed={nyAgent} imageUrl={namn.get(nyAgent)?.bild || undefined} size="md" agent utseende={namn.get(nyAgent)?.utseende} />}
+            marke={<OpsIdentity name={namn.get(nyAgent)?.namn || t.agent} seed={nyAgent} imageUrl={namn.get(nyAgent)?.bild || undefined} size="md" agent utseende={namn.get(nyAgent)?.utseende} pausad={namn.get(nyAgent)?.pausad === true} />}
             onTillbaka={() => valj(null, { agent: nyAgent })}
             onSkapat={(s, m) => {
               laggIn(s, m);
@@ -1604,7 +1606,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             agent={listadAgent}
             agentnamn={namnFor(listadAgent)}
             underrad={agentensRad(listadAgent)}
-            marke={<OpsIdentity name={namn.get(listadAgent)?.namn || t.agent} seed={listadAgent} imageUrl={namn.get(listadAgent)?.bild || undefined} size="md" agent utseende={namn.get(listadAgent)?.utseende} />}
+            marke={<OpsIdentity name={namn.get(listadAgent)?.namn || t.agent} seed={listadAgent} imageUrl={namn.get(listadAgent)?.bild || undefined} size="md" agent utseende={namn.get(listadAgent)?.utseende} pausad={namn.get(listadAgent)?.pausad === true} />}
             rader={rader.filter((r) => r.samtal.slag === "agent" && r.motpart === listadAgent)}
             texter={t}
             locale={locale}
@@ -2099,6 +2101,7 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
   const iDetalj = useOpsDetaljlage(detalj ? { titel: t.nytt, onTillbaka: detalj.onTillbaka, tillbakaEtikett: detalj.etikett } : null);
   const kanFlera = harFlera(kalla);
   const personnamn = usePersonnamn();
+  const sprak = useOpsSprak() === "en" ? "en" : "sv";
   const [gruppVald, setGruppVald] = useState(false);
   const [valda, setValda] = useState(/** @type {string[]} */ ([]));
   const [text, setTextState] = useState(utkast);
@@ -2241,13 +2244,14 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
           {[...personer, ...agenter].map((m) => {
             const vald = valda.includes(m.userId);
             const visat = m.typ === "agent" ? m.namn || t.agent : personnamn(m.namn, m.userId, m.epost).text;
+            const paus = pausradEfterNamn(m, sprak);
             return (
               <button
                 key={m.userId}
                 type="button"
                 role={kanFlera ? "checkbox" : "radio"}
                 aria-checked={vald}
-                aria-label={visat}
+                aria-label={paus ? `${visat}, ${paus}` : visat}
                 onClick={() => vaxlaMottagare(m.userId)}
                 className={cx(
                   "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-base px-2 py-1.5 text-left text-etikett",
@@ -2255,9 +2259,12 @@ function NyttSamtal({ kalla, uid, groupId, medlemmar, texter: t, gruppMarke, onO
                 )}
               >
                 <span aria-hidden="true" className="inline-flex shrink-0">
-                  {ritasRadenSomAgent(m) ? <OpsIdentity name={visat} seed={m.userId} imageUrl={m.bild || undefined} size="sm" agent utseende={m.utseende} /> : <OpsIdentity name={visat} seed={m.userId} imageUrl={m.bild || undefined} size="sm" rund />}
+                  {ritasRadenSomAgent(m) ? <OpsIdentity name={visat} seed={m.userId} imageUrl={m.bild || undefined} size="sm" agent utseende={m.utseende} pausad={m.pausad === true} /> : <OpsIdentity name={visat} seed={m.userId} imageUrl={m.bild || undefined} size="sm" rund />}
                 </span>
-                <span className="min-w-0 flex-1 truncate">{visat}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{visat}</span>
+                  {paus ? <span data-pausrad="" className="block text-meta text-ink-muted">{pausradFor(m, sprak)}</span> : null}
+                </span>
                 {ritasRadenSomAgent(m) ? <OpsPill tone="info">AI</OpsPill> : null}
                 {vald || kanFlera ? (
                   <span className={cx("flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full", vald ? "bg-accent text-on-accent" : "border border-line")}>
@@ -3560,6 +3567,11 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
   // (#1492) Underraden i ett samtal med flera är antalet deltagare. Vem som ser samtalet står i det tomma samtalet.
   const underRad = flera ? t.antalDeltagare.replace("{n}", String((samtal.deltagare ?? []).length)) : privatRad;
   const samtalsAgent = agent ? agentDeltagare(samtal, uid, medlemmar) : "";
+  // ⛔ (cllp/lifehub.app#1739) Är agenten man skriver med pausad säger raden under namnet det, i stället för vem som ser samtalet: låset står kvar.
+  const motpartId = samtalsAgent || (arDelatSamtal(samtal.slag) || flera ? "" : ((samtal.deltagare ?? []).find((/** @type {string} */ d) => d !== uid) ?? ""));
+  const pausadMotpart = motpartId ? (medlemmar ?? []).find((m) => m.userId === motpartId && m.pausad === true) : undefined;
+  const radUnder = pausradFor(pausadMotpart, sprak) || underRad;
+  const amnesrad = amne ? `${amne.agentnamn}, ${pausradEfterNamn(pausadMotpart, sprak) || t.agentRad}` : "";
   const agentId = agent && onVisaAgent ? samtalsAgent : "";
   const vaxlaInfo = () => setInfo((v) => !v);
   /*
@@ -3586,7 +3598,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
       ? {
           titel: rubrik || (amne ? t.nyttSamtal : t.samtalUtanText),
           undertitel: (() => {
-            const bas = amne ? (arkiv ? t.arkiveratRad : `${amne.agentnamn}, ${t.agentRad}`) : underRad;
+            const bas = amne ? (arkiv ? t.arkiveratRad : amnesrad) : radUnder;
             if (!samtalsAgent) return bas;
             const dok = statusDokForAgent(samtalsAgent, { dok: agentlage.dok, alla: agentlage.alla, groupId: samtal.groupId });
             const v = agentVakenLage({ dok, vackt: agentenArVackt(vakna.vackta, samtalsAgent) });
@@ -3626,7 +3638,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
               <h3 data-amnesrubrik="" className="m-0 truncate text-etikett font-semibold text-ink">{rubrik}</h3>
               <p data-privat-rad="" className="m-0 flex items-center gap-1 text-liten text-ink-muted">
                 <LasIkon size={10} />
-                <span className="truncate">{arkiv ? t.arkiveratRad : `${amne.agentnamn}, ${t.agentRad}`}</span>
+                <span className="truncate">{arkiv ? t.arkiveratRad : amnesrad}</span>
               </p>
               <AgentVakenIRubrik medlemmar={medlemmar} namnFor={namnFor} agentlage={agentlage} vackta={vakna.vackta} groupId={samtal.groupId} baraUid={samtalsAgent || undefined} texter={t} />
             </div>
@@ -3644,7 +3656,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
               <h3 className="m-0 truncate text-etikett font-semibold text-ink">{rubrik}</h3>
               <p data-privat-rad="" className="m-0 flex items-center gap-1 text-liten text-ink-muted">
                 <LasIkon size={10} />
-                <span>{privatRad}</span>
+                <span>{pausradFor(pausadMotpart, sprak) || privatRad}</span>
               </p>
               <AgentVakenIRubrik medlemmar={medlemmar} namnFor={namnFor} agentlage={agentlage} vackta={vakna.vackta} groupId={samtal.groupId} baraUid={samtalsAgent} texter={t} />
             </span>
@@ -3656,7 +3668,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
               <h3 className="m-0 truncate text-etikett font-semibold text-ink">{rubrik}</h3>
               <p data-privat-rad="" className="m-0 flex items-center gap-1 text-liten text-ink-muted">
                 {!arDelatSamtal(samtal.slag) && !flera ? <LasIkon size={10} /> : null}
-                <span>{underRad}</span>
+                <span>{radUnder}</span>
               </p>
               <AgentVakenIRubrik medlemmar={medlemmar} namnFor={namnFor} agentlage={agentlage} vackta={vakna.vackta} groupId={samtal.groupId} baraUid={samtalsAgent} texter={t} />
             </div>
