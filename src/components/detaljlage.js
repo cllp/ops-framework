@@ -1,4 +1,4 @@
-import { createContext, isValidElement, useContext, useEffect, useRef, useState } from "react";
+import { createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * DETALJLÄGET PÅ TELEFON (cllp/lifehub.app#1468, CP 2026-12-18).
@@ -127,7 +127,11 @@ export function useOpsDetaljlage(detalj) {
     ? JSON.stringify([detalj.titel, detalj.undertitel ?? null, detalj.tillbakaEtikett, (detalj.atgarder ?? []).map((a) => [a.etikett, a.pressed ?? null, a.expanded ?? null])])
     : null;
   const registrera = stod?.registrera;
-  useEffect(() => {
+  // ⛔ LAYOUTEFFEKT, INTE EFFEKT (cllp/lifehub.app#1736). Skalet byter rad och bottenluft när detaljen lämnar, och bytet är ett tillstånd som sätts här.
+  // Ur en vanlig effekt ritades det om för sig, efter att vyn redan stod framme: sidan var 69 px för kort (68 px bottenluft, 1 px topprad) när rullningen
+  // återställdes. Den som stod längst ned i Idag kom 69 px fel och blev kvar där, varje gång med webbläsarens bakåt och ibland med Tillbaka (mätt i
+  // Chromium 390 px: 20 av 20, och 18 av 70 under last). Ur en layouteffekt ritas skalet om i samma svep, före bildrutan.
+  useLayoutEffect(() => {
     if (!registrera || nyckel === null) return undefined;
     const nu = /** @type {OpsDetaljlage} */ (senaste.current);
     // ⛔ Anropen läses ur den senaste renderingen, så att en ny funktion i varje rendering inte registrerar om detaljen.

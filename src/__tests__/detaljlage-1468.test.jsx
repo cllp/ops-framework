@@ -1,3 +1,5 @@
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { OpsAppShell } from "../components/OpsAppShell.jsx";
@@ -85,6 +87,27 @@ describe("detaljläget i skalet", () => {
     rerender(<Skal />);
     expect(document.querySelector("nav[data-ops-bottenrad]")).not.toBeNull();
     expect(document.querySelector("[data-ops-detaljrad]")).toBeNull();
+  });
+
+  it("⛔ #1736: skalet är omritat i SAMMA svep som detaljen lämnar, så att rullningen återställs på en sida med sin fulla höjd", () => {
+    matchMedia(true);
+    // Utan `act`: den kör också det som annars väntar till efter bildrutan, och då syns inte skillnaden. `flushSync` är ett tryck.
+    const miljo = /** @type {any} */ (globalThis);
+    const fore = miljo.IS_REACT_ACT_ENVIRONMENT;
+    miljo.IS_REACT_ACT_ENVIRONMENT = false;
+    const plats = document.body.appendChild(document.createElement("div"));
+    const rot = createRoot(plats);
+    try {
+      flushSync(() => rot.render(<Skal detalj={DETALJ()} />));
+      expect(plats.querySelector("[data-ops-detaljrad]")).not.toBeNull();
+      flushSync(() => rot.render(<Skal />));
+      expect(plats.querySelector("[data-ops-detaljrad]")).toBeNull();
+      expect(plats.querySelector("main")?.className).toContain("var(--bottom-nav-h)");
+    } finally {
+      flushSync(() => rot.unmount());
+      plats.remove();
+      miljo.IS_REACT_ACT_ENVIRONMENT = fore;
+    }
   });
 
   it("fel form kastar ett tydligt fel", () => {
