@@ -28,6 +28,9 @@ import { useKortdragning } from "./useKortdragning.js";
  * ⛔ ÄNDRA ÄR ALLTID LODRÄTT, också på dator. Där står ett steg per rad med grepp och meny, och platsen mellan två steg är en egen rad att
  * trycka på. Komponenten sparar ingenting: den säger vad personen gjorde, och appen äger utkastet.
  *
+ * ⛔ ETT BORTTAG SÄGS NÄR STEGET ÄR BORTA (cllp/lifehub.app#1721). Appen får fråga först i `onTaBort`, och personen kan svara Avbryt.
+ * Meddelandet till skärmläsaren och fokusflytten kommer därför när stegets id lämnat `steg`, inte vid trycket i menyn.
+ *
  * ⛔ GREPPET ÄR INTE EN KNAPP (`useKortdragning`). Tangentbord och skärmläsare flyttar med menyn, som gör samma sak.
  *
  * @typedef {object} ProcessSteg
@@ -44,7 +47,8 @@ import { useKortdragning } from "./useKortdragning.js";
  * @typedef {object} ProcessAndra
  * @property {(ids: string[]) => void} onOrdning Den nya ordningen, alla id:n.
  * @property {(index: number) => void} onLaggTill Lägg in ett steg på platsen (0 är först).
- * @property {(id: string) => void} onTaBort
+ * @property {(id: string) => void} onTaBort Personen valde Ta bort. Appen får ta bort direkt eller fråga först. Steget räknas som borttaget när det
+ *   inte längre finns i `steg`.
  */
 
 /** @type {import("../lib/ord.js").Ordbok} */
@@ -187,23 +191,34 @@ function Andra({ steg, ariaLabel, onOppna, andra }) {
   const bas = useId();
   const rot = useRef(/** @type {HTMLDivElement | null} */ (null));
   const [sagt, setSagt] = useState("");
-  /** Platsen vars steg får fokus när ett steg tagits bort: knappen man stod på finns inte längre. */
-  const fokusEfter = useRef(/** @type {number | null} */ (null));
+  /**
+   * Steget personen valt att ta bort, tills det lämnat `steg`: vad som ska sägas, och platsen som får fokus (knappen man stod på finns inte längre).
+   * Efter ett Avbryt ligger det kvar tills personen gör något annat i processen.
+   */
+  const bortvalt = useRef(/** @type {{ id: string, namn: string, plats: number } | null} */ (null));
   const ids = steg.map((s) => s.id);
   const namnFor = (/** @type {string} */ id) => steg.find((s) => s.id === id)?.namn ?? "";
 
   const flytta = (/** @type {string} */ id, /** @type {number} */ index) => {
     const ny = flyttaIOrdning([], ids, id, index, Infinity);
     if (ny.every((x, i) => x === ids[i])) return;
+    bortvalt.current = null;
     andra.onOrdning(ny);
     setSagt(o("flyttat", { namn: namnFor(id), nr: ny.indexOf(id) + 1, antal: ny.length }));
   };
   const { greppProps, drar, mal } = useKortdragning({ onSlapp: ({ id, index }) => flytta(id, index) });
 
+  const laggTill = (/** @type {number} */ index) => {
+    bortvalt.current = null;
+    andra.onLaggTill(index);
+  };
+
   useEffect(() => {
-    const plats = fokusEfter.current;
-    if (plats === null) return;
-    fokusEfter.current = null;
+    const val = bortvalt.current;
+    if (val === null || steg.some((s) => s.id === val.id)) return;
+    bortvalt.current = null;
+    setSagt(o("borttaget", { namn: val.namn }));
+    const { plats } = val;
     const knappar = rot.current?.querySelectorAll("[data-ops-atgard-knapp]") ?? [];
     const mot = knappar[Math.min(plats, knappar.length - 1)] ?? rot.current?.querySelector("[data-process-lagg-till]");
     if (mot instanceof HTMLElement) mot.focus();
@@ -246,8 +261,9 @@ function Andra({ steg, ariaLabel, onOppna, andra }) {
                       etikett: o("taBort"),
                       fara: true,
                       onValj: () => {
-                        fokusEfter.current = i;
-                        setSagt(o("borttaget", { namn: s.namn }));
+                        // Ett gammalt meddelande töms, så att samma mening sägs igen om den kommer två gånger.
+                        setSagt("");
+                        bortvalt.current = { id: s.id, namn: s.namn, plats: i };
                         andra.onTaBort(s.id);
                       },
                     },
@@ -267,7 +283,7 @@ function Andra({ steg, ariaLabel, onOppna, andra }) {
                   type="button"
                   data-process-lagg-till={i + 1}
                   aria-label={o("laggTillEfter", { namn: s.namn })}
-                  onClick={() => andra.onLaggTill(i + 1)}
+                  onClick={() => laggTill(i + 1)}
                   className={cx(
                     "group relative flex h-8 w-full cursor-pointer items-center gap-3.5 rounded-base text-start focus-visible:outline-2 focus-visible:outline-accent",
                     drar && "opacity-0",
@@ -288,7 +304,7 @@ function Andra({ steg, ariaLabel, onOppna, andra }) {
       <button
         type="button"
         data-process-lagg-till={steg.length}
-        onClick={() => andra.onLaggTill(steg.length)}
+        onClick={() => laggTill(steg.length)}
         className="mt-2 flex min-h-11 w-full cursor-pointer items-center gap-3.5 rounded-base text-start focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span className="flex w-9 shrink-0 justify-center">
