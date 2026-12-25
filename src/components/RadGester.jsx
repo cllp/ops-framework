@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { SvepRad } from "./SvepRad.jsx";
-import { useLangtryck, LANGTRYCK_KLASS } from "./useLangtryck.js";
+import { useLangtryck, arKontextTangent, LANGTRYCK_KLASS } from "./useLangtryck.js";
 import { cx } from "../lib/cx.js";
 
 /**
@@ -25,6 +25,8 @@ export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   const [punkt, setPunkt] = useState(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
   // Punkten där fingret gick ner, och raden den träffade, så att menyn öppnas vid raden och inte i ett hörn (0.329.0: raden bestämmer höjden, se `radSidoRekt`).
   const senaste = useRef(/** @type {{ x: number, y: number, rad?: Element | null } | null} */ (null));
+  /** Dit fokus går när en meny som öppnats med tangentbordet stängs. */
+  const aterFokus = useRef(/** @type {HTMLElement | null} */ (null));
   const harMeny = poster.length > 0;
   const { handelser, stoppaSlappet } = useLangtryck({
     onLangtryck: harMeny ? () => setPunkt(senaste.current ?? { x: 0, y: 0 }) : null,
@@ -38,6 +40,14 @@ export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   const minnsPunkt = (e) => {
     if (typeof e.clientX === "number") senaste.current = { x: e.clientX, y: e.clientY, rad: e.currentTarget instanceof Element ? e.currentTarget : null };
   };
+  // ⛔ TANGENTEN HAR INGEN PUNKT (lifehub.app#1340). Utan den här stod menyn i skärmens hörn, eller där ett tidigare klick hade träffat. Nu öppnas den
+  // vid det som har fokus, under raden, och fokus går dit igen när den stängs.
+  /** @param {any} e */
+  const minnsTangent = (e) => {
+    if (!arKontextTangent(e) || !(e.target instanceof HTMLElement) || !(e.currentTarget instanceof Element)) return;
+    senaste.current = { x: e.target.getBoundingClientRect().left, y: e.currentTarget.getBoundingClientRect().bottom, rad: e.currentTarget };
+    aterFokus.current = e.target;
+  };
   const inre = (
     <div
       data-ops-radgester=""
@@ -45,6 +55,7 @@ export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
       {...handelser}
       onPointerDownCapture={minnsPunkt}
       onContextMenuCapture={minnsPunkt}
+      onKeyDownCapture={minnsTangent}
       // Klicket som följer släppet efter ett långtryck öppnar inte raden.
       onClickCapture={stoppaSlappet}
     >
@@ -66,6 +77,7 @@ export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
           poster={poster}
           baraKnapp
           utanKnapp
+          aterFokus={aterFokus}
           oppnadVid={punkt}
           onOppnadVid={(oppen) => {
             if (!oppen) setPunkt(null);

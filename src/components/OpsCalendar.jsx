@@ -79,6 +79,8 @@ import { OpsExternPanel } from "./OpsExternPanel.jsx";
 import { OpsRadPanel } from "./OpsRadPanel.jsx";
 import { useRadkallor } from "../lib/radkallorkontext.js";
 import { kallaForRad, losKnapprad } from "../lib/radkallor.js";
+import { radPoster } from "../lib/radPoster.js";
+import { RadGester } from "./RadGester.jsx";
 import { ValRad } from "./ValRad.jsx";
 
 /**
@@ -382,9 +384,9 @@ function iDoltLager(el) {
  * länken (`HandelseLank`) och hela raden är dess yta, som SS-appens rad: ingen pil eller annat märke (en pil bredvid utfällningen tog 24 px av en titel i en bubbla som är 239 px bred vid 390, och "Löneutbetalning" gick in under den; en pil efter titeln hamnade ensam på en egen rad). Utfällningen
  * (status, länk, detaljer) ligger kvar ovanpå med `z-10` och tar sina egna tryck.
  *
- * @param {{ dayKey: string, entry: import("../lib/calendar.js").CalendarEntry, statusWords: Record<string, string>, locale: string, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string> }} props
+ * @param {{ dayKey: string, entry: import("../lib/calendar.js").CalendarEntry, statusWords: Record<string, string>, locale: string, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string>, langtryck: (e: import("../lib/calendar.js").CalendarEntry) => import("./OpsAtgardsblad.jsx").Atgard[] }} props
  */
-function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasbara }) {
+function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasbara, langtryck }) {
   const o = useKalenderord(locale);
   const oppnaId = entry.handelseId && oppna ? entry.handelseId : null;
   const rubrik = listradnamn(entry.title, locale);
@@ -442,8 +444,12 @@ function Postkort({ dayKey, entry, statusWords, locale, oppna, oppnaExtern, lasb
     </div>
   ) : null;
 
+  // ⛔ SAMMA LÅNGTRYCK SOM IDAGS RADER (lifehub.app#1340). Utan något att göra har raden inget långtryck alls.
+  const poster = langtryck(entry);
+
   return (
     <OpsListrad
+      omslag={poster.length > 0 ? (inre) => <RadGester namn={rubrik} poster={poster}>{inre}</RadGester> : undefined}
       namn={rubrik}
       titel={titel}
       slag={entry.slag}
@@ -560,9 +566,9 @@ function Postrulle({ children }) {
  * ⛔ (0.257.0, cllp/lifehub.app#890) `oversikt`: veckolägets lista över veckans dagar med poster, när ingen dag är vald. Den är inget urval, så den har varken stängkryss,
  * Escape eller kryss i pillren: allt det hade tagit bort något ingen valt, och knappen hade inte gjort någonting.
  *
- * @param {{ days: { dayKey: string, entries: import("../lib/calendar.js").CalendarEntry[] }[], statusWords: Record<string, string>, onClose: () => void, onTaBort: (dayKey: string) => void, onSkapa?: () => void, locale: string, arMin: (e: import("../lib/calendar.js").CalendarEntry) => boolean, lager?: import("react").ReactNode, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string>, ramarForDag: (dayKey: string) => ReadonlyArray<{ id: string, namn: string, kulor: number }> | undefined, oversikt?: boolean }} props
+ * @param {{ days: { dayKey: string, entries: import("../lib/calendar.js").CalendarEntry[] }[], statusWords: Record<string, string>, onClose: () => void, onTaBort: (dayKey: string) => void, onSkapa?: () => void, locale: string, arMin: (e: import("../lib/calendar.js").CalendarEntry) => boolean, lager?: import("react").ReactNode, oppna: ((id: string) => void) | null, oppnaExtern: (e: import("../lib/calendar.js").CalendarEntry) => void, lasbara: ReadonlySet<string>, ramarForDag: (dayKey: string) => ReadonlyArray<{ id: string, namn: string, kulor: number }> | undefined, oversikt?: boolean, langtryck: (e: import("../lib/calendar.js").CalendarEntry) => import("./OpsAtgardsblad.jsx").Atgard[] }} props
  */
-function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin, lager, oppna, oppnaExtern, lasbara, ramarForDag, oversikt = false }) {
+function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin, lager, oppna, oppnaExtern, lasbara, ramarForDag, oversikt = false, langtryck }) {
   const sprakKalender = useKalenderSprak(locale);
   const o = useKalenderord(locale);
   const panelYta = useRef(/** @type {HTMLElement | null} */ (null));
@@ -667,6 +673,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
                         oppna={oppna}
                         oppnaExtern={oppnaExtern}
                         lasbara={lasbara}
+                        langtryck={langtryck}
                         locale={locale}
                       />
                     ))}
@@ -1602,6 +1609,22 @@ export function OpsCalendar({
     if (e.extern) setExternId(e.id);
     else setRadId(e.id);
   }, []);
+  /** Långtryckets poster för en post i dagpanelen (lifehub.app#1340), samma väg som Idags rader (`radPoster`). @param {import("../lib/calendar.js").CalendarEntry} e */
+  const langtryckForPost = (e) => {
+    const handelseId = e.handelseId;
+    const oppna = handelseId ? (oppnaHandelse ? () => oppnaHandelse(handelseId) : null) : lasbara.has(e.id) ? () => oppnaExtern(e) : null;
+    const k = handelseId ? null : kallaForRad(radkallorK, e.id);
+    return radPoster({
+      oppna,
+      losta: k ? losKnapprad(k.manifest, e, "OpsCalendar") : null,
+      // En länk går samma väg som i läspanelens knapprad: en vanlig adress.
+      ga: (href, nyFlik) => {
+        if (nyFlik) window.open(href, "_blank", "noopener");
+        else window.location.assign(href);
+      },
+      sprak: sprakKalender === "en" ? "en" : "sv",
+    });
+  };
 
   // ⛔ LÄSNINGEN KAN KASTA (SecurityError när webbläsaren blockerar lagring), och då ska kalendern ritas utan minne, inte falla (0.257.0, #890).
   const lagringen = lagring || webblasarlagring();
@@ -2504,6 +2527,7 @@ export function OpsCalendar({
             oppna={oppnaHandelse}
             oppnaExtern={oppnaExtern}
             lasbara={lasbara}
+            langtryck={langtryckForPost}
             ramarForDag={ramarForDag}
             lager={daglager ? daglager(days.map((d) => d.dayKey)) : null}
           />
