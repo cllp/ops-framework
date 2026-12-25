@@ -17,7 +17,7 @@ import { useRadMeny } from "./useRadMeny.jsx";
 import { LANGTRYCK_SYNS } from "./useLangtryck.js";
 import { verktygsmenyPoster } from "../lib/verktygsmeny.js";
 import { medInstallningslage } from "../lib/apparark.js";
-import { PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
+import { PERSONLIGA_VERKTYG_TAK, PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 
 export { OpsHubTillbaka };
 import { text } from "../lib/sprak.js";
@@ -635,9 +635,10 @@ function ValbarPost({ modul: m, sprak, t, installera, onNavigate, visaAgarRad, a
  * @param {{ val: import("./PersonligaVerktyg.jsx").PersonligaVerktyg, oppen: boolean, onOppen: (oppen: boolean) => void }} [props.anpassa] (0.329.0, lifehub.app#1349)
  *   Personens verktyg i toppen. CP 2026-12-15: valet görs under Anpassa i Verktyg, "som ska synas tydligt". Huvudet får knappen Anpassa, och öppen visar
  *   sidan samma formulär som verktygsbladet ovanför rutorna. `oppen` styrs av appen, så att en rad i Menyn kan leda hit öppen.
- * @param {{ huvudmeny?: ReadonlyArray<string> | null, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<unknown>, onFlytta?: () => void }} [props.rutmeny]
+ * @param {{ huvudmeny?: ReadonlyArray<string> | null, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<unknown>, onFlytta?: () => void, utanInstallningar?: ReadonlyArray<string> }} [props.rutmeny]
  *   (lifehub.app#1340) Långtrycket på en ruta utan egen genväg öppnar Öppna, Inställningar, Visa i huvudmenyn och Flytta. Utan propen är rutorna som förut. Skicka
  *   `onSparaHuvudmeny` bara till den som får ändra huvudmenyn. `onFlytta` saknas: Flytta öppnar Anpassa när `anpassa` finns, annars visas det inte.
+ *   `utanInstallningar`: id:n på verktyg som inte har några inställningar. Med `anpassa` gäller personens tak för huvudmenyn, inte gruppens.
  */
 export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, sprak: sprakProp, info, badge, badgeText, ram = true, installera, atgard, ikoner, genvagar, anpassa, rutmeny }) {
   validatePersonligaVerktyg(anpassa?.val);
@@ -678,8 +679,8 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
     const gaTill = (/** @type {string} */ href) => (onNavigate ? onNavigate(href, { preventDefault() {} }) : window.location.assign(href));
     return verktygsmenyPoster({
       oppna: () => gaTill(post.href),
-      installningar: () => gaTill(medInstallningslage(post.href)),
-      huvudmeny: typeof rutmeny.onSparaHuvudmeny === "function" ? { lista: rutmeny.huvudmeny, modulId: post.id, onSpara: rutmeny.onSparaHuvudmeny } : null,
+      installningar: rutmeny.utanInstallningar?.includes(post.id) ? null : () => gaTill(medInstallningslage(post.href)),
+      huvudmeny: typeof rutmeny.onSparaHuvudmeny === "function" ? { lista: rutmeny.huvudmeny, modulId: post.id, onSpara: rutmeny.onSparaHuvudmeny, max: anpassa ? PERSONLIGA_VERKTYG_TAK.dator : undefined } : null,
       flytta: rutmeny.onFlytta ?? (anpassa ? () => anpassa.onOppen(true) : null),
       sprak: sprak === "en" ? "en" : "sv",
     });

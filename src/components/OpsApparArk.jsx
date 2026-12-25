@@ -8,7 +8,7 @@ import { text } from "../lib/sprak.js";
 import { ChevronHogerIkon, ChevronVansterIkon, HubIkon } from "./icons.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { medKarna } from "../lib/karna.js";
-import { PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
+import { PERSONLIGA_VERKTYG_TAK, PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 import { LANGTRYCK_KLASS, LANGTRYCK_SYNS, useLangtryck } from "./useLangtryck.js";
 import { OpsCountBadge } from "./counter.jsx";
@@ -194,7 +194,9 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
 
   const ga = (/** @type {string} */ href, /** @type {any} */ e) => {
     stang(false);
-    onNavigate?.(href, e);
+    // ⛔ ETT LÅNGTRYCK OCH ETT VAL I MENYN ÄR INGET KLICK PÅ EN LÄNK (lifehub.app#1340), men appens `onNavigate` får ändå något att anropa `preventDefault()` på,
+    // som i `OpsGruppHubb`. Utan det kastade appen, och ingenting hände.
+    onNavigate?.(href, e ?? { preventDefault() {} });
   };
 
   /**
@@ -258,9 +260,9 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
     // Flytta går till det ställe där ordningen ändras: Anpassa för personens verktyg, annars Byt ordning för den som får.
     const flyttaRad = personligaVerktyg ? () => setAnpassar(true) : farAndra && typeof onOrdning === "function" ? oppnaOrdning : null;
     return verktygsmenyPoster({
-      oppna: () => ga(rad.href, undefined),
-      installningar: modul ? () => ga(medInstallningslage(rad.href), undefined) : null,
-      huvudmeny: modul && farAndra && typeof onSparaHuvudmeny === "function" ? { lista: grupp?.huvudmeny, modulId: modul.id, onSpara: onSparaHuvudmeny } : null,
+      oppna: () => ga(rad.href, null),
+      installningar: modul ? () => ga(medInstallningslage(rad.href), null) : null,
+      huvudmeny: modul && farAndra && typeof onSparaHuvudmeny === "function" ? { lista: grupp?.huvudmeny, modulId: modul.id, onSpara: onSparaHuvudmeny, max: personligaVerktyg ? PERSONLIGA_VERKTYG_TAK.dator : undefined } : null,
       flytta: flyttaRad,
       sprak,
     });
