@@ -1067,10 +1067,10 @@ export function useOppnaHandelse() {
  * bottenradens ikoner. Utan mottagare är det en vanlig `div` utan händelser.
  * ⛔ `tips={false}` för gruppväxlaren: ett tryck på den öppnar ett ark över skärmen, och en tipsrad under arket hade setts av
  * ingen och ändå räknats som visad.
- * @param {{ nyckel: string, ikon: string, tips?: boolean, className?: string, children: import("react").ReactNode }} props
+ * @param {{ nyckel: string, ikon: string, tips?: boolean, hogerklick?: boolean, className?: string, children: import("react").ReactNode }} props
  */
-function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
-  const g = useSkapaGenvag(nyckel, ikon);
+function GenvagRam({ nyckel, ikon, tips = true, hogerklick = false, className, children }) {
+  const g = useSkapaGenvag(nyckel, ikon, { hogerklick });
   return (
     <div className={cx(className, g.klass)} {...g.handelser} data-skapa-genvag={g.aktiv ? nyckel : undefined} aria-keyshortcuts={g.kortkommando} onClick={g.aktiv && tips ? () => g.tryckt() : undefined}>
       {children}
@@ -3080,7 +3080,7 @@ function OpsAppShellRitad({
               med `OpsPanel`.
             */}
             {grupper ? (
-              <GenvagRam nyckel="grupp" ikon={grupper.etikett ?? "Byt grupp"} tips={false} className={cx(iOversikt ? "min-w-0" : "min-w-0 lg:hidden", flytandeNavigering && "ops-glas rounded-card p-0.5")}>
+              <GenvagRam nyckel="grupp" hogerklick ikon={grupper.etikett ?? "Byt grupp"} tips={false} className={cx(iOversikt ? "min-w-0" : "min-w-0 lg:hidden", flytandeNavigering && "ops-glas rounded-card p-0.5")}>
                 {/* ⛔ 0.139.0: RADEN ÖVERSIKT RITAS BARA NÄR HEMIKONEN INTE GÖR DET. I en grupp (`grupper.oversikt` given och inte `aktiv`) är hemikonen i
                     huvudet vägen till Översikten (0.138.0), och en rad i växlaren ovanför hemgruppens egen var en andra väg till samma plats. I översikten är
                     växlarens knapp hemikonen och `oversikt` behövs för dess namn, så där skickas den in som förut.

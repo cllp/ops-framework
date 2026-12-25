@@ -138,9 +138,11 @@ export function OpsSkapaGenvagar({ mal, children }) {
  *
  * @param {string | null | undefined} nyckel Vad ett långtryck skapar, en nyckel som `useOppnaSkapa()` tar.
  * @param {string} ikon Ikonens namn, för tipsraden ("håll in Kalender").
+ * @param {{ hogerklick?: boolean }} [val] (lifehub.app#1340) `hogerklick`: högerklick öppnar samma genväg. Bara för en yta som inte är en länk: på en länk
+ *   hade det tagit webbläsarens "öppna i ny flik".
  * @returns {{ aktiv: boolean, namn: string | null, handelser: Record<string, (e: any) => void>, kortkommando: string | undefined, klass: string, tryckt: () => void }}
  */
-export function useSkapaGenvag(nyckel, ikon) {
+export function useSkapaGenvag(nyckel, ikon, { hogerklick = false } = {}) {
   const g = useContext(SkapaGenvagKontext);
   const mal = g && typeof nyckel === "string" && nyckel !== "" ? g.mal(nyckel) : null;
   // ⛔ `kortkommando` (granskningen av PR 383, MÅSTE 1): Shift+F10 öppnar genvägen, och ytan säger det med `aria-keyshortcuts`.
@@ -151,6 +153,7 @@ export function useSkapaGenvag(nyckel, ikon) {
           mal.oppna();
         }
       : null,
+    hogerklick,
     haptik: true,
   });
   return {
