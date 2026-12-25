@@ -171,7 +171,7 @@ export function OpsMottagare({
                 {r.namn}
               </span>
               {r.undertext || r.pausad ? (
-                <span data-undertext="" className="text-meta font-normal wrap-anywhere text-ink-muted">
+                <span data-undertext="" className="text-meta wrap-anywhere text-ink-muted">
                   {r.undertext || paus.pausadRad}
                   {r.pausad && r.undertext && !r.undertext.toLocaleLowerCase("sv").includes(paus.pausad) ? <span className="sr-only">{`, ${paus.pausad}`}</span> : null}
                 </span>
