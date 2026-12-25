@@ -306,6 +306,13 @@ class OpsFelgrans extends Component {
 const FLIK_LUFT = "px-3 lg:px-4";
 
 /**
+ * Luften när raden har fyra flikar (Hem, cllp/lifehub.app#1743). ⛔ MÄTT vid 768 px (`check-skalyta --bara-hem`), den klassiska raden med gruppens namn: med
+ * 12 px på var sida låg Hem över gruppnamnet och Verktygs pil över plusset. Mellan `md` och `lg` är luften därför 8 px,
+ * vid `lg` 12 (den fjärde fliken tar annars det gruppnamnet och ikonerna behöver vid 1024 px), och från `xl` 16 som med tre.
+ */
+const FLIK_LUFT_FYRA = "px-2 lg:px-3 xl:px-4";
+
+/**
  * En post i toppraden. Med `children` en riktig meny, utan dem en länk.
  *
  * ══ ⛔ CHEVRONEN VAR ETT LÖFTE SOM INTE INFRIADES ══════════════════════
@@ -339,13 +346,15 @@ const FLIK_LUFT = "px-3 lg:px-4";
  * @param {string} props.badgeText
  * @param {string} props.classes
  * @param {string} props.submenuLabel Verb för chevronens namn, följt av postens etikett.
+ * @param {boolean} [props.fyra] Raden har fyra flikar (Hem, cllp/lifehub.app#1743): mindre luft mellan `md` och `lg`, se `FLIK_LUFT_FYRA`.
  * @param {{ oppen: boolean, onOppen: (oppen: boolean) => void } | null} [props.arkKnapp] (0.89.0) Fliken öppnar app-arket i stället för att navigera.
  * @param {{ etikett: string, href: string } | null} [props.alla] (0.241.0) Raden "Alla verktyg" överst i Verktygs meny, med samma streckade ring och plus som
  *   i telefonens snabbmeny (0.234.0). CP 2026-11-18: "Alla vet inte hur man kommer till verktygspanelen annars. Vidare behöver vi lägga till samma i web vy,
  *   så att användare fattar att man kommer till verktygspanelen och kan lägga till." Menyn listade bara de installerade, och att ordet Verktyg också är en
  *   länk till sidan syns inte.
  */
-function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, submenuLabel, arkKnapp = null, alla = null }) {
+function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, submenuLabel, arkKnapp = null, alla = null, fyra = false }) {
+  const flikLuft = fyra ? FLIK_LUFT_FYRA : FLIK_LUFT;
   const [oppen, setOppen] = useState(false);
   const childEntries = /** @type {any[]} */ (Array.isArray(entry.children) ? entry.children : []);
 
@@ -389,7 +398,7 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
         aria-controls="ops-appar-ark"
         aria-current={active ? "page" : undefined}
         onClick={() => arkKnapp.onOppen(!arkKnapp.oppen)}
-        className={cx(classes, FLIK_LUFT, "relative cursor-pointer after:pointer-events-auto after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']")}
+        className={cx(classes, flikLuft, "relative cursor-pointer after:pointer-events-auto after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']")}
       >
         {entry.label}
         {counter}
@@ -399,7 +408,7 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
 
   if (!childEntries.length) {
     return (
-      <a href={entry.href} onClick={(e) => onActivate(entry.href, e)} aria-current={active ? "page" : undefined} className={cx(classes, FLIK_LUFT, "relative after:pointer-events-auto after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']")}>
+      <a href={entry.href} onClick={(e) => onActivate(entry.href, e)} aria-current={active ? "page" : undefined} className={cx(classes, flikLuft, "relative after:pointer-events-auto after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']")}>
         {entry.label}
         {counter}
       </a>
@@ -453,7 +462,7 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
         href={entry.href}
         onClick={(e) => onActivate(entry.href, e)}
         aria-current={active ? "page" : undefined}
-        className="relative inline-flex items-center self-stretch rounded-l-md pl-3 after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-[''] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent lg:pl-4"
+        className={cx("relative inline-flex items-center self-stretch rounded-l-md after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-[''] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent", fyra ? "pl-2 lg:pl-3 xl:pl-4" : "pl-3 lg:pl-4")}
       >
         {entry.label}
         {counter}
@@ -462,7 +471,8 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
         <Popover.Trigger
           aria-label={`${submenuLabel} ${entry.label}`}
           className={cx(
-            "relative inline-flex cursor-pointer items-center self-stretch rounded-r-md pr-3 pl-0.5 lg:pr-4",
+            "relative inline-flex cursor-pointer items-center self-stretch rounded-r-md pl-0.5",
+            fyra ? "pr-2 lg:pr-3 xl:pr-4" : "pr-3 lg:pr-4",
             // ⛔ Träffytan, 44 px, utanför flödet. `inset-x-0` täcker chevronens
             // bredd och `-translate-y-1/2` centrerar den kring raden.
             // ⛔ Träffytan är 44 px hög och 44 px bred, utan att flytta ordet (0.87.0, #262).
@@ -740,6 +750,7 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
  *   inte till Översikten, och raden Översikt står i växlaren när `oversikt` finns. `etikett` förval "Gruppens start" / "Group home".
  *   ⛔ APPEN UTELÄMNAR DEN NÄR PERSONEN REDAN STÅR PÅ GRUPPENS START. Ramverket vet inte var starten är, bara appen gör det.
  *   Utelämnad är allt som förut: hemikonen är vägen till Översikten. Se `HemKnapp`.
+ *   ⛔ Med `fasta.hem` (cllp/lifehub.app#1743) ritas ingen hemikon, och `hem` behövs inte: fliken Hem är vägen till gruppens start.
  */
 
 /**
@@ -771,6 +782,9 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
  *
  * ⛔ #727: KNAPPEN STÅR FÖRST BLAND IKONERNA TILL HÖGER, ALLTID NÄR APPEN GER `grupper`. Utan `onValj` står personen redan på
  * hemgruppens start: knappen är markerad och ett tryck gör ingenting. Se `hemKnapp` i skalet.
+ *
+ * ⛔ cllp/lifehub.app#1743: MED `fasta.hem` RITAS KNAPPEN INTE ALLS. Hem är då den första fliken i huvudmenyn, i bottenraden på telefon och i
+ * toppraden från 768 px, och ett hus till i huvudet hade varit samma plats på två ställen. En app utan `fasta.hem` har knappen som förut.
  *
  * @param {{ etikett: string, onValj?: () => void, markerad?: boolean }} props
  */
@@ -1081,6 +1095,10 @@ function GenvagRam({ nyckel, ikon, tips = true, className, children }) {
  *   `{ idag: { href }, kalender: { href }, hub: { href } }`. Ramverket äger ordning (Idag, Kalender, Hub), namn
  *   (sv och en) och ikoner; appen säger bara vart var och en leder. Toppraden visar de tre (Hub som en post med
  *   chevron-dropdown över modulerna), bottenraden visar Idag, Kalender, ETT STORT PLUS, Hub, Meny.
+ *   ⛔ `hem: { href, badge?, langtryck? }` är frivillig (cllp/lifehub.app#1743) och ger en fjärde flik FÖRST: Hem, Idag, Kalender, Verktyg, i båda raderna.
+ *   `href` är startsidan för gruppen personen står i; appen räknar ut den och byter den när gruppen byts. Hem är vald när `activeHref` är samma
+ *   adress. Då ritas inget hus i huvudet, märket på dator leder till samma adress, och `grupper.oversikt.aktiv` kastar. ⛔ Startsidan är ingen
+ *   undersida: ge inte `onTillbaka` till `OpsGruppSida` (eller en detalj till `useOpsDetaljlage`) där, så ligger huvudmenyn kvar på telefon.
  * @param {import("../lib/nav.js").NavPost[]} [props.moduler] (0.30.0) Appens moduler, samma form som `nav` (en nivå
  *   barn). ⛔ De visas i Hub och ALDRIG i menyn, och kräver `fasta`. Se `OpsHub` för kortrutnätet.
  * @param {string} [props.sprak] Språket för de fasta namnen och menyns appsektion ("sv" eller "en"). Förval "sv".
@@ -1340,6 +1358,11 @@ function OpsAppShellRitad({
   useEffect(() => (felmottagare ? registreraFelmottagare(felmottagare) : undefined), [felmottagare]);
   if (harFasta) {
     validateFasta(fasta, "OpsAppShell");
+    // ⛔ cllp/lifehub.app#1743: ÖVERSIKTSLÄGET GÖMMER FLIKARNA. Med Hem som flik hade huvudet då varken haft fliken eller huset, alltså en sida utan
+    // väg tillbaka. Översikten är den egna gruppens start, och dit leder Hem när den gruppen är aktiv.
+    if (fasta.hem && grupper?.oversikt?.aktiv) {
+      throw new Error("OpsAppShell: grupper.oversikt.aktiv tillsammans med fasta.hem. Översiktsläget gömmer flikarna, och Hem är en flik. Låt den egna gruppen vara aktiv, med fasta.hem.href till dess startsida.");
+    }
     if (Array.isArray(nav) && nav.length > 0) {
       throw new Error(
         "OpsAppShell: både \"fasta\" och \"nav\" är skickade. De är två modeller för samma rad: med fasta är toppraden Idag, Kalender, Hub och appens övriga sidor är MODULER (\"moduler\"), som bor i Hub. Skicka moduler i stället för nav.",
@@ -1356,6 +1379,7 @@ function OpsAppShellRitad({
       throw new Error("OpsAppShell: \"moduler\" utan \"fasta\". Moduler visas i Hub, och Hub finns bara i den nya modellen. Skicka fasta, eller behåll nav.");
     }
   }
+  const harHemflik = harFasta && Boolean(fasta.hem);
   const fastaPoster = harFasta ? byggFasta(fasta, moduler ?? [], sprak) : [];
   const navLista = harFasta ? fastaPoster : /** @type {import("../lib/nav.js").NavPost[]} */ (nav);
   // ⛔ Kastar hellre än att rendera en rad som tyst tappar destinationer:
@@ -1374,8 +1398,8 @@ function OpsAppShellRitad({
   // Standardvärdet HÄRLEDS och står inte i signaturen. En app som säger
   // `maxTopNav={2}` har sagt allt som behövs, och ska inte behöva känna till
   // ett andra tal för att slippa ett undantag.
-  // ⛔ MED `fasta` FINNS INGET TAK: tre poster får alltid plats (Hub bär resten).
-  const smaltTak = harFasta ? 3 : (maxTopNavSmal ?? Math.min(3, maxTopNav));
+  // ⛔ MED `fasta` FINNS INGET TAK: tre poster, fyra med Hem, får alltid plats (Hub bär resten).
+  const smaltTak = harFasta ? fastaPoster.length : (maxTopNavSmal ?? Math.min(3, maxTopNav));
   const apparHref = apparArk ? (apparArk.href ?? (harFasta ? fasta.hub.href : "")) : "";
   if (apparArk !== undefined) {
     if (!apparArk || typeof apparArk !== "object" || Array.isArray(apparArk)) {
@@ -2098,9 +2122,11 @@ function OpsAppShellRitad({
   // så villkoret är oförändrat med flit: översiktsläget får samma fördelning mellan huvud och Meny som förut.
   // (0.227.0) Också med `grupper.hem` ensam: då står huset där och går till gruppens start.
   // ⛔ #727: huset står alltid i huvudet när appen ger `grupper`, och tar då alltid en plats.
-  const harHemikon = Boolean(grupper) && !grupper?.oversikt?.aktiv;
+  // ⛔ cllp/lifehub.app#1743: med Hem som flik finns inget hus, och platsen är åtgärdernas igen.
+  const harHemikon = !harHemflik && Boolean(grupper) && !grupper?.oversikt?.aktiv;
   const atgSmal = harHemikon ? ATGARDER_SMAL_HEM : ATGARDER_SMAL;
-  const atgSurf = harHemikon ? ATGARDER_SURF_HEM : ATGARDER_SURF;
+  // ⛔ cllp/lifehub.app#1743: på surfplatta tar fliken Hem den plats huset tog, så budgeten är densamma som med huset.
+  const atgSurf = harHemikon || (harHemflik && grupper) ? ATGARDER_SURF_HEM : ATGARDER_SURF;
   const flyttbara = (flytandeNavigering ? [] : atgardsLista).filter((a, i) => i >= atgSmal && a.type === OpsIconLink && !stannarIHuvudet(a));
   /** @type {import("../lib/nav.js").NavPost[]} */
   const flyttadeRader = flyttbara.map((a) => {
@@ -2633,7 +2659,8 @@ function OpsAppShellRitad({
    *      Huset står kvar, markerat som platsen man är på, och ett tryck gör ingenting. Förut ritades det inte alls där, och ett hus som
    *      försvinner när man kommer hem får en att undra vart det tog vägen (0.144.0, CP 2026-10-25: "huset ska stå kvar och lysa").
    */
-  const hemKnapp = !grupper ? null : iOversikt && grupper.oversikt ? (
+  // ⛔ cllp/lifehub.app#1743: MED `fasta.hem` INGET HUS. Hem är en flik, på ett enda ställe per skärm.
+  const hemKnapp = !grupper || harHemflik ? null : iOversikt && grupper.oversikt ? (
     <HemKnapp etikett={oversiktEtikett} onValj={grupper.oversikt.onValj} markerad />
   ) : gruppHem ? (
     <HemKnapp etikett={gruppHemEtikett} onValj={gruppHem.onValj} />
@@ -2666,6 +2693,7 @@ function OpsAppShellRitad({
     : onNavigate;
   const aktivGrupp = grupper && !iOversikt ? grupper.lista.find((g) => g.id === grupper.aktiv) : undefined;
   const gruppUndertext = aktivGrupp ? text(aktivGrupp.namn, grupperSprak).toLocaleUpperCase(grupperSprak) : undefined;
+  const markesHref = harFasta && fasta.hem ? fasta.hem.href : "/";
   const panelProp = grupper ? { panelInfalld: Boolean(grupper.infalld) } : {};
   // ⛔ 0.52.0: MED `hubbar` HETER MÄRKET DEN AKTIVA HUBBEN ("MY HUB"), om appen inte satt `brand`. Märket och listan säger då
   // samma sak om var man är, ur en och samma uppgift.
@@ -2789,7 +2817,7 @@ function OpsAppShellRitad({
   // ResizeObserver hade gett samma utseende och tre nya problem: ett hopp
   // första renderingen, en rad som inte finns i markup förrän JS kört, och ett
   // test som måste låtsas ha en layout. CSS vet redan hur bred skärmen är.
-  // ⛔ MED `fasta` ÄR ALLA TRE I RADEN OCH INGET LIGGER I MENYN. Hub bär det som
+  // ⛔ MED `fasta` ÄR ALLA I RADEN OCH INGET LIGGER I MENYN. Hub bär det som
   // annars hade blivit överflöd. Utan `fasta` är raden och överflödet som förut.
   const inRow = harFasta ? navLista : navLista.slice(0, maxTopNav);
   const inMenu = harFasta ? [] : navLista.slice(smaltTak);
@@ -2873,12 +2901,12 @@ function OpsAppShellRitad({
   if (menuExtras) rotAvdelningar.push({ key: "extras", innehall: <div className="flex items-center gap-0.5 px-1 py-0.5">{menuExtras}</div> });
   if (meny) rotAvdelningar.push(...menyFot({ onLoggaUt: meny.onLoggaUt, loggaUtEtikett: meny.loggaUtEtikett, loggarUtEtikett: meny.loggarUtEtikett, appVersion: meny.appVersion, kor }));
 
-  // ⛔ BOTTENRADENS TRE FASTA POSTER, med Hubs barn PLATTA. `OpsBottomNav` validerar
+  // ⛔ BOTTENRADENS FASTA POSTER, med Hubs barn PLATTA. `OpsBottomNav` validerar
   // `nav` med EN nivå barn, och Hub bär moduler som själva har barn. Raden ritar
   // aldrig barnen (de finns i Hub), men `entryActive` läser dem: därför platta
   // ut dem hit, så Hub lyser även när man står på en moduls undersida.
   const bottenNav = harFasta
-    ? navLista.map((p, i) => (i === 2 ? { ...p, children: (moduler ?? []).flatMap((m) => [{ href: m.href, label: m.label }, ...(m.children ?? [])]) } : p))
+    ? navLista.map((p, i) => (i === navLista.length - 1 ? { ...p, children: (moduler ?? []).flatMap((m) => [{ href: m.href, label: m.label }, ...(m.children ?? [])]) } : p))
     : navLista;
 
   // ⛔ 0.184.0: SNABBMENYNS VAL UR SAMMA FRÅGOR SOM ARKET. Fyra rader, och bara när mottagaren finns.
@@ -3019,8 +3047,10 @@ function OpsAppShellRitad({
                 `check-skalyta` 6b. ⛔ 0.87.0 (#262): med `grupper` väntar ordmärket till `lg`, där panelen finns och
                 180 px ryms. Mellan `md` och `lg` tog märket plus växlare med namn den plats flikarna behöver. */}
             <a
-              href="/"
-              onClick={(e) => onActivate("/", e)}
+              // ⛔ cllp/lifehub.app#1743: med Hem som flik leder märket dit fliken gör, till gruppen man står i. "/" är den egna gruppens start,
+              // och ett tryck på märket hade då bytt grupp utan att säga det.
+              href={markesHref}
+              onClick={(e) => onActivate(markesHref, e)}
               className={cx(
                 "shrink-0 rounded-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 iOversikt
@@ -3089,6 +3119,7 @@ function OpsAppShellRitad({
                 onActivate={onActivate}
                 badgeText={badgeText}
                 submenuLabel={submenuLabel}
+                fyra={harHemflik}
                 arkKnapp={apparArk && (!snabbmenyer || flytandeNavigering) && s.href === apparHref ? { oppen: arkOppen, onOppen: setArkOppen } : null}
                 alla={harFasta && s.href === fasta.hub.href ? { etikett: ordet(ORD_OPSAPPARARK, "allaAppar", sprak), href: fasta.hub.href } : null}
                 classes={cx(
@@ -3473,6 +3504,7 @@ function OpsAppShellRitad({
         flytande={flytandeNavigering}
         utanMeny={flytandeNavigering}
         nav={bottenNav}
+        antalFlikar={harHemflik ? bottenNav.length : undefined}
         moreNav={flytandeNavigering ? [] : [...(harFasta ? [] : navLista.slice(Math.min(smaltTak, primaryAction ? 3 : 4))), ...(meny ? [] : flyttadeRader)]}
         activeHref={activeHref}
         // ⛔ cllp/lifehub.app#1351: ett tryck på Idag eller Kalender medan Verktyg-kortet är öppet går dit OCH stänger kortet.

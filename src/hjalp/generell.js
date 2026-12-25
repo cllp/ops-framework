@@ -82,10 +82,14 @@ Those are two questions. A page that tries to answer both answers one of them wo
         {
           sv: `Bottenraden på telefonen (och menyn på större skärm) tar dig till Idag, kalender, inkorg, verktyg och mer.
 
+Står **Hem** först i raden är det startsidan för gruppen du är i. Byter du grupp följer Hem med dit.
+
 **Verktyg** öppnar gruppens installerade verktyg. Ett verktyg du inte installerat syns inte där, och har ingen hjälp heller.
 
 Plusknappen (**Ny**) skapar något: ett ärende, en anteckning, en inspelning eller det verktygen erbjuder.`,
           en: `The bar at the bottom of the phone (and the menu on a larger screen) takes you to Today, the calendar, the inbox, tools and more.
+
+If **Home** is first in the bar, it is the start page of the group you are in. When you switch groups, Home follows you there.
 
 **Tools** opens the group's installed tools. A tool you have not installed does not show up there, and has no help either.
 

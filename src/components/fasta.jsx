@@ -1,9 +1,9 @@
-import { HubIkon, IdagIkon, KalenderIkon } from "./icons.jsx";
+import { HubIkon, HusIkon, IdagIkon, KalenderIkon } from "./icons.jsx";
 import { validateLangtryck, validateNav, validateSkapaNyckel } from "../lib/nav.js";
 import { text } from "../lib/sprak.js";
 
 /**
- * De tre FASTA posterna i skalets navigering: Idag, Kalender, Hub (0.30.0, #173).
+ * De FASTA posterna i skalets navigering: Idag, Kalender, Hub (0.30.0, #173), och Hem först när appen ger den (cllp/lifehub.app#1743).
  *
  * ══ ⛔ VARFÖR RAMVERKET ÄGER ORDNING, NAMN OCH IKONER ═══════════════════════
  *
@@ -20,10 +20,17 @@ import { text } from "../lib/sprak.js";
  * ⛔ HUB ÄR EN POST MED BARN, OCH BARNEN ÄR MODULERNA. Toppraden ritar den som
  * vilken post med undermeny som helst (etikett som länk, chevron som knapp,
  * se `RowEntry`), så ingen ny mekanik behövs för att nå modulerna från en dator.
+ *
+ * ══ ⛔ HEM ÄR DEN FÖRSTA FLIKEN, OCH DEN ÄR FRIVILLIG (cllp/lifehub.app#1743) ═══════════════════════════════════════════
+ *
+ * CP godkände skissen: Hem, Idag, Kalender, Verktyg. Hem är startsidan för gruppen man står i. Appen räknar ut adressen (`fasta.hem.href`) och
+ * byter den när gruppen byts; ramverket vet aldrig var starten ligger. Med `fasta.hem` ritas inget hus i huvudet: Hem finns på ett ställe per
+ * skärm. En app som inte ger `fasta.hem` har exakt de tre den hade, och huset kvar. Därför krävs de tre andra alltid och Hem aldrig.
  */
 
 /** Namnen är ramverkets och på båda språken. */
 export const FASTA_NAMN = /** @type {const} */ ({
+  hem: { sv: "Hem", en: "Home" },
   idag: { sv: "Idag", en: "Today" },
   kalender: { sv: "Kalender", en: "Calendar" },
   // ⛔ "Appar", INTE "Hub" (CP 2026-10-03): "Moduler som vi kallar det idag är egentligen appar som man installerar."
@@ -35,8 +42,16 @@ export const FASTA_NAMN = /** @type {const} */ ({
   hub: { sv: "Verktyg", en: "Tools" },
 });
 
-/** Ordningen är ramverkets och går inte att ändra. */
-export const FASTA_ORDNING = /** @type {const} */ (["idag", "kalender", "hub"]);
+/** Ordningen är ramverkets och går inte att ändra. Hem ritas bara när appen ger `fasta.hem` (`fastaNycklar`). */
+export const FASTA_ORDNING = /** @type {const} */ (["hem", "idag", "kalender", "hub"]);
+
+/** @typedef {(typeof FASTA_ORDNING)[number]} FastNyckel */
+
+/**
+ * De poster appen har, i ramverkets ordning: alla utom Hem krävs, och Hem är med när den ges.
+ * @param {any} fasta @returns {FastNyckel[]}
+ */
+const fastaNycklar = (fasta) => FASTA_ORDNING.filter((n) => n !== "hem" || fasta.hem !== undefined);
 
 /**
  * Vad ett långtryck på en fast post skapar när appen inte sagt något (0.103.0). CP 2026-10-14: "håller man inne knappen på kalender
@@ -44,13 +59,14 @@ export const FASTA_ORDNING = /** @type {const} */ (["idag", "kalender", "hub"]);
  * ⛔ Idag och Appar har ingen: vad Idag skapar är inte givet, och "Skapa app" är appens registrering, inte ramverkets. Appen sätter
  * `fasta.hub.skapa` till den nyckeln. Ett `null` stänger av genvägen.
  */
-export const FASTA_SKAPA = /** @type {const} */ ({ idag: null, kalender: "handelse", hub: null });
+export const FASTA_SKAPA = /** @type {const} */ ({ hem: null, idag: null, kalender: "handelse", hub: null });
 
 /**
  * ⛔ `langtryck` PÅ EN FAST POST (cllp/ops-framework#685). CP 2026-12-04 00.30: "alla ikoner får långpress actions. Även idag skall ha en
  * långpress action." Förslaget i ärendet, som gäller tills CP säger annat:
  *
  *   | Ikon     | Långtryck                                   | Vem äger det                                             |
+ *   | Hem      | Inget förval (cllp/lifehub.app#1743)        | Appen: `fasta.hem.langtryck`                             |
  *   | Idag     | Snabbval: Idag, Kommande och Dagen          | Appen: `fasta.idag.langtryck`                            |
  *   | Kalender | Ny händelse                                 | Ramverket, sedan 0.103.0 (`FASTA_SKAPA.kalender`)         |
  *   | Verktyg  | De tre senast använda verktygen             | Appen: `fasta.hub.langtryck` (bara appen vet vad som använts) |
@@ -64,6 +80,10 @@ export const FASTA_SKAPA = /** @type {const} */ ({ idag: null, kalender: "handel
  * 0 eller utelämnad ritar inget märke.
  *
  * @typedef {object} FastaKonfiguration
+ * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null, badge?: number }} [hem] (cllp/lifehub.app#1743)
+ *   Gruppens startsida, den första fliken. `href` är adressen till starten för gruppen personen står i, och appen byter den när gruppen byts. Fliken
+ *   är vald när `activeHref` är samma adress. ⛔ Adressen får inte vara samma som någon av de andra tre: då är två flikar valda på en gång. Utelämnad:
+ *   ingen flik Hem, och huset i huvudet som förut. Given ritas inget hus, och `grupper.hem` och `grupper.oversikt` behövs inte.
  * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null, badge?: number }} idag
  * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null, badge?: number }} kalender `skapa` förval "handelse" (`FASTA_SKAPA`).
  * @property {{ href: string, skapa?: string | null, langtryck?: import("../lib/nav.js").Langtrycket | null, badge?: number }} hub
@@ -75,10 +95,11 @@ export const FASTA_SKAPA = /** @type {const} */ ({ idag: null, kalender: "handel
  */
 export function validateFasta(fasta, vem) {
   if (!fasta || typeof fasta !== "object") {
-    throw new Error(`${vem}: fasta måste vara ett objekt { idag: { href }, kalender: { href }, hub: { href } }.`);
+    throw new Error(`${vem}: fasta måste vara ett objekt { idag: { href }, kalender: { href }, hub: { href } }, och hem: { href } om appen har en startsida per grupp.`);
   }
-  for (const nyckel of FASTA_ORDNING) {
+  for (const nyckel of fastaNycklar(fasta)) {
     if (!fasta[nyckel] || typeof fasta[nyckel].href !== "string" || fasta[nyckel].href === "") {
+      if (nyckel === "hem") throw new Error(`${vem}: fasta.hem.href saknas. Hem leder till startsidan för gruppen personen står i. Utelämna fasta.hem om appen inte har någon.`);
       throw new Error(`${vem}: fasta.${nyckel}.href saknas. De tre fasta posterna är Idag, Kalender och Hub, och alla tre måste veta vart de leder. Ordning, namn och ikon äger ramverket.`);
     }
     validateSkapaNyckel(fasta[nyckel].skapa, vem, `fasta.${nyckel}`);
@@ -91,7 +112,7 @@ export function validateFasta(fasta, vem) {
 }
 
 /**
- * De tre posterna som `NavPost`, med Hub bärande modulerna som barn.
+ * De fasta posterna som `NavPost`, Hem först när den ges, med Hub sist och bärande modulerna som barn.
  * @param {FastaKonfiguration} fasta
  * @param {import("../lib/nav.js").NavPost[]} moduler
  * @param {string} sprak
@@ -99,16 +120,21 @@ export function validateFasta(fasta, vem) {
  */
 export function byggFasta(fasta, moduler, sprak) {
   validateNav(moduler, "OpsAppShell: moduler");
-  /** @param {"idag" | "kalender" | "hub"} n */
+  /** @param {FastNyckel} n */
   const skapa = (n) => {
     // ⛔ #685: ett eget långtryck tar förvalets plats. Annars hade Kalender burit både Ny händelse och appens långtryck.
-    if (fasta[n].langtryck) return { langtryck: fasta[n].langtryck };
-    const s = fasta[n].skapa === undefined ? FASTA_SKAPA[n] : fasta[n].skapa;
+    const post = fasta[n];
+    if (post?.langtryck) return { langtryck: post.langtryck };
+    const s = post?.skapa === undefined ? FASTA_SKAPA[n] : post.skapa;
     return s ? { skapa: s } : {};
   };
-  /** @param {"idag" | "kalender" | "hub"} n */
-  const marke = (n) => (typeof fasta[n].badge === "number" && fasta[n].badge > 0 ? { badge: fasta[n].badge } : {});
+  /** @param {FastNyckel} n */
+  const marke = (n) => {
+    const antal = fasta[n]?.badge;
+    return typeof antal === "number" && antal > 0 ? { badge: antal } : {};
+  };
   return [
+    ...(fasta.hem ? [{ href: fasta.hem.href, label: text(FASTA_NAMN.hem, sprak), icon: <HusIkon />, ...skapa("hem"), ...marke("hem") }] : []),
     { href: fasta.idag.href, label: text(FASTA_NAMN.idag, sprak), icon: <IdagIkon />, ...skapa("idag"), ...marke("idag") },
     { href: fasta.kalender.href, label: text(FASTA_NAMN.kalender, sprak), icon: <KalenderIkon />, ...skapa("kalender"), ...marke("kalender") },
     // ⛔ Barnen är modulerna, med sina egna barn (en nivå) i sin tur. `validateNav`

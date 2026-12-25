@@ -63,7 +63,8 @@ const ORD_OPSGRUPPSIDA = {
  * @param {(a: import("../lib/gruppmedlemmar.js").Gruppagent) => ReadonlyArray<import("./OpsAtgardsblad.jsx").Atgard>} [props.agentAtgarder] Appens åtgärder per agent, till exempel Ta bort ur gruppen. Samma meny som Skriv till, aldrig en separat rad.
  * @param {(id: string) => void} [props.onSkrivTillAgent] Menyvalet Skriv till öppnar ett privat samtal med agenten. Utelämnad: inget sådant menyval.
  * @param {ReadonlyArray<{ icon: import("react").ReactNode, label: string, onClick: () => void }>} [props.snabbval] Appens egna genvägar, max tre per rad.
- * @param {() => void} [props.onTillbaka] Utelämnad: ingen tillbaka-rad.
+ * @param {() => void} [props.onTillbaka] Utelämnad: ingen tillbaka-rad. ⛔ Given är sidan en undersida på telefon: skalets smala rad med pil, ingen bottenrad.
+ *   Utelämna den på gruppens startsida, dit fliken Hem leder (`fasta.hem`, cllp/lifehub.app#1743): där ligger huvudmenyn kvar, och det finns inget att gå tillbaka till.
  * @param {() => void} [props.onRedigera] Ritar Redigera-knappen, men bara för `roll` agare eller admin.
  * @param {(id: string) => void} [props.onVisaMedlem] Gör medlemsraden till en knapp. Utelämnad: raden är text.
  * @param {string} [props.agenterHref] (0.90.0) Länk till modulen Agenter. Med den ritas ingen strömbrytare: inställningarna bor i modulen.
