@@ -77,7 +77,7 @@
     "check:kontrollyta": "node scripts/check-kontrollyta.mjs",
     "check:hemikon": "node scripts/hemikon-montage.mjs --bara-matt",
     "check:huvudmeny": "node scripts/huvudmeny-matt.mjs && node scripts/huvudmeny-matt.mjs --bevisa",
-    "check:linjering": "node scripts/check-linjering.mjs",
+    "check:linjering": "node scripts/check-linjering.mjs && node scripts/medlemslista-linje-1552.mjs",
     "check:typografimatning": "node scripts/check-typografimatning.mjs && node scripts/check-typografimatning.mjs --bevisa",
     "check:textstorlek": "node scripts/check-textstorlek.mjs && node scripts/check-textstorlek.mjs --bevisa && node scripts/textstorlek-montage.mjs --vakt",
     "check:brand": "node scripts/check-brand.mjs && node scripts/check-brand.mjs --bevisa",
