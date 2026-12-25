@@ -246,7 +246,7 @@ describe("detaljläget i chattarna (#1473)", () => {
     </Skal>
   );
 
-  it("det privata samtalet med en agent: ett öppet ämne är en detalj med arkivera och sök, och pilen går till agentens lista", async () => {
+  it("det privata samtalet med en agent: ett öppet ämne är en detalj med sök och Mer, Arkivera står i Mer (#1742), och pilen går till agentens lista", async () => {
     matchMedia(true);
     const { s, moms } = await underlag();
     const onValj = vi.fn();
@@ -254,9 +254,12 @@ describe("detaljläget i chattarna (#1473)", () => {
     const rad = await raden();
     await waitFor(() => expect(within(/** @type {HTMLElement} */ (detaljrad())).getByText("Momsen för augusti")).toBeTruthy());
     expect(within(rad).getByText(/Hugo, /)).toBeTruthy();
-    expect(within(rad).getByRole("button", { name: "Arkivera" })).toBeTruthy();
     expect(within(rad).getByRole("button", { name: "Sök i samtalet" })).toBeTruthy();
     expect(bottenrad()).toBeNull();
+    fireEvent.click(within(rad).getByRole("button", { name: "Mer" }));
+    expect(await screen.findByRole("menuitem", { name: "Arkivera" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     // Ingen egen rubrikrad och ingen egen "Tillbaka till agenten": skalets rad har tagit över.
     expect(document.querySelector("[data-ops-samtal] header")).toBeNull();
     expect(document.querySelector("[data-tillbaka-agent]")).toBeNull();
@@ -339,7 +342,7 @@ describe("detaljläget i chattarna (#1473)", () => {
     expect(bottenrad()).not.toBeNull();
   });
 
-  it("gruppchatten är en detalj med sök och information", async () => {
+  it("gruppchatten är en detalj med sök, och information står direkt i raden när Mer inte hade haft något annat (#1742)", async () => {
     matchMedia(true);
     const { s, g } = await underlag();
     render(chatt(s, { valt: g.id }));
