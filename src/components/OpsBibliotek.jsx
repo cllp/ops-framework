@@ -75,7 +75,8 @@ import { useOpsDetaljlage } from "./detaljlage.js";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 import { ModulLageKnapp, OpsModulRam, kravRam } from "./OpsModulRam.jsx";
 import { OpsView } from "./OpsView.jsx";
-import { NyPlatsFormular, NyPlatsRad, ORD_BIBLIOTEKPLATSER, PlatsInstallningar, PlatsMeny } from "./BibliotekPlatser.jsx";
+import { RadMeny } from "./useRadMeny.jsx";
+import { NyPlatsFormular, NyPlatsRad, ORD_BIBLIOTEKPLATSER, PlatsInstallningar, PlatsMeny, usePlatsAtgarder } from "./BibliotekPlatser.jsx";
 import { PLATSER_UTAN_SOK } from "../lib/platser.js";
 import { OpsVantar } from "./OpsVantar.jsx";
 
@@ -1660,6 +1661,27 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   // på en annan plats är inte samma urval, och ett filter som bara gäller halva sidan hade sett ut som att det gällde allt.
   const andraLage = useSokAndraPlatser(sokAndraPlatser, !inbaddad && valda.length === 0 ? sok.trim() : "", plats ?? "");
   const andraTraffar = andraLage?.lage === "klar" ? andraLage.traffar.filter((t) => traffIFlik(t, aktivFlik, stjarnMangd)) : [];
+  const platserIVaxlaren = [...platser, ...nyligen.filter((n) => !platser.some((p) => p.id === n.id))];
+  const bytPlats = (/** @type {string} */ v) => {
+    setValdaTaggar([]);
+    setStatus("");
+    setAngraFlytt(null);
+    setImportBesked("");
+    if (typeof onPlats === "function") onPlats(v);
+  };
+  // Långtrycket på en plats i väljaren och panelen (lifehub.app#1340): samma poster som ⋮.
+  const platsAtgarder = usePlatsAtgarder({
+    egna: egnaPlatser,
+    jag,
+    sprak,
+    onNavigate,
+    onArkiverad: (p) => {
+      // Den arkiverade platsen ligger inte kvar i växlaren: står man i den går man till den första som finns.
+      if (p.plats !== plats) return;
+      const annan = platserIVaxlaren.find((x) => x.id !== plats);
+      if (annan) bytPlats(annan.id);
+    },
+  });
   const installningar = Boolean(ram && modul && arInstallningslage(/** @type {string} */ (activeHref)));
   if (installningar && modul) {
     // ⛔ PLATSERNA UNDER KUGGHJULET (0.155.0): avsnittet Platser står först i "Egna inställningar", före appens egen slot. Utan `egnaPlatser` är `ram` som förut.
@@ -1671,15 +1693,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
     );
   }
   const visaKnapp = Boolean(ram && ram.farAndra);
-  const platserIVaxlaren = [...platser, ...nyligen.filter((n) => !platser.some((p) => p.id === n.id))];
   const kanSkapaPlats = Boolean(egnaPlatser && typeof egnaPlatser.onNy === "function" && jag && (jag.status === undefined || jag.status === "aktiv"));
-  const bytPlats = (/** @type {string} */ v) => {
-    setValdaTaggar([]);
-    setStatus("");
-    setAngraFlytt(null);
-    setImportBesked("");
-    if (typeof onPlats === "function") onPlats(v);
-  };
   /** Raden Ny plats och dess formulär, för väljaren och för panelen (0.266.0). */
   const nyPlats = kanSkapaPlats && egnaPlatser
     ? {
@@ -1701,6 +1715,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
         plats={plats}
         onPlats={bytPlats}
         ny={nyPlats}
+        platsPoster={platsAtgarder.poster}
       />
     ) : null;
   // ⛔ PANELEN FINNS BARA FRÅN `lg` (1024 px, `storSkarm`): under den är väljaren som förut, och knappen ritas inte.
@@ -2012,6 +2027,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
         {/* (0.209.0, #706) Beskedet efter att en .md lagts in: i listan och i detaljen, eftersom appen kan öppna den nya posten direkt. Står tills nästa import eller ett byte av plats. */}
         {importBesked ? <p role="status" data-bibliotek-import-besked="" className="m-0 text-etikett text-ink-secondary wrap-anywhere">{importBesked}</p> : null}
         {markerFel ? <p role="alert" data-bibliotek-markerfel="">{markerFel}</p> : null}
+        {platsAtgarder.dialoger}
         {ljus ? (
           <div role="dialog" aria-label={lord("forhandsvisning")} data-bibliotek-ljus="" className="flex flex-col gap-2">
             <img src={ljus} alt="" />
@@ -2031,6 +2047,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
           visaTips={kanDra}
           ny={nyPlats}
           sprak={sprak === "en" ? "en" : "sv"}
+          platsPoster={platsAtgarder.poster}
         />
       ) : null}
       </div>
@@ -2617,7 +2634,7 @@ function useMedia(fraga) {
  *
  * @param {{ platser: readonly { id: string, namn: string }[], plats: string, onPlats: (id: string) => void, onStang: () => void, drar: { id: string } | null, over: string | null, skalFor: (id: string) => string | null, visaTips: boolean, sprak: "sv" | "en", ny?: { befintliga: ReadonlyArray<{ id: string, namn: string }>, onNy: NonNullable<import("./BibliotekPlatser.jsx").EgnaPlatser["onNy"]>, onKlar?: (svar: any) => void } | null }} props
  */
-function Platspanel({ platser, plats, onPlats, onStang, drar, over, skalFor, visaTips, sprak, ny = null }) {
+function Platspanel({ platser, plats, onPlats, onStang, drar, over, skalFor, visaTips, sprak, ny = null, platsPoster = null }) {
   const o = (/** @type {keyof typeof ORD_BIBLIOTEKLISTA} */ k) => ordet(ORD_BIBLIOTEKLISTA, k, sprak);
   const [skapar, setSkapar] = useState(false);
   return (
@@ -2641,8 +2658,11 @@ function Platspanel({ platser, plats, onPlats, onStang, drar, over, skalFor, vis
           const aktuell = p.id === plats;
           return (
             <li key={p.id}>
+              <RadMeny namn={p.namn} poster={platsPoster?.(p.id) ?? []}>
+                {(rad) => (
               <button
                 type="button"
+                {...rad.props}
                 data-platspanel-plats={p.id}
                 // ⛔ MÅLET FÖR GREPPET (`useKortdragning`): kroken läser platsen under pekaren här. Som tavlans kolumner: streckad ram där raden får släppas, hel ram och fylld
                 // yta under pekaren.
@@ -2658,11 +2678,14 @@ function Platspanel({ platser, plats, onPlats, onStang, drar, over, skalFor, vis
                   radKlass({ stor: true, vald: aktuell }),
                   tillats && (over === p.id ? "bg-accent-subtle text-ink outline-2 outline-accent" : "outline-1 outline-dashed outline-accent"),
                   dampad && "opacity-50",
+                  rad.klass,
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{p.namn}</span>
                 {aktuell ? <Check size={16} aria-hidden="true" className="shrink-0 text-accent" /> : null}
               </button>
+                )}
+              </RadMeny>
             </li>
           );
         })}
@@ -2698,9 +2721,9 @@ function Platspanel({ platser, plats, onPlats, onStang, drar, over, skalFor, vis
  * `GruppvalIkon` (`IKON_FOR.gruppval`), och den står efter namnet som i varje annan väljare där pilen säger "välj en annan".
  *
  * @param {{ platser: readonly { id: string, namn: string }[], plats: string, onPlats: (id: string) => void, ny?: { befintliga: ReadonlyArray<{ id: string, namn: string }>, onNy: NonNullable<import("./BibliotekPlatser.jsx").EgnaPlatser["onNy"]>, onKlar?: (svar: any) => void } | null }} props
- *   `ny` (0.155.0) ritar raden "Ny plats" sist i listan. Över `PLATSER_UTAN_SOK` rader får listan ett sökfält.
+ *   `ny` (0.155.0) ritar raden "Ny plats" sist i listan. Över `PLATSER_UTAN_SOK` rader får listan ett sökfält. `platsPoster` (lifehub.app#1340) ger långtryckets poster för en plats.
  */
-export function PlatsValjare({ platser, plats, onPlats, ny = null }) {
+export function PlatsValjare({ platser, plats, onPlats, ny = null, platsPoster = null }) {
   const sprak = useOpsSprak();
   const t = (/** @type {keyof typeof ORD_BIBLIOTEKPLATSER} */ nyckel) => ordet(ORD_BIBLIOTEKPLATSER, nyckel, sprak);
   const [oppen, setOppen] = useState(false);
@@ -2756,20 +2779,25 @@ export function PlatsValjare({ platser, plats, onPlats, ny = null }) {
                 ) : null}
                 <div role="menu" aria-label={listord("vilketBibliotek", sprak)} onKeyDown={menyPilar}>
                   {synliga.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={p.id === plats}
-                      onClick={() => {
-                        setOppen(false);
-                        if (p.id !== plats) onPlats(p.id);
-                      }}
-                      className={radKlass({ stor: true })}
-                    >
-                      <span className="min-w-0 flex-1 truncate">{p.namn}</span>
-                      {p.id === plats ? <Check size={16} aria-hidden="true" className="shrink-0 text-accent" /> : null}
-                    </button>
+                    // ⛔ HÅLL IN PLATSEN FÖR SAMMA VAL SOM ⋮ (lifehub.app#1340). Valet stänger listan först, så att en dialog inte öppnas ovanpå den.
+                    <RadMeny key={p.id} namn={p.namn} poster={(platsPoster?.(p.id) ?? []).map((a) => ({ ...a, onValj: () => { setOppen(false); a.onValj(); } }))}>
+                      {(rad) => (
+                        <button
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={p.id === plats}
+                          {...rad.props}
+                          onClick={() => {
+                            setOppen(false);
+                            if (p.id !== plats) onPlats(p.id);
+                          }}
+                          className={cx(radKlass({ stor: true }), rad.klass)}
+                        >
+                          <span className="min-w-0 flex-1 truncate">{p.namn}</span>
+                          {p.id === plats ? <Check size={16} aria-hidden="true" className="shrink-0 text-accent" /> : null}
+                        </button>
+                      )}
+                    </RadMeny>
                   ))}
                   {synliga.length === 0 ? <p role="status" className="m-0 px-3 py-2 text-meta text-ink-muted">{t("ingenTraff")}</p> : null}
                   {ny ? <NyPlatsRad sprak={sprak} onValj={() => setLage("ny")} /> : null}
