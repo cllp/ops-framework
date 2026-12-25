@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.352.0
+
+- Kommentarer och omröstningar: ett program (en API-nyckel) ritas med appens nyckelbild, utan agentens antenn och AI-märke och aldrig med initialer. Appen säger det med agentFor(uid): { program: true, bild }. Del av cllp/lifehub.app#1437.
+
+- Processen i ändra-läget: "är borttaget" sägs och fokus flyttas först när steget faktiskt är borta, så att ett Avbryt i appens fråga inte längre läses upp som ett borttag. Del av cllp/lifehub.app#1721.
+
 ## 0.351.0
 
 - Filer på en händelse och ett ärende: meningen under "Inga filer än." är på engelska för den som valt engelska. Svenska texter är oförändrade. Del av cllp/lifehub.app#1457.
