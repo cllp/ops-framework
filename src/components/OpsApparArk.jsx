@@ -10,6 +10,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { medKarna } from "../lib/karna.js";
 import { PERSONLIGA_VERKTYG_TAK, PersonligaVerktygForm, validatePersonligaVerktyg } from "./PersonligaVerktyg.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useHelaNamn } from "./useHelaNamn.js";
 import { LANGTRYCK_KLASS, LANGTRYCK_SYNS, useLangtryck } from "./useLangtryck.js";
 import { OpsCountBadge } from "./counter.jsx";
 import { useVerktygGenvag } from "./OpsSkapaGenvag.jsx";
@@ -113,6 +114,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
     throw new Error("OpsApparArk: allaHref krävs, hubbsidans adress. Sista rutan ska öppna Appar-sidan som redan finns.");
   }
   const sprak = useOpsSprak();
+  const helaNamn = useHelaNamn();
   const t = (/** @type {keyof typeof ORD_OPSAPPARARK} */ nyckel) => ordet(ORD_OPSAPPARARK, nyckel, sprak);
   const [anpassar, setAnpassar] = useState(false);
   const [ordnar, setOrdnar] = useState(false);
@@ -384,8 +386,8 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
             // ovanför skärmens kant. Kapselns överkant är `--safe-bottom + --bottom-nav-h - --bottom-nav-lyft / 2` från underkanten och luften under
             // den `--safe-bottom + --bottom-nav-lyft / 2`, så kortets underkant är summan. Ingen rak kant och inget band.
             flytande
-              ? "max-md:inset-x-[calc(1rem+var(--safe-left))] max-md:bottom-[calc(var(--bottom-nav-h)+2*var(--safe-bottom)+var(--spelrad-h,0px))] max-md:max-h-[min(24rem,60dvh)] max-md:rounded-card max-md:border max-md:border-line max-md:bg-surface max-md:shadow-lg md:border-line md:bg-surface md:shadow-lg"
-              : cx(radBehallare({ ark: true }), "inset-x-0 max-h-[min(24rem,70dvh)]", arkOvanforRad),
+              ? "max-md:inset-x-[calc(1rem+var(--safe-left))] max-md:bottom-[calc(var(--bottom-nav-h)+2*var(--safe-bottom)+var(--spelrad-h,0px))] max-md:max-h-[min(30rem,60dvh)] max-md:rounded-card max-md:border max-md:border-line max-md:bg-surface max-md:shadow-lg md:border-line md:bg-surface md:shadow-lg"
+              : cx(radBehallare({ ark: true }), "inset-x-0 max-h-[min(30rem,70dvh)]", arkOvanforRad),
             "md:inset-x-auto md:bottom-auto md:left-1/2 md:top-[calc(var(--safe-top)+var(--topbar-height)+0.5rem)] md:w-[28rem] md:max-w-[calc(100vw-2rem)] md:-translate-x-1/2 md:rounded-b-card md:border",
             !reducerad && "motion-safe:transition-transform motion-safe:duration-200",
           )}
@@ -420,6 +422,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
             {!grupp ? <OpsVantar text={t("hamtar")} /> : null}
             {grupp && visade.length === 0 ? <p data-appar-ark-tom="">{t("inga")}</p> : null}
             <ul
+              ref={helaNamn}
               aria-label={ordnar ? t("ordning") : t("lista")}
               role={ordnar ? "listbox" : "list"}
               className={cx("m-0 grid list-none grid-cols-4 gap-2 p-0", ordnar && "touch-none select-none")}
@@ -469,7 +472,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
                   <span aria-hidden="true" className={ikonLada()}>
                     <HubIkon size={24} />
                   </span>
-                  <span className="line-clamp-2 w-full">{t("allaAppar")}</span>
+                  <span data-verktygsnamn="" className="line-clamp-2 w-full">{t("allaAppar")}</span>
                 </a>
               </li>
             </ul>
@@ -529,7 +532,7 @@ function OrdnaRuta({ rad, sprak, flyttaEtikett, vansterEtikett, hogerEtikett, fo
         ))}
       </span>
       <Ikonruta ikon={rad.ikon} vicka />
-      <span className="line-clamp-2 w-full">{namn}</span>
+      <span data-verktygsnamn="" className="line-clamp-2 w-full">{namn}</span>
       <span className="flex w-full justify-center gap-1">
         <button
           type="button"
@@ -597,7 +600,7 @@ function ArkRuta({ rad, sprak, installningarEtikett, onOppna, onInstallningar, p
       className={direkt || meny.aktiv ? `${rutaKlass()} ${LANGTRYCK_KLASS} ${LANGTRYCK_SYNS}` : rutaKlass()}
     >
       <Ikonruta ikon={rad.ikon} />
-      <span className="line-clamp-2 w-full">{namn}</span>
+      <span data-verktygsnamn="" className="line-clamp-2 w-full">{namn}</span>
     </a>
     {meny.meny}
     </>
@@ -642,7 +645,7 @@ function VerktygArkRuta({ rad, post, sprak, badgeText, onOppna, poster }) {
       className={cx(rutaKlass(), "relative", genvag.klass, meny.aktiv && cx(meny.klass, LANGTRYCK_SYNS))}
     >
       <Ikonruta ikon={rad.ikon} />
-      <span className="line-clamp-2 w-full">{namn}</span>
+      <span data-verktygsnamn="" className="line-clamp-2 w-full">{namn}</span>
       {/* ⛔ MÄRKET STÅR SIST I LÄNKEN, så att länkens namn blir "Inkorg 3 nya" och inte "3 nya Inkorg" (källans ordning, som på sidan Verktyg).
           Det ritas på ikonrutans övre högra hörn: rutan är 48 px och centrerad, och `py-2` är dess överkant. */}
       {typeof post.badge === "number" && post.badge > 0 ? (
@@ -676,7 +679,7 @@ function arKrom(mal) {
 
 function rutaKlass() {
   return cx(
-    "flex min-h-11 w-full flex-col items-center gap-1 rounded-base px-1 py-2 text-center text-liten text-ink",
+    "flex min-h-11 w-full flex-col items-center gap-1 rounded-base py-2 text-center text-liten text-ink",
     "hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
   );
 }

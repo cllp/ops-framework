@@ -2812,6 +2812,43 @@ function ApparArkScen({ snabb = false } = {}) {
 
 
 /*
+ * cllp/lifehub.app#1748: tio riktiga verktygsnamn i arket, på gruppens sida, i snabbmenyn och i Meny. `verktygsnamn-<sv|en>-<ark|hubb|snabb>`.
+ */
+const VERKTYGSNAMN = [
+  ["Meddelanden", "Messages"], ["Bibliotek", "Library"], ["Datumomröstning", "Date poll"], ["Funktionsbrevlåda", "Shared mailbox"], ["Inventarier", "Inventory"],
+  ["Bokning", "Booking"], ["Ekonomi", "Finance"], ["Projekt", "Projects"], ["StreamHub", "StreamHub"], ["Teamwork", "Teamwork"],
+];
+function VerktygsnamnScen({ sprak, yta }) {
+  const bygg = Ops.defineModule;
+  if (!bygg || !Ops.OpsGruppHubb) return <p data-saknas="defineModule">defineModule saknas</p>;
+  // `ark4`: namnen i ärendets bild, utan långa sammansättningar.
+  const valda = yta === "ark4" ? VERKTYGSNAMN.filter(([sv]) => ["Meddelanden", "Bibliotek", "Ekonomi", "Teamwork"].includes(sv)) : VERKTYGSNAMN;
+  const moduler = valda.map(([sv, en], i) => {
+    const id = `v${i}`;
+    const ikon = <LayoutGrid size={24} />;
+    return bygg({ id, namn: { sv, en }, nav: [], routes: [], samlingar: [], kallor: {}, skapar: [], hubb: { ikon, rutt: `/${id}`, startsida: "start", delar: [{ id: "start", namn: { sv: "Start", en: "Start" }, ikon, rutt: `/${id}/start` }] } });
+  });
+  const grupp = { id: "g1", namn: { sv: "Gruppen", en: "The group" }, moduler: moduler.map((m) => m.id), huvudmeny: [] };
+  const Sprak = Ops.OpsSprakProvider;
+  return (
+    <Sprak sprak={sprak}>
+      <OpsAppShell
+        sprak={sprak}
+        fasta={{ idag: { href: "/" }, kalender: { href: "/kalender" }, hub: { href: "/hub" } }}
+        moduler={[]}
+        activeHref={yta === "hubb" ? "/hub" : "/"}
+        onNavigate={gaTill}
+        snabbmenyer={yta === "snabb"}
+        skapa={{ handelse: <p>Formulär</p> }}
+        apparArk={{ moduler, grupp, farAndra: true, onOrdning: () => {} }}
+      >
+        {yta === "hubb" ? <Ops.OpsGruppHubb grupp={grupp} moduler={moduler} sprak={sprak} installera={{ href: "/installera" }} /> : <p className="px-4">Sidans innehåll.</p>}
+      </OpsAppShell>
+    </Sprak>
+  );
+}
+
+/*
  * 0.106.0 (#386 skiva 1): Meddelanden är kärna. Gruppen har SPARATS UTAN den (som en grupp där ägaren avinstallerade den före
  * 0.106.0), och hubben och arket ska ändå rita den, och hubben ska inte erbjuda den som en app att installera. Avsnitt 47 (1).
  */
@@ -3572,6 +3609,7 @@ function Scen() {
   if (s === "apparark") return <ApparArkScen />;
   if (s === "verktygmeny") return <ApparArkScen snabb />;
   if (s === "karna") return <KarnaScen />;
+  if (s.startsWith("verktygsnamn-")) return <VerktygsnamnScen sprak={s.split("-")[1]} yta={s.split("-")[2]} />;
   if (s === "amnen") return <AmnesScen />;
   if (s === "chatt0106-en") return <EngelskScen />;
   if (s === "chatt0106-las") return <LasScen />;

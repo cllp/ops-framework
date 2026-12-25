@@ -1,4 +1,4 @@
-# Ger ut paketet som en packad tarboll på en GitHub-release, vid varje tagg.
+# Ger ut paketet som en packad tarboll på en GitHub-release, när en ny version läggs in i main, vid varje tagg och med knappen.
 #
 # ══ ⛔ VARFÖR EN RELEASE-TILLGÅNG OCH INTE ETT REGISTRY ═════════════════
 #
@@ -28,7 +28,7 @@
 # bort där.
 name: Publish
 
-# ══ ⛔ TVÅ VÄGAR IN, OCH DEN ANDRA FINNS AV ETT MÄTT SKÄL ═══════════════
+# ══ ⛔ TRE VÄGAR IN, OCH DE TVÅ SENARE FINNS AV MÄTTA SKÄL ═══════════════
 #
 # Taggvägen är den ursprungliga: någon med en terminal kör `git tag v0.23.1 &&
 # git push --tags`, och jobbet ger ut.
@@ -45,8 +45,17 @@ name: Publish
 #
 # Därför den här knappen. Den tar ingen indata alls: versionen läses ur
 # `package.json`, alltså ur den enda källa som ändå måste stämma.
+#
+# ⛔ OCH VERSIONEN I MAIN ÄR DEN TREDJE (cllp/lifehub.app#1756, CP 2026-12-25: "Ja, starta själv"). Ett agentkonto får varken trycka på knappen
+# eller pusha en tagg, så varje version väntade på att någon var vid datorn. Nu startar jobbet när `package.json` ändras i main. Är versionen redan
+# utgiven (ett beroende eller ett skript ändrades) slutar jobbet `version` där, grönt, och `publish` hoppas över. Taggen och knappen faller
+# fortfarande högt på en version som finns, för där bad någon om en ny.
 on:
   push:
+    # Taggar och grenar i samma `push`: GitHub kör när EN av dem träffar, och `paths` gäller aldrig en tagg.
+    branches: [main]
+    paths:
+      - "package.json"
     tags:
       # ⛔ Bara semver. En tagg som heter `v1` eller `release-3` ska inte ge ut
       # något, eftersom versionen härleds ur taggnamnet och måste gå att jämföra.
@@ -64,8 +73,40 @@ permissions:
   pull-requests: read
   checks: read
 
+# ⛔ EN UTGIVNING I TAGET: en merge och ett tryck på knappen i samma minut hade annars provat samma version två gånger, och den ena fallit på slutet.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 jobs:
+  # ⛔ BARA FRÅGAN OM VERSIONEN ÄR NY, i ett eget jobb. Då kan `publish` hoppas över helt, i stället för att varje steg bär sitt eget villkor.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      ny: ${{ steps.fraga.outputs.ny }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Är versionen i package.json utgiven?
+        id: fraga
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          TAGG="v$(node -p "require('./package.json').version")"
+          # ⛔ LISTAN MÅSTE GÅ ATT LÄSA. Ett fel från GitHub ska göra jobbet rött, inte se ut som "inte utgiven" eller "utgiven".
+          SVAR="$(gh api "repos/$REPO/releases?per_page=100" --paginate --jq '.[].tag_name')"
+          if grep -qxF "$TAGG" <<< "$SVAR"; then
+            echo "$TAGG är redan utgiven."
+            echo "ny=nej" >> "$GITHUB_OUTPUT"
+          else
+            echo "$TAGG är inte utgiven än."
+            echo "ny=ja" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
+    needs: version
+    # Taggen och knappen går alltid vidare och får sitt röda svar nedan om versionen finns. En merge till main går vidare bara med en ny version.
+    if: github.ref != 'refs/heads/main' || github.event_name != 'push' || needs.version.outputs.ny == 'ja'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -96,12 +137,12 @@ jobs:
         id: taggen
         env:
           REF_NAMN: ${{ github.ref_name }}
-          HANDELSE: ${{ github.event_name }}
+          REF_SLAG: ${{ github.ref_type }}
         run: |
           VERSION="$(node -p "require('./package.json').version")"
-          if [ "$HANDELSE" = "workflow_dispatch" ]; then
+          if [ "$REF_SLAG" != "tag" ]; then
             TAGG="v$VERSION"
-            echo "Knappvägen: taggen härleds ur package.json till $TAGG"
+            echo "Ingen tagg i starten (main eller knappen): taggen härleds ur package.json till $TAGG"
           else
             TAGG="$REF_NAMN"
           fi

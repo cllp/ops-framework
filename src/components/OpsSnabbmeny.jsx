@@ -196,7 +196,7 @@ export function OpsSnabbmeny({ oppen, onOppen, variant, etikett, poster, ankare,
                 <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-ink-secondary bg-surface text-ink shadow-md [&_svg]:size-6">
                   <IKON_FOR.skapa size={24} aria-hidden="true" strokeWidth={1.5} />
                 </span>
-                <span aria-hidden="true" className="max-w-28 truncate rounded-full bg-ink px-2 py-0.5 text-meta font-medium text-canvas" data-snabbmeny-etikett="">{alla.etikett}</span>
+                <span aria-hidden="true" className="rounded-full bg-ink px-2 py-0.5 text-center text-meta font-medium text-canvas" data-snabbmeny-etikett="">{alla.etikett}</span>
               </button>
             </div>
           ) : null}
@@ -235,7 +235,7 @@ export function OpsSnabbmeny({ oppen, onOppen, variant, etikett, poster, ankare,
                   <IkonCirkel post={p} />
                   {/* ⛔ Etiketten i ett mörkt märke, som i skapa-menyn: vit text direkt på dimman hade låg kontrast i ljust läge
                       (CP 2026-11-13: "Syns mest i ljust läge"), eftersom dimman där är grå och inte mörk. */}
-                  <span className="max-w-28 truncate rounded-full bg-ink px-2 py-0.5 text-meta font-medium text-canvas" data-snabbmeny-etikett="">{p.etikett}</span>
+                  <span className="rounded-full bg-ink px-2 py-0.5 text-center text-meta font-medium text-canvas" data-snabbmeny-etikett="">{p.etikett}</span>
                 </button>
               ))}
               {/* ⛔ INGEN PIL MOT KNAPPEN (0.227.0). CP 2026-11-14, med en skärmbild av menyn ovanför fliken: "Fortfarande en liten
