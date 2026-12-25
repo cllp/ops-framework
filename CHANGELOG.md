@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.351.0
+
+- Filer på en händelse och ett ärende: meningen under "Inga filer än." är på engelska för den som valt engelska. Svenska texter är oförändrade. Del av cllp/lifehub.app#1457.
+
+- Biblioteket med engelska valt: en adress utan http eller https (till exempel example.com), en för lång rubrik, text eller adress och en fil utan adress säger felet på engelska i stället för på svenska. Svenska texter är oförändrade. Del av #691.
+
 ## 0.350.0
 
 - Samtal med flera: rubrikraden har Sök och ⋮ Mer, på telefon och dator. Döp om och Chattinfo står under Mer (liksom Mejl och Tysta notiser när appen har dem), och underraden är antalet deltagare.
