@@ -9,6 +9,29 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.354.0
+
+- Långtryck (eller högerklick, eller Shift+F10) på en rad i kalenderns dagpanel öppnar samma val som på Idag: Öppna, källans egna åtgärder och Dela. Del av cllp/lifehub.app#1340.
+- En meny som öppnas med Shift+F10 på en rad öppnas nu vid raden och fokus går tillbaka dit när den stängs. Förut hamnade den i skärmens hörn, eller där man senast klickat. Del av cllp/lifehub.app#1340.
+- Den runda Meny-knappen i toppen har samma långtryck som bottenradens Meny: det öppnar gruppanelen på telefon. Ett tryck öppnar menyn som förut, och gruppikonen längst till vänster når samma panel utan att hålla in. Del av cllp/lifehub.app#1340.
+- Håll in (högerklicka eller Shift+F10) en grupp i gruppanelen och få samma val som knapparna på raden: information och Redigera grupp på korten, och Inställningar på telefonen för gruppen man står i. En rad utan knappar har inget långtryck. Del av cllp/lifehub.app#1340.
+- Håll in (högerklicka eller Shift+F10) en plats i Biblioteket, i väljaren, i platspanelen eller under kugghjulet, och få samma val som ⋮ och knapparna på raden: Byt namn, Arkivera, Ta fram igen eller Sköts från. En plats man inte får ändra har inget långtryck. Del av cllp/lifehub.app#1340.
+- Verktygens rutor kan ha en meny vid långtryck (Öppna, Inställningar, Visa i huvudmenyn, Flytta, bara det man får och kan): appen slår på den med `apparArk.rutmeny` för arket och `rutmeny` på `OpsGruppHubb` för sidan Verktyg. Utan dem är rutorna som förut. ⛔ Med `rutmeny` går ett långtryck i arket till menyn, inte längre rakt till inställningarna, som nu är ett val i menyn. En ruta med "Ny …" behåller sitt långtryck. Del av cllp/lifehub.app#1340.
+- Gruppikonens genväg (Ny grupp) nås nu också med högerklick. Att hålla in den på en pekskärm fungerar (mätt i Chromium). Del av cllp/lifehub.app#1340.
+
+- Årsvyn: ett tryck på en dag öppnar en ruta med dagens poster ovanpå året, i stället för att stänga året. Kryss, Escape eller ett tryck utanför stänger, och "Visa i kalendern" gör det trycket gjorde förut. Appen behöver inget nytt. Del av cllp/lifehub.app#1502.
+- Årsvyn ligger under dialogernas lager, så att en läspanel eller en meny som appen öppnar ovanpå året syns. Del av cllp/lifehub.app#1502.
+
+- En pausad agent står sist i @-listan, nedtonad, med sin förklaring, och går inte att välja. Appen markerar den på medlemsraden med `pausad`, `undertext` och `pausBesked`. Del av cllp/lifehub.app#1739.
+- Agentens märke tonas ned när den är pausad, också en egen bild och antennen, och skärmläsaren säger "pausad". Del av cllp/lifehub.app#1739.
+- Mottagarväljaren kan visa en förklaring under namnet, till exempel att agenten är pausad. Del av cllp/lifehub.app#1739.
+
+- Chatten på telefon: Tysta notiser och mejl går att nå i gruppchatten, i ett samtal med en person och i ett samtal med agenten. Raden överst har Sök och ⋮ Mer, som tråden och samtal med flera redan har, och menyn bär det som rubrikraden har på dator: mejl, tysta notiser och information, och hos agenten också arkivera. Finns bara information att visa står Chattinfo kvar direkt i raden. På dator ändras ingenting. Del av cllp/lifehub.app#1742.
+
+- Hem kan vara den första fliken i huvudmenyn: Hem, Idag, Kalender, Verktyg, i samma ordning i bottenraden på telefon och i toppraden på surfplatta och dator. Appen slår på den med `fasta.hem = { href }`, där adressen är startsidan för gruppen man står i. Då ritas inget hus i huvudet, så Hem finns på ett ställe per skärm, och märket på dator leder till samma sida. På telefon får varje flik bredd efter sitt ord, så att alla fyra ryms från 320 px i alla textstorlekar. En app som inte ger `fasta.hem` har det den hade. Toppraden mäts nu också om när flikarnas luft ändras, så att flikarna inte blir liggande över en ikon när fönstret går över 1024 px. Del av cllp/lifehub.app#1743.
+
+- `check-statusord` känner till appens del "Läget" på gruppens första sida. Undantag som gäller strängar i appen märks `iAppen` och räknas inte som oanvända när vakten läser ramverket. Del av cllp/lifehub.app#1745.
+
 ## 0.353.0
 
 - Tillbaka från en händelse på telefonen: den som stod långt ned i Idag kommer tillbaka till exakt samma plats. Förut hamnade man upp till 69 px fel längst ned i listan, varje gång med webbläsarens bakåt och ibland med Tillbaka. Gäller alla vyer med detaljläget: skalet byter tillbaka toppraden och bottenraden i samma svep som vyn visas. Del av cllp/lifehub.app#1736.
