@@ -353,7 +353,7 @@ export function OpsMedlemmar({
       {kanAndra && onBjudIn ? (
         <>
           <OpsField label={epostEtikett} hint={gaster ? mejlNotMedGast ?? t.medlemsNotMedGast : mejlNot}>
-            <OpsInput value={epost} onChange={setEpost} type="email" placeholder="namn@example.com" />
+            <OpsInput value={epost} onChange={setEpost} type="email" placeholder={(sprakProp ?? sprakKontext) === "en" ? "name@example.com" : "namn@exempel.se"} />
           </OpsField>
           <OpsField label={rollEtikett}>
             <OpsSelect options={inbjudanRollval} value={gaster ? roll : roll === "gast" ? "medlem" : roll} onChange={setRoll} />

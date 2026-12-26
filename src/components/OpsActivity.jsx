@@ -4,7 +4,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { cx } from "../lib/cx.js";
 import { activityId, activityWindow, groupByDay, unread, unreadRows } from "../lib/aktivitet.js";
 import { formatDateTime, formatRelativeDate, formatTime } from "../lib/format.js";
-import { text } from "../lib/sprak.js";
+import { text, lokalFor } from "../lib/sprak.js";
 import { radBehallare, radKlass } from "../lib/radKlass.js";
 import { slagKant } from "../lib/slag.js";
 import { OpsButton } from "./OpsButton.jsx";
@@ -13,7 +13,7 @@ import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsPanel } from "./OpsPanel.jsx";
 import { ChevronNedIkon, MerIkon, ReglageIkon } from "./icons.jsx";
 import { OpsCountBadge } from "./counter.jsx";
-import { forvalda } from "../lib/ord.js";
+import { forvalda, ordet } from "../lib/ord.js";
 
 /**
  * Aktiviteten: vad som kördes, när, och vad det ändrade.
@@ -108,6 +108,21 @@ function sparaSedd(key, value) {
   }
 }
 
+/** Aktivitetens egna ord (cllp/lifehub.app#1769). */
+const ORD_AKTIVITETSORD = {
+  olast: { sv: "Oläst.", en: "Unread." },
+  gickFel: { sv: "Gick fel", en: "Failed" },
+  gickIgenom: { sv: "Gick igenom", en: "Succeeded" },
+  nar: { sv: "När", en: "When" },
+  sedanDess: { sv: "Sedan dess", en: "Since then" },
+  slag: { sv: "Slag", en: "Kind" },
+  jobb: { sv: "Jobb", en: "Job" },
+  utfall: { sv: "Utfall", en: "Outcome" },
+  tomtTitel: { sv: "Inget har hänt än", en: "Nothing has happened yet" },
+  tomtText: { sv: "Här står vad som kördes och när, så fort något gjort det.", en: "What ran and when is listed here as soon as something has." },
+  hamtaFler: { sv: "Hämta fler", en: "Load more" },
+};
+
 /**
  * En rad i listan.
  *
@@ -126,9 +141,9 @@ function sparaSedd(key, value) {
  * `OpsFilterChip` redan använder, så "öppen" ser likadant ut överallt i
  * ramverket.
  *
- * @param {{ handelse: any, slagord: string, marke?: string | null, slagIkon?: import("react").ReactNode, ny?: boolean, onOpen?: () => void }} props
+ * @param {{ handelse: any, slagord: string, marke?: string | null, slagIkon?: import("react").ReactNode, ny?: boolean, onOpen?: () => void, sprak: string }} props
  */
-function Rad({ handelse, slagord, marke, slagIkon, ny, onOpen }) {
+function Rad({ handelse, slagord, marke, slagIkon, ny, onOpen, sprak }) {
   const [expanderad, setExpanderad] = useState(false);
   const trasig = handelse.resultat === "fel";
 
@@ -149,12 +164,12 @@ function Rad({ handelse, slagord, marke, slagIkon, ny, onOpen }) {
         {ny ? (
           <>
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
-            <span className="sr-only">Oläst.</span>
+            <span className="sr-only">{ordet(ORD_AKTIVITETSORD, "olast", sprak)}</span>
           </>
         ) : null}
         {/* ⛔ ORDET OCH INTE BARA EN FÄRG. Ett misslyckande som bara syns som en
             röd ton går inte att läsa upp och är osynligt för var tjugonde man. */}
-        {trasig ? <span className="text-meta font-medium text-danger">Gick fel</span> : null}
+        {trasig ? <span className="text-meta font-medium text-danger">{ordet(ORD_AKTIVITETSORD, "gickFel", sprak)}</span> : null}
         <span className="text-etikett font-medium text-ink">{handelse.rubrik}</span>
       </span>
 
@@ -178,7 +193,7 @@ function Rad({ handelse, slagord, marke, slagIkon, ny, onOpen }) {
             att ordna, vilket är just det man vill veta. Det exakta datumet finns
             kvar i `title` för den som hovrar. */}
         <time dateTime={handelse.nar} title={formatDateTime(handelse.nar)}>
-          {formatTime(handelse.nar)}
+          {formatTime(handelse.nar, { locale: lokalFor(sprak) })}
         </time>
         {slagord ? (
           <>
@@ -240,7 +255,7 @@ function Rad({ handelse, slagord, marke, slagIkon, ny, onOpen }) {
       </div>
       {expanderad ? (
         <div className="py-3 pr-1 pl-1">
-          <OpsActivityDetail handelse={handelse} slagord={slagord} marke={marke} />
+          <OpsActivityDetail handelse={handelse} slagord={slagord} marke={marke} sprak={sprak} />
         </div>
       ) : null}
     </li>
@@ -259,22 +274,25 @@ function Rad({ handelse, slagord, marke, slagIkon, ny, onOpen }) {
  * eller GitHub-ärende." En rad utan `handelse.lank` visar sitt innehåll här och
  * lämnar ingenstans, och säger det inte heller: den ritar bara det den har.
  *
- * @param {{ handelse: any, slagord: string, marke?: string | null, nu?: Date | number }} props
+ * @param {{ handelse: any, slagord: string, marke?: string | null, nu?: Date | number, sprak?: string }} props
  */
-export function OpsActivityDetail({ handelse, slagord, marke, nu }) {
+export function OpsActivityDetail({ handelse, slagord, marke, nu, sprak: sprakProp }) {
+  const kontextSprak = useOpsSprak();
+  const sprak = sprakProp ?? kontextSprak;
+  const o = forvalda(ORD_AKTIVITETSORD, sprak);
   const h = handelse || {};
   const trasig = h.resultat === "fel";
 
   const fakta = [
-    ["När", formatDateTime(h.nar)],
-    ["Sedan dess", formatRelativeDate(h.nar, nu ? { now: nu } : undefined)],
-    ["Slag", [slagord || h.slag || "", marke || ""].filter(Boolean).join(", ")],
-    ["Jobb", h.kalla || ""],
+    [o.nar, formatDateTime(h.nar)],
+    [o.sedanDess, formatRelativeDate(h.nar, { locale: lokalFor(sprak), ...(nu ? { now: nu } : {}) })],
+    [o.slag, [slagord || h.slag || "", marke || ""].filter(Boolean).join(", ")],
+    [o.jobb, h.kalla || ""],
     // ⛔ UTFALLET STÅR BARA NÄR DET GICK BRA. Ett misslyckande säger det redan
     // med rött ord överst och med feltexten i rutan; en tredje "Gick fel" i
     // faktalistan är samma besked en gång för mycket, och den som läser upp
     // sidan hör det tre gånger.
-    ...(trasig ? [] : [["Utfall", "Gick igenom"]]),
+    ...(trasig ? [] : [[o.utfall, o.gickIgenom]]),
   ].filter(([, v]) => String(v || "").trim());
 
   return (
@@ -282,7 +300,7 @@ export function OpsActivityDetail({ handelse, slagord, marke, nu }) {
       {/* ⛔ RUBRIK OCH DETALJ RITAS INTE HÄR (0.87.0, #321). CP 2026-10-07, lifehub.app#119: "När man expanderar en post
           i aktivitet så står rubrik och text dubbelt." Raden ovanför visar redan båda. Utfällningen är det raden inte
           har: exakt tid, källa, utfall, felrutan och länken. */}
-      {trasig ? <span className="text-etikett font-medium text-danger">Gick fel</span> : null}
+      {trasig ? <span className="text-etikett font-medium text-danger">{o.gickFel}</span> : null}
 
       {trasig && h.fel ? (
         /* ⛔ FELTEXTEN I SIN HELHET OCH I EN KODRUTA. Den kommer ordagrant från
@@ -352,7 +370,7 @@ export function OpsActivityList({ entries, kindLabel, kindMarke, kindIcon, empty
     /* ⛔ TOM LOGG OCH "INGET HAR KÖRTS" ÄR SAMMA SAK HÄR, och det är sant: raden
        skrivs när jobbet kört. Appen får säga det med egna ord, för vad tomt
        BETYDER beror på vilka jobb den har. */
-    return empty ?? <OpsEmpty title="Inget har hänt än" description="Här står vad som kördes och när, så fort något gjort det." />;
+    return empty ?? <OpsEmpty title={ordet(ORD_AKTIVITETSORD, "tomtTitel", sprak)} description={ordet(ORD_AKTIVITETSORD, "tomtText", sprak)} />;
   }
 
   const avsnitt = groupByDay(rader, now ? { nu: now } : undefined);
@@ -373,6 +391,7 @@ export function OpsActivityList({ entries, kindLabel, kindMarke, kindIcon, empty
                 marke={kindMarke ? kindMarke(h.slag) : null}
                 slagIkon={kindIcon ? kindIcon(h.slag) : null}
                 ny={lasning ? unread(h, lasning) : false}
+                sprak={sprak}
                 onOpen={onOpen ? () => onOpen(h) : undefined}
               />
             ))}
@@ -384,7 +403,7 @@ export function OpsActivityList({ entries, kindLabel, kindMarke, kindIcon, empty
         /* ⛔ ANTALET STÅR PÅ KNAPPEN. "Hämta fler" ensamt säger inte om det är
            tre rader eller trehundra kvar, och den skillnaden avgör om man orkar
            trycka. */
-        <OpsButton variant="ghost" onClick={onMore}>{`Hämta fler (${fler})`}</OpsButton>
+        <OpsButton variant="ghost" onClick={onMore}>{`${ordet(ORD_AKTIVITETSORD, "hamtaFler", sprak)} (${fler})`}</OpsButton>
       ) : null}
     </div>
   );
@@ -473,6 +492,7 @@ export function OpsActivityListActions({ filter, filterLabel: filterLabelVal, on
 
 /** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
 const ORD_OPSACTIVITYBUTTON = {
+  nya: { sv: "nya", en: "new" },
   title: { sv: "Aktivitet", en: "Activity" },
   label: { sv: "Aktivitet", en: "Activity" },
   filterLabel: { sv: "Filter", en: "Filter" },
@@ -647,7 +667,7 @@ export function OpsActivityButton({
   const klocka = renderTrigger ? (
     <button
       type="button"
-      aria-label={olasta > 0 ? `${label}, ${olasta} nya` : label}
+      aria-label={olasta > 0 ? `${label}, ${olasta} ${o.nya}` : label}
       className={cx(
         "relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-secondary",
         "transition-colors duration-(--duration-fast) ease-standard hover:text-ink",

@@ -588,7 +588,7 @@ function OpsHandelsePanelRitad({
       {/* ⛔ BILAGAN (0.45.0, #221), som ett ärendes i inkorgen: en bild visas, annat är en länk med namn och storlek. En inbäddad PDF
           renderas olika i varje webbläsare och en ruta som ibland är tom ser ut som att filen inte kom fram; namnet och storleken svarar på
           de två frågor man har. `download` med filnamnet, annars heter den nedladdade filen något i stil med "ab12cd" (källan är en data-URL). */}
-      {handelse.bilaga ? <HandelseBilaga bilaga={handelse.bilaga} titel={handelse.titel} etikett={bilagaEtikett} /> : null}
+      {handelse.bilaga ? <HandelseBilaga bilaga={handelse.bilaga} titel={handelse.titel} etikett={bilagaEtikett} sprak={sprak} /> : null}
 
       {filer ? (
         <div data-handelsefiler-slot="" className="mt-6">
@@ -650,9 +650,9 @@ function HandelseTillagg({ tillagg, handelse, grupp, sprak }) {
 }
 
 /**
- * @param {{ bilaga: import("../lib/file.js").Bilaga, titel: string, etikett: string }} props
+ * @param {{ bilaga: import("../lib/file.js").Bilaga, titel: string, etikett: string, sprak: string }} props
  */
-function HandelseBilaga({ bilaga, titel, etikett }) {
+function HandelseBilaga({ bilaga, titel, etikett, sprak }) {
   const namn = bilaga.namn || etikett;
   const storlek = typeof bilaga.tecken === "number" && bilaga.tecken > 0 ? attachmentSize(bilaga.tecken, bilaga.dataUrl) : "";
   const rubrikId = useId();
@@ -664,7 +664,7 @@ function HandelseBilaga({ bilaga, titel, etikett }) {
         <figure className="m-0 flex flex-col gap-1.5">
           {/* ⛔ Bilden är också en länk till sig själv i full storlek: på en telefon är rutan liten, och att kunna öppna bilden är skälet att den finns här (jfr #509). */}
           <a href={bilaga.dataUrl} target="_blank" rel="noopener" className="block self-start overflow-hidden rounded-base border border-line bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-            <img src={bilaga.dataUrl} alt={`${etikett} till ${titel}: ${namn}`} className="block max-h-72 max-w-full" />
+            <img src={bilaga.dataUrl} alt={`${etikett} ${sprak === "en" ? "for" : "till"} ${titel}: ${namn}`} className="block max-h-72 max-w-full" />
           </a>
           <figcaption className="text-meta text-ink-muted">
             <a href={bilaga.dataUrl} download={bilaga.namn || "bilaga"} className={lank}>

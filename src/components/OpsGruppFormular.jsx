@@ -734,7 +734,7 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
                 type="email"
                 value={nyEpost}
                 onChange={(v) => { setNyEpost(v); if (epostFel) setEpostFel(""); }}
-                placeholder="namn@exempel.se"
+                placeholder={sprak === "en" ? "name@example.com" : "namn@exempel.se"}
                 disabled={upptagen}
                 autoComplete="off"
               />

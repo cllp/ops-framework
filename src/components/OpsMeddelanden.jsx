@@ -331,6 +331,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [aldreLankar]
  * @property {string} [nyttSamtal] (0.106.0, #386) Knappen och det nya ämnets rubrik innan något skickats. Förval "Nytt samtal".
  * @property {string} [gruppensAgent] Raden under agentens namn. Förval "gruppens agent".
+ * @property {string} [arkivHamtas] Uppläsningen medan arkiverade samtal hämtas. Förval "Hämtar".
  * @property {string} [agentFor] (ADR 0002 skiva 4) Samma rad för en inbjuden agent, och tillägget efter dess namn i chatten. `{namn}` byts mot
  *   ägarens namn. Förval "agent för {namn}".
  * @property {string} [antalSamtal] `{n}` byts mot antalet. Förval "{n} samtal".
@@ -390,6 +391,7 @@ function talordPa(sprak) {
  * @type {import("../lib/ord.js").Ordbok}
  */
 const ORD_MEDDELANDEN = {
+  arkivHamtas: { sv: "Hämtar", en: "Loading" },
   rubrik: { sv: "Meddelanden", en: "Messages" },
   nytt: { sv: "Nytt meddelande", en: "New message" },
   alla: { sv: "Alla", en: "All" },
@@ -2080,7 +2082,7 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
               </p>
             ) : arkiv.rader === null ? (
               <p className="m-0 px-3 py-2 text-meta text-ink-muted">
-                <OpsVantar storlek="sm" text="Hämtar" />
+                <OpsVantar storlek="sm" text={t.arkivHamtas} />
               </p>
             ) : arkiv.rader.length === 0 ? (
               <p data-arkiv-tomt="" className="m-0 px-3 py-2 text-meta text-ink-muted">

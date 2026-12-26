@@ -25,9 +25,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { traffarIFil } from "./lib-sprak-texter.mjs";
+import { MED_SKAL } from "./sprak-med-skal.mjs";
 
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const katalog = path.join(rot, "src", "components");
 
 /** Taket. ⛔ FÅR BARA SJUNKA. */
 export const TAK = 1;
@@ -46,6 +47,41 @@ export function svenskaForval(kod) {
   const utanKommentarer = kod.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
   return [...utanKommentarer.matchAll(SVENSKT_FORVAL)].map((m) => m[0].trim());
 }
+/*
+ * ══ ⛔ OCH INGEN TEXT ALLS UTANFÖR EN ORDBOK (cllp/lifehub.app#1769) ════════════════════════════════
+ *
+ * Händelsen: förvalen var rättade och vakten grön, men appens vakt hittade 91 texter i komponenterna som ritades direkt (JSX-text, tooltips,
+ * skärmläsarnamn, felbesked i ljudspelaren). Nu läses varje fil i `src/components` och `src/auth` med tolken (`lib-sprak-texter.mjs`). Taket är
+ * noll; det som ska stå kvar har en rad med skäl i `sprak-med-skal.mjs`.
+ */
+
+/**
+ * @param {string} bas Repots rot (eller en kopia av den i vaktens prov).
+ * @param {{ fil: string, text: string, antal?: number, skal: string }[]} [skal]
+ * @returns {{ filer: number, kvar: string[], overflodiga: string[] }}
+ */
+export function texterUtanOrdbok(bas, skal = MED_SKAL) {
+  const lediga = new Map(skal.map((s) => [`${s.fil}\n${s.text}`, s.antal ?? 1]));
+  /** @type {string[]} */
+  const kvar = [];
+  let filer = 0;
+  for (const mapp of ["components", "auth"]) {
+    const full = path.join(bas, "src", mapp);
+    if (!fs.existsSync(full)) continue;
+    for (const f of fs.readdirSync(full).filter((x) => /\.jsx?$/.test(x)).sort()) {
+      filer += 1;
+      for (const t of traffarIFil(fs.readFileSync(path.join(full, f), "utf8"))) {
+        const nyckel = `${mapp}/${f}\n${t.text}`;
+        const n = lediga.get(nyckel) ?? 0;
+        if (n > 0) lediga.set(nyckel, n - 1);
+        else kvar.push(`src/${mapp}/${f}:${t.rad}: ${JSON.stringify(t.text)}`);
+      }
+    }
+  }
+  const overflodiga = [...lediga].filter(([, n]) => n > 0).map(([k]) => k.replace("\n", ": "));
+  return { filer, kvar, overflodiga };
+}
+
 const MONSTER = /(?:^|[\s({,])([a-zA-Z]*(?:[Ll]abel|[Ee]tikett|[Tt]ext|[Rr]ubrik|[Tt]itel|[Bb]eskrivning)) = "([^"]+)"/g;
 
 /** @param {string} kod */
@@ -55,6 +91,8 @@ export function rakna(kod) {
 }
 
 function main() {
+  const bas = process.argv[2] ? path.resolve(process.argv[2]) : rot;
+  const katalog = path.join(bas, "src", "components");
   const filer = fs.readdirSync(katalog).filter((f) => f.endsWith(".jsx"));
   if (filer.length < GOLV_FILER) {
     console.error(`check-sprak: RÖTT. Bara ${filer.length} komponentfiler lästes, golvet är ${GOLV_FILER}. En vakt utan underlag mäter ingenting.`);
@@ -69,15 +107,26 @@ function main() {
     for (const [f, t] of per.filter(([, t]) => t.length).sort((a, b) => b[1].length - a[1].length).slice(0, 10)) console.error(`  ${f}: ${t.length}`);
     process.exit(1);
   }
-  const inloggning = path.join(rot, "src", "auth", "auth.jsx");
+  const inloggning = path.join(bas, "src", "auth", "auth.jsx");
   const svenska = [...filer.map((f) => path.join(katalog, f)), inloggning].flatMap((f) => svenskaForval(fs.readFileSync(f, "utf8")).map((t) => `${path.basename(f)}: ${t}`));
   if (svenska.length > 0) {
     console.error(`check-sprak: RÖTT. ${svenska.length} svenska förval utan engelska. Lägg texten i en ordbok med sv och en, och läs den på appens språk.`);
     for (const t of svenska) console.error(`  ${t}`);
     process.exit(1);
   }
+  const { filer: lasta, kvar, overflodiga } = texterUtanOrdbok(bas);
+  if (kvar.length > 0) {
+    console.error(`check-sprak: RÖTT. ${kvar.length} texter utan ordbok (taket är 0). Lägg texten i en ordbok { sv, en } och läs den på appens språk, eller skriv skälet i scripts/sprak-med-skal.mjs.`);
+    for (const t of kvar) console.error(`  ${t}`);
+    process.exit(1);
+  }
+  if (overflodiga.length > 0) {
+    console.error(`check-sprak: RÖTT. ${overflodiga.length} skäl i sprak-med-skal.mjs behövs inte längre. Ta bort dem.`);
+    for (const t of overflodiga) console.error(`  ${t}`);
+    process.exit(1);
+  }
   const marginal = TAK - antal;
-  console.log(`check-sprak: ${filer.length} komponentfiler, ${antal} svenska förval kvar (tak ${TAK})${marginal > 0 ? `. ⛔ ${marginal} under taket: sänk TAK till ${antal} i samma PR` : ""}.`);
+  console.log(`check-sprak: ${filer.length} komponentfiler, ${antal} svenska förval kvar (tak ${TAK}), ${lasta} filer utan text utanför ordbok (${MED_SKAL.length} med skäl)${marginal > 0 ? `. ⛔ ${marginal} under taket: sänk TAK till ${antal} i samma PR` : ""}.`);
   if (marginal > 0) process.exit(1);
 }
 

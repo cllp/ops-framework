@@ -237,6 +237,7 @@ const SVEPSTEG = 40;
  * @type {Record<string, { sv: string, en: string }>}
  */
 export const ORD_KALENDERYTA = {
+  veckaBokstav: { sv: "v", en: "w" },
   visaIKalendern: { sv: "Visa i kalendern", en: "Show in calendar" },
   taBortDag: { sv: "Ta bort {dag}", en: "Remove {dag}" },
   oppna: { sv: "Öppna", en: "Open" },
@@ -2438,7 +2439,8 @@ export function OpsCalendar({
                   <>
                     {veckonummer ? (
                       <span data-veckonummer="" className="flex items-start justify-center pt-2 text-meta font-medium tabular-nums text-ink-muted">
-                        v{isoVecka(fa, fm - 1, fd)}
+                        {o.veckaBokstav}
+                        {isoVecka(fa, fm - 1, fd)}
                       </span>
                     ) : null}
                     <Band bitar={bitar.filter((b) => b.fil < RADER_I_RUTAN)} veckonummer={veckonummer} />

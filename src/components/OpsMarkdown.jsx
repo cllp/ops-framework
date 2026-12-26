@@ -58,6 +58,8 @@ import { AppNavigeringKontext } from "./appNavigering.js";
  * @type {import("../lib/ord.js").Ordbok}
  */
 const ORD_MARKDOWN = {
+  gjort: { sv: "Gjort:", en: "Done:" },
+  ogjort: { sv: "Ogjort:", en: "Not done:" },
   bildVisasInte: { sv: "Bilden visas inte här än.", en: "The image is not shown here yet." },
   bildHamtas: { sv: "Hämtar bilden.", en: "Loading the image." },
   bildFel: { sv: "Bilden kunde inte visas.", en: "The image could not be shown." },
@@ -333,7 +335,7 @@ export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress,
                   <span aria-hidden="true" className="shrink-0 opacity-70">
                     {entry.cross === null ? (b.ordered ? `${pi + 1}.` : "•") : entry.cross ? "☑" : "☐"}
                   </span>
-                  {entry.cross === null ? null : <span className="sr-only">{entry.cross ? "Gjort:" : "Ogjort:"}</span>}
+                  {entry.cross === null ? null : <span className="sr-only">{ordet(ORD_MARKDOWN, entry.cross ? "gjort" : "ogjort", sprak)}</span>}
                   <span className="min-w-0 flex-1">{inline(entry.inline, `${k}-p${pi}`, true, undefined, omn)}</span>
                 </li>
               ))}
@@ -437,7 +439,7 @@ export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress,
                     <span aria-hidden="true" className={entry.cross ? "text-success" : "text-ink-muted"}>
                       {entry.cross ? "☑" : "☐"}
                     </span>
-                    <span className="sr-only">{entry.cross ? "Gjort:" : "Ogjort:"}</span>
+                    <span className="sr-only">{ordet(ORD_MARKDOWN, entry.cross ? "gjort" : "ogjort", sprak)}</span>
                   </span>
                 )}
                 <span className="min-w-0 flex-1">{inline(entry.inline, `${k}-p${pi}`, false, bild)}</span>

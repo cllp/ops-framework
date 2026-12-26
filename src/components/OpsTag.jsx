@@ -1,6 +1,7 @@
 import { cx } from "../lib/cx.js";
 import { identityTone } from "../lib/identity.js";
 import { KryssIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Etikett för en kategori, alltså det bolag-ops kallar tag.
@@ -52,6 +53,7 @@ const TONKLASSER = {
  * @param {string} [props.removeLabel] Skärmläsarnamn på bort-knappen. Ska säga VILKEN etikett.
  */
 export function OpsTag({ label, tone, onRemove, removeLabel }) {
+  const sprak = useOpsSprak();
   if (!label) throw new Error("OpsTag: label krävs. Den är både texten och nyckeln som bestämmer tonen.");
 
   const tonKlass = tone === undefined ? TONKLASSER[identityTone(label)] : TONKLASSER[tone];
@@ -68,7 +70,7 @@ export function OpsTag({ label, tone, onRemove, removeLabel }) {
           onClick={onRemove}
           // ⛔ Utan etikettnamnet läser skärmläsaren upp "ta bort" tio gånger i
           // rad utan att säga vad som tas bort.
-          aria-label={removeLabel ?? `Ta bort ${label}`}
+          aria-label={removeLabel ?? `${sprak === "en" ? "Remove" : "Ta bort"} ${label}`}
           className="inline-flex size-5 items-center justify-center rounded-full hover:bg-ink/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
         >
           <KryssIkon size={12} />

@@ -1,6 +1,8 @@
 import { cx } from "../lib/cx.js";
 import { formatDateTime, formatRelativeDate } from "../lib/format.js";
 import { OpsFact } from "./OpsFact.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { lokalFor } from "../lib/sprak.js";
 
 /**
  * Nyckeltal.
@@ -73,6 +75,7 @@ export function OpsStat({
   onDrillDown,
   drillDownLabel,
 }) {
+  const sprak = useOpsSprak();
   const tonKlass = TONER[tone];
   if (!tonKlass) {
     throw new Error(`OpsStat: okänd tone "${tone}". Giltiga: ${Object.keys(TONER).join(", ")}.`);
@@ -113,7 +116,7 @@ export function OpsStat({
             // man vill veta i förbifarten; datumet är det man vill veta i det
             // ögonblick man börjar misstro talet.
             <time dateTime={tillIso(updatedAt)} title={formatDateTime(updatedAt)}>
-              {formatRelativeDate(updatedAt)}
+              {formatRelativeDate(updatedAt, { locale: lokalFor(sprak) })}
             </time>
           ) : null}
         </p>
@@ -131,7 +134,7 @@ export function OpsStat({
     <button
       type="button"
       onClick={onDrillDown}
-      aria-label={drillDownLabel ?? `${label}: visa underlaget`}
+      aria-label={drillDownLabel ?? `${label}: ${sprak === "en" ? "show the basis" : "visa underlaget"}`}
       className={cx(
         base,
         "block min-h-11 w-full cursor-pointer",

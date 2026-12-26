@@ -3121,7 +3121,7 @@ function OpsAppShellRitad({
               med `OpsPanel`.
             */}
             {grupper ? (
-              <GenvagRam nyckel="grupp" hogerklick ikon={grupper.etikett ?? "Byt grupp"} tips={false} className={cx(iOversikt ? "min-w-0" : "min-w-0 lg:hidden", flytandeNavigering ? "ops-glas rounded-card p-0.5" : harHemflik && SMALARE_GRUPPNAMN)}>
+              <GenvagRam nyckel="grupp" hogerklick ikon={grupper.etikett ?? ordet(ORD_SKALORD, "bytGrupp", sprak)} tips={false} className={cx(iOversikt ? "min-w-0" : "min-w-0 lg:hidden", flytandeNavigering ? "ops-glas rounded-card p-0.5" : harHemflik && SMALARE_GRUPPNAMN)}>
                 {/* ⛔ 0.139.0: RADEN ÖVERSIKT RITAS BARA NÄR HEMIKONEN INTE GÖR DET. I en grupp (`grupper.oversikt` given och inte `aktiv`) är hemikonen i
                     huvudet vägen till Översikten (0.138.0), och en rad i växlaren ovanför hemgruppens egen var en andra väg till samma plats. I översikten är
                     växlarens knapp hemikonen och `oversikt` behövs för dess namn, så där skickas den in som förut.
@@ -3416,7 +3416,7 @@ function OpsAppShellRitad({
                     {flytandeNavigering && !aktivUndervy ? profilRad : meny ? (
                       <MenyRubrikRad
                         className="px-3 pt-3 pb-1"
-                        rubrik={aktivUndervy ? aktivUndervy.etikett : (meny.rubrik ?? "Meny")}
+                        rubrik={aktivUndervy ? aktivUndervy.etikett : (meny.rubrik ?? ordet(ORD_SKALORD, "meny", sprak))}
                         onBack={aktivUndervy ? () => setAktivUndervy(null) : undefined}
                         action={aktivUndervy ? aktivUndervy.undervyAction : undefined}
                       />
@@ -3814,6 +3814,12 @@ export const TEXT_SKAL = {
   inspelningEjKopplad: { sv: "Inspelningen är inte kopplad. Ljudet sparades inte.", en: "Recording is not connected. The audio was not saved." },
   // (cllp/lifehub.app#1343) Profilradens skärmläsarnamn efter personens namn, överst i menyn i flytande läge.
   minProfil: { sv: "Min profil", en: "My profile" },
+};
+
+/** Skalets egna ord som appen inte byter med en prop (cllp/lifehub.app#1769). */
+const ORD_SKALORD = {
+  meny: { sv: "Meny", en: "Menu" },
+  bytGrupp: { sv: "Byt grupp", en: "Switch group" },
 };
 
 export const ORD_OPSAPPSHELL = {

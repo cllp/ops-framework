@@ -31,6 +31,8 @@ import { forvalda } from "../lib/ord.js";
 
 /** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
 const ORD_OPSSOK = {
+  felRubrik: { sv: "Sökningen gick inte att genomföra", en: "The search could not be done" },
+  soker: { sv: "Söker", en: "Searching" },
   ingaTraffar: { sv: 'Inga träffar för "{text}".', en: 'No results for "{text}".' },
   rubrik: { sv: "Sök", en: "Search" },
   faltEtikett: { sv: "Sök", en: "Search" },
@@ -93,8 +95,8 @@ export function OpsSok({
       </OpsField>
 
       {!fraga ? <OpsEmpty title={borjaText} /> : null}
-      {fraga && fel ? <OpsBanner tone="danger" title="Sökningen gick inte att genomföra">{fel.message}</OpsBanner> : null}
-      {fraga && !fel && laddar ? <OpsVantar text="Söker" /> : null}
+      {fraga && fel ? <OpsBanner tone="danger" title={o.felRubrik}>{fel.message}</OpsBanner> : null}
+      {fraga && !fel && laddar ? <OpsVantar text={o.soker} /> : null}
       {fraga && !fel && !laddar && rader.length === 0 ? <OpsEmpty title={ingaTraffarText(fraga)} /> : null}
 
       {/*

@@ -117,6 +117,11 @@ export function OpsModulKataloger({ register, fraga, ikoner, onSpara, onArkivera
 }
 
 
+const ORD_MODULKATALOG = {
+  anvandsI: { sv: "Används i:", en: "Used in:" },
+  anvandsInte: { sv: "Används inte av något verktyg just nu.", en: "Not used by any tool right now." },
+};
+
 /**
  * En moduls katalog: modulens namn som rubrik, raden om var katalogen används, och katalogen under.
  *
@@ -132,6 +137,8 @@ export function OpsModulKataloger({ register, fraga, ikoner, onSpara, onArkivera
  */
 function Modulsektion({ rad, rader, modulNamn, ikoner, ikonRitare, kanAndra, sprak, fraga, onSpara, onArkivera }) {
   const rubrikId = useId();
+  const kontextSprak = useOpsSprak();
+  const o = forvalda(ORD_MODULKATALOG, sprak ?? kontextSprak);
   const egnaModulnamn = text(modulNamn(rad.modulId) ?? rad.modulId, sprak);
   const delen = delrubrik(egnaModulnamn, rubrikId, useInstallningspanel());
   const anvandsI = anvandsIModuler(rader, rad.id, modulNamn, sprak);
@@ -141,7 +148,7 @@ function Modulsektion({ rad, rader, modulNamn, ikoner, ikonRitare, kanAndra, spr
       <p className="m-0 text-hjalp text-ink-muted">
         {/* ⛔ TOMHET ÄR ETT SVAR (arbetsreglernas punkt 5): en katalog utan en modul bakom sig skriver ut det, i stället för att
             raden bara försvinner. */}
-        {anvandsI.length > 0 ? `Används i: ${anvandsI.join(", ")}` : "Används inte av något verktyg just nu."}
+        {anvandsI.length > 0 ? `${o.anvandsI} ${anvandsI.join(", ")}` : o.anvandsInte}
       </p>
       <UnderDel rubrik={egnaModulnamn} rubrikId={rubrikId} delen={delen}>
         <OpsKatalogInstallning

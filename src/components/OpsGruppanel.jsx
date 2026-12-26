@@ -426,7 +426,7 @@ function EnkelGruppanelRader({ grupper, aktiv, onValj, onValjOchStang, sprak, li
                 <span className="block truncate text-etikett font-medium text-ink">{namn}</span>
                 {typeof g.medlemsantal === "number" ? (
                   <span className="block truncate text-meta text-ink-secondary">
-                    {g.medlemsantal} {g.medlemsantal === 1 ? "medlem" : "medlemmar"}
+                    {g.medlemsantal} {sprak === "en" ? (g.medlemsantal === 1 ? "member" : "members") : g.medlemsantal === 1 ? "medlem" : "medlemmar"}
                   </span>
                 ) : null}
               </span>

@@ -32,6 +32,7 @@ import { forvalda } from "../lib/ord.js";
 /** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
 const ORD_OPSSIMULATE = {
   resetLabel: { sv: "Återställ", en: "Reset" },
+  justera: { sv: "Justera", en: "Adjust" },
 };
 
 /**
@@ -94,9 +95,9 @@ export function OpsSimulatePopover({
     <Popover.Root open={oppen} onOpenChange={setOppen}>
       <Popover.Trigger
         type="button"
-        aria-label={`Justera ${label}: ${text}`}
+        aria-label={`${o.justera} ${label}: ${text}`}
         aria-haspopup="dialog"
-        title={vidNoll ? `Justera ${label}` : `${label}: ${text}`}
+        title={vidNoll ? `${o.justera} ${label}` : `${label}: ${text}`}
         className={cx(
           "ops-laborera-trigger inline-flex min-h-11 min-w-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-1",
           "transition-colors duration-(--duration-fast) ease-standard",
@@ -122,7 +123,7 @@ export function OpsSimulatePopover({
           side="bottom"
           sideOffset={6}
           collisionPadding={12}
-          aria-label={`Justera ${label}`}
+          aria-label={`${o.justera} ${label}`}
           className={cx(
             "ops-contrast-panel z-(--z-dropdown) w-[min(calc(100vw---spacing(8)),20rem)] rounded-lg border border-line bg-contrast-panel p-4 shadow-lg",
             "outline-none",

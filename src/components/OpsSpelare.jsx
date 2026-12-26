@@ -87,6 +87,8 @@ import { OpsSpinner } from "./OpsSpinner.jsx";
  */
 
 export const ORD_OPSSPELARE = {
+  spelaFel: { sv: "Ljudet kunde inte spelas.", en: "The audio could not be played." },
+  ingenAdress: { sv: "Ljudet har ingen adress.", en: "The audio has no address." },
   spelar: { sv: "Spelar", en: "Playing" },
   spola: { sv: "Tryck för att spola", en: "Tap to scrub" },
   // (0.190.0) Resten av spelarens ord, så att en gäst på engelska inte får svenska i spelraden och arket (samma skäl som bibliotekets ord, QA fynd 4).
@@ -140,6 +142,9 @@ function topparFor(peaks, src) {
  * @param {{ children: import("react").ReactNode }} props
  */
 export function OpsSpelareProvider({ children }) {
+  const sprakNu = useOpsSprak();
+  const sprakRef = useRef(sprakNu);
+  sprakRef.current = sprakNu;
   const ljud = useRef(/** @type {HTMLAudioElement | null} */ (null));
   const [spar, setSpar] = useState(/** @type {Spar | null} */ (null));
   const [spelar, setSpelar] = useState(false);
@@ -177,7 +182,7 @@ export function OpsSpelareProvider({ children }) {
     const felNu = () => {
       setLaddar(false);
       setSpelar(false);
-      setFel("Ljudet kunde inte spelas.");
+      setFel(sord("spelaFel", sprakRef.current));
     };
     el.addEventListener("play", pa);
     el.addEventListener("pause", av);
@@ -225,7 +230,7 @@ export function OpsSpelareProvider({ children }) {
   const spela = useCallback((/** @type {Spar} */ ny) => {
     const el = ljud.current;
     if (!el || !ny || typeof ny.src !== "string" || ny.src === "") {
-      setFel("Ljudet har ingen adress.");
+      setFel(sord("ingenAdress", sprakRef.current));
       return Promise.resolve(/** @type {Startutfall} */ ({ startad: false, fel: "ingen-adress" }));
     }
     setFel("");
@@ -257,7 +262,7 @@ export function OpsSpelareProvider({ children }) {
           if (mitt !== forsok.current) return /** @type {Startutfall} */ ({ startad: false, fel: "ersatt" });
           setLaddar(false);
           // `AbortError` är ingen felväg, se `startFelText`.
-          const text = startFelText(e);
+          const text = startFelText(e, sprakRef.current);
           if (text) setFel(text);
           return /** @type {Startutfall} */ ({ startad: false, fel: namn === "NotAllowedError" ? "blockerad" : namn === "AbortError" ? "avbruten" : "fel" });
         },
@@ -671,10 +676,10 @@ export function OpsSpelarKontroller({ spar, stor = false }) {
           <button
             type="button"
             onClick={lage.bytHastighet}
-            aria-label={sord("hastighet", sprak, { h: hastighetText(lage.hastighet) })}
+            aria-label={sord("hastighet", sprak, { h: hastighetText(lage.hastighet, sprak) })}
             className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-3 text-meta font-medium text-ink-secondary hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
           >
-            {hastighetText(lage.hastighet)}
+            {hastighetText(lage.hastighet, sprak)}
           </button>
         ) : null}
         {spar.laddaNed === false ? null : (

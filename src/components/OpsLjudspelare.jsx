@@ -27,6 +27,37 @@ import { HoppaBakatIkon, HoppaFramatIkon, PausaIkon, SpelaIkon } from "./icons.j
 import { OpsSpinner } from "./OpsSpinner.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda, ordet } from "../lib/ord.js";
+
+const FEL_INGEN_ADRESS = "ingen-adress";
+const FEL_HAMTNING = "hamtningsfel";
+
+/** Spelarens ord (cllp/lifehub.app#1769). `{namn}` är ljudets namn, `{tid}` och `{langd}` klockslag. */
+const ORD_OPSLJUDSPELARE = {
+  ingenAdress: { sv: "Filen har ingen adress.", en: "The file has no address." },
+  hamtningsfel: { sv: "Adressen gick inte att hämta.", en: "The address could not be fetched." },
+  hamtarLjudet: { sv: "Hämtar ljudet.", en: "Loading the audio." },
+  natverket: { sv: "Nätverket avbröt ljudet.", en: "The network interrupted the audio." },
+  avkoda: { sv: "Ljudet gick inte att avkoda.", en: "The audio could not be decoded." },
+  formatet: { sv: "Ljudformatet stöds inte.", en: "The audio format is not supported." },
+  spelaFel: { sv: "Ljudet gick inte att spela.", en: "The audio could not be played." },
+  spolaFel: { sv: "Ljudet gick inte att spola i.", en: "The audio could not be scrubbed." },
+  hamtar: { sv: "Hämtar ljudet", en: "Loading the audio" },
+  pausa: { sv: "Pausa", en: "Pause" },
+  spela: { sv: "Spela", en: "Play" },
+  spolaI: { sv: "Spola i {namn}", en: "Scrub {namn}" },
+  spolaILjudet: { sv: "Spola i ljudet", en: "Scrub the audio" },
+  laddaNed: { sv: "Ladda ned", en: "Download" },
+  laddaNedNamn: { sv: "Ladda ned {namn}", en: "Download {namn}" },
+  laddaNedLjudet: { sv: "Ladda ned ljudet", en: "Download the audio" },
+  tidAv: { sv: "{tid} av {langd}", en: "{tid} of {langd}" },
+  langdOkand: { sv: "Längden är inte känd", en: "The length is not known" },
+  langdOkandKort: { sv: "längd okänd", en: "length unknown" },
+  bakat: { sv: "10 sekunder bakåt", en: "10 seconds back" },
+  framat: { sv: "10 sekunder framåt", en: "10 seconds forward" },
+  hastighet: { sv: "Uppspelningshastighet", en: "Playback speed" },
+  oppna: { sv: "Öppna", en: "Open" },
+};
 
 /**
  * En ljudspelare för allt ljud: Bibliotekets inspelningar, chattens bilagor och en fil appen redan har en adress till.
@@ -75,7 +106,10 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  *   ritar en ny spelare per låt får en spellista som stannar efter första låten på en telefon.
  */
 export function OpsLjudspelare(props) {
-  const ingenAdress = useOpsSprak() === "en" ? "The file has no address." : "Filen har ingen adress.";
+  const sprak = useOpsSprak();
+  const o = forvalda(ORD_OPSLJUDSPELARE, sprak);
+  // Nyckeln sparas, inte texten, så att beskedet följer ett byte av språk.
+  const text_ = (/** @type {string} */ v) => (v === FEL_INGEN_ADRESS ? o.ingenAdress : v === FEL_HAMTNING ? o.hamtningsfel : v);
   const tillatna = ["src", "sokvag", "hamtaAdress", "namn", "visaNamn", "kompakt", "liten", "meta", "durationMs", "peaks", "onOppna", "onMeta", "onFel", "styrId", "utanNedladdning", "onSlut", "onSpelstatus", "autoSpela", "startnummer"];
   const okanda = Object.keys(props).filter((k) => !tillatna.includes(k));
   if (okanda.length > 0) {
@@ -131,7 +165,7 @@ export function OpsLjudspelare(props) {
     if (!vag || typeof hamta !== "function") {
       setAdress("");
       setHamtar(false);
-      setAdressFel(ingenAdress);
+      setAdressFel(FEL_INGEN_ADRESS);
       return undefined;
     }
     let kvar = true;
@@ -143,7 +177,7 @@ export function OpsLjudspelare(props) {
       svar = hamta(vag);
     } catch (e) {
       setAdress("");
-      setAdressFel(e instanceof Error && e.message ? e.message : "Adressen gick inte att hämta.");
+      setAdressFel(e instanceof Error && e.message ? e.message : FEL_HAMTNING);
       setHamtar(false);
       return () => {
         kvar = false;
@@ -154,7 +188,7 @@ export function OpsLjudspelare(props) {
         if (!kvar) return;
         const text = typeof url === "string" ? url.trim() : "";
         if (!text) {
-          setAdressFel(ingenAdress);
+          setAdressFel(FEL_INGEN_ADRESS);
           setHamtar(false);
           return;
         }
@@ -164,7 +198,7 @@ export function OpsLjudspelare(props) {
       .catch((e) => {
         if (!kvar) return;
         setAdress("");
-        setAdressFel(e instanceof Error && e.message ? e.message : "Adressen gick inte att hämta.");
+        setAdressFel(e instanceof Error && e.message ? e.message : FEL_HAMTNING);
         setHamtar(false);
       });
     return () => {
@@ -179,14 +213,14 @@ export function OpsLjudspelare(props) {
   if (hamtar) {
     return (
       <div data-ljudspelare="hamtar" className="flex min-h-11 w-full min-w-0 items-center gap-2 text-meta text-ink-secondary">
-        <OpsVantar storlek="sm" text="Hämtar ljudet." />
+        <OpsVantar storlek="sm" text={o.hamtarLjudet} />
       </div>
     );
   }
   if (!adress) {
     return (
       <p role="alert" data-ljudspelare="saknas" className="m-0 text-meta text-danger">
-        {adressFel || ingenAdress}
+        {adressFel ? text_(adressFel) : o.ingenAdress}
       </p>
     );
   }
@@ -215,13 +249,12 @@ export function OpsLjudspelare(props) {
 
 /**
  * @param {HTMLMediaElement | null} el
+ * @param {string} sprak
  */
-function mediaFel(el) {
+function mediaFel(el, sprak) {
   const kod = el && el.error ? el.error.code : 0;
-  if (kod === 2) return "Nätverket avbröt ljudet.";
-  if (kod === 3) return "Ljudet gick inte att avkoda.";
-  if (kod === 4) return "Ljudformatet stöds inte.";
-  return "Ljudet gick inte att spela.";
+  const nyckel = kod === 2 ? "natverket" : kod === 3 ? "avkoda" : kod === 4 ? "formatet" : "spelaFel";
+  return ordet(ORD_OPSLJUDSPELARE, nyckel, sprak);
 }
 
 
@@ -230,6 +263,10 @@ function mediaFel(el) {
  */
 function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, peaks, onOppna, onMeta, onFel, styrId, utanNedladdning, onSlut, onSpelstatus, autoSpela, startnummer }) {
   const sprakApp = useOpsSprak();
+  const o = forvalda(ORD_OPSLJUDSPELARE, sprakApp);
+  // Lyssnarna på ljudet lever i effekter: de läser språket genom en ref.
+  const sprakRef = useRef(sprakApp);
+  sprakRef.current = sprakApp;
   const ljud = useRef(/** @type {HTMLAudioElement | null} */ (null));
   const begart = useRef(false);
   const drar = useRef(false);
@@ -405,7 +442,7 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
     const vidFel = () => {
       setLaddar(false);
       setSpelar(false);
-      if (begart.current) setFel(mediaFel(el));
+      if (begart.current) setFel(mediaFel(el, sprakRef.current));
     };
     el.addEventListener("timeupdate", vidTid);
     el.addEventListener("durationchange", lasOm);
@@ -500,7 +537,7 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
   }, [spelar]);
 
   const etikett = namn.trim();
-  const spelNamn = laddar ? "Hämtar ljudet" : spelar ? "Pausa" : "Spela";
+  const spelNamn = laddar ? o.hamtar : spelar ? o.pausa : o.spela;
   const knappNamn = etikett ? `${spelNamn} ${etikett}` : spelNamn;
   const kvot = andel(tid, langd);
   const visade = stolpar.length > 0 ? stolpar : plattaStolpar(STOLPAR);
@@ -528,7 +565,7 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
     const svar = el.play();
     if (svar && typeof svar.then === "function") {
       svar.catch((e) => {
-        const text = startFelText(e);
+        const text = startFelText(e, sprakRef.current);
         setLaddar(false);
         setSpelar(false);
         if (text) setFel(text);
@@ -551,7 +588,7 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
     try {
       el.currentTime = t;
     } catch {
-      setFel("Ljudet gick inte att spola i.");
+      setFel(ordet(ORD_OPSLJUDSPELARE, "spolaFel", sprakRef.current));
       return;
     }
     setTid(t);
@@ -583,8 +620,8 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
   apiRef.current.bytHastighet = bytHastighet;
   apiRef.current.laddaNed = laddaNed;
 
-  const spolNamn = etikett ? `Spola i ${etikett}` : "Spola i ljudet";
-  const nedNamn = etikett ? `Ladda ned ${etikett}` : "Ladda ned ljudet";
+  const spolNamn = etikett ? o.spolaI.replace("{namn}", etikett) : o.spolaILjudet;
+  const nedNamn = etikett ? o.laddaNedNamn.replace("{namn}", etikett) : o.laddaNedLjudet;
   const biKlass =
     "inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-md px-2 text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
 
@@ -626,7 +663,7 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
         value={langd > 0 ? Math.round(kvot * 1000) : 0}
         disabled={!langd}
         aria-label={spolNamn}
-        aria-valuetext={langd > 0 ? `${formateraTid(tid)} av ${formateraTid(langd)}` : "Längden är inte känd"}
+        aria-valuetext={langd > 0 ? o.tidAv.replace("{tid}", formateraTid(tid)).replace("{langd}", formateraTid(langd)) : o.langdOkand}
         onPointerDown={() => {
           drar.current = true;
         }}
@@ -706,7 +743,7 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
               <button
                 type="button"
                 onClick={onOppna}
-                aria-label={etikett || (sprakApp === "en" ? "Open" : "Öppna")}
+                aria-label={etikett || o.oppna}
                 className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center bg-transparent text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
               >
                 <span className="block truncate text-etikett font-medium text-ink">{etikett}</span>
@@ -732,7 +769,7 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
               {langd > 0 ? (
                 <span className="text-ink-muted"> / {formateraTid(langd)}</span>
               ) : (
-                <span className="text-ink-muted"> / längd okänd</span>
+                <span className="text-ink-muted"> / {o.langdOkandKort}</span>
               )}
             </span>
           </div>
@@ -741,21 +778,21 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
               Ladda ned står kvar hela tiden. */}
           <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
             {startad ? (<>
-            <button type="button" aria-label="10 sekunder bakåt" disabled={!langd} onClick={() => hoppaOm(-HOPP_SEKUNDER)} className={biKlass}>
+            <button type="button" aria-label={o.bakat} disabled={!langd} onClick={() => hoppaOm(-HOPP_SEKUNDER)} className={biKlass}>
               <HoppaBakatIkon size={16} />
               <span aria-hidden="true" className="text-liten text-ink-secondary">-10</span>
             </button>
-            <button type="button" aria-label="10 sekunder framåt" disabled={!langd} onClick={() => hoppaOm(HOPP_SEKUNDER)} className={biKlass}>
+            <button type="button" aria-label={o.framat} disabled={!langd} onClick={() => hoppaOm(HOPP_SEKUNDER)} className={biKlass}>
               <HoppaFramatIkon size={16} />
               <span aria-hidden="true" className="text-liten text-ink-secondary">+10</span>
             </button>
             <button
               type="button"
-              aria-label={`Uppspelningshastighet ${hastighetText(hastighet)}`}
+              aria-label={`${o.hastighet} ${hastighetText(hastighet, sprakApp)}`}
               onClick={bytHastighet}
               className={cx(biKlass, "px-2 text-meta font-medium")}
             >
-              {hastighetText(hastighet)}
+              {hastighetText(hastighet, sprakApp)}
             </button>
             </>) : null}
             {utanNedladdning ? null : (
@@ -765,7 +802,7 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
                 aria-label={nedNamn}
                 className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-meta text-ink-secondary underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                Ladda ned
+                {o.laddaNed}
               </a>
             )}
           </div>

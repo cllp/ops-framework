@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { definierade, forvalda } from "../lib/ord.js";
+import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { SPRAK, text } from "../lib/sprak.js";
 import { BILDTYPER, MAX_PRESENTATION } from "../lib/grupp.js";
@@ -276,8 +276,8 @@ function OpsProfilRitad({
   laggTillLankEtikett = ORD_OPSPROFIL.laggTillLankEtikett.sv,
   urlEtikett = ORD_OPSPROFIL.urlEtikett.sv,
   taBortLankEtikett = ORD_OPSPROFIL.taBortLankEtikett.sv,
-  sprakNamn = { sv: "Svenska", en: "Engelska" },
-  rollNamn = { agare: "Ägare", admin: "Admin", medlem: "Medlem" },
+  sprakNamn = SPRAKNAMN.sv,
+  rollNamn = ROLLNAMN.sv,
   konto,
   kontoText = ORD_OPSPROFIL.kontoText.sv,
   kontoLankEtikett = ORD_OPSPROFIL.kontoLankEtikett.sv,
@@ -451,11 +451,11 @@ function OpsProfilRitad({
   async function ladda(fil) {
     setBildFel("");
     if (!BILDTYPER.includes(fil.type)) {
-      setBildFel("Bara bilder i JPEG, PNG, WEBP eller GIF går att ladda upp.");
+      setBildFel(ordet(ORD_PROFILBILD, "fel_typ", sprak));
       return;
     }
     if (fil.size >= 2 * 1024 * 1024) {
-      setBildFel("Bilden är för stor. Taket är 2 MB.");
+      setBildFel(ordet(ORD_PROFILBILD, "fel_storlek", sprak));
       return;
     }
     if (!lagring) return;
@@ -1013,6 +1013,12 @@ function OpsProfilRitad({
  * OpsProfils förvalda texter (0.46.0, cllp/bolag-ops#528). Den enda källan till dem: den inre komponentens förval pekar hit.
  * @type {import("../lib/ord.js").Ordbok}
  */
+/** Beskeden om en bild som inte går att ladda upp (cllp/lifehub.app#1769). */
+const ORD_PROFILBILD = {
+  fel_typ: { sv: "Bara bilder i JPEG, PNG, WEBP eller GIF går att ladda upp.", en: "Only JPEG, PNG, WEBP or GIF images can be uploaded." },
+  fel_storlek: { sv: "Bilden är för stor. Taket är 2 MB.", en: "The image is too large. The limit is 2 MB." },
+};
+
 /** Vad språken heter i väljaren, på varje språk. */
 const ROLLNAMN = { sv: { agare: "Ägare", admin: "Admin", medlem: "Medlem" }, en: { agare: "Owner", admin: "Admin", medlem: "Member" } };
 

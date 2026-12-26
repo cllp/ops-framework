@@ -7,6 +7,7 @@ import { forvalda } from "../lib/ord.js";
 
 /** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
 const ORD_OPSUTANMEDLEMSKAP = {
+  namnExempel: { sv: "Mitt bolag", en: "My company" },
   rubrik: { sv: "Du är inte med i någon grupp", en: "You are not in any group" },
   text: { sv: "Ditt konto är inloggat, men det hör ännu inte till någon grupp. Be om en inbjudan, så syns allt här nästa gång du loggar in.", en: "Your account is signed in, but it does not belong to a group yet. Ask for an invitation and everything will be here the next time you sign in." },
   loggaUtEtikett: { sv: "Logga ut", en: "Sign out" },
@@ -128,7 +129,7 @@ export function OpsUtanMedlemskap({
             <p className="m-0 text-etikett text-ink-secondary">{skapaText}</p>
           </div>
           <OpsField label={namnEtikett}>
-            <OpsInput value={namn} onChange={setNamn} placeholder="Mitt bolag" />
+            <OpsInput value={namn} onChange={setNamn} placeholder={o.namnExempel} />
           </OpsField>
           <div>
             <OpsButton variant="primary" onClick={skapa} disabled={!namn.trim() || skapar}>

@@ -165,7 +165,10 @@ export const MONSTER = [
   },
   {
     namn: "textattribut",
-    golv: 3,
+    // ⛔ ETT EGET PROV I STÄLLET FÖR ETT GOLV (cllp/lifehub.app#1769): ramverkets sista `text="…"` flyttades in i ordböcker, så antalet i src är
+    // noll och ska vara det. Att mönstret fortfarande läser visas på provraden.
+    golv: 0,
+    prov: '<OpsVantar text="Hämtar listan" />',
     // ⛔ <OpsVantar text="..." />, text={"..."}, text={`...`} (0.282.0, se "TEXT= PÅ EN TAGG" i filhuvudet). Inget blanksteg runt `=`:
     // det skiljer ett attribut från en tilldelning. Mätt 2026-12-01: 6 i ramverkets src, golvet på hälften som de andra.
     re: new RegExp(String.raw`(?<=\s)text=\{?\s*${LITTERAL}`, "g"),
@@ -275,7 +278,7 @@ function main() {
     process.exit(1);
   }
   if (!mal) {
-    const tunna = MONSTER.filter((m) => perMonster[m.namn] < m.golv);
+    const tunna = MONSTER.filter((m) => perMonster[m.namn] < m.golv || (m.prov !== undefined && !new RegExp(m.re.source, m.re.flags).test(m.prov)));
     if (tunna.length > 0) {
       for (const m of tunna) console.error(`check-utvecklarord: RÖTT. Mönstret "${m.namn}" hittade ${perMonster[m.namn]} texter i ramverket, väntat minst ${m.golv}. Det läser inte längre det det ska.`);
       process.exit(1);

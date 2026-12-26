@@ -53,6 +53,8 @@ export function iOrdning(widgets, ordning) {
 
 /** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
 const ORD_OPSOVERSIKTSIDA = {
+  felRubrik: { sv: "Översikten kunde inte byggas", en: "The overview could not be built" },
+  hamtar: { sv: "Hämtar översikten", en: "Loading the overview" },
   rubrik: { sv: "Översikt", en: "Overview" },
   tomText: { sv: "Inga verktyg är installerade i den här gruppen.", en: "No tools are installed in this group." },
 };
@@ -77,8 +79,8 @@ export function OpsOversikt({ register, fraga, ordning, rubrik: rubrikVal, tomTe
   return (
     <OpsView>
       <OpsViewHeader title={rubrik} />
-      {fel ? <OpsBanner tone="danger" title="Översikten kunde inte byggas">{fel.message}</OpsBanner> : null}
-      {!fel && laddar ? <OpsVantar text="Hämtar översikten" /> : null}
+      {fel ? <OpsBanner tone="danger" title={o.felRubrik}>{fel.message}</OpsBanner> : null}
+      {!fel && laddar ? <OpsVantar text={o.hamtar} /> : null}
       {!fel && !laddar && rader.length === 0 ? <OpsEmpty title={tomText} action={tomAtgard} /> : null}
       {!fel && !laddar && rader.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
