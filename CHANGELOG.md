@@ -9,6 +9,12 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.356.0
+
+- **Ett eget fält i Ny händelse, mellan Rubrik och Kalender** (cllp/lifehub.app#1763). Med `egetFalt: true` på `skapa.handelse` ritar skalet inte raden Kalender och Typ överst. Formuläret får dem som `kalenderOchTyp` och placerar dem själv, till exempel efter Rubrik och ett fält för projekt. Utan inställningen ser formuläret ut som förut.
+- **Formuläret kan byta händelsens kalender** (cllp/lifehub.app#1763). `valjKalender(id)` väljer en kalender, också när personen redan har valt en. En kalender som väljaren inte erbjuder går inte att välja den vägen.
+- **Sju nya betydelser i ikonlexikonet** (cllp/lifehub.app#1759): `granskat`, `aterkommande`, `tomBorjan`, `stopp`, `aterstall`, `person` och `fallUt`.
+
 ## 0.355.0
 
 Gruppnamnet i toppraden kortas av när fyra flikar inte får plats bredvid det (cllp/lifehub.app#1743). I den klassiska raden, med Hem och Meny, gick flikarna in över ett långt gruppnamn från 768 till 1024 px: 6,5 px i textstorleken Mellan och 17 i Stor. Namnet har högst 120 px där, mot 160 förut. Den flytande raden är oförändrad. Skalytevakten godtar inget överlapp längre.
