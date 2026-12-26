@@ -136,7 +136,7 @@ function Valet({ text, handelseImport, onStang }) {
         {rader.map(({ h, id }) => {
           const stang = !gar(h) || (antal >= IMPORT_TAK && !valda.has(h.nyckel));
           const lage = h.skal
-            ? o(`skal_${h.skal}`).replace("{regel}", h.regel)
+            ? o(`skal_${h.skal}`).replace("{regel}", regelord(h.regel, sprak, o))
             : inlagda.has(h.nyckel)
               ? o("inlagd")
               : finns.has(h.nyckel)
@@ -177,6 +177,19 @@ function Valet({ text, handelseImport, onStang }) {
 }
 
 /**
+ * Regeln vi inte räknar, med vardagsord när den är av den vanliga sorten (den sista fredagen i månaden). Annars inget tillägg: skälet står redan.
+ * @param {string} regel @param {string} sprak @param {(k: any) => string} o
+ */
+function regelord(regel, sprak, o) {
+  const dag = /BYDAY=([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)(?:;|$)/.exec(regel);
+  const nr = String(dag?.[1] ?? /BYSETPOS=(-?\d+)/.exec(regel)?.[1]).replace("+", "");
+  if (!dag || !["1", "2", "3", "4", "5", "-1", "-2"].includes(nr) || !regel.startsWith("FREQ=MONTHLY")) return "";
+  // 2024-01-01 var en måndag.
+  const namn = new Intl.DateTimeFormat(sprak === "en" ? "en-GB" : "sv-SE", { weekday: "long", timeZone: "UTC" }).format(Date.UTC(2024, 0, 1 + ["MO", "TU", "WE", "TH", "FR", "SA", "SU"].indexOf(dag[2])));
+  return ` (${o("imanaden").replace("{nr}", o(`nr_${nr}`)).replace("{dag}", namn)})`;
+}
+
+/**
  * När händelsen är, i svensk tid: dagen, klockslaget och slutet, och platsen.
  * @param {import("../lib/kalenderimport.js").Importhandelse} h @param {string} sprak @param {(k: any) => string} o
  */
@@ -206,7 +219,15 @@ const ORD_KALENDERIMPORT = {
   inlagd: { sv: "inlagd", en: "added" },
   felrad: { sv: "lades inte in:", en: "was not added:" },
   skal_installd: { sv: "går inte att lägga in: inställd", en: "cannot be added: cancelled" },
-  skal_upprepning: { sv: "går inte att lägga in: upprepningen stöds inte ({regel})", en: "cannot be added: the repeat rule is not supported ({regel})" },
+  skal_upprepning: { sv: "går inte att lägga in: upprepningen stöds inte{regel}", en: "cannot be added: the repeat rule is not supported{regel}" },
+  imanaden: { sv: "{nr} {dag}en i månaden", en: "the {nr} {dag} of the month" },
+  nr_1: { sv: "första", en: "first" },
+  nr_2: { sv: "andra", en: "second" },
+  nr_3: { sv: "tredje", en: "third" },
+  nr_4: { sv: "fjärde", en: "fourth" },
+  nr_5: { sv: "femte", en: "fifth" },
+  "nr_-1": { sv: "sista", en: "last" },
+  "nr_-2": { sv: "näst sista", en: "second to last" },
   skal_zon: { sv: "går inte att lägga in: okänd tidszon", en: "cannot be added: unknown time zone" },
   skal_start: { sv: "går inte att lägga in: ingen läsbar starttid", en: "cannot be added: no readable start time" },
   skal_slut: { sv: "går inte att lägga in: slutar före start", en: "cannot be added: ends before it starts" },

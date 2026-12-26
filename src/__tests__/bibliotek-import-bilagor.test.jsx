@@ -29,7 +29,7 @@ describe("händelser ur en kalenderfil", () => {
     expect(screen.getByText("1 av 3 läggs in i Gruppens kalender.")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Gammalt" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Jour" })).toBeDisabled();
-    expect(screen.getByText(/upprepningen stöds inte/)).toBeInTheDocument();
+    expect(screen.getByText(/upprepningen stöds inte \(sista fredagen i månaden\)/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Lägg in 1" }));
     await screen.findByText("1 inlagda.");
     expect(imp.laggIn).toHaveBeenCalledTimes(1);
