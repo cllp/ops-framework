@@ -341,6 +341,8 @@ export function tolkaImport(text, { nu = new Date() } = {}) {
             if (tom && (tom.heldag ? v - (v % DYGN) > tom.v : ogonblick(v, /** @type {string} */ (start.zon)) > ogonblick(tom.v, tom.zon ?? SVENSK))) break;
             // Minst ett kommande tillfälle tas med, också för en upprepning som går glesare än ett år.
             if (endlos && v > idag + IMPORT_FRAMAT_DAGAR * DYGN && ut.length > forut) break;
+            // Det som ligger flera dagar bakåt tas aldrig med ur en serie utan slut. Prövat före tidszonen, annars låser en kalender med många gamla serier sidan.
+            if (endlos && v < idag - 2 * DYGN) continue;
             const ord = pekare({ ...start, v });
             const andrad = andrade.get(ord);
             andrade.delete(ord);

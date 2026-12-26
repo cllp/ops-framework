@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IMPORT_NYCKEL_MAX, tolkaImport } from "../lib/kalenderimport.js";
+import { IMPORT_HOGST, IMPORT_NYCKEL_MAX, tolkaImport } from "../lib/kalenderimport.js";
 
 const NU = new Date("2026-12-26T12:00:00Z");
 const ics = (...handelser) => ["BEGIN:VCALENDAR", "VERSION:2.0", ...handelser.flatMap((h) => ["BEGIN:VEVENT", ...h, "END:VEVENT"]), "END:VCALENDAR"].join("\r\n");
@@ -112,4 +112,14 @@ describe("nyckeln, så att en fil två gånger inte ger två", () => {
     const r = las(["UID:d", "DTSTART:20270101T100000"], ["UID:d", "SEQUENCE:2", "DTSTART:20270101T110000"]).handelser;
     expect(r.map((h) => [h.tid, h.skal])).toEqual([["10:00", "dubbel"], ["11:00", ""]]);
   });
+});
+
+it("⛔ många gamla serier utan slut låser inte sidan, och bara det som kommer tas med", () => {
+  const serier = Array.from({ length: 60 }, (_, i) => [`UID:g${i}`, "DTSTART;TZID=Europe/Stockholm:19900101T090000", "RRULE:FREQ=WEEKLY"]);
+  const fore = Date.now();
+  const r = las(...serier);
+  // Utan genvägen räknas 1900 veckor per serie om i tidszon: flera sekunder.
+  expect(Date.now() - fore).toBeLessThan(1500);
+  expect(r.handelser[0].datum >= "2026-12-26").toBe(true);
+  expect(r.handelser.length).toBe(IMPORT_HOGST);
 });
