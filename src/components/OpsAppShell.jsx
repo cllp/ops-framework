@@ -5,7 +5,7 @@ import { DoljNarKlar } from "./skapaPanelStatus.js";
 import { OpsDetaljlageKontext, useSmalSkarm } from "./detaljlage.js";
 import { OpsDetaljRad } from "./OpsDetaljRad.jsx";
 import { useLangtryck, LANGTRYCK_KLASS, LANGTRYCK_SYNS } from "./useLangtryck.js";
-import { Children, cloneElement, Component, createContext, Fragment, isValidElement, useContext, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "react";
+import { Children, cloneElement, Component, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useLayoutEffect, useId, useMemo, useRef, useState } from "react";
 import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import * as Popover from "@radix-ui/react-popover";
@@ -40,7 +40,7 @@ import { useToppradRyms } from "./useToppradRyms.js";
 import { OpsPanelRow } from "./OpsPanel.jsx";
 import { HubbarKontext, aktivHubbNamn, provaHubbar } from "./OpsHubbar.jsx";
 import { OpsSkapaI } from "./OpsSkapaI.jsx";
-import { OpsSkapaPanel } from "./OpsSkapaPanel.jsx";
+import { OpsSkapaPanel, SkapasIRad } from "./OpsSkapaPanel.jsx";
 import { OpsSkapa } from "./OpsSkapa.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsField } from "./OpsField.jsx";
@@ -563,6 +563,8 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
  *   `kalender`. I en gruppkalender visar skalet "Kräv svar" (av från början), i en av mina "Blockerar tillgänglighet".
  *   ⛔ "Skicka mejl" visas inte: avsändarbeslutet (#180 G3) saknas, och ett val som inte gör något är värre än inget.
  *   ⛔ För händelsen ersätter kalendrarna `skapaISektioner`: två listor i samma väljare hade varit två svar på "var hamnar den".
+ * @property {boolean} [egetFalt] (cllp/lifehub.app#1763) Appen har ett eget fält i formuläret, efter Rubrik och före raden "Kalender" och Typ. Rubrik är
+ *   appens fält, så skalet ritar då inte de två raderna överst, utan ger formuläret `kalenderOchTyp` att placera efter sitt fält, och `valjKalender`.
  * @property {(id: string) => HandelseRedigering} [redigera] (0.40.0, #214) En HOOK som läser händelsen som ska ändras, ur appens egen
  *   källa. Med den går panelen att öppna i REDIGERINGSLÄGE: `useOppnaSkapa()("handelse", { id })`, adressen `?skapa=handelse&redigera=<id>`.
  *   ⛔ (0.123.0, cllp/lifehub.app#371) `id` KAN VARA EN POSTS: `post~<id>` (`postHandelseId`, samma id som raden bär och panelens adress). Skalet tolkar prefixet med
@@ -612,6 +614,11 @@ function RowEntry({ entry, active, activeHref, onActivate, badgeText, classes, s
  *   `datumEjSatt` sant = visa inte datumfälten (slutdatum, från, till, heldag) och skriv händelsen UTAN `datum` (`handelsefel(h, { datumEjSatt: true })` prövar den);
  *   `fel` = meningar som stoppar sparandet, skrivna ut bredvid formulärets egna; `efterSkapa(id)` anropas EN gång efter att händelsen är skriven, och faller den ligger
  *   händelsen kvar och formuläret skriver ut felet (ingen bakåtrullning). Utan `datumEjSatt` är formuläret som förut.
+ * @property {import("react").ReactNode} [kalenderOchTyp] (cllp/lifehub.app#1763) Raden "Kalender" och Typ, att rita där de ska stå. Finns BARA med
+ *   `HandelseSkapare.egetFalt`, och formuläret MÅSTE då rita den: annars går varken kalendern eller typen att se eller välja.
+ * @property {(id: string) => boolean} [valjKalender] (cllp/lifehub.app#1763) Byter vald kalender, också när personen redan har valt en. Svarar `false` och
+ *   ändrar inget för en kalender som väljaren inte erbjuder (okänd, arkiverad, eller en egen när en händelse ändras). Samma funktion mellan ritningarna.
+ *   Finns bara med `HandelseSkapare.egetFalt` och `.kalendrar`.
  * @property {TalkForifyllt | null} [forifyllt] (0.103.0) Startvärden ur ett samtal med TALK, när formuläret öppnats av fältets ikon
  *   Händelse, annars `null`. Formuläret fyller i rubriken och beskrivningen; personen ändrar och sparar själv. Se `TalkForifyllt`.
  */
@@ -1489,6 +1496,15 @@ function OpsAppShellRitad({
   // MÅLET (en grupp eller en app-sektions post) ur `OpsSkapaI`; `skapaVaxlare` öppnar väljaren igen från raden "Skapas i".
   const [skapaMal, setSkapaMal] = useState(/** @type {{ id: string, sektion: string } | null} */ (null));
   const [skapaVaxlare, setSkapaVaxlare] = useState(false);
+  // ⛔ cllp/lifehub.app#1763: formuläret byter kalender genom `valjKalender`. Funktionen är densamma mellan ritningarna (den får stå i en effekts beroenden) och
+  // läser väljarens rader ur refen: bara det personen själv kan välja går att välja den vägen.
+  const skapaSektionerRef = useRef(/** @type {ReadonlyArray<any>} */ ([]));
+  const valjKalender = useCallback((/** @type {string} */ id) => {
+    const sektion = skapaSektionerRef.current.find((x) => x.poster.some((/** @type {any} */ k) => k.id === id))?.id;
+    if (!sektion) return false;
+    setSkapaMal((mal) => (mal?.id === id && mal.sektion === sektion ? mal : { id, sektion }));
+    return true;
+  }, []);
   // ⛔ 0.37.0 (#179 F3): "Kräv svar" och "Blockerar tillgänglighet" är AV från början, varje gång panelen öppnas.
   // ⛔ 0.47.0 (bolag-ops#538): "Kräv svar" är `null` tills någon RÖR brytaren. Så länge den är orörd följer den typen
   // (`HandelseSkapare.kravSvarFor`), så att en Sammankomst ber om svar utan att någon måste minnas det. Ett eget val
@@ -1909,6 +1925,7 @@ function OpsAppShellRitad({
         ]).filter((x) => !(skapaForm?.redigera && x.id === (redigerarPost ? "gruppkalendrar" : "minaKalendrar")));
       })()
     : (skapa?.skapaISektioner ?? []);
+  skapaSektionerRef.current = handelseMedKalendrar ? skapaSektioner : [];
   // ⛔ MÅLET FRÅN BÖRJAN ÄR GRUPPENS FÖRVALDA KALENDER, ALDRIG EN AV MINA (0.120.0, cllp/lifehub.app#367). Här stod "annars min
   // förvalda", och den grenen träffade nästan alltid: min förvalda är HÄRLEDD till den första egna kalendern även om personen aldrig valt
   // någon (`forvaldKalender`). CP:s händelse hamnade i Barnveckor, blev en post i stället för en händelse, och gick inte att öppna.
@@ -1940,8 +1957,12 @@ function OpsAppShellRitad({
     return g ? text(g.namn, sprakSkapa) : null;
   })();
 
+  /** Ordet före målet på raden. Utan kalendrar appens eget, annars panelens förval. */
+  const skapaRadEtikett = handelseMedKalendrar ? ordet(TEXT_SKAL, "kalender", skapa?.sprak ?? sprak) : skapa?.skapasIEtikett;
   /** @type {string} */
   let skapaModalTitel = "";
+  /** Sant när formuläret placerar raden Kalender och Typ självt (`egetFalt`): panelen ritar då ingen rad överst. */
+  let skapaRadIFormularet = false;
   /** @type {import("react").ReactNode} */
   let skapaModalInnehall = null;
   /** Får det som ritas i panelen `formId`? Bara då är panelens Spara en knapp med något att skicka, annars är den död. */
@@ -1996,26 +2017,39 @@ function OpsAppShellRitad({
     // in (`idagI`, se `OpsCalendar`), och den skrivs inte i adressen: en omladdning i morgon ska ge morgondagen, inte gårdagen.
     // I redigeringsläge är den `null` som förut: där bär händelsen sin egen dag.
     const kalenderProps = r.id === "handelse" ? { datum: skapaForm.datum ?? (skapaForm.redigera ? null : idagI()), ...(skapaForm.redigera ? { redigera: skapaForm.redigera } : { forifyllt: skapaForm.forifyllt ?? null }), kalender: skapaKalender, kravSvar: skapaKalender?.slag === "grupp" && kravSvarPa, blockerar: skapaKalender?.slag === "mina" && skapaBlockerar } : {};
+    const typFalt = r.katalog !== null && !egenPost ? (
+      <OpsField label={skapaTypEtikett}>
+        <OpsSelect
+          ariaLabel={`${skapaTypEtikett}, ${skapaModalTitel}`}
+          value={vald ?? ""}
+          onChange={(/** @type {string} */ v) => setSkapaTyp((s) => ({ ...s, [r.id]: v }))}
+          options={typer.map((k) => ({ value: k.id, label: text(/** @type {any} */ (k).namn, skapaSprak) || k.id }))}
+        />
+      </OpsField>
+    ) : null;
+    // ⛔ cllp/lifehub.app#1763: Rubrik är appens fält. För att ett eget fält ska stå efter Rubrik och före Kalender och Typ får formuläret de två raderna och placerar dem.
+    skapaRadIFormularet = r.id === "handelse" && /** @type {any} */ (skapa?.handelse)?.egetFalt === true;
+    const radNamn = skapaRadIFormularet && !(skapaForm.redigera && !redigeraKlar) ? skapaMalNamn : null;
+    const kalenderOchTyp = skapaRadIFormularet ? (
+      <DoljNarKlar>
+        <div data-kalender-och-typ="" className="flex flex-col gap-3">
+          {radNamn ? <SkapasIRad etikett={skapaRadEtikett} namn={radNamn} onByt={skapaHarVaxlare ? () => setSkapaVaxlare(true) : undefined} /> : null}
+          {typFalt}
+        </div>
+      </DoljNarKlar>
+    ) : null;
+    const egetFaltProps = skapaRadIFormularet ? { kalenderOchTyp, ...(handelseMedKalendrar ? { valjKalender } : {}) } : {};
     skapaModalInnehall = (
       <div className="flex flex-col gap-3">
         {/* ⛔ 0.167.0 (cllp/lifehub.app#538): SKALETS VAL RUNT FORMULÄRET GÖMS UNDER KVITTOT (`DoljNarKlar`), som knappraden. */}
         <DoljNarKlar>
-        {r.katalog !== null && !egenPost ? (
-          <OpsField label={skapaTypEtikett}>
-            <OpsSelect
-              ariaLabel={`${skapaTypEtikett}, ${skapaModalTitel}`}
-              value={vald ?? ""}
-              onChange={(/** @type {string} */ v) => setSkapaTyp((s) => ({ ...s, [r.id]: v }))}
-              options={typer.map((k) => ({ value: k.id, label: text(/** @type {any} */ (k).namn, skapaSprak) || k.id }))}
-            />
-          </OpsField>
-        ) : null}
+        {skapaRadIFormularet ? null : typFalt}
         </DoljNarKlar>
         {/* ⛔ `groupId` KOMMER UR `skapaLaget`, INTE UR `skapa.lage` DIREKT
             (samma skäl som gamla `OpsSkapa`): i "redo"-läget är de samma
             värde, men beslutet om vad "aktiv grupp" betyder ligger på ETT
             ställe. */}
-        <Form key={skapaForm.oppning ? `talk-${skapaForm.oppning}` : undefined} groupId={skapaEffektivGrupp} typ={vald} mal={skapaEffektivtMal} formId={skapaFormId} {...kalenderProps} {...(tillaggProp ? { tillagg: tillaggProp } : {})} onKlar={() => { skapa?.onKlar?.({ registrering: r.id, typ: vald }); stangSkapa(); }} />
+        <Form key={skapaForm.oppning ? `talk-${skapaForm.oppning}` : undefined} groupId={skapaEffektivGrupp} typ={vald} mal={skapaEffektivtMal} formId={skapaFormId} {...kalenderProps} {...(tillaggProp ? { tillagg: tillaggProp } : {})} {...egetFaltProps} onKlar={() => { skapa?.onKlar?.({ registrering: r.id, typ: vald }); stangSkapa(); }} />
         {/* ⛔ 0.37.0 (#179 F3): VALEN SOM HÖR TILL KALENDERN, EFTER APPENS FÄLT. "Kräv svar" bara i en gruppkalender, "Blockerar
             tillgänglighet" bara i en av mina: i en egen kalender finns inga svar, och gruppens händelser blockerar inte någons
             tillgänglighet. "Skicka mejl" visas inte, se `HandelseSkapare.kalendrar`. */}
@@ -3501,8 +3535,8 @@ function OpsAppShellRitad({
             titel={skapaModalTitel || skapaLabel}
             onTillbaka={stangSkapa}
             tillbakaEtikett={skapa?.tillbakaEtikett}
-            skapasIEtikett={handelseMedKalendrar ? ordet(TEXT_SKAL, "kalender", skapa?.sprak ?? sprak) : skapa?.skapasIEtikett}
-            skapasI={skapaForm?.kind === "modul" && !(skapaForm.redigera && !redigeraKlar) ? skapaMalNamn : null}
+            skapasIEtikett={skapaRadEtikett}
+            skapasI={skapaForm?.kind === "modul" && !skapaRadIFormularet && !(skapaForm.redigera && !redigeraKlar) ? skapaMalNamn : null}
             onByt={skapaHarVaxlare ? () => setSkapaVaxlare(true) : undefined}
             avbrytEtikett={skapa?.avbrytEtikett}
             sparaEtikett={skapaHarFormKonsument ? skapa?.sparaEtikett : undefined}

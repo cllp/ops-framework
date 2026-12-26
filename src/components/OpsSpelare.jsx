@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronDown } from "lucide-react";
 import { IKON_FOR } from "./ikonlexikon.js";
 import { avkodaToppar, kodaToppar, toppListaGiltig } from "../lib/bibliotek.js";
 import {
@@ -512,7 +511,7 @@ function Spelarark({ lage, oppen, onOppen }) {
         >
           <div className="flex items-center justify-between gap-3">
             <Dialog.Close aria-label={sord("fallIhop", sprak)} className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full text-ink-secondary hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <ChevronDown size={24} aria-hidden="true" />
+              <IKON_FOR.fallUt size={24} aria-hidden="true" />
             </Dialog.Close>
             <span className="text-etikett font-medium text-ink-secondary">{sord("spelar", sprak)}</span>
             <button

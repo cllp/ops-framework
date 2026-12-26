@@ -84,9 +84,13 @@
  *   till andra program, GitHub och händelseströmmen (`Plug`). ⛔ INTE `kalender` OCH `aktivitet`: de provades och fälldes av appens vakt, eftersom appen
  *   redan ritar `CalendarDays` för Viktiga datum, Idag och Bokning och `History` för projektets tidslinje. Verktygen Kalender och Aktivitet ritas med
  *   `KalenderIkon` och `AktivitetIkon`, samma bilder som skalets egna rader för dem.
+ * - (cllp/lifehub.app#1763, #1759) Det appen saknade för projekt och process. `granskat`: granskat arbete (`ShieldCheck`), inte `integritet` (`Shield` utan
+ *   bock) och inte bocken, som redan betyder vald. `aterkommande`: något som kommer igen (`Repeat`). `tomBorjan`: börja tom, utan mall (`SquareDashed`).
+ *   `stopp`: stoppa det som pågår (`CircleStop`). `aterstall`: få tillbaka det som tagits bort eller arkiverats (`RotateCcw`). `person`: en person (`User`),
+ *   inte `grupp`. `fallUt`: fäll ut en lista, eller ihop det utfällda (`ChevronDown`). Inte `gruppval` (`ChevronsUpDown`), som byter vad vyn visar.
  */
 
-import { Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, Menu, Palette, Plug, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed, KeyRound } from "lucide-react";
+import { ShieldCheck, Repeat, SquareDashed, CircleStop, RotateCcw, User, ChevronDown, Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, ChevronsUpDown, CircleHelp, ClipboardPaste, FolderKanban, GitBranch, ImagePlus, Inbox, LayoutDashboard, LayoutGrid, Library, Menu, Palette, Plug, ListChecks, ListPlus, MessageSquare, Monitor, Moon, MoreHorizontal, Pin, Plus, Search, Settings, Shield, SlidersHorizontal, SquarePlus, Star, Sun, Upload, Users, Vote, Wallet, X, ZoomIn, ZoomOut, Maximize2, Download, GripVertical, ArrowUpRight, LocateFixed, KeyRound } from "lucide-react";
 
 /**
  * Betydelse till ikon. Fryst: en app som vill ha en annan bild för en betydelse ska ändra den här, inte skriva över den.
@@ -139,6 +143,13 @@ import { Activity, ArrowDownUp, Bell, Bot, CalendarCheck, CalendarPlus, Chevrons
  *   utseende: import("lucide-react").LucideIcon,
  *   kopplingar: import("lucide-react").LucideIcon,
  *   meny: import("lucide-react").LucideIcon,
+ *   granskat: import("lucide-react").LucideIcon,
+ *   aterkommande: import("lucide-react").LucideIcon,
+ *   tomBorjan: import("lucide-react").LucideIcon,
+ *   stopp: import("lucide-react").LucideIcon,
+ *   aterstall: import("lucide-react").LucideIcon,
+ *   person: import("lucide-react").LucideIcon,
+ *   fallUt: import("lucide-react").LucideIcon,
  * }>}
  */
 export const IKON_FOR = Object.freeze({
@@ -202,5 +213,13 @@ export const IKON_FOR = Object.freeze({
   // ⛔ MENYN (0.329.0, cllp/lifehub.app#1343). CP 2026-12-15: Meny-ikonen i stället för profilbilden i toppen, och "Utseende får en ikon som de
   // andra raderna". Menyn hade redan sin bild i `MenuIcon` med en direkt import; den går nu genom kartan som de andra.
   meny: Menu,
+  // ⛔ PROJEKT OCH PROCESS (cllp/lifehub.app#1763, #1759). Se listan ovanför importen.
+  granskat: ShieldCheck,
+  aterkommande: Repeat,
+  tomBorjan: SquareDashed,
+  stopp: CircleStop,
+  aterstall: RotateCcw,
+  person: User,
+  fallUt: ChevronDown,
 });
 
