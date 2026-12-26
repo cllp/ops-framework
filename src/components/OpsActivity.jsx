@@ -284,7 +284,7 @@ export function OpsActivityDetail({ handelse, slagord, marke, nu, sprak: sprakPr
   const trasig = h.resultat === "fel";
 
   const fakta = [
-    [o.nar, formatDateTime(h.nar)],
+    [o.nar, formatDateTime(h.nar, { locale: lokalFor(sprak) })],
     [o.sedanDess, formatRelativeDate(h.nar, { locale: lokalFor(sprak), ...(nu ? { now: nu } : {}) })],
     [o.slag, [slagord || h.slag || "", marke || ""].filter(Boolean).join(", ")],
     [o.jobb, h.kalla || ""],

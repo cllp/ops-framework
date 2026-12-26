@@ -39,28 +39,30 @@ const UTFORSFORM = /^(\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))T([01]\d|2[0-3
  * Det som är fel i en uppgift, som meningar. Tom lista: inget fel.
  *
  * @param {unknown} post
+ * @param {string} [sprak] Skälens språk (`"en"`, annars svenska).
  * @returns {string[]}
  */
-export function uppgiftFel(post) {
+export function uppgiftFel(post, sprak = "sv") {
+  const s = (/** @type {string} */ sv, /** @type {string} */ en) => (sprak === "en" ? en : sv);
   const r = post && typeof post === "object" ? /** @type {Record<string, unknown>} */ (post) : {};
   /** @type {string[]} */
   const fel = [];
   const rubrik = typeof r.rubrik === "string" ? r.rubrik.trim() : "";
-  if (!rubrik) fel.push("Skriv en rubrik.");
+  if (!rubrik) fel.push(s("Skriv en rubrik.", "Enter a title."));
   const harDeadline = r.deadline !== undefined && r.deadline !== null && r.deadline !== "";
   const harUtfors = r.utfors !== undefined && r.utfors !== null && r.utfors !== "";
-  if (harDeadline && harUtfors) fel.push("En uppgift har antingen en deadline eller en tid den ska utföras, aldrig båda.");
-  if (harDeadline && (typeof r.deadline !== "string" || !giltigtDatum(r.deadline))) fel.push("Deadline ska vara ett datum, ÅÅÅÅ-MM-DD.");
+  if (harDeadline && harUtfors) fel.push(s("En uppgift har antingen en deadline eller en tid den ska utföras, aldrig båda.", "A task has either a deadline or a time to do it, never both."));
+  if (harDeadline && (typeof r.deadline !== "string" || !giltigtDatum(r.deadline))) fel.push(s("Deadline ska vara ett datum, ÅÅÅÅ-MM-DD.", "The deadline must be a date, YYYY-MM-DD."));
   if (harUtfors && (typeof r.utfors !== "string" || !UTFORSFORM.test(r.utfors) || !giltigtDatum(r.utfors.slice(0, 10)))) {
-    fel.push("Utförs ska vara en dag och ett klockslag, ÅÅÅÅ-MM-DDTHH:MM.");
+    fel.push(s("Utförs ska vara en dag och ett klockslag, ÅÅÅÅ-MM-DDTHH:MM.", "The time to do it must be a day and a time, YYYY-MM-DDTHH:MM."));
   }
-  if (r.vem !== undefined && r.vem !== null && r.vem !== "" && (typeof r.vem !== "string" || !r.vem.trim())) fel.push("Vem ska vara en medlem.");
-  if (r.prio !== undefined && r.prio !== null && r.prio !== "" && (typeof r.prio !== "string" || !r.prio.trim())) fel.push("Prioriteten ska vara ett värde ur listan.");
+  if (r.vem !== undefined && r.vem !== null && r.vem !== "" && (typeof r.vem !== "string" || !r.vem.trim())) fel.push(s("Vem ska vara en medlem.", "Who must be a member."));
+  if (r.prio !== undefined && r.prio !== null && r.prio !== "" && (typeof r.prio !== "string" || !r.prio.trim())) fel.push(s("Prioriteten ska vara ett värde ur listan.", "The priority must be a value from the list."));
   if (r.status !== undefined && r.status !== null && r.status !== "" && (typeof r.status !== "string" || !r.status.trim())) {
-    fel.push("Status ska vara ett ord.");
+    fel.push(s("Status ska vara ett ord.", "The status must be a word."));
   }
   if (r.typ !== undefined && r.typ !== null && r.typ !== "" && (typeof r.typ !== "string" || !r.typ.trim())) {
-    fel.push("Typen ska vara ett ord.");
+    fel.push(s("Typen ska vara ett ord.", "The type must be a word."));
   }
   return fel;
 }
@@ -71,8 +73,8 @@ export function uppgiftFel(post) {
  * @param {Uppgift} post
  * @returns {Uppgift}
  */
-export function byggUppgift(post) {
-  const fel = uppgiftFel(post);
+export function byggUppgift(post, sprak = "sv") {
+  const fel = uppgiftFel(post, sprak);
   if (fel.length) throw new Error(fel.join(" "));
   const rubrik = post.rubrik.trim();
   /** @type {Uppgift} */
@@ -135,7 +137,7 @@ function bockKnapp(id, onKlar, text) {
  * Var uppgifterna syns, härlett ur inkorgens poster. Ingenting skrivs.
  *
  * @param {ReadonlyArray<Uppgift & { id?: string }>} poster
- * @param {{ idag: string, snarast: string, oppna: readonly string[], klara: readonly string[], typ: string, onKlar?: (id: string) => void, bock?: string, namnFor?: (uid: string) => string }} config
+ * @param {{ idag: string, snarast: string, oppna: readonly string[], klara: readonly string[], typ: string, onKlar?: (id: string) => void, bock?: string, namnFor?: (uid: string) => string, sprak?: string }} config
  * @returns {{
  *   idag: import("./events.js").OpsEvent[],
  *   kommande: import("./events.js").OpsEvent[],
@@ -162,7 +164,7 @@ export function visaUppgifter(poster, config) {
   if (typeof config.typ !== "string" || !config.typ.trim()) {
     throw new Error("visaUppgifter: typ krävs, inkorgens typ för en uppgift. Utan den hamnar ett ärende med samma prioritet på Idag.");
   }
-  const bock = config.bock || "Markera klar";
+  const bock = config.bock || (config.sprak === "en" ? "Mark as done" : "Markera klar");
   /** @type {import("./events.js").OpsEvent[]} */
   const idag = [];
   /** @type {import("./events.js").OpsEvent[]} */
@@ -183,8 +185,8 @@ export function visaUppgifter(poster, config) {
       continue;
     }
     const id = post.id ? String(post.id) : "";
-    const fel = uppgiftFel(post);
-    if (!id) fel.push("Uppgiften saknar id.");
+    const fel = uppgiftFel(post, config.sprak);
+    if (!id) fel.push(config.sprak === "en" ? "The task has no id." : "Uppgiften saknar id.");
     if (fel.length) {
       avvisade.push({ id, fel });
       continue;
@@ -195,7 +197,7 @@ export function visaUppgifter(poster, config) {
       continue;
     }
     if (status && !oppna.includes(status)) {
-      avvisade.push({ id, fel: [`Status "${status}" är varken öppen eller klar.`] });
+      avvisade.push({ id, fel: [config.sprak === "en" ? `The status "${status}" is neither open nor done.` : `Status "${status}" är varken öppen eller klar.`] });
       continue;
     }
     const dag = post.deadline || (post.utfors ? post.utfors.slice(0, 10) : "");
@@ -222,7 +224,7 @@ export function visaUppgifter(poster, config) {
     if (snarast || (dagar !== null && dagar <= 0)) idag.push(rad);
     else if (dagar !== null && dagar > 0) kommande.push(rad);
     else {
-      avvisade.push({ id, fel: ["Datumet gick inte att läsa."] });
+      avvisade.push({ id, fel: [config.sprak === "en" ? "The date could not be read." : "Datumet gick inte att läsa."] });
       continue;
     }
     if (dag && dagar !== null) {

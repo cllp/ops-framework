@@ -339,6 +339,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [senast] Förled till tiden. Förval "senast".
  * @property {string} [ingaSamtalAgent] Förval "Inga samtal än. Börja ett nytt.".
  * @property {string} [samtalUtanText] Ett ämnes rubrik när ingen text finns att härleda den ur. Förval "Samtal utan text".
+ * @property {string} [tradUtanText] En tråds namn när ingen text finns. Förval "Tråd utan text".
  * @property {string} [samtalMed] Agentlistans namn för skärmläsaren. `{namn}` byts mot agentens namn. Förval "Samtal med {namn}".
  * @property {string} [arkivera] Förval "Arkivera".
  * @property {string} [taFram] Förval "Ta fram".
@@ -577,6 +578,7 @@ const ORD_MEDDELANDEN = {
   senast: { sv: "senast", en: "latest" },
   ingaSamtalAgent: { sv: "Inga samtal än. Börja ett nytt.", en: "No conversations yet. Start a new one." },
   samtalUtanText: { sv: "Samtal utan text", en: "Conversation without text" },
+  tradUtanText: { sv: "Tråd utan text", en: "Thread without text" },
   samtalMed: { sv: "Samtal med {namn}", en: "Conversations with {namn}" },
   arkivera: { sv: "Arkivera", en: "Archive" },
   taFram: { sv: "Ta fram", en: "Restore" },
@@ -3145,7 +3147,7 @@ function useBilageutkast(kalla, onBifogaProp, texter, /** @type {string} */ spra
     vantar.current = true;
     try {
       const b = await readAttachment(filer[0], { maxChars: MAX_KOMMENTARBILAGA, typer: KOMMENTARBILAGA_TYPER, sprak });
-      const ogiltig = kommentarbilagaFel(b);
+      const ogiltig = kommentarbilagaFel(b, sprak);
       if (ogiltig) throw new Error(texter.bilagaGarInteAttSkicka.replace("{skal}", ogiltig));
       setBilaga(b);
     } catch (e) {
@@ -3170,7 +3172,7 @@ function useBilageutkast(kalla, onBifogaProp, texter, /** @type {string} */ spra
       setFel(texter.textfilForStor.replace("{storlek}", sizeText(r.forStor.byte)).replace("{tak}", sizeText(r.forStor.tak)));
       return false;
     }
-    const ogiltig = kommentarbilagaFel(r.bilaga);
+    const ogiltig = kommentarbilagaFel(r.bilaga, sprak);
     if (ogiltig) {
       setFel(texter.bilagaGarInteAttSkicka.replace("{skal}", ogiltig));
       return false;
@@ -4629,7 +4631,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   // ⛔ (0.106.0) Rullningen sköts av `useLasposition`, som i samtalet: den som läser bakåt i tråden rycks inte ned.
   const lasposition = useLasposition({ logg: tradlogg, alla: visade, uid, laddat: svar !== null });
 
-  const namn = tradensNamn(trad, [...(rot ? [rot] : []), ...historik.alla]);
+  const namn = tradensNamn(trad, [...(rot ? [rot] : []), ...historik.alla], t.tradUtanText);
   // ⛔ PENNAN BARA FÖR DE TRE SOM FÅR (lifehub.app#1156, B13): den som startade tråden, den som skrev roten och admin, samma tre som `opsFarDopaOmTrad`.
   // En penna som reglerna sedan nekar hade varit ett löfte vyn inte kan hålla.
   const farDopaOm = Boolean(trad) && (trad?.skapadAv === uid || rot?.av === uid || arAdmin === true);

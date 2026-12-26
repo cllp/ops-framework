@@ -396,7 +396,7 @@ function FleraFiler({ value, onChange, maxChars, accept, typer, paste = true, ar
         try {
           nya.push(await readAttachment(f, { maxChars, typer, sprak: sprak ?? kontext }));
         } catch (err) {
-          nej.push(`${filensNamn(f)}: ${err instanceof Error ? err.message : o.kundeInteLasas}`);
+          nej.push(`${filensNamn(f, sprak)}: ${err instanceof Error ? err.message : o.kundeInteLasas}`);
         }
       }
       // ⛔ INGEN LYCKAD FIL BETYDER INGEN ÄNDRING. Ett onChange med den gamla listan hade fått appen att spara om något som inte ändrats.

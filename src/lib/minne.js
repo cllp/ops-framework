@@ -98,6 +98,19 @@ function kallaFel(kalla) {
 }
 
 /**
+ * Skälet till att en text inte går att spara i minnet, eller `null`. Vyn frågar före appen, så att den som skriver får skälet på sitt språk.
+ * @param {unknown} rad
+ * @param {string} [sprak] `"en"`, annars svenska.
+ * @returns {string | null}
+ */
+export function minnestextFel(rad, sprak = "sv") {
+  const text = str(rad);
+  if (!text) return sprak === "en" ? "The text is missing." : "Texten saknas.";
+  if (text.length <= MAX_MINNESTEXT) return null;
+  return sprak === "en" ? `The text is ${text.length} characters. The limit is ${MAX_MINNESTEXT}.` : `Texten är ${text.length} tecken. Taket är ${MAX_MINNESTEXT}.`;
+}
+
+/**
  * Hela dokumentet, eller skälet till att det inte får skrivas.
  *
  * @param {Record<string, unknown>} d
@@ -111,9 +124,8 @@ export function minnesradFel(d) {
   const groupId = str(d.groupId);
   if (!ID_FORM.test(groupId)) return `Gruppen "${groupId}" är inte ett grupp-id.`;
 
-  const text = str(d.text);
-  if (!text) return "Texten saknas.";
-  if (text.length > MAX_MINNESTEXT) return `Texten är ${text.length} tecken. Taket är ${MAX_MINNESTEXT}.`;
+  const textfel = minnestextFel(d.text);
+  if (textfel) return textfel;
 
   const kallans = kallaFel(d.kalla);
   if (kallans) return kallans;

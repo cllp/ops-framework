@@ -595,7 +595,7 @@ function Radformular({ b, lista, rad, kan, medlemmar, sprak, rubrik, onStang, on
       } else if (f.typ === "lank") varden[f.id] = typeof u === "string" ? normaliseraAdress(u) : "";
       else varden[f.id] = typeof u === "string" ? u : "";
     }
-    const r = validateRad(b, lista.id, varden);
+    const r = validateRad(b, lista.id, varden, sprak);
     if (!r.ok) {
       setFaltfel(r.faltfel);
       const utanFalt = r.fel.filter((f) => !Object.keys(r.faltfel).some((id) => f.startsWith(`varden.${id}:`)));

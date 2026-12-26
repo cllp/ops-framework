@@ -154,9 +154,11 @@ const DAY_MS = 86400000;
  *
  * @param {string} state
  * @param {{ url?: string, not?: string } | null} [resultat]
+ * @param {string} [sprak] `"en"`, annars svenska.
  * @returns {string[]}
  */
-function missingAtCloseInternal(state, resultat) {
+function missingAtCloseInternal(state, resultat, sprak = "sv") {
+  const en = sprak === "en";
   const error = [];
   if (state !== STATES.HANDLED && state !== STATES.DISMISSED) {
     error.push(`Avslut kräver statusen "${STATES.HANDLED}" eller "${STATES.DISMISSED}".`);
@@ -166,8 +168,12 @@ function missingAtCloseInternal(state, resultat) {
   if (!not) {
     error.push(
       state === STATES.DISMISSED
-        ? "Skriv varför inget gjordes. En avskrivning utan skäl läses som att någon glömde."
-        : "Skriv vad som gjordes. Ett avslut utan text säger inte om något hänt.",
+        ? en
+          ? "Write why nothing was done. A dismissal without a reason reads as if someone forgot."
+          : "Skriv varför inget gjordes. En avskrivning utan skäl läses som att någon glömde."
+        : en
+          ? "Write what was done. A closing without text does not say whether anything happened."
+          : "Skriv vad som gjordes. Ett avslut utan text säger inte om något hänt.",
     );
   }
   return error;
@@ -261,17 +267,18 @@ export function createCaseModel(config) {
      * sort med egna villkor blir då en rad i appens register, inte en ändring i
      * ramverket som någon måste be om.
      */
-    /** @param {Record<string, any>} [draft] @returns {string[]} */
-    missing(draft = {}) {
+    /** @param {Record<string, any>} [draft] @param {string} [sprak] @returns {string[]} */
+    missing(draft = {}, sprak = "sv") {
+      const en = sprak === "en";
       const error = [];
       const s = sort(draft.typ);
-      if (!s) error.push("Välj vad det gäller.");
+      if (!s) error.push(en ? "Choose what it is about." : "Välj vad det gäller.");
 
       const rubrik = String(draft.rubrik || "").trim();
-      if (!rubrik) error.push("Skriv en rubrik.");
-      else if (rubrik.length > maxTitle) error.push(`Rubriken får vara högst ${maxTitle} tecken.`);
+      if (!rubrik) error.push(en ? "Enter a title." : "Skriv en rubrik.");
+      else if (rubrik.length > maxTitle) error.push(en ? `The title may be at most ${maxTitle} characters.` : `Rubriken får vara högst ${maxTitle} tecken.`);
 
-      if (!prio(draft.prio)) error.push("Välj hur bråttom det är.");
+      if (!prio(draft.prio)) error.push(en ? "Choose how urgent it is." : "Välj hur bråttom det är.");
 
       if (s && typeof s.requirements === "function") {
         const own = s.requirements(draft);
@@ -451,8 +458,8 @@ export function createCaseModel(config) {
      * ⛔ RETURNERAR SKÄLEN, som `missing`. Samma form för samma sorts fråga.
      */
     /** @param {string} state @param {{ url?: string, not?: string } | null} [resultat] @returns {string[]} */
-    missingAtClose(state, resultat) {
-      return missingAtCloseInternal(state, resultat);
+    missingAtClose(state, resultat, sprak = "sv") {
+      return missingAtCloseInternal(state, resultat, sprak);
     },
 
     /**
@@ -466,10 +473,10 @@ export function createCaseModel(config) {
     /**
      * @param {string} state
      * @param {{ url?: string, not?: string }} resultat
-     * @param {{ nu?: () => string }} [context]
+     * @param {{ nu?: () => string, sprak?: string }} [context]
      */
-    buildClose(state, resultat, { nu = () => new Date().toISOString() } = {}) {
-      const error = missingAtCloseInternal(state, resultat);
+    buildClose(state, resultat, { nu = () => new Date().toISOString(), sprak = "sv" } = {}) {
+      const error = missingAtCloseInternal(state, resultat, sprak);
       if (error.length) throw new Error(`byggAvslut: ${error.join(" ")}`);
       return {
         status: state,

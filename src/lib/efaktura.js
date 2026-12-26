@@ -158,6 +158,9 @@ const ENHETER = /** @type {Record<string, string>} */ ({
   LS: "klumpsumma",
 });
 
+/** Samma koder på engelska (cllp/lifehub.app#1769). En kod som saknas här ser likadan ut på båda språken. */
+const ENHETER_EN = /** @type {Record<string, string>} */ ({ C62: "pcs", EA: "pcs", H87: "pcs", NAR: "pcs", HUR: "h", DAY: "days", WEE: "weeks", MON: "months", ANN: "years" });
+
 /**
  * En sats i procent som tal, eller `null`. Satsen summeras aldrig, så ett tal räcker.
  * @param {string | null} t
@@ -171,7 +174,7 @@ function procent(t) {
  * En faktura ur ett redan läst dokument (rotelementet från `lasXml` i `xmlnod.js`), eller `null` när det inte är en UBL-faktura eller kreditnota
  * (`efakturaSort`). `avbruten` är läsarens: filen slutade mitt i ett element, och det som stod efter finns inte i fakturan.
  * @param {Xmlnod} rot
- * @param {{ avbruten?: boolean }} [val]
+ * @param {{ avbruten?: boolean, sprak?: string }} [val] `sprak`: enheternas språk (`"en"`, annars svenska).
  * @returns {Efaktura | null}
  */
 export function efakturaUrDokument(rot, val = {}) {
@@ -229,7 +232,7 @@ export function efakturaUrDokument(rot, val = {}) {
       namn: text(r, "cac:Item/cbc:Name"),
       beskrivning: text(r, "cac:Item/cbc:Description"),
       antal: text(antal),
-      enhet: kod ? (ENHETER[kod] ?? kod) : null,
+      enhet: kod ? ((val.sprak === "en" ? ENHETER_EN[kod] : undefined) ?? ENHETER[kod] ?? kod) : null,
       pris: ore(r, "cac:Price/cbc:PriceAmount", `rad ${i + 1}, pris`),
       belopp: ore(r, "cbc:LineExtensionAmount", `rad ${i + 1}, belopp`),
       momssats: procent(text(r, "cac:Item/cac:ClassifiedTaxCategory/cbc:Percent")),

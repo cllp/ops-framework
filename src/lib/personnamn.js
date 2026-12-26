@@ -138,3 +138,16 @@ export function varnaNamnSaknas(id) {
 export function glomVarnade() {
   varnade.clear();
 }
+
+/**
+ * Ett namn som redan satts ihop (av en server eller en datakälla) på vyns språk (cllp/lifehub.app#1769): reservtexterna `NAMN_SAKNAS` och
+ * `NAMN_LADDAS` byts mot språkets, och varje annat namn står som det är.
+ * @param {string} namn
+ * @param {string} [sprak] Förval svenska.
+ * @returns {string}
+ */
+export function reservnamnPa(namn, sprak = "sv") {
+  if (sprak !== "en") return namn;
+  if (namn === NAMN_SAKNAS) return NAMN_RESERV.en.saknas;
+  return namn === NAMN_LADDAS ? NAMN_RESERV.en.laddar : namn;
+}

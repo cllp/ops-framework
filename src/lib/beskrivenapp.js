@@ -505,15 +505,17 @@ function arDatum(s) {
  * @param {unknown} raw
  * @returns {{ varde: string | number | boolean } | { skal: string }}
  */
-function faltVarde(f, raw) {
+function faltVarde(f, raw, sprak = "sv") {
+  const en = sprak === "en";
   switch (f.typ) {
     case "text":
     case "langtext": {
       if (typeof raw !== "string") return { skal: `måste vara text, inte ${typnamn(raw)}.` };
       const t = raw.trim();
       const max = f.typ === "text" ? MAX_TEXTVARDE : MAX_LANGTEXTVARDE;
-      if (t.length > max) return { skal: `är för lång, ${t.length} tecken. Högst ${max}.` };
+      if (t.length > max) return { skal: en ? `is too long, ${t.length} characters. At most ${max}.` : `är för lång, ${t.length} tecken. Högst ${max}.` };
       if ((f.typ === "text" ? STYRTECKEN : STYRTECKEN_UTOM_RADBRYTNING).test(t)) {
+        if (en) return { skal: f.typ === "text" ? "cannot contain line breaks or other control characters. Use a long text for several lines." : "cannot contain control characters." };
         return { skal: f.typ === "text" ? "får inte innehålla radbrytning eller andra styrtecken. Använd en lång text för flera rader." : "får inte innehålla styrtecken." };
       }
       return { varde: t };
@@ -525,14 +527,14 @@ function faltVarde(f, raw) {
     case "datum": {
       if (typeof raw !== "string") return { skal: `måste vara ett datum som text på formen ÅÅÅÅ-MM-DD, inte ${typnamn(raw)}.` };
       const t = raw.trim();
-      if (!arDatum(t)) return { skal: `${visa(raw)} är inget datum. Skriv ÅÅÅÅ-MM-DD, till exempel 2026-10-13.` };
+      if (!arDatum(t)) return { skal: en ? `${visa(raw)} is not a date. Write YYYY-MM-DD, for example 2026-10-13.` : `${visa(raw)} är inget datum. Skriv ÅÅÅÅ-MM-DD, till exempel 2026-10-13.` };
       return { varde: t };
     }
     case "val": {
       const alternativ = f.val ?? [];
       if (typeof raw !== "string") return { skal: `måste vara ett av alternativen, inte ${typnamn(raw)}. Alternativ: ${alternativ.join(", ")}.` };
       const t = raw.trim();
-      if (!alternativ.includes(t)) return { skal: `${visa(raw)} är inget av alternativen. Alternativ: ${alternativ.join(", ")}.` };
+      if (!alternativ.includes(t)) return { skal: en ? `${visa(raw)} is not one of the options. Options: ${alternativ.join(", ")}.` : `${visa(raw)} är inget av alternativen. Alternativ: ${alternativ.join(", ")}.` };
       return { varde: t };
     }
     case "janej":
@@ -541,8 +543,8 @@ function faltVarde(f, raw) {
     case "lank": {
       if (typeof raw !== "string") return { skal: `måste vara en adress som text, inte ${typnamn(raw)}.` };
       const t = raw.trim();
-      if (t.length > MAX_LANKVARDE) return { skal: `är för lång, ${t.length} tecken. Högst ${MAX_LANKVARDE}.` };
-      if (!ADRESSFORM.test(t)) return { skal: `${visa(raw)} är ingen webbadress. Den ska börja med http:// eller https:// och inte innehålla blanksteg.` };
+      if (t.length > MAX_LANKVARDE) return { skal: en ? `is too long, ${t.length} characters. At most ${MAX_LANKVARDE}.` : `är för lång, ${t.length} tecken. Högst ${MAX_LANKVARDE}.` };
+      if (!ADRESSFORM.test(t)) return { skal: en ? `${visa(raw)} is not a web address. It must start with http:// or https:// and contain no spaces.` : `${visa(raw)} är ingen webbadress. Den ska börja med http:// eller https:// och inte innehålla blanksteg.` };
       return { varde: t };
     }
     case "person": {
@@ -570,9 +572,10 @@ function faltVarde(f, raw) {
  * @param {unknown} beskrivning
  * @param {string} listaId
  * @param {unknown} varden
+ * @param {string} [sprak] Språket på fältens skäl (`"en"`, annars svenska). Fel i själva beskrivningen är till den som bygger och står på svenska.
  * @returns {{ ok: true, varden: Record<string, string | number | boolean> } | { ok: false, fel: string[], faltfel: Record<string, string> }}
  */
-export function validateRad(beskrivning, listaId, varden) {
+export function validateRad(beskrivning, listaId, varden, sprak = "sv") {
   const b = validateBeskrivning(beskrivning);
   if (!b.ok) return { ok: false, fel: [`beskrivningen: är ogiltig. ${b.fel[0]}`], faltfel: {} };
   const lista = b.beskrivning.listor.find((l) => l.id === listaId);
@@ -602,10 +605,10 @@ export function validateRad(beskrivning, listaId, varden) {
     const raw = Object.hasOwn(o, f.id) ? o[f.id] : undefined;
     const tomt = raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "" && f.typ !== "janej");
     if (tomt) {
-      if (f.krav) felPa(f.id, "krävs.");
+      if (f.krav) felPa(f.id, sprak === "en" ? "is required." : "krävs.");
       continue;
     }
-    const r = faltVarde(f, raw);
+    const r = faltVarde(f, raw, sprak);
     if ("skal" in r) felPa(f.id, r.skal);
     else ut[f.id] = r.varde;
   }

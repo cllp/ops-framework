@@ -148,7 +148,7 @@ function readAsDataUrl(file) {
  * @param {number} maxChars
  * @returns {Promise<Bilaga | null>} null när bilden inte gick att avkoda, så anroparen kan falla tillbaka på att bifoga den som fil.
  */
-async function shrinkImage(file, maxChars) {
+async function shrinkImage(file, maxChars, sprak = "sv") {
   /** @type {ImageBitmap | null} */
   let bitmap = null;
   try {
@@ -181,7 +181,7 @@ async function shrinkImage(file, maxChars) {
     if (dataUrl.length <= maxChars) {
       return {
         dataUrl,
-        namn: filensNamn(file),
+        namn: filensNamn(file, sprak),
         // ⛔ `image/jpeg` och inte filens ursprungliga typ. Duken har skrivit om
         // den, och en HEIC som sparas märkt `image/heic` men innehåller JPEG är
         // en lögn nästa läsare tror på.
@@ -202,13 +202,14 @@ async function shrinkImage(file, maxChars) {
  * hade svarat olika första gången en tredje sorts namnlös fil dök upp.
  *
  * @param {File | Blob} file
+ * @param {string} [sprak] Reservnamnets språk (`"en"`, annars svenska). Filens eget namn ändras aldrig.
  */
-export function filensNamn(file) {
+export function filensNamn(file, sprak = "sv") {
   const name = /** @type {any} */ (file).name;
   if (typeof name === "string" && name) return name;
   // Urklippsbilder är Blob utan namn. Ett tomt namn i en lista ser ut som en
   // trasig post, så den får säga vad den är.
-  return isImage(file.type) ? "Urklipp" : "Fil";
+  return isImage(file.type) ? (sprak === "en" ? "Clipboard" : "Urklipp") : sprak === "en" ? "File" : "Fil";
 }
 
 /**
@@ -239,7 +240,7 @@ export async function readAttachment(file, { maxChars, typer, sprak = "sv" }) {
 
   // ⛔ (#572) `arHeic` OCKSÅ: en .heic utan typ eller med `application/octet-stream` (Chrome på Windows och Android, telefonens dela-ark) är en bild.
   if (isImage(file.type) || arHeic(file)) {
-    const shrunk = await shrinkImage(file, maxChars);
+    const shrunk = await shrinkImage(file, maxChars, sprak);
     if (shrunk && tillaten(shrunk.typ)) return shrunk;
     // Gick inte att avkoda eller inte att krympa nog. Faller igenom till
     // råvägen nedan, som bifogar filen som den är om den ryms.
@@ -266,7 +267,7 @@ export async function readAttachment(file, { maxChars, typer, sprak = "sv" }) {
       en ? `The file is too large (${sizeText(size)}). Send an extract or a screenshot instead.` : `Filen är för stor (${sizeText(size)}). Skicka ett utdrag eller en skärmbild i stället.`,
     );
   }
-  return { dataUrl, namn: filensNamn(file), typ: file.type || "", tecken: dataUrl.length };
+  return { dataUrl, namn: filensNamn(file, sprak), typ: file.type || "", tecken: dataUrl.length };
 }
 
 /**

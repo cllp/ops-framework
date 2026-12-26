@@ -1746,7 +1746,7 @@ export function OpsCalendar({
     },
     [lagringen, minnesnyckel],
   );
-  const appar = useMemo(() => apparFor(typer, entries), [typer, entries]);
+  const appar = useMemo(() => apparFor(typer, entries, sprakKalender), [typer, entries, sprakKalender]);
   const doldaSet = useMemo(() => new Set(doldaAppar), [doldaAppar]);
   /*
    * ⛔ TYPLISTAN VISAR BARA DE SYNLIGA APPARNAS TYPER (beslut B: App är nivån ovanför typ). Och en vald typ vars app döljs

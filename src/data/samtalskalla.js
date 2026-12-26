@@ -1,4 +1,4 @@
-import { NAMN_SAKNAS } from "../lib/personnamn.js";
+import { NAMN_SAKNAS, reservnamnPa } from "../lib/personnamn.js";
 import { FALT_BORT } from "./contract.js";
 import { KOMMENTARBILAGAFALT } from "../lib/handelsemodell.js";
 import { AGENTSTATUS_ID, FASTA_TAK, OMROSTNINGSROSTTAK, OMROSTNINGSVALTAK, REAKTIONSTAK, amnesId, arDelatSamtal, arNamnd, bilagenyckel, byggFastning, byggMeddelande, byggOmrostningsmeddelande, byggOmrostningsrost, byggOmrostningsval, byggReaktion, omrostningsrostnyckel, byggSamtal, byggTrad, kravAmnesrubrik, kravTradnamn, motpart, nyttAmnesId, olastaI, samtalsnyckel, synligText, undersamlingskrock } from "../lib/samtal.js";
@@ -1550,6 +1550,7 @@ export function harTradar(kalla) {
  * @param {(uid: string) => string} konfig.namnFor Visningsnamnet för ett uid, ur gruppens medlemskap. ⛔ Saknas namnet ska den svara med
  *   `personnamn(m.namn, { epost: m.epost }).text`, som ger adressen när namnet saknas (0.333.0, cllp/lifehub.app#1456, #1357), och "Ny medlem" först när ingen adress finns. "Namn saknas" står bara när den svarar tomt.
  * @param {(samtalId: string) => string} [konfig.href] Vart notisen leder.
+ * @param {string} [konfig.sprak] Språket på förvalda titlar och reservnamnet (`"en"`, annars svenska).
  * @param {(namn: string, samtal?: import("../lib/samtal.js").Samtal) => string} [konfig.titel] Förval `"<namn> skickade ett meddelande"`.
  *   (#1492) Andra argumentet är samtalet, så att appen kan säga vilket samtal med flera notisen gäller (`fleraSamtalsnamn`).
  * @param {ReadonlyArray<{ userId: string, typ?: string, status?: string }>} [konfig.medlemmar] (chattens nattskiva) Gruppens medlemskap,
@@ -1558,7 +1559,7 @@ export function harTradar(kalla) {
  *   (0.215.0) Andra argumentet är samtalet, så att appen kan säga vilket projekt.
  * @returns {(fraga: { groupId: string }) => Promise<Array<{ id: string, titel: string, text: string, prio: "normal", href?: string }>>}
  */
-export function samtalsnotiser({ samtal, uid, namnFor, href, titel = (namn) => `${namn} skickade ett meddelande`, medlemmar, namndTitel = (namn, s) => (s?.slag === "projekt" ? `${namn} nämnde dig i projektets chatt` : `${namn} nämnde dig i gruppchatten`) }) {
+export function samtalsnotiser({ samtal, uid, namnFor, href, sprak = "sv", titel = (namn) => (sprak === "en" ? `${namn} sent a message` : `${namn} skickade ett meddelande`), medlemmar, namndTitel = (namn, s) => (sprak === "en" ? `${namn} mentioned you in the ${s?.slag === "projekt" ? "project" : "group"} chat` : s?.slag === "projekt" ? `${namn} nämnde dig i projektets chatt` : `${namn} nämnde dig i gruppchatten`) }) {
   if (!samtal || typeof samtal.oversikt !== "function") throw new Error("samtalsnotiser: samtal krävs, en källa ur createSamtalskalla.");
   if (!uid) throw new Error("samtalsnotiser: uid krävs. Notiserna är en persons, inte gruppens.");
   if (typeof namnFor !== "function") throw new Error("samtalsnotiser: namnFor krävs. En notis utan namn säger inte vem som skrev.");
@@ -1571,7 +1572,7 @@ export function samtalsnotiser({ samtal, uid, namnFor, href, titel = (namn) => `
         const s = /** @type {NonNullable<typeof r.senaste>} */ (r.senaste);
         return {
           id: `${r.samtal.id}|${s.id}`,
-          titel: titel(namnFor(s.av) || NAMN_SAKNAS, r.samtal),
+          titel: titel(namnFor(s.av) || reservnamnPa(NAMN_SAKNAS, sprak), r.samtal),
           text: synligText(s),
           prio: /** @type {const} */ ("normal"),
           ...(href ? { href: href(r.samtal.id) } : {}),
@@ -1585,7 +1586,7 @@ export function samtalsnotiser({ samtal, uid, namnFor, href, titel = (namn) => `
         if (!s) return [];
         return [{
           id: `${r.samtal.id}|${s.id}`,
-          titel: namndTitel(namnFor(s.av) || NAMN_SAKNAS, r.samtal),
+          titel: namndTitel(namnFor(s.av) || reservnamnPa(NAMN_SAKNAS, sprak), r.samtal),
           text: synligText(s),
           prio: /** @type {const} */ ("normal"),
           ...(href ? { href: href(r.samtal.id) } : {}),

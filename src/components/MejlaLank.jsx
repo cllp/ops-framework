@@ -64,7 +64,7 @@ export function MejlaLank({ lank, onMejlaLank, extraSparrade, sprak: sprakProp, 
   async function skicka() {
     if (upptagen.current) return;
     const mal = till.trim();
-    const f = epostFel(mal, extraSparrade);
+    const f = epostFel(mal, extraSparrade, sprak);
     setSkickat("");
     if (f) {
       setFel(f);

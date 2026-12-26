@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GASTSKRIV_MAX_TECKEN } from "../lib/gast.js";
+import { GASTSKRIV_MAX_TECKEN, gastnamnPa } from "../lib/gast.js";
 import { formatDateTime, formatDate } from "../lib/format.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { statusTone } from "../lib/statusTone.js";
@@ -133,7 +133,7 @@ function Arendekort({ post, onKommentera, onKlar, sprak, t }) {
             {kommentarer.map((k) => (
               <li key={k.id} data-gast-arende-kommentar={k.id} className="flex min-w-0 flex-col gap-0.5 rounded-base bg-sunken px-3 py-2">
                 <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-liten text-ink-muted">
-                  <span>{k.egen ? t.du : k.av.namn}</span>
+                  <span>{k.egen ? t.du : gastnamnPa(k.av.namn, sprak)}</span>
                   {k.gast ? <span data-gast-markning="" className="rounded-full bg-surface px-1.5 py-px text-mikro font-medium text-ink-secondary">{t.gast}</span> : null}
                   <span>{formatDateTime(k.tid, { locale })}</span>
                 </span>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GASTGRUPPFUNKTIONER, GASTPROJEKTFUNKTIONER, GASTSKRIV_MAX_TECKEN } from "../lib/gast.js";
+import { GASTGRUPPFUNKTIONER, GASTPROJEKTFUNKTIONER, GASTSKRIV_MAX_TECKEN, gastnamnPa } from "../lib/gast.js";
 import { SIGNERAD_SEKUNDER } from "../lib/delning.js";
 import { bildAdressUrBilder } from "../lib/markdown.js";
 import { gastBehorighetsrader } from "../lib/gastBehorighet.js";
@@ -654,7 +654,7 @@ export function OpsGastGrupp({ grupp, api, onNekad, renderOmrostning, ritaTypIko
     const rad = (m, postId) => {
       const egenLank = new Set((m.kort ?? []).filter((/** @type {any} */ k) => k.postId === postId).map((/** @type {any} */ k) => k.url));
       const text = String(m.text ?? "").split(/\r?\n/).filter((r) => !egenLank.has(r.trim())).join("\n").trim();
-      return { id: m.id, namn: m.av?.namn ?? "", text, tid: m.tid, ...(m.egen ? { egen: true } : {}), ...(m.gast ? { gast: true } : {}) };
+      return { id: m.id, namn: gastnamnPa(m.av?.namn ?? "", sprak), text, tid: m.tid, ...(m.egen ? { egen: true } : {}), ...(m.gast ? { gast: true } : {}) };
     };
     /** @type {import("../data/postkommentarer.js").Postkommentarer} */
     const kalla = {

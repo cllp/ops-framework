@@ -35,14 +35,16 @@ export const EPOSTFORM = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  *
  * @param {unknown} till
  * @param {readonly string[]} [extraSparrade] Appens egna spärrade domäner, utöver `SPARRADA_MEJLDOMANER`.
+ * @param {string} [sprak] Skälets språk (`"en"`, annars svenska).
  * @returns {string | null}
  */
-export function epostFel(till, extraSparrade = []) {
+export function epostFel(till, extraSparrade = [], sprak = "sv") {
+  const en = sprak === "en";
   const a = typeof till === "string" ? till.trim() : "";
-  if (!a) return "Skriv en e-postadress.";
-  if (!EPOSTFORM.test(a)) return `"${a}" är inte en e-postadress.`;
+  if (!a) return en ? "Enter an email address." : "Skriv en e-postadress.";
+  if (!EPOSTFORM.test(a)) return en ? `"${a}" is not an email address.` : `"${a}" är inte en e-postadress.`;
   const sparr = sparradMejldoman(a, extraSparrade);
-  if (sparr.sparrad) return `Mejl till ${sparr.doman} skickas inte.`;
+  if (sparr.sparrad) return en ? `Email to ${sparr.doman} is not sent.` : `Mejl till ${sparr.doman} skickas inte.`;
   return null;
 }
 

@@ -390,23 +390,25 @@ export function bilagaUrDokument(post) {
  * säger vad man ska göra i stället för "Missing or insufficient permissions".
  *
  * @param {unknown} bilaga
+ * @param {string} [sprak] `"en"`, annars svenska.
  * @returns {string | null}
  */
-export function kommentarbilagaFel(bilaga) {
-  if (!bilaga || typeof bilaga !== "object" || Array.isArray(bilaga)) return "bilagan är inte en bilaga.";
+export function kommentarbilagaFel(bilaga, sprak = "sv") {
+  const en = sprak === "en";
+  if (!bilaga || typeof bilaga !== "object" || Array.isArray(bilaga)) return en ? "the attachment is not an attachment." : "bilagan är inte en bilaga.";
   const b = /** @type {Record<string, unknown>} */ (bilaga);
   const okanda = Object.keys(b).filter((k) => !(/** @type {readonly string[]} */ (KOMMENTARBILAGAFALT)).includes(k));
-  if (okanda.length) return `bilagan bär fälten ${okanda.join(", ")}, som inte hör till en bilaga.`;
+  if (okanda.length) return en ? `the attachment has the fields ${okanda.join(", ")}, which do not belong in one.` : `bilagan bär fälten ${okanda.join(", ")}, som inte hör till en bilaga.`;
   const saknas = KOMMENTARBILAGA_KRAV.filter((k) => !(k in b));
-  if (saknas.length) return `bilagan saknar ${saknas.join(", ")}.`;
+  if (saknas.length) return en ? `the attachment is missing ${saknas.join(", ")}.` : `bilagan saknar ${saknas.join(", ")}.`;
   if (typeof b.typ !== "string" || !(/** @type {readonly string[]} */ (KOMMENTARBILAGA_TYPER)).includes(b.typ)) {
-    return `filtypen ${b.typ ? `"${b.typ}"` : "saknas och"} går inte att bifoga. Tillåtna: bilder (JPEG, PNG, WebP, GIF), ljud (WebM, MP4, MPEG, Ogg, WAV), PDF, text och CSV.`;
+    return en ? `the file type ${b.typ ? `"${b.typ}"` : "is missing and"} cannot be attached. Allowed: images (JPEG, PNG, WebP, GIF), audio (WebM, MP4, MPEG, Ogg, WAV), PDF, text and CSV.` : `filtypen ${b.typ ? `"${b.typ}"` : "saknas och"} går inte att bifoga. Tillåtna: bilder (JPEG, PNG, WebP, GIF), ljud (WebM, MP4, MPEG, Ogg, WAV), PDF, text och CSV.`;
   }
-  if (typeof b.dataUrl !== "string" || !b.dataUrl.startsWith(`data:${b.typ};base64,`)) return "bilagans innehåll stämmer inte med dess typ.";
-  if (b.dataUrl.length > MAX_KOMMENTARBILAGA) return `filen är för stor (${b.dataUrl.length} tecken, taket är ${MAX_KOMMENTARBILAGA}).`;
-  if (b.tecken !== b.dataUrl.length) return "bilagans storlek stämmer inte med dess innehåll.";
-  if (typeof b.namn !== "string" || !b.namn || b.namn.length > MAX_BILAGENAMN) return `bilagans namn ska vara 1 till ${MAX_BILAGENAMN} tecken.`;
-  for (const k of ["bredd", "hojd"]) if (k in b && typeof b[k] !== "number") return `bilagans ${k} är inget tal.`;
+  if (typeof b.dataUrl !== "string" || !b.dataUrl.startsWith(`data:${b.typ};base64,`)) return en ? "the content does not match its type." : "bilagans innehåll stämmer inte med dess typ.";
+  if (b.dataUrl.length > MAX_KOMMENTARBILAGA) return en ? `the file is too large (${b.dataUrl.length} characters, the limit is ${MAX_KOMMENTARBILAGA}).` : `filen är för stor (${b.dataUrl.length} tecken, taket är ${MAX_KOMMENTARBILAGA}).`;
+  if (b.tecken !== b.dataUrl.length) return en ? "the size does not match its content." : "bilagans storlek stämmer inte med dess innehåll.";
+  if (typeof b.namn !== "string" || !b.namn || b.namn.length > MAX_BILAGENAMN) return en ? `the name must be 1 to ${MAX_BILAGENAMN} characters.` : `bilagans namn ska vara 1 till ${MAX_BILAGENAMN} tecken.`;
+  for (const k of ["bredd", "hojd"]) if (k in b && typeof b[k] !== "number") return en ? `${k} is not a number.` : `bilagans ${k} är inget tal.`;
   return null;
 }
 
