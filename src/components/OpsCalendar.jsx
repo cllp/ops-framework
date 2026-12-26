@@ -24,7 +24,6 @@ import { BRICKA_GRANS_CSS, BRICKA_MINSTA_OVERHANG, Dagruta } from "./OpsCalendar
 import { HandelseLank } from "./HandelseLank.jsx";
 import { DOLD_RAD_KLASS, OpsDoldMarke } from "./OpsDoldMarke.jsx";
 import {
-  DEFAULT_LOCALE,
   monthNames,
   weekdayNames,
   dateKey,
@@ -85,6 +84,7 @@ import { kallaForRad, losKnapprad } from "../lib/radkallor.js";
 import { radPoster } from "../lib/radPoster.js";
 import { RadGester } from "./RadGester.jsx";
 import { ValRad } from "./ValRad.jsx";
+import { lokalFor } from "../lib/sprak.js";
 
 /**
  * "Datum ej satt" på det språk kalendern ritas på (0.127.0). Orden bor i `DATUM_EJ_SATT` (`lib/handelsemodell.js`), och panelen läser dem därifrån också.
@@ -237,6 +237,7 @@ const SVEPSTEG = 40;
  * @type {Record<string, { sv: string, en: string }>}
  */
 export const ORD_KALENDERYTA = {
+  veckaBokstav: { sv: "v", en: "w" },
   visaIKalendern: { sv: "Visa i kalendern", en: "Show in calendar" },
   taBortDag: { sv: "Ta bort {dag}", en: "Remove {dag}" },
   oppna: { sv: "Öppna", en: "Open" },
@@ -1554,7 +1555,7 @@ export function OpsCalendar({
   monthsForward = 12,
   today,
   emptyText,
-  locale = DEFAULT_LOCALE,
+  locale: localeVal,
   tidszon = STANDARD_TIDSZON,
   kalendrar,
   kalenderMinne,
@@ -1582,6 +1583,8 @@ export function OpsCalendar({
   lage = "manad",
   navigeringVidSkroll = false,
 }) {
+  const sprakApp = useOpsSprak();
+  const locale = localeVal === undefined ? lokalFor(sprakApp) : localeVal;
   const o = useKalenderord(locale);
   const sprakKalender = useKalenderSprak(locale);
   if (!ariaLabel) {
@@ -1743,7 +1746,7 @@ export function OpsCalendar({
     },
     [lagringen, minnesnyckel],
   );
-  const appar = useMemo(() => apparFor(typer, entries), [typer, entries]);
+  const appar = useMemo(() => apparFor(typer, entries, sprakKalender), [typer, entries, sprakKalender]);
   const doldaSet = useMemo(() => new Set(doldaAppar), [doldaAppar]);
   /*
    * ⛔ TYPLISTAN VISAR BARA DE SYNLIGA APPARNAS TYPER (beslut B: App är nivån ovanför typ). Och en vald typ vars app döljs
@@ -2436,7 +2439,8 @@ export function OpsCalendar({
                   <>
                     {veckonummer ? (
                       <span data-veckonummer="" className="flex items-start justify-center pt-2 text-meta font-medium tabular-nums text-ink-muted">
-                        v{isoVecka(fa, fm - 1, fd)}
+                        {o.veckaBokstav}
+                        {isoVecka(fa, fm - 1, fd)}
                       </span>
                     ) : null}
                     <Band bitar={bitar.filter((b) => b.fil < RADER_I_RUTAN)} veckonummer={veckonummer} />

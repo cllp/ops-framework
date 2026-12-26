@@ -10,6 +10,7 @@ import { OpsPill } from "./OpsPill.jsx";
 import { OpsSegmented } from "./OpsSegmented.jsx";
 import { OpsCheckbox, OpsSwitch } from "./OpsToggle.jsx";
 import { ChevronNedIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Orden i gästlistan, på svenska och engelska (0.131.0, cllp/lifehub.app#389). Statusorden hör till `GASTSTATUSAR` och är de enda platserna de skrivs ut på.
@@ -476,7 +477,9 @@ export function GastBekraftelse({ bekrafta, t, onBekrafta, onAvbryt, fel = "" })
  * @param {string} [props.sprak]
  * @param {Partial<Record<keyof typeof ORD_OPSGASTLISTA, string>>} [props.ord] Egna texter, som vinner över ordboken.
  */
-export function OpsGastLista({ gaster, personer, platser, harRostat = [], onBjud, onBjudGrupp, onNedladdning, onRedigera, onSkickaOm, onKopieraLank, onAterkalla, onAterkallaAlla, onRadera, onGorTillMedlem, gruppnamn, projekt, medTelefon = false, utanRubrik = false, nu, sprak = "sv", ord }) {
+export function OpsGastLista({ gaster, personer, platser, harRostat = [], onBjud, onBjudGrupp, onNedladdning, onRedigera, onSkickaOm, onKopieraLank, onAterkalla, onAterkallaAlla, onRadera, onGorTillMedlem, gruppnamn, projekt, medTelefon = false, utanRubrik = false, nu, sprak: sprakProp, ord }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   if (personer !== undefined && gaster !== undefined) {
     throw new Error("OpsGastLista: ange antingen gaster (en omröstning) eller personer (hela gruppen), inte båda. Två listor över samma gäster hade kunnat säga olika saker.");
   }

@@ -4,6 +4,8 @@ import { cx } from "../lib/cx.js";
 import { ChevronNedIkon, ReglageIkon } from "./icons.jsx";
 import { ValRad } from "./ValRad.jsx";
 import { radBehallare } from "../lib/radKlass.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Pillerformat filter: visar vad som är valt, öppnar resten.
@@ -30,6 +32,11 @@ import { radBehallare } from "../lib/radKlass.js";
  * Inkorgs statusfilter — men Idags slagfilter behöver ikon per typ.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSFILTERCHIP = {
+  allLabel: { sv: "Alla", en: "All" },
+};
+
 /**
  * @template {string} T
  * @param {object} props
@@ -40,7 +47,9 @@ import { radBehallare } from "../lib/radKlass.js";
  * @param {string} [props.allLabel] Texten när inget är valt (chip-variant).
  * @param {"chip"|"icon"} [props.variant] `chip` = textpiller (default). `icon` = reglageikon som SessionStudio.
  */
-export function OpsFilterChip({ options, value, onChange, ariaLabel, allLabel = "Alla", variant = "chip" }) {
+export function OpsFilterChip({ options, value, onChange, ariaLabel, allLabel: allLabelVal, variant = "chip" }) {
+  const o = forvalda(ORD_OPSFILTERCHIP, useOpsSprak());
+  const allLabel = allLabelVal === undefined ? o.allLabel : allLabelVal;
   const [oppen, setOppen] = useState(false);
   const chosen = options.find((o) => o.value === value);
   const text = value === null || value === undefined ? allLabel : (chosen?.label ?? allLabel);

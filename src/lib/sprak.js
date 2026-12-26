@@ -36,6 +36,9 @@ export const SPRAK = /** @type {const} */ (["sv", "en"]);
 /** Reservspråket. Se filhuvudet: svenska är reserven, inte ett val. */
 export const RESERVSPRAK = "sv";
 
+/** Lokalen datum skrivs i på ett språk, när appen inte gav en: brittisk engelska, så att veckan börjar på måndag. @param {string} sprak */
+export const lokalFor = (sprak) => (sprak === "en" ? "en-GB" : "sv-SE");
+
 /**
  * @typedef {object} Namn
  * @property {string} sv Svenska. Krävs.

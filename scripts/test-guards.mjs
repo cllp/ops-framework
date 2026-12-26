@@ -2380,6 +2380,32 @@ const gruppmapp = fs.mkdtempSync(path.join(rot, ".ops-vaktprov-"));
   }
 }
 
+// ── Språket (cllp/lifehub.app#1769): ingen text i komponenterna utanför en ordbok ──
+{
+  const sprakvakt = "scripts/check-sprak.mjs";
+  const kopia = path.join(arbetsmapp, "sprakvakt");
+  for (const mapp of ["components", "auth"]) fs.cpSync(path.join(rot, "src", mapp), path.join(kopia, "src", mapp), { recursive: true });
+  kravGront("sprak: en oförändrad kopia är grön", [sprakvakt, kopia]);
+  const prov = path.join(kopia, "src", "components", "OpsProvsprak.jsx");
+  for (const [namn, kalla, vantat] of [
+    ["ny svensk JSX-text utan å, ä, ö", "return <p>Spara allt</p>;", '"Spara allt"'],
+    ["ny tooltip i en ternär", 'return <button title={x ? "Fäll ihop" : "Fäll ut"} />;', '"Fäll ihop"'],
+    ["nytt skärmläsarnamn i en mall", "return <button aria-label={`Spola i ${x}`} />;", '"Spola i"'],
+    ["ny engelsk text utan ordbok", "return <p>Save everything</p>;", '"Save everything"'],
+    ["nytt felbesked som sätts i state", 'setFel("Ljudet gick inte att spela."); return null;', '"Ljudet gick inte att spela."'],
+    ["svensk text som engelska i en ordbok", 'return <p>{({ sv: "Öppna", en: "Öppna" }).en}</p>;', '"Öppna"'],
+  ]) {
+    fs.writeFileSync(prov, `export function OpsProvsprak({ x, setFel }) {\n  ${kalla}\n}\n`);
+    kravRott(`sprak: ${namn}`, [sprakvakt, kopia], vantat);
+  }
+  fs.writeFileSync(prov, 'const ORD = { a: { sv: "Spara allt", en: "Save everything" } };\nexport function OpsProvsprak({ sprak }) {\n  if (!sprak) throw new Error("OpsProvsprak: sprak krävs.");\n  return <p>{ORD.a[sprak]}</p>;\n}\n');
+  kravGront("sprak: en ordbok och ett utvecklarfel är inga brott", [sprakvakt, kopia]);
+  fs.rmSync(prov);
+  const byline = path.join(kopia, "src", "components", "OpsByLifeHub.jsx");
+  fs.writeFileSync(byline, fs.readFileSync(byline, "utf8").replace("by Life Hub\n", "\n"));
+  kravRott("sprak: ett skäl vars text inte längre finns", [sprakvakt, kopia], "behövs inte längre");
+}
+
 // ── Gruppkulör (0.65.0, #265): kontrasten för alla 360 kulörer, i båda lägena ──
 {
   const fargvakt = path.join(rot, "scripts", "check-gruppfarg.mjs");

@@ -11,8 +11,25 @@ import { AndraIkon, ArkiveraIkon, TaFramIkon } from "./icons.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
 import { OpsList, OpsListRow } from "./OpsList.jsx";
 import { OpsPill } from "./OpsPill.jsx";
+import { forvalda } from "../lib/ord.js";
 
 const rensa = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : "");
+
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSMODULTYPER = {
+  rubrik: { sv: "Typer från verktyg", en: "Types from tools" },
+  bytNamn: { sv: "Byt namn", en: "Rename" },
+  visa: { sv: "Visa", en: "Show" },
+  dolj: { sv: "Dölj", en: "Hide" },
+  namnSv: { sv: "Eget namn på svenska", en: "Own name in Swedish" },
+  namnEn: { sv: "Eget namn på engelska", en: "Own name in English" },
+  namnHint: { sv: "Ersätter verktygets namn «{namn}» i den här gruppen. Lämna tomt för att gå tillbaka till verktygets. Högst {max} tecken.", en: "Replaces the tool's name «{namn}» in this group. Leave empty to go back to the tool's name. At most {max} characters." },
+  spara: { sv: "Spara", en: "Save" },
+  avbryt: { sv: "Avbryt", en: "Cancel" },
+  lasRubrik: { sv: "Du kan läsa listan, inte ändra den", en: "You can read the list, not change it" },
+  lasText: { sv: "Det är gruppens ägare som döljer eller döper om typer från verktyg. Låset sitter i databasens regler, inte i den här vyn.", en: "The group's owner hides or renames types from tools. The lock is in the database rules, not in this view." },
+  ingaTyper: { sv: "Inget verktyg i den här gruppen bidrar med typer just nu.", en: "No tool in this group contributes types right now." },
+};
 
 /**
  * Typerna modulerna bidrar med, i gruppens inställningar (0.42.0, #217).
@@ -46,9 +63,11 @@ const rensa = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : 
  * @param {string} [props.rubrik]
  * @param {(ikon: string) => import("react").ReactNode} [props.ikonRitare] Ritar ett ikonnamn. Utan den visas inget (ikonen är valfri).
  */
-export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: sprakProp, rubrik = "Typer från verktyg", ikonRitare }) {
-  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
+export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: sprakProp, rubrik: rubrikVal, ikonRitare }) {
   const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSMODULTYPER, sprakProp ?? sprakKontext);
+  const rubrik = rubrikVal === undefined ? o.rubrik : rubrikVal;
+  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprak = sprakProp ?? sprakKontext;
   const rubrikId = useId();
   // ⛔ I EN INSTÄLLNINGSPANEL (0.69.0, #274) blir rubriken en nivå under panelens, och samma som panelens ritas den inte alls (`delrubrik`).
@@ -89,29 +108,29 @@ export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: s
           <span className="flex shrink-0 flex-wrap gap-2 sm:ms-auto">
             <OpsButton variant="ghost" onClick={() => oppna(t)}>
               <AndraIkon />
-              Byt namn
+              {o.bytNamn}
             </OpsButton>
             <OpsButton variant="ghost" onClick={() => onAndra?.({ yta, id: t.id, dold: t.tillstand !== "dold", namn: t.omdopt ? t.namn : null })}>
               {t.tillstand === "dold" ? <TaFramIkon /> : <ArkiveraIkon />}
-              {t.tillstand === "dold" ? "Visa" : "Dölj"}
+              {t.tillstand === "dold" ? o.visa : o.dolj}
             </OpsButton>
           </span>
         ) : null}
       </div>
       {kanAndra && redigerar === t.id ? (
         <div className="mt-3 flex flex-col gap-3">
-          <OpsField label="Eget namn på svenska" hint={`Ersätter verktygets namn «${text(t.namn, "sv")}» i den här gruppen. Lämna tomt för att gå tillbaka till verktygets. Högst ${MAX_TYPNAMN} tecken.`}>
+          <OpsField label={o.namnSv} hint={o.namnHint.replace("{namn}", text(t.namn, sprak)).replace("{max}", String(MAX_TYPNAMN))}>
             <OpsInput value={sv} onChange={setSv} name="typnamn-sv" />
           </OpsField>
-          <OpsField label="Eget namn på engelska">
+          <OpsField label={o.namnEn}>
             <OpsInput value={en} onChange={setEn} name="typnamn-en" />
           </OpsField>
           <div className="flex gap-2">
             <OpsButton variant="primary" onClick={() => spara(t)}>
-              Spara
+              {o.spara}
             </OpsButton>
             <OpsButton variant="ghost" onClick={() => setRedigerar(null)}>
-              Avbryt
+              {o.avbryt}
             </OpsButton>
           </div>
         </div>
@@ -125,12 +144,12 @@ export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: s
           kort på samma sida med olika rubriknivå hade gett skärmläsarens rubriklista en ordning som inte finns på skärmen. */}
       <Delrubrik niva={delen.niva} id={rubrikId}>{rubrik}</Delrubrik>
       {!kanAndra ? (
-        <OpsBanner tone="info" title="Du kan läsa listan, inte ändra den">
-          Det är gruppens ägare som döljer eller döper om typer från verktyg. Låset sitter i databasens regler, inte i den här vyn.
+        <OpsBanner tone="info" title={o.lasRubrik}>
+          {o.lasText}
         </OpsBanner>
       ) : null}
       {bidrag.length === 0 ? (
-        <p className="m-0 text-hjalp text-ink-muted">Inget verktyg i den här gruppen bidrar med typer just nu.</p>
+        <p className="m-0 text-hjalp text-ink-muted">{o.ingaTyper}</p>
       ) : (
         <OpsList divided ariaLabel={rubrik}>
           {bidrag.map(rad)}

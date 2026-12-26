@@ -797,11 +797,12 @@ export function appForTyp(typ) {
  *
  * @param {ReadonlyArray<{ id: string, modulNamn?: string }>} typer Kalenderns typer. `modulNamn` är modulens namn för ett bidrag.
  * @param {ReadonlyArray<{ typ?: string }>} entries
+ * @param {string} [sprak] Språket på namnet för gruppens egna (`"en"`, annars svenska).
  * @returns {{ id: string, namn: string }[]}
  */
-export function apparFor(typer, entries) {
+export function apparFor(typer, entries, sprak = "sv") {
   /** @type {Map<string, string>} */
-  const namn = new Map([[EGNA_APPEN, "Gruppens egna"]]);
+  const namn = new Map([[EGNA_APPEN, sprak === "en" ? "The group's own" : "Gruppens egna"]]);
   for (const t of typer) {
     const app = appForTyp(t.id);
     if (!namn.has(app)) namn.set(app, (t.modulNamn && String(t.modulNamn).trim()) || app);

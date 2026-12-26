@@ -1,4 +1,5 @@
 import { cx } from "../lib/cx.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Räknemärket: ETT antal, en form, överallt där ramverket visar hur många.
@@ -51,6 +52,7 @@ import { cx } from "../lib/cx.js";
  * @param {{ count: number, text?: string, placement?: "icon" | "corner" | "inline" | "flik", max?: number, fler?: boolean }} props
  */
 export function OpsCountBadge({ count, text = "", placement = "corner", max = 99, fler = false }) {
+  const sprak = useOpsSprak();
   if (!(typeof count === "number" && count > 0)) return null;
   const plats = PLATS[placement];
   if (plats === undefined) throw new Error(`OpsCountBadge: okänd placement "${placement}". Giltiga: ${Object.keys(PLATS).join(", ")}.`);
@@ -65,7 +67,7 @@ export function OpsCountBadge({ count, text = "", placement = "corner", max = 99
     >
       <span aria-hidden="true">{count > max ? `${max}+` : fler ? `${count}+` : count}</span>
       {/* ⛔ Det riktiga talet och substantivet, uppläst, som EN text. Med `fler` är talet ett golv, och det sägs. */}
-      <span className="sr-only">{`${fler ? ` ${count} eller fler` : ` ${count}`}${text ? ` ${text}` : ""}`}</span>
+      <span className="sr-only">{`${fler ? ` ${count} ${sprak === "en" ? "or more" : "eller fler"}` : ` ${count}`}${text ? ` ${text}` : ""}`}</span>
     </span>
   );
 }

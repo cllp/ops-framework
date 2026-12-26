@@ -1,4 +1,6 @@
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Tomt tillstånd, och laddning.
@@ -16,6 +18,11 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * nästa steg är en återvändsgränd.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSEMPTY = {
+  busyLabel: { sv: "Hämtar", en: "Loading" },
+};
+
 /**
  * @param {object} props
  * @param {string} props.title
@@ -25,7 +32,9 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @param {boolean} [props.busy] Hämtning pågår. Titeln annonseras som pågående i stället för som tomhet.
  * @param {string} [props.busyLabel]
  */
-export function OpsEmpty({ title, description, action, icon = null, busy = false, busyLabel = "Hämtar" }) {
+export function OpsEmpty({ title, description, action, icon = null, busy = false, busyLabel: busyLabelVal }) {
+  const o = forvalda(ORD_OPSEMPTY, useOpsSprak());
+  const busyLabel = busyLabelVal === undefined ? o.busyLabel : busyLabelVal;
   const yta = "flex flex-col items-center gap-2 rounded-lg border border-dashed border-line bg-sunken px-6 py-10 text-center";
   if (busy) {
     // ⛔ Väntan är `OpsVantar` (0.229.0, CP 2026-11-14: "progressbars som rör sig överallt där vi behöver vänta"). Förut stod här en

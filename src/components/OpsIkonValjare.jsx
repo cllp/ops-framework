@@ -5,6 +5,7 @@ import { gruppikonEtikett } from "../lib/gruppikonnamn.js";
 import { gruppikonKomponent } from "../lib/gruppikoner.js";
 import { lasSenasteGruppikoner, sparaSenasteGruppikon } from "../lib/gruppikonsenaste.js";
 import { VANLIGA_GRUPPIKONER, forslagUrGruppnamn, sokGruppikoner } from "../lib/gruppikonsok.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Ikonväljaren: sök, förslag ur namnet, senast använda och de vanliga, ur gruppikonernas katalog (Lucide).
@@ -30,7 +31,9 @@ import { VANLIGA_GRUPPIKONER, forslagUrGruppnamn, sokGruppikoner } from "../lib/
  * @param {boolean} [props.disabled]
  * @param {{ aktiv: boolean, etikett: string, onValj: () => void }} [props.initialer] Knappen "Aa" först bland de vanliga (gruppens initialer). Utelämnad: ingen knapp.
  */
-export function OpsIkonValjare({ vald, onIkon, namn, sprak = "sv", t: egna = {}, idPrefix, disabled = false, initialer }) {
+export function OpsIkonValjare({ vald, onIkon, namn, sprak: sprakProp, t: egna = {}, idPrefix, disabled = false, initialer }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   const autoId = useId();
   const prefix = idPrefix ?? autoId;
   const sokId = `${prefix}-sok`;

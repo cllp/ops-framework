@@ -88,11 +88,12 @@ export function formateraTid(sekunder) {
 
 /**
  * @param {number} hastighet
+ * @param {string} [sprak] Decimaltecknet: punkt på engelska.
  * @returns {string}
  */
-export function hastighetText(hastighet) {
-  if (hastighet === 1.25) return "1,25×";
-  if (hastighet === 1.5) return "1,5×";
+export function hastighetText(hastighet, sprak = "sv") {
+  if (hastighet === 1.25) return sprak === "en" ? "1.25×" : "1,25×";
+  if (hastighet === 1.5) return sprak === "en" ? "1.5×" : "1,5×";
   if (hastighet === 2) return "2×";
   return "1×";
 }
@@ -364,13 +365,14 @@ export function ljudStyrning(id) {
  * MÅSTE 1). En funktion för båda spelarna, så att de inte säger olika saker om samma fel.
  *
  * @param {unknown} e
+ * @param {string} [sprak]
  * @returns {string}
  */
-export function startFelText(e) {
+export function startFelText(e, sprak = "sv") {
   const namn = e && typeof e === "object" && "name" in e ? String(/** @type {any} */ (e).name) : "";
   if (namn === "AbortError") return "";
-  if (namn === "NotAllowedError") return "Webbläsaren tillät inte uppspelningen. Tryck på Spela igen.";
-  return "Ljudet gick inte att spela.";
+  if (namn === "NotAllowedError") return sprak === "en" ? "The browser did not allow playback. Press Play again." : "Webbläsaren tillät inte uppspelningen. Tryck på Spela igen.";
+  return sprak === "en" ? "The audio could not be played." : "Ljudet gick inte att spela.";
 }
 
 /** Tömmer spärren och våg-cachen. Proven anropar den, appen gör det inte. */

@@ -2,6 +2,8 @@ import { OpsIdentity } from "./OpsIdentity.jsx";
 import { BockIkon } from "./icons.jsx";
 import { text } from "../lib/sprak.js";
 import { radKlass } from "../lib/radKlass.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Gruppväljaren i sidopanelen.
@@ -22,6 +24,12 @@ import { radKlass } from "../lib/radKlass.js";
  * bara grupperna.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSGRUPPVALJARE = {
+  rubrik: { sv: "Grupp", en: "Group" },
+  tomText: { sv: "Du är inte medlem i någon grupp.", en: "You are not a member of any group." },
+};
+
 /**
  * @param {object} props
  * @param {ReadonlyArray<import("../lib/grupp.js").Grupp>} props.grupper Mina, ur `minaGrupper`.
@@ -31,7 +39,11 @@ import { radKlass } from "../lib/radKlass.js";
  * @param {string} [props.rubrik]
  * @param {string} [props.tomText] Texten när jag inte är medlem i någon grupp.
  */
-export function OpsGruppvaljare({ grupper, aktiv, onValj, sprak, rubrik = "Grupp", tomText = "Du är inte medlem i någon grupp." }) {
+export function OpsGruppvaljare({ grupper, aktiv, onValj, sprak, rubrik: rubrikVal, tomText: tomTextVal }) {
+  const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSGRUPPVALJARE, sprak ?? sprakKontext);
+  const rubrik = rubrikVal === undefined ? o.rubrik : rubrikVal;
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
   if (typeof onValj !== "function") {
     throw new Error("OpsGruppvaljare: onValj krävs. En väljare som inte kan välja är en lista som ser ut som en kontroll.");
   }

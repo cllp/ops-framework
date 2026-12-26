@@ -331,6 +331,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [aldreLankar]
  * @property {string} [nyttSamtal] (0.106.0, #386) Knappen och det nya ämnets rubrik innan något skickats. Förval "Nytt samtal".
  * @property {string} [gruppensAgent] Raden under agentens namn. Förval "gruppens agent".
+ * @property {string} [arkivHamtas] Uppläsningen medan arkiverade samtal hämtas. Förval "Hämtar".
  * @property {string} [agentFor] (ADR 0002 skiva 4) Samma rad för en inbjuden agent, och tillägget efter dess namn i chatten. `{namn}` byts mot
  *   ägarens namn. Förval "agent för {namn}".
  * @property {string} [antalSamtal] `{n}` byts mot antalet. Förval "{n} samtal".
@@ -338,6 +339,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @property {string} [senast] Förled till tiden. Förval "senast".
  * @property {string} [ingaSamtalAgent] Förval "Inga samtal än. Börja ett nytt.".
  * @property {string} [samtalUtanText] Ett ämnes rubrik när ingen text finns att härleda den ur. Förval "Samtal utan text".
+ * @property {string} [tradUtanText] En tråds namn när ingen text finns. Förval "Tråd utan text".
  * @property {string} [samtalMed] Agentlistans namn för skärmläsaren. `{namn}` byts mot agentens namn. Förval "Samtal med {namn}".
  * @property {string} [arkivera] Förval "Arkivera".
  * @property {string} [taFram] Förval "Ta fram".
@@ -390,6 +392,7 @@ function talordPa(sprak) {
  * @type {import("../lib/ord.js").Ordbok}
  */
 const ORD_MEDDELANDEN = {
+  arkivHamtas: { sv: "Hämtar", en: "Loading" },
   rubrik: { sv: "Meddelanden", en: "Messages" },
   nytt: { sv: "Nytt meddelande", en: "New message" },
   alla: { sv: "Alla", en: "All" },
@@ -575,6 +578,7 @@ const ORD_MEDDELANDEN = {
   senast: { sv: "senast", en: "latest" },
   ingaSamtalAgent: { sv: "Inga samtal än. Börja ett nytt.", en: "No conversations yet. Start a new one." },
   samtalUtanText: { sv: "Samtal utan text", en: "Conversation without text" },
+  tradUtanText: { sv: "Tråd utan text", en: "Thread without text" },
   samtalMed: { sv: "Samtal med {namn}", en: "Conversations with {namn}" },
   arkivera: { sv: "Arkivera", en: "Archive" },
   taFram: { sv: "Ta fram", en: "Restore" },
@@ -921,13 +925,22 @@ function mejlHref(mejl) {
   return `mailto:${t}`;
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSMEDDELANDELANK = {
+  etikett: { sv: "Meddelanden", en: "Messages" },
+  olastaText: { sv: "olästa", en: "unread" },
+};
+
 /**
  * Ingången till meddelandena, med antalet olästa (0.34.0). En `OpsIconLink` med ramverkets ikon, för appens `actions`.
  *
  * @param {{ href: string, olasta: number, olastaFler?: boolean, etikett?: string, olastaText?: string, onNavigate?: (href: string, e: any) => void, active?: boolean }} props
  *   `olastaFler` (chattens nattskiva): antalet är ett golv, märket visar "50+". Ges av `onOlasta`:s andra argument.
  */
-export function OpsMeddelandeLank({ href, olasta, olastaFler = false, etikett = "Meddelanden", olastaText = "olästa", onNavigate, active }) {
+export function OpsMeddelandeLank({ href, olasta, olastaFler = false, etikett: etikettVal, olastaText: olastaTextVal, onNavigate, active }) {
+  const o = forvalda(ORD_OPSMEDDELANDELANK, useOpsSprak());
+  const etikett = etikettVal === undefined ? o.etikett : etikettVal;
+  const olastaText = olastaTextVal === undefined ? o.olastaText : olastaTextVal;
   return <OpsIconLink href={href} icon={<MeddelandeIkon size={20} />} label={etikett} badge={olasta} badgeFler={olastaFler} badgeText={olastaText} onNavigate={onNavigate} active={active} />;
 }
 
@@ -2071,7 +2084,7 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
               </p>
             ) : arkiv.rader === null ? (
               <p className="m-0 px-3 py-2 text-meta text-ink-muted">
-                <OpsVantar storlek="sm" text="Hämtar" />
+                <OpsVantar storlek="sm" text={t.arkivHamtas} />
               </p>
             ) : arkiv.rader.length === 0 ? (
               <p data-arkiv-tomt="" className="m-0 px-3 py-2 text-meta text-ink-muted">
@@ -3101,7 +3114,7 @@ function useHarKamera() {
  * @param {((filer: File[], slag: "bild" | "foto" | "fil") => void) | undefined} onBifogaProp
  * @param {Required<Meddelandetexter>} texter
  */
-function useBilageutkast(kalla, onBifogaProp, texter) {
+function useBilageutkast(kalla, onBifogaProp, texter, /** @type {string} */ sprak) {
   const [bilaga, setBilaga] = useState(/** @type {import("../lib/file.js").Bilaga | null} */ (null));
   const [fel, setFel] = useState(/** @type {string | null} */ (null));
   const [notis, setNotis] = useState(/** @type {string | null} */ (null));
@@ -3133,8 +3146,8 @@ function useBilageutkast(kalla, onBifogaProp, texter) {
     }
     vantar.current = true;
     try {
-      const b = await readAttachment(filer[0], { maxChars: MAX_KOMMENTARBILAGA, typer: KOMMENTARBILAGA_TYPER });
-      const ogiltig = kommentarbilagaFel(b);
+      const b = await readAttachment(filer[0], { maxChars: MAX_KOMMENTARBILAGA, typer: KOMMENTARBILAGA_TYPER, sprak });
+      const ogiltig = kommentarbilagaFel(b, sprak);
       if (ogiltig) throw new Error(texter.bilagaGarInteAttSkicka.replace("{skal}", ogiltig));
       setBilaga(b);
     } catch (e) {
@@ -3159,7 +3172,7 @@ function useBilageutkast(kalla, onBifogaProp, texter) {
       setFel(texter.textfilForStor.replace("{storlek}", sizeText(r.forStor.byte)).replace("{tak}", sizeText(r.forStor.tak)));
       return false;
     }
-    const ogiltig = kommentarbilagaFel(r.bilaga);
+    const ogiltig = kommentarbilagaFel(r.bilaga, sprak);
     if (ogiltig) {
       setFel(texter.bilagaGarInteAttSkicka.replace("{skal}", ogiltig));
       return false;
@@ -3332,7 +3345,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
   const t = texterPa(sprak, texter);
-  const bilage = useBilageutkast(kalla, onBifogaProp, t);
+  const bilage = useBilageutkast(kalla, onBifogaProp, t, sprak);
   const locale = sprak === "en" ? "en-GB" : "sv-SE";
   // ⛔ ETT ÄMNE BARA MED KÄLLANS ÄMNEN OCH ETT AGENTSAMTAL (0.106.0). Ett nytt ämne läser ingenting: samtalet finns inte, och regeln
   // hade nekat varje läsning under det. Därför får varje lyssnare `null` som källa tills första Skicka skapat det.
@@ -4526,7 +4539,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
   const t = texterPa(sprak, texter);
-  const bilage = useBilageutkast(kalla, onBifogaProp, t);
+  const bilage = useBilageutkast(kalla, onBifogaProp, t, sprak);
   const locale = sprak === "en" ? "en-GB" : "sv-SE";
   const [rot, setRot] = useState(/** @type {(import("../lib/samtal.js").Meddelande & { id: string }) | null | undefined} */ (undefined));
   const [trad, setTrad] = useState(/** @type {import("../lib/samtal.js").Trad | null} */ (null));
@@ -4618,7 +4631,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   // ⛔ (0.106.0) Rullningen sköts av `useLasposition`, som i samtalet: den som läser bakåt i tråden rycks inte ned.
   const lasposition = useLasposition({ logg: tradlogg, alla: visade, uid, laddat: svar !== null });
 
-  const namn = tradensNamn(trad, [...(rot ? [rot] : []), ...historik.alla]);
+  const namn = tradensNamn(trad, [...(rot ? [rot] : []), ...historik.alla], t.tradUtanText);
   // ⛔ PENNAN BARA FÖR DE TRE SOM FÅR (lifehub.app#1156, B13): den som startade tråden, den som skrev roten och admin, samma tre som `opsFarDopaOmTrad`.
   // En penna som reglerna sedan nekar hade varit ett löfte vyn inte kan hålla.
   const farDopaOm = Boolean(trad) && (trad?.skapadAv === uid || rot?.av === uid || arAdmin === true);

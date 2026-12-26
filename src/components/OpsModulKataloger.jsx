@@ -6,6 +6,8 @@ import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { text } from "../lib/sprak.js";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Modulernas egna kataloger i inställningsvyn.
@@ -60,6 +62,13 @@ export function anvandsIModuler(allaRader, katalogId, modulNamn, sprak) {
   return modulIder.map((id) => text(modulNamn(id) ?? id, sprak)).filter(Boolean);
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSMODULKATALOGER = {
+  felRubrik: { sv: "Katalogerna kunde inte läsas", en: "The catalogues could not be read" },
+  hamtar: { sv: "Hämtar kataloger", en: "Loading catalogues" },
+  tomText: { sv: "Inget verktyg i den här gruppen har egna kataloger.", en: "No tool in this group has its own catalogues." },
+};
+
 /**
  * @param {object} props
  * @param {ReturnType<typeof import("../lib/kallor.js").skapaKallregister> | null} props.register
@@ -72,13 +81,16 @@ export function anvandsIModuler(allaRader, katalogId, modulNamn, sprak) {
  * @param {string} [props.sprak]
  * @param {string} [props.tomText]
  */
-export function OpsModulKataloger({ register, fraga, ikoner, onSpara, onArkivera, ikonRitare, kanAndra, sprak, tomText = "Inget verktyg i den här gruppen har egna kataloger." }) {
+export function OpsModulKataloger({ register, fraga, ikoner, onSpara, onArkivera, ikonRitare, kanAndra, sprak, tomText: tomTextVal }) {
+  const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSMODULKATALOGER, sprak ?? sprakKontext);
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
   const { rader, laddar, fel } = useKallor(register, "kataloger", fraga);
 
   if (fel) {
-    return <OpsBanner tone="danger" title="Katalogerna kunde inte läsas">{fel.message}</OpsBanner>;
+    return <OpsBanner tone="danger" title={o.felRubrik}>{fel.message}</OpsBanner>;
   }
-  if (laddar) return <OpsVantar text="Hämtar kataloger" />;
+  if (laddar) return <OpsVantar text={o.hamtar} />;
   if (rader.length === 0) return <OpsEmpty title={tomText} />;
 
   const modulNamn = register && typeof register.modulNamn === "function" ? register.modulNamn : () => null;
@@ -105,6 +117,11 @@ export function OpsModulKataloger({ register, fraga, ikoner, onSpara, onArkivera
 }
 
 
+const ORD_MODULKATALOG = {
+  anvandsI: { sv: "Används i:", en: "Used in:" },
+  anvandsInte: { sv: "Används inte av något verktyg just nu.", en: "Not used by any tool right now." },
+};
+
 /**
  * En moduls katalog: modulens namn som rubrik, raden om var katalogen används, och katalogen under.
  *
@@ -120,6 +137,8 @@ export function OpsModulKataloger({ register, fraga, ikoner, onSpara, onArkivera
  */
 function Modulsektion({ rad, rader, modulNamn, ikoner, ikonRitare, kanAndra, sprak, fraga, onSpara, onArkivera }) {
   const rubrikId = useId();
+  const kontextSprak = useOpsSprak();
+  const o = forvalda(ORD_MODULKATALOG, sprak ?? kontextSprak);
   const egnaModulnamn = text(modulNamn(rad.modulId) ?? rad.modulId, sprak);
   const delen = delrubrik(egnaModulnamn, rubrikId, useInstallningspanel());
   const anvandsI = anvandsIModuler(rader, rad.id, modulNamn, sprak);
@@ -129,7 +148,7 @@ function Modulsektion({ rad, rader, modulNamn, ikoner, ikonRitare, kanAndra, spr
       <p className="m-0 text-hjalp text-ink-muted">
         {/* ⛔ TOMHET ÄR ETT SVAR (arbetsreglernas punkt 5): en katalog utan en modul bakom sig skriver ut det, i stället för att
             raden bara försvinner. */}
-        {anvandsI.length > 0 ? `Används i: ${anvandsI.join(", ")}` : "Används inte av något verktyg just nu."}
+        {anvandsI.length > 0 ? `${o.anvandsI} ${anvandsI.join(", ")}` : o.anvandsInte}
       </p>
       <UnderDel rubrik={egnaModulnamn} rubrikId={rubrikId} delen={delen}>
         <OpsKatalogInstallning

@@ -10,6 +10,15 @@ import { OpsIdentity } from "./OpsIdentity.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { usePersonnamn } from "./usePersonnamn.js";
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSMOTTAGAREFORVAL = {
+  gruppNamn: { sv: "Gruppen", en: "The group" },
+  agentNamn: { sv: "Agenten", en: "The agent" },
+  duEtikett: { sv: "du", en: "you" },
+  ariaLabel: { sv: "Till", en: "To" },
+  tomText: { sv: "Det finns ingen annan i gruppen att skriva till.", en: "There is nobody else in the group to write to." },
+};
+
 /**
  * Mottagarväljaren: Till gruppen, en person i gruppen eller agenten (0.34.0, #182 F1).
  *
@@ -65,16 +74,22 @@ export function OpsMottagare({
   uid,
   value,
   onChange,
-  gruppNamn = "Gruppen",
-  agentNamn = "Agenten",
-  duEtikett = "du",
-  ariaLabel = "Till",
-  tomText = "Det finns ingen annan i gruppen att skriva till.",
+  gruppNamn: gruppNamnVal,
+  agentNamn: agentNamnVal,
+  duEtikett: duEtikettVal,
+  ariaLabel: ariaLabelVal,
+  tomText: tomTextVal,
   helaGruppen,
   gruppMarke,
   gaster,
   gastEtikett,
 }) {
+  const o = forvalda(ORD_OPSMOTTAGAREFORVAL, useOpsSprak());
+  const gruppNamn = gruppNamnVal === undefined ? o.gruppNamn : gruppNamnVal;
+  const agentNamn = agentNamnVal === undefined ? o.agentNamn : agentNamnVal;
+  const duEtikett = duEtikettVal === undefined ? o.duEtikett : duEtikettVal;
+  const ariaLabel = ariaLabelVal === undefined ? o.ariaLabel : ariaLabelVal;
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
   const namnId = useId();
   const personnamn = usePersonnamn();
   // Märket Gäst kommer ur ordboken (`ORD_OPSGASTMOTTAGARE`), på appens språk, och ett eget ord vinner (`gastEtikett`).
@@ -121,7 +136,7 @@ export function OpsMottagare({
 
   if (lage === "arende") {
     for (const g of (gaster ?? []).filter((x) => x && arGastId(x.gastId))) {
-      const gNamn = (typeof g.namn === "string" && g.namn.trim()) || GASTNAMNLOS;
+      const gNamn = (typeof g.namn === "string" && g.namn.trim()) || (sprak === "en" ? "Guest" : GASTNAMNLOS);
       rader.push({
         nyckel: `gast:${g.gastId}`,
         varde: { slag: "gast", gastId: g.gastId, namn: gNamn },

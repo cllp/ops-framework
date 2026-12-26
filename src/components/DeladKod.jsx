@@ -4,6 +4,7 @@ import { definierade, forvalda } from "../lib/ord.js";
 import { PUBLIK_KLASS } from "../lib/publikKlass.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Kodfältet på en publik delningssida (0.125.0, cllp/lifehub.app#377): det som visas när länken har en kod, för en fil och för en händelse.
@@ -41,7 +42,9 @@ export const ORD_DELADKOD = {
  * @param {boolean} [props.rubrikIHuvud] Rubriken som `h1` (sidan har ingen annan rubrik) och inte som `h2`.
  * @param {boolean} [props.publik] Rubriken och texten i de publika rollerna (`PUBLIK_KLASS`), för en sida som är en presentation (`OpsDeladHandelse`). Utelämnad: appens roller, som `OpsDelad`.
  */
-export function DeladKod({ orsak, onKod, sprak = "sv", ord, rubrikIHuvud = true, publik = false }) {
+export function DeladKod({ orsak, onKod, sprak: sprakProp, ord, rubrikIHuvud = true, publik = false }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   if (typeof onKod !== "function") throw new Error("DeladKod: onKod krävs, en funktion som tar emot koden.");
   const t = { ...forvalda(ORD_DELADKOD, sprak), ...definierade(/** @type {Record<string, string>} */ (ord ?? {})) };
   const [kod, setKod] = useState("");

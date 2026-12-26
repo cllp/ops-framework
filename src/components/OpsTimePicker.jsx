@@ -3,6 +3,8 @@ import { cx } from "../lib/cx.js";
 import { faltListaBreddKlass, faltTriggerKlass, faltYtaKlass, valjAlternativKlass } from "../lib/radKlass.js";
 import { useFieldBinding } from "./OpsField.jsx";
 import { BockIkon, ChevronNedIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Tidsväljare: timme och minut, 24 timmar (0.31.0).
@@ -40,6 +42,12 @@ export function delaTid(v) {
   return { timme: String(t).padStart(2, "0"), minut: String(min).padStart(2, "0") };
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSTIMEPICKER = {
+  timAriaLabel: { sv: "Timme", en: "Hour" },
+  minutAriaLabel: { sv: "Minut", en: "Minute" },
+};
+
 /**
  * @param {object} props
  * @param {string} [props.value] Tid som `"HH:MM"`, 24 timmar.
@@ -49,7 +57,10 @@ export function delaTid(v) {
  * @param {string} [props.timAriaLabel] Namnet på timlistan när väljaren står utanför en OpsField, eller som tillägg.
  * @param {string} [props.minutAriaLabel]
  */
-export function OpsTimePicker({ value, onChange, disabled = false, allowEmpty = false, timAriaLabel = "Timme", minutAriaLabel = "Minut" }) {
+export function OpsTimePicker({ value, onChange, disabled = false, allowEmpty = false, timAriaLabel: timAriaLabelVal, minutAriaLabel: minutAriaLabelVal }) {
+  const o = forvalda(ORD_OPSTIMEPICKER, useOpsSprak());
+  const timAriaLabel = timAriaLabelVal === undefined ? o.timAriaLabel : timAriaLabelVal;
+  const minutAriaLabel = minutAriaLabelVal === undefined ? o.minutAriaLabel : minutAriaLabelVal;
   const f = useFieldBinding();
   const tid = delaTid(value);
   const timme = tid?.timme ?? "";

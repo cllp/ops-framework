@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
-import { GASTSKRIV_MAX_TECKEN } from "../lib/gast.js";
+import { GASTSKRIV_MAX_TECKEN, gastnamnPa } from "../lib/gast.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsGastFelrad } from "./OpsGastFelrad.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { Meddelanderader, Skrivfalt, SvararPaRad, texterPa, tradknappKlass } from "./OpsMeddelanden.jsx";
 import { TradIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 /** Kortets ritning, hämtad när ett kort slås upp (se `bibliotekPostkortVisning`). */
 const laddaPostkortVisning = () => import("./bibliotekPostkortVisning.jsx");
 
@@ -102,7 +103,9 @@ const EGEN = "__gast_egen__";
  * @param {import("./OpsMeddelanden.jsx").MeddelandeHref} [props.meddelandeHref] (lifehub.app#712) Adressen till ett meddelande i gästens chatt, för Kopiera länk i menyn. Ritas bara när den skickas in; utan den finns Kopiera (texten) ändå. Gästens chatt har inget `samtalId`; i en tråd följer `tradId` med.
  * @param {string} [props.gruppnamn] (0.195.0) Gruppens namn, till skrivfältets platstext ("Meddelande till {grupp}"). Utan den står skrivfältets egen platstext.
  */
-export function OpsGastChatt({ meddelanden, fler = false, onAldre, onSkriv, laddar = false, fel = null, onForsokIgen, sprak = "sv", ord, fyll = false, onLasTrad, onSkrivITrad, onOppnaPost, gruppnamn, meddelandeHref }) {
+export function OpsGastChatt({ meddelanden, fler = false, onAldre, onSkriv, laddar = false, fel = null, onForsokIgen, sprak: sprakProp, ord, fyll = false, onLasTrad, onSkrivITrad, onOppnaPost, gruppnamn, meddelandeHref }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   if (!Array.isArray(meddelanden)) {
     throw new Error("OpsGastChatt: meddelanden måste vara en lista, tom när chatten är tom. Utan den går det inte att skilja 'inga meddelanden' från 'inte hämtad'.");
   }
@@ -204,7 +207,7 @@ export function OpsGastChatt({ meddelanden, fler = false, onAldre, onSkriv, ladd
   }
 
   // ⛔ GÄSTENS EGNA MEDDELANDEN ÄR "EGNA" (höger, accentfärg) som medlemmens: `uid` är ett märke som bara raderna känner igen. Ett annat namn är en avsändare, och märket Gäst sitter på varje meddelande en gäst skrivit.
-  const rader = useMemo(() => meddelanden.map((m) => ({ id: m.id, text: m.text, av: m.egen ? EGEN : m.av.namn, tid: m.tid, ...(m.gast ? { gast: true } : {}), ...(m.svarPa ? { svarPa: m.svarPa.id } : {}) })), [meddelanden]);
+  const rader = useMemo(() => meddelanden.map((m) => ({ id: m.id, text: m.text, av: m.egen ? EGEN : gastnamnPa(m.av.namn, sprak), tid: m.tid, ...(m.gast ? { gast: true } : {}), ...(m.svarPa ? { svarPa: m.svarPa.id } : {}) })), [meddelanden, sprak]);
   const originalPerId = useMemo(() => new Map(meddelanden.map((m) => [m.id, m])), [meddelanden]);
   // ⛔ CITATET UR DET SOM HÄMTATS (0.196.0), som medlemmens `useMeddelandeuppslag` utan källa: ett citerat meddelande bland de hämtade visas med sitt namn och sin text, ett som inte finns där
   // står som "Meddelandet går inte att läsa." (`null`, medlemmens `citatSaknas`), aldrig som en tom ruta.
@@ -214,10 +217,10 @@ export function OpsGastChatt({ meddelanden, fler = false, onAldre, onSkriv, ladd
     /** @param {string} id */
     const tjanstens = (id) => {
       const c = meddelanden.find((m) => m.svarPa?.id === id)?.svarPa;
-      return c && typeof c.text === "string" ? { id, av: c.namn, text: c.text, tid: 0 } : null;
+      return c && typeof c.text === "string" ? { id, av: gastnamnPa(c.namn, sprak), text: c.text, tid: 0 } : null;
     };
     return new Map(rader.filter((r) => r.svarPa).map((r) => [/** @type {string} */ (r.svarPa), perId.get(/** @type {string} */ (r.svarPa)) ?? tjanstens(/** @type {string} */ (r.svarPa))]));
-  }, [rader, meddelanden]);
+  }, [rader, meddelanden, sprak]);
   /** Antalet svar i meddelandets tråd, som tjänsten räknade dem. @param {string} id */
   const antalSvar = (id) => {
     const svar = /** @type {any} */ (originalPerId.get(id))?.svar;
@@ -254,6 +257,7 @@ export function OpsGastChatt({ meddelanden, fler = false, onAldre, onSkriv, ladd
   if (trad) {
     return (
       <GastTrad
+        sprak={sprak}
         trad={trad}
         t={t}
         texter={texter}
@@ -350,14 +354,14 @@ export function OpsGastChatt({ meddelanden, fler = false, onAldre, onSkriv, ladd
 
 /**
  * En tråd i gästens chatt (0.191.0): roten, svaren och skrivfältet. Samma bubblor som chatten (`Meddelanderader`).
- * @param {{ trad: { id: string, rot: any, meddelanden: any[], fel: boolean, laddar: boolean }, t: Record<string, string>, texter: any, locale: string, postkort: any, onStang: () => void, onSkriv?: (text: string) => Promise<unknown>, fyll: boolean, meddelandeHref?: import("./OpsMeddelanden.jsx").MeddelandeHref }} props
+ * @param {{ trad: { id: string, rot: any, meddelanden: any[], fel: boolean, laddar: boolean }, t: Record<string, string>, texter: any, locale: string, sprak: string, postkort: any, onStang: () => void, onSkriv?: (text: string) => Promise<unknown>, fyll: boolean, meddelandeHref?: import("./OpsMeddelanden.jsx").MeddelandeHref }} props
  */
-function GastTrad({ trad, t, texter, locale, postkort, onStang, onSkriv, fyll, meddelandeHref }) {
+function GastTrad({ trad, t, texter, locale, sprak, postkort, onStang, onSkriv, fyll, meddelandeHref }) {
   const [skrivText, setSkrivText] = useState("");
   const [skickar, setSkickar] = useState(false);
   const [skrivFel, setSkrivFel] = useState("");
   const alla = trad.rot ? [trad.rot, ...trad.meddelanden] : [];
-  const rader = alla.map((m) => ({ id: m.id, text: m.text, av: m.egen ? EGEN : m.av.namn, tid: m.tid, ...(m.gast ? { gast: true } : {}) }));
+  const rader = alla.map((m) => ({ id: m.id, text: m.text, av: m.egen ? EGEN : gastnamnPa(m.av.namn, sprak), tid: m.tid, ...(m.gast ? { gast: true } : {}) }));
   async function skicka() {
     const ut = skrivText.trim();
     if (!ut || !onSkriv || skickar) return;

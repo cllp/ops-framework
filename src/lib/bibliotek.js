@@ -550,6 +550,8 @@ const ORD_BIBLIOTEKFEL = {
   filnamnLangd: { sv: "Filnamnet är {n} tecken. Taket är {max}.", en: "The file name is {n} characters. The limit is {max}." },
   filFormat: { sv: "Formatet \"{mime}\" går inte att lägga in. Giltiga: {giltiga}.", en: "The format \"{mime}\" cannot be added. Valid: {giltiga}." },
   filTom: { sv: "Filen är tom.", en: "The file is empty." },
+  filUtanNamn: { sv: "Filen saknar namn.", en: "The file has no name." },
+  filSnedstreck: { sv: "Filnamnet innehåller ett snedstreck.", en: "The file name contains a slash." },
   filByteTak: { sv: "Filen är {byte} byte. Taket är {tak}.", en: "The file is {byte} bytes. The limit is {tak}." },
   filByteTakFamilj: { sv: "Filen är {byte} byte. Taket är {tak} för {familj}.", en: "The file is {byte} bytes. The limit is {tak} for {familj}." },
   familjLjud: { sv: "ljud", en: "audio" },
@@ -1394,9 +1396,9 @@ export function arDelbar(post) {
  */
 export function filInmatningsfel(fil, sprak = "sv") {
   const namn = str(fil?.namn);
-  if (!namn) return "Filen saknar namn.";
+  if (!namn) return felord("filUtanNamn", sprak);
   if (namn.length > MAX_BIBLIOTEKFILNAMN) return felord("filnamnLangd", sprak, { n: namn.length, max: MAX_BIBLIOTEKFILNAMN });
-  if (namn.includes("/") || namn.includes("\\") || namn === "." || namn === "..") return "Filnamnet innehåller ett snedstreck.";
+  if (namn.includes("/") || namn.includes("\\") || namn === "." || namn === "..") return felord("filSnedstreck", sprak);
   const mime = normaliseraMime(fil?.mime);
   if (!(/** @type {readonly string[]} */ (FILMIME).includes(mime))) {
     return felord("filFormat", sprak, { mime: mime || felord("tom", sprak), giltiga: FILMIME.join(", ") });

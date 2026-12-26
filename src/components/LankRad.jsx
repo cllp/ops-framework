@@ -4,6 +4,7 @@ import { definierade, forvalda } from "../lib/ord.js";
 import { KopieraIkon } from "./icons.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { useKopiera } from "./useKopiera.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * En aktiv länk med sin fulla adress som text, sin rättighet, om den har kod och när den går ut, med Kopiera och Dra tillbaka (0.125.0, cllp/lifehub.app#377; "Återkalla" till 0.201.0,
@@ -61,7 +62,9 @@ function lokaltDatum(ms) {
  * @param {boolean} [props.nyligen] Länken skapades nyss: raden markeras så att den syns i listan.
  * @param {import("react").ReactNode} [props.children] (0.201.0) Det som står sist på raden, till exempel Skicka till mejl (`MejlaLank`) för just den här länken.
  */
-export function LankRad({ lank, onAterkalla, sprak = "sv", ord, nyligen = false, children }) {
+export function LankRad({ lank, onAterkalla, sprak: sprakProp, ord, nyligen = false, children }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   const t = { ...forvalda(ORD_LANKRAD, sprak), ...definierade(/** @type {Record<string, string>} */ (ord ?? {})) };
   const { kopierat, misslyckades, kopiera } = useKopiera("LankRad");
   const text = useRef(/** @type {HTMLParagraphElement | null} */ (null));

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { cx } from "../lib/cx.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * En kompakt ratt för att laborera med ett tal, samma kontrakt som `OpsSlider`.
@@ -59,6 +60,7 @@ export function OpsKnob({
   }
 
   const id = useId();
+  const sprak = useOpsSprak();
   const text = formatValue(value);
   const vidNoll = value === zero;
   const spann = max - min;
@@ -91,7 +93,7 @@ export function OpsKnob({
           };
 
   return (
-    <div className="ops-ratt" title="Dubbelklick = återställ" onDoubleClick={aterstall}>
+    <div className="ops-ratt" title={sprak === "en" ? "Double-click to reset" : "Dubbelklick = återställ"} onDoubleClick={aterstall}>
       <label htmlFor={id} className={cx("text-etikett font-medium text-ink", hiddenLabel ? "sr-only" : "mb-1 block")}>
         {label}
       </label>

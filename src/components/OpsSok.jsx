@@ -7,6 +7,8 @@ import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsPill } from "./OpsPill.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Sök: ett fält, och modulernas träffar.
@@ -27,6 +29,17 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * är inte ett sökresultat, det är en lista som ser ut som ett.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSSOK = {
+  felRubrik: { sv: "Sökningen gick inte att genomföra", en: "The search could not be done" },
+  soker: { sv: "Söker", en: "Searching" },
+  ingaTraffar: { sv: 'Inga träffar för "{text}".', en: 'No results for "{text}".' },
+  rubrik: { sv: "Sök", en: "Search" },
+  faltEtikett: { sv: "Sök", en: "Search" },
+  platshallare: { sv: "Skriv för att söka", en: "Type to search" },
+  borjaText: { sv: "Skriv något för att söka.", en: "Type something to search." },
+};
+
 /**
  * @param {object} props
  * @param {ReturnType<typeof import("../lib/kallor.js").skapaKallregister> | null} props.register
@@ -43,13 +56,19 @@ export function OpsSok({
   register,
   grupp,
   onOppna,
-  rubrik = "Sök",
-  faltEtikett = "Sök",
-  platshallare = "Skriv för att söka",
-  borjaText = "Skriv något för att söka.",
-  ingaTraffarText = (text) => `Inga träffar för "${text}".`,
+  rubrik: rubrikVal,
+  faltEtikett: faltEtikettVal,
+  platshallare: platshallareVal,
+  borjaText: borjaTextVal,
+  ingaTraffarText: ingaTraffarVal,
   modulnamn = {},
 }) {
+  const o = forvalda(ORD_OPSSOK, useOpsSprak());
+  const ingaTraffarText = ingaTraffarVal === undefined ? (/** @type {string} */ t) => o.ingaTraffar.replace("{text}", () => t) : ingaTraffarVal;
+  const rubrik = rubrikVal === undefined ? o.rubrik : rubrikVal;
+  const faltEtikett = faltEtikettVal === undefined ? o.faltEtikett : faltEtikettVal;
+  const platshallare = platshallareVal === undefined ? o.platshallare : platshallareVal;
+  const borjaText = borjaTextVal === undefined ? o.borjaText : borjaTextVal;
   const [text, setText] = useState("");
   const fraga = text.trim();
 
@@ -76,8 +95,8 @@ export function OpsSok({
       </OpsField>
 
       {!fraga ? <OpsEmpty title={borjaText} /> : null}
-      {fraga && fel ? <OpsBanner tone="danger" title="Sökningen gick inte att genomföra">{fel.message}</OpsBanner> : null}
-      {fraga && !fel && laddar ? <OpsVantar text="Söker" /> : null}
+      {fraga && fel ? <OpsBanner tone="danger" title={o.felRubrik}>{fel.message}</OpsBanner> : null}
+      {fraga && !fel && laddar ? <OpsVantar text={o.soker} /> : null}
       {fraga && !fel && !laddar && rader.length === 0 ? <OpsEmpty title={ingaTraffarText(fraga)} /> : null}
 
       {/*

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GASTGRUPPFUNKTIONER, GASTPROJEKTFUNKTIONER, GASTSKRIV_MAX_TECKEN } from "../lib/gast.js";
+import { GASTGRUPPFUNKTIONER, GASTPROJEKTFUNKTIONER, GASTSKRIV_MAX_TECKEN, gastnamnPa } from "../lib/gast.js";
 import { SIGNERAD_SEKUNDER } from "../lib/delning.js";
 import { bildAdressUrBilder } from "../lib/markdown.js";
 import { gastBehorighetsrader } from "../lib/gastBehorighet.js";
@@ -29,7 +29,7 @@ import { OpsGastFelrad } from "./OpsGastFelrad.jsx";
 import { OpsGastKalender } from "./OpsGastKalender.jsx";
 import { OpsHandelsePanel } from "./OpsHandelsePanel.jsx";
 import { useGastsidaInfo } from "./gastsidaInfo.js";
-import { OpsSprakProvider } from "./OpsSprak.jsx";
+import { OpsSprakProvider, useOpsSprak } from "./OpsSprak.jsx";
 import { OpsSpelareProvider } from "./OpsSpelare.jsx";
 import { OpsSvarSummor } from "./OpsSvar.jsx";
 import { OpsTabPanel, OpsTabs } from "./OpsTabs.jsx";
@@ -314,7 +314,9 @@ function sammanfoga(a, b) {
  * @param {string} [props.sprak]
  * @param {Partial<Record<keyof typeof ORD_OPSGASTGRUPP, string>>} [props.ord]
  */
-export function OpsGastGrupp({ grupp, api, onNekad, renderOmrostning, ritaTypIkon, intervallMs = 30_000, idag, sprak = "sv", ord }) {
+export function OpsGastGrupp({ grupp, api, onNekad, renderOmrostning, ritaTypIkon, intervallMs = 30_000, idag, sprak: sprakProp, ord }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   if (!grupp || typeof grupp.namn !== "string" || !Array.isArray(grupp.funktioner)) throw new Error("OpsGastGrupp: grupp är { namn, funktioner } ur tjänstens hamta().grupp.");
   if (!api || typeof api.chatt !== "function") throw new Error("OpsGastGrupp: api krävs, anropen mot servern (gastGruppApi).");
   // ⛔ (0.215.0) EN PROJEKTGÄST ÄR SAMMA VY MED ANDRA ORD: `projekt_`-orden ersätter gruppens där de finns, före appens egna (`ord`), så att en app som skrivit om ett ord fortfarande vinner.
@@ -652,7 +654,7 @@ export function OpsGastGrupp({ grupp, api, onNekad, renderOmrostning, ritaTypIko
     const rad = (m, postId) => {
       const egenLank = new Set((m.kort ?? []).filter((/** @type {any} */ k) => k.postId === postId).map((/** @type {any} */ k) => k.url));
       const text = String(m.text ?? "").split(/\r?\n/).filter((r) => !egenLank.has(r.trim())).join("\n").trim();
-      return { id: m.id, namn: m.av?.namn ?? "", text, tid: m.tid, ...(m.egen ? { egen: true } : {}), ...(m.gast ? { gast: true } : {}) };
+      return { id: m.id, namn: gastnamnPa(m.av?.namn ?? "", sprak), text, tid: m.tid, ...(m.egen ? { egen: true } : {}), ...(m.gast ? { gast: true } : {}) };
     };
     /** @type {import("../data/postkommentarer.js").Postkommentarer} */
     const kalla = {

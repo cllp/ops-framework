@@ -4,6 +4,7 @@ import { gastHemskarmTips } from "../lib/gastHemskarm.js";
 import { forvalda } from "../lib/ord.js";
 import { OpsDisclosure } from "./OpsDisclosure.jsx";
 import { IKON_FOR } from "./ikonlexikon.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /** @type {import("../lib/ord.js").Ordbok} */
 const ORD = {
@@ -16,7 +17,9 @@ const ORD = {
  *
  * @param {{ sprak?: string, miljo?: Parameters<typeof gastHemskarmTips>[0] }} props
  */
-export function GastHemskarm({ sprak = "sv", miljo }) {
+export function GastHemskarm({ sprak: sprakProp, miljo }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   const t = forvalda(ORD, sprak);
   const [last, setLast] = useState(/** @type {Parameters<typeof gastHemskarmTips>[0] | null} */ (miljo ?? null));
 

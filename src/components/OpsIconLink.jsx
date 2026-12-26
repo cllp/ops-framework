@@ -6,6 +6,8 @@ import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsTooltip } from "./OpsTooltip.jsx";
 import { useVerktygGenvag } from "./OpsSkapaGenvag.jsx";
 import { validateLangtryck, validateSkapaNyckel } from "../lib/nav.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * En destination som en ikon, för åtgärdsklustret längst till höger i toppraden.
@@ -35,6 +37,11 @@ import { validateLangtryck, validateSkapaNyckel } from "../lib/nav.js";
  * ett annat slag. Namnet finns i uppläsningen och i webbläsarens titel.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSICONLINK = {
+  badgeText: { sv: "nya", en: "new" },
+};
+
 /**
  * @param {object} props
  * @param {string} props.href
@@ -61,7 +68,9 @@ import { validateLangtryck, validateSkapaNyckel } from "../lib/nav.js";
  *   "Ny …" som bara appen vet hur man öppnar (Ny anteckning i Biblioteket). Samma form som bottenradens post, och inte tillsammans med `skapa`.
  *   Ikonen dämpas medan den hålls, som i bottenraden (`LANGTRYCK_SYNS`).
  */
-export function OpsIconLink({ href, icon, label, onNavigate, badge, badgeText = "nya", badgeFler = false, badgeFel, active = false, kvarIHuvudet = false, avatar = false, skapa, langtryck }) {
+export function OpsIconLink({ href, icon, label, onNavigate, badge, badgeText: badgeTextVal, badgeFler = false, badgeFel, active = false, kvarIHuvudet = false, avatar = false, skapa, langtryck }) {
+  const o = forvalda(ORD_OPSICONLINK, useOpsSprak());
+  const badgeText = badgeTextVal === undefined ? o.badgeText : badgeTextVal;
   void kvarIHuvudet;
   if (!label) {
     throw new Error(

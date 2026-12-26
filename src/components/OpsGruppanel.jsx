@@ -402,7 +402,7 @@ function EnkelGruppanelRader({ grupper, aktiv, onValj, onValjOchStang, sprak, li
         // Samma grind som `GruppanelRader`: pennan bara för ägare och admin, och bara när någon lyssnar.
         const kanRedigera = typeof onRedigera === "function" && (g.roll === "agare" || g.roll === "admin");
         // Samma förval som panelen. Inte ett parameterförval: check-sprak får inte stiga.
-        const pennNamn = redigeraEtikett || "Redigera grupp";
+        const pennNamn = redigeraEtikett || (sprak === "en" ? "Edit group" : "Redigera grupp");
         const poster = kanRedigera ? [{ id: "redigera", etikett: pennNamn, ikon: <AndraIkon size={16} />, onValj: () => onRedigera(g.id) }] : [];
         return (
           <RadMeny key={g.id} namn={namn} poster={poster} hoppaOver={(mal) => mal instanceof Element && Boolean(mal.closest("[data-grupp-penna]"))}>
@@ -426,7 +426,7 @@ function EnkelGruppanelRader({ grupper, aktiv, onValj, onValjOchStang, sprak, li
                 <span className="block truncate text-etikett font-medium text-ink">{namn}</span>
                 {typeof g.medlemsantal === "number" ? (
                   <span className="block truncate text-meta text-ink-secondary">
-                    {g.medlemsantal} {g.medlemsantal === 1 ? "medlem" : "medlemmar"}
+                    {g.medlemsantal} {sprak === "en" ? (g.medlemsantal === 1 ? "member" : "members") : g.medlemsantal === 1 ? "medlem" : "medlemmar"}
                   </span>
                 ) : null}
               </span>
@@ -724,6 +724,19 @@ export function OpsGruppanel({
   );
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ROLLNAMN = {
+  sv: { agare: "Ägare", admin: "Admin", medlem: "Medlem", gast: "Gäst" },
+  en: { agare: "Owner", admin: "Admin", medlem: "Member", gast: "Guest" },
+};
+const ORD_OPSGRUPPVAXLARE = {
+  listEtikett: { sv: "Mina grupper", en: "My groups" },
+  ingenGruppEtikett: { sv: "Ingen grupp", en: "No group" },
+  tomText: { sv: "Du är inte medlem i någon grupp än. Skapa en med plusset.", en: "You are not a member of any group yet. Create one with the plus." },
+  etikett: { sv: "Byt grupp", en: "Switch group" },
+  nuEtikett: { sv: "nu", en: "now" },
+};
+
 /**
  * Gruppväxlaren på smal skärm: knappen i headern plus ett ark med samma
  * grupper, i ENKEL FORM (se `EnkelGruppanelRader`s filhuvud).
@@ -768,17 +781,25 @@ export function OpsGruppvaxlare({
   aktiv,
   onValj,
   sprak,
-  listEtikett = "Mina grupper",
-  ingenGruppEtikett = "Ingen grupp",
-  tomText = "Du är inte medlem i någon grupp än. Skapa en med plusset.",
-  rollNamn = { agare: "Ägare", admin: "Admin", medlem: "Medlem", gast: "Gäst" },
-  etikett = "Byt grupp",
-  nuEtikett = "nu",
+  listEtikett: listEtikettVal,
+  ingenGruppEtikett: ingenGruppEtikettVal,
+  tomText: tomTextVal,
+  rollNamn: rollNamnVal,
+  etikett: etikettVal,
+  nuEtikett: nuEtikettVal,
   onRedigera,
   redigeraEtikett,
   oversikt,
   panel,
 }) {
+  const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSGRUPPVAXLARE, sprak ?? sprakKontext);
+  const rollNamn = rollNamnVal === undefined ? ROLLNAMN[(sprak ?? sprakKontext) === "en" ? "en" : "sv"] : rollNamnVal;
+  const listEtikett = listEtikettVal === undefined ? o.listEtikett : listEtikettVal;
+  const ingenGruppEtikett = ingenGruppEtikettVal === undefined ? o.ingenGruppEtikett : ingenGruppEtikettVal;
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
+  const etikett = etikettVal === undefined ? o.etikett : etikettVal;
+  const nuEtikett = nuEtikettVal === undefined ? o.nuEtikett : nuEtikettVal;
   const smal = useSmalSkarm();
   if (typeof onValj !== "function") {
     throw new Error("OpsGruppvaxlare: onValj krävs. En växlare som inte kan välja är en lista som ser ut som en kontroll.");

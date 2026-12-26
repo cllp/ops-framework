@@ -3,13 +3,13 @@ import * as Popover from "@radix-ui/react-popover";
 import { DayButton, DayPicker } from "react-day-picker";
 import { faltTriggerKlass, faltYtaKlass, radKlass } from "../lib/radKlass.js";
 import { cx } from "../lib/cx.js";
-import { DEFAULT_LOCALE } from "../lib/calendar.js";
 import { formatDate } from "../lib/format.js";
 import { forvalda } from "../lib/ord.js";
 import { useSidsvep } from "./useSidsvep.js";
 import { useFieldBinding } from "./OpsField.jsx";
 import { ChevronNedIkon } from "./icons.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
+import { lokalFor } from "../lib/sprak.js";
 
 /**
  * Datumväljare.
@@ -256,6 +256,12 @@ function isoProp(namn, v) {
 const UTLOSARE_KLASS =
   "inline-flex min-h-11 md:min-h-9 cursor-pointer items-center rounded-base text-left [text-transform:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_DATUMVALJARE_FORVAL = {
+  placeholder: { sv: "Välj datum", en: "Choose date" },
+  clearLabel: { sv: "Rensa datum", en: "Clear date" },
+};
+
 /**
  * @param {object} props
  * @param {string} [props.value] ISO-datum, "ÅÅÅÅ-MM-DD".
@@ -264,7 +270,7 @@ const UTLOSARE_KLASS =
  * @param {boolean} [props.disabled]
  * @param {string} [props.ariaLabel] Bara när väljaren står utanför en OpsField.
  * @param {string} [props.clearLabel]
- * @param {string} [props.locale] BCP-47, standard `sv-SE`.
+ * @param {string} [props.locale] BCP-47, standard efter appens språk i `OpsSprakProvider` (`sv-SE`, på engelska `en-GB`).
  * @param {ReadonlySet<string> | readonly string[]} [props.markeradeDagar] ISO-dagar ("ÅÅÅÅ-MM-DD") som får en prick under siffran. Appen räknar fram dem
  *   för månaden som visas (se `onManadVisas`); väljaren hämtar ingenting. En dag som inte är en ISO-dag kastar.
  * @param {(forstaDag: string) => void} [props.onManadVisas] Anropas med månadens första dag ("ÅÅÅÅ-MM-01") när kalendern öppnas och varje gång
@@ -282,11 +288,11 @@ const UTLOSARE_KLASS =
 export function OpsDatePicker({
   value,
   onChange,
-  placeholder = "Välj datum",
+  placeholder: placeholderVal,
   disabled = false,
   ariaLabel,
-  clearLabel = "Rensa datum",
-  locale = DEFAULT_LOCALE,
+  clearLabel: clearLabelVal,
+  locale: localeVal,
   markeradeDagar,
   onManadVisas,
   markeradEtikett,
@@ -294,6 +300,11 @@ export function OpsDatePicker({
   tidigast,
   utlosare,
 }) {
+  const sprak = useOpsSprak();
+  const o = forvalda(ORD_DATUMVALJARE_FORVAL, sprak);
+  const locale = localeVal === undefined ? lokalFor(sprak) : localeVal;
+  const placeholder = placeholderVal === undefined ? o.placeholder : placeholderVal;
+  const clearLabel = clearLabelVal === undefined ? o.clearLabel : clearLabelVal;
   const [oppen, setOppen] = useState(false);
   const f = useFieldBinding();
   const chosen = franIso(value);
@@ -316,7 +327,6 @@ export function OpsDatePicker({
   );
 
   const markerade = useMemo(() => markeradMangd(markeradeDagar), [markeradeDagar]);
-  const sprak = useOpsSprak();
   const etikett = markeradEtikett ?? forvalda(ORD_DATUMVALJARE, sprak).markerad;
 
   /*

@@ -31,6 +31,7 @@ export const UTSKRIFT_TAK_MS = 15 * 60 * 1000;
 
 /** Texten för ett jobb som stått som pågående för länge, eller vars status vi inte känner igen. */
 export const UTSKRIFT_TIMEOUT_TEXT = "Utskriften blev inte klar. Försök igen.";
+const UTSKRIFT_TIMEOUT_EN = "The transcription did not finish. Try again.";
 
 /** Statusarna ett jobb kan ha i dokumentet. Utskriften som är klar har inget jobb alls. */
 export const UTSKRIFTJOBB_STATUS = /** @type {const} */ (["pagar", "fel"]);
@@ -72,9 +73,10 @@ const arTal = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0;
  *
  * @param {{ utskrift?: unknown, utskriftJobb?: unknown } | null | undefined} post
  * @param {number} nu Millisekunder.
+ * @param {string} [sprak] Språket på vår egen feltext (`"en"`, annars svenska). Serverns text står som den är.
  * @returns {Utskriftslage}
  */
-export function utskriftLage(post, nu) {
+export function utskriftLage(post, nu, sprak = "sv") {
   const jobb = post?.utskriftJobb;
   if (jobb !== undefined && jobb !== null) {
     const j = /** @type {{ status?: unknown, startad?: unknown, av?: { uid?: unknown, namn?: unknown } | null, fel?: unknown }} */ (typeof jobb === "object" ? jobb : {});
@@ -87,7 +89,7 @@ export function utskriftLage(post, nu) {
     if (j.status === "fel" && typeof j.fel === "string" && j.fel.trim() !== "") {
       return { lage: "fel", startad, av, fel: j.fel.trim() };
     }
-    return { lage: "fel", startad, av, fel: UTSKRIFT_TIMEOUT_TEXT };
+    return { lage: "fel", startad, av, fel: sprak === "en" ? UTSKRIFT_TIMEOUT_EN : UTSKRIFT_TIMEOUT_TEXT };
   }
   return { lage: typeof post?.utskrift === "string" ? "klar" : "ingen", startad: null, av: null, fel: "" };
 }
@@ -110,12 +112,13 @@ export function uppskattadUtskriftstid(durationMs) {
  *
  * @param {number | null} startad
  * @param {number} nu
+ * @param {string} [sprak]
  * @returns {string}
  */
-export function utskriftPagatText(startad, nu) {
+export function utskriftPagatText(startad, nu, sprak = "sv") {
   if (startad === null) return "";
   const min = Math.floor(Math.max(0, nu - startad) / 60_000);
-  return min < 1 ? "mindre än en minut" : `${min} min`;
+  return min < 1 ? (sprak === "en" ? "less than a minute" : "mindre än en minut") : `${min} min`;
 }
 
 /**

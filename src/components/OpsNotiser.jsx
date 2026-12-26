@@ -4,6 +4,8 @@ import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsStatusDot } from "./OpsStatusDot.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Notispanelen: modulernas poster för en grupp, med läsmärke per person.
@@ -45,6 +47,18 @@ export function olasta(poster, lasta) {
   return (poster ?? []).filter((p) => !set.has(p.id));
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const PRIOORD = {
+  sv: { hog: "Brådskande", normal: "Normal", lag: "Kan vänta" },
+  en: { hog: "Urgent", normal: "Normal", lag: "Can wait" },
+};
+const ORD_OPSNOTISER = {
+  felRubrik: { sv: "Notiserna kunde inte hämtas", en: "The notifications could not be loaded" },
+  hamtar: { sv: "Hämtar notiser", en: "Loading notifications" },
+  ariaLabel: { sv: "Notiser", en: "Notifications" },
+  tomText: { sv: "Inget nytt.", en: "Nothing new." },
+};
+
 /**
  * @param {object} props
  * @param {ReturnType<typeof import("../lib/kallor.js").skapaKallregister> | null} props.register
@@ -56,11 +70,16 @@ export function olasta(poster, lasta) {
  * @param {string} [props.tomText]
  * @param {Record<string, string>} [props.prioord] Orden för de tre prioriteterna. ⛔ Krävs som text: färgen får aldrig bära betydelsen ensam.
  */
-export function OpsNotiser({ register, fraga, lasta = [], onLast, onOppna, ariaLabel = "Notiser", tomText = "Inget nytt.", prioord = { hog: "Brådskande", normal: "Normal", lag: "Kan vänta" } }) {
+export function OpsNotiser({ register, fraga, lasta = [], onLast, onOppna, ariaLabel: ariaLabelVal, tomText: tomTextVal, prioord: prioordVal }) {
+  const sprak = useOpsSprak();
+  const o = forvalda(ORD_OPSNOTISER, sprak);
+  const prioord = /** @type {Record<string, string>} */ (prioordVal === undefined ? PRIOORD[sprak === "en" ? "en" : "sv"] : prioordVal);
+  const ariaLabel = ariaLabelVal === undefined ? o.ariaLabel : ariaLabelVal;
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
   const { rader, laddar, fel } = useKallor(register, "notiser", fraga);
 
-  if (fel) return <OpsBanner tone="danger" title="Notiserna kunde inte hämtas">{fel.message}</OpsBanner>;
-  if (laddar) return <OpsVantar text="Hämtar notiser" />;
+  if (fel) return <OpsBanner tone="danger" title={o.felRubrik}>{fel.message}</OpsBanner>;
+  if (laddar) return <OpsVantar text={o.hamtar} />;
   if (rader.length === 0) return <OpsEmpty title={tomText} />;
 
   const lasteSet = new Set(lasta);

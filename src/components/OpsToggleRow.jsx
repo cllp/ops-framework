@@ -1,5 +1,7 @@
 import { cx } from "../lib/cx.js";
 import { BockIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * En rad som går att tona ned: med i summan, eller inte.
@@ -83,6 +85,11 @@ import { BockIkon } from "./icons.jsx";
  * kontroll som är meningsfull även avstängd. Komponenten ritar det den får.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSTOGGLEROW = {
+  offLabel: { sv: "räknas inte", en: "not counted" },
+};
+
 /**
  * @param {object} props
  * @param {import("react").ReactNode} props.label Vänsterkolumnen: vad raden heter.
@@ -93,7 +100,9 @@ import { BockIkon } from "./icons.jsx";
  * @param {import("react").ReactNode} [props.control] Kontroll UNDER knappen (t.ex. fullbreddsreglage).
  * @param {import("react").ReactNode} [props.trailing] Kontroll LÄNGST TILL HÖGER på samma rad (t.ex. OpsKnob).
  */
-export function OpsToggleRow({ label, value, on, onChange, offLabel = "räknas inte", control, trailing }) {
+export function OpsToggleRow({ label, value, on, onChange, offLabel: offLabelVal, control, trailing }) {
+  const o = forvalda(ORD_OPSTOGGLEROW, useOpsSprak());
+  const offLabel = offLabelVal === undefined ? o.offLabel : offLabelVal;
   const harExtra = Boolean(control || trailing);
 
   const button = (

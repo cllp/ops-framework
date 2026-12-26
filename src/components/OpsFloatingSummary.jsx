@@ -1,5 +1,7 @@
 import { cx } from "../lib/cx.js";
 import { KryssIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Talet man laborerar med, som håller sin plats i fönstret.
@@ -127,6 +129,11 @@ import { KryssIkon } from "./icons.jsx";
  * lager gör om exakt det felet, fast nedåt.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSFLOATINGSUMMARY = {
+  dismissLabel: { sv: "Dölj", en: "Hide" },
+};
+
 /**
  * @param {object} props
  * @param {string} props.label Vad siffran är. Syns utfälld, och är knappens namn för den som lyssnar.
@@ -136,7 +143,9 @@ import { KryssIkon } from "./icons.jsx";
  * @param {() => void} [props.onDismiss] Finns den får bubblan ett kryss som stänger den.
  * @param {string} [props.dismissLabel] Kryssets namn för den som lyssnar.
  */
-export function OpsFloatingSummary({ label, value, tone = "neutral", hint, onDismiss, dismissLabel = "Dölj" }) {
+export function OpsFloatingSummary({ label, value, tone = "neutral", hint, onDismiss, dismissLabel: dismissLabelVal }) {
+  const o = forvalda(ORD_OPSFLOATINGSUMMARY, useOpsSprak());
+  const dismissLabel = dismissLabelVal === undefined ? o.dismissLabel : dismissLabelVal;
   if (!label || !value) {
     throw new Error(
       "OpsFloatingSummary: label och value krävs. En bubbla med ett tal utan namn säger inte vad talet är, och en med ett namn utan tal är en tom ruta som ligger i vägen.",

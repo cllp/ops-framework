@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GASTSKRIV_MAX_TECKEN } from "../lib/gast.js";
+import { GASTSKRIV_MAX_TECKEN, gastnamnPa } from "../lib/gast.js";
 import { formatDateTime, formatDate } from "../lib/format.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { statusTone } from "../lib/statusTone.js";
@@ -9,6 +9,7 @@ import { OpsGastFelrad } from "./OpsGastFelrad.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { Skrivfalt, texterPa } from "./OpsMeddelanden.jsx";
 import { OpsPill } from "./OpsPill.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Orden i gästens ärenden, på svenska och engelska (0.132.0, cllp/lifehub.app#389, skiva 3). Statusorden är ärendemodellens statusar (`ny`, `pagar`, `parkerad`, `hanterad`, `avskriven`); en annan status ritas som den är.
@@ -132,7 +133,7 @@ function Arendekort({ post, onKommentera, onKlar, sprak, t }) {
             {kommentarer.map((k) => (
               <li key={k.id} data-gast-arende-kommentar={k.id} className="flex min-w-0 flex-col gap-0.5 rounded-base bg-sunken px-3 py-2">
                 <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-liten text-ink-muted">
-                  <span>{k.egen ? t.du : k.av.namn}</span>
+                  <span>{k.egen ? t.du : gastnamnPa(k.av.namn, sprak)}</span>
                   {k.gast ? <span data-gast-markning="" className="rounded-full bg-surface px-1.5 py-px text-mikro font-medium text-ink-secondary">{t.gast}</span> : null}
                   <span>{formatDateTime(k.tid, { locale })}</span>
                 </span>
@@ -207,7 +208,9 @@ function Arendekort({ post, onKommentera, onKlar, sprak, t }) {
  * @param {string} [props.sprak]
  * @param {Partial<Record<keyof typeof ORD_OPSGASTARENDEN, string>>} [props.ord]
  */
-export function OpsGastArenden({ poster, avkortad = false, onKommentera, onKlar, laddar = false, fel = null, onForsokIgen, sprak = "sv", ord }) {
+export function OpsGastArenden({ poster, avkortad = false, onKommentera, onKlar, laddar = false, fel = null, onForsokIgen, sprak: sprakProp, ord }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   if (!Array.isArray(poster)) {
     throw new Error("OpsGastArenden: poster måste vara en lista, tom när gästen inte har några. Utan den går det inte att skilja 'inga ärenden' från 'inte hämtade'.");
   }

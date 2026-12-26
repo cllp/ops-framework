@@ -251,15 +251,17 @@ export function adressUrUppslag(ref) {
 /**
  * Är koden godtagbar som kod? Tom text: koden är inte vald, det är inget fel. Annars `min` till `max` tecken efter NFC och trim.
  * @param {unknown} kod
+ * @param {string} [sprak] `"en"`, annars svenska.
  * @returns {string} Felet som mening, eller en tom sträng.
  */
-export function kodFel(kod) {
+export function kodFel(kod, sprak = "sv") {
+  const en = sprak === "en";
   if (kod === undefined || kod === null) return "";
-  if (typeof kod !== "string") return "Koden ska vara text.";
+  if (typeof kod !== "string") return en ? "The code must be text." : "Koden ska vara text.";
   const k = kod.normalize("NFC").trim();
   if (k === "") return "";
-  if (k.length < KODLANGD.min) return `Koden ska vara minst ${KODLANGD.min} tecken.`;
-  if (k.length > KODLANGD.max) return `Koden får vara högst ${KODLANGD.max} tecken.`;
+  if (k.length < KODLANGD.min) return en ? `The code must be at least ${KODLANGD.min} characters.` : `Koden ska vara minst ${KODLANGD.min} tecken.`;
+  if (k.length > KODLANGD.max) return en ? `The code may be at most ${KODLANGD.max} characters.` : `Koden får vara högst ${KODLANGD.max} tecken.`;
   return "";
 }
 

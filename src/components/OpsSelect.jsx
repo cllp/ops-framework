@@ -5,6 +5,8 @@ import { useLofteVantan } from "../lib/useLofteVantan.js";
 import { useFieldBinding } from "./OpsField.jsx";
 import { OpsSpinner } from "./OpsSpinner.jsx";
 import { BockIkon, ChevronNedIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Designad väljare.
@@ -19,6 +21,11 @@ import { BockIkon, ChevronNedIkon } from "./icons.jsx";
  * beteendet, vi gör utseendet. Det är den enda arbetsdelning som håller.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSSELECT = {
+  placeholder: { sv: "Välj", en: "Choose" },
+};
+
 /**
  * @param {object} props
  * @param {{ value: string, label: string, disabled?: boolean }[]} props.options
@@ -29,7 +36,9 @@ import { BockIkon, ChevronNedIkon } from "./icons.jsx";
  * @param {boolean} [props.disabled]
  * @param {string} [props.ariaLabel] Bara när väljaren står utanför en OpsField.
  */
-export function OpsSelect({ options, value, onChange, placeholder = "Välj", disabled = false, ariaLabel }) {
+export function OpsSelect({ options, value, onChange, placeholder: placeholderVal, disabled = false, ariaLabel }) {
+  const o = forvalda(ORD_OPSSELECT, useOpsSprak());
+  const placeholder = placeholderVal === undefined ? o.placeholder : placeholderVal;
   if (!Array.isArray(options)) {
     throw new Error("OpsSelect: options måste vara en lista av { value, label }.");
   }

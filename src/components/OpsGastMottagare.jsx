@@ -1,6 +1,7 @@
 import { tolkaGastMottagare } from "../lib/gast.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { OpsPill } from "./OpsPill.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Orden vid en gäst som ansvarig, på svenska och engelska (0.132.0, cllp/lifehub.app#389, skiva 3).
@@ -30,7 +31,9 @@ export const ORD_OPSGASTMOTTAGARE = {
  * @param {string} [props.sprak]
  * @param {Partial<Record<keyof typeof ORD_OPSGASTMOTTAGARE, string>>} [props.ord]
  */
-export function OpsGastMottagare({ mottagare, levande, utanNamn = false, sprak = "sv", ord }) {
+export function OpsGastMottagare({ mottagare, levande, utanNamn = false, sprak: sprakProp, ord }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   const g = tolkaGastMottagare(mottagare, levande);
   if (!g) return null;
   const t = { ...forvalda(ORD_OPSGASTMOTTAGARE, sprak), ...definierade(/** @type {Record<string, string>} */ (ord ?? {})) };

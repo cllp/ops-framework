@@ -6,6 +6,8 @@ import { ChevronHogerIkon, ChevronVansterIkon, ExternLankIkon, KryssIkon } from 
 import { OpsCountBadge } from "./counter.jsx";
 import { OpsSpinner } from "./OpsSpinner.jsx";
 import { ARKRAD_IKON, radBehallare, radKlass } from "../lib/radKlass.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * En panel med vyer i en stack: rot, undervy, detalj.
@@ -196,6 +198,11 @@ export function OpsPanelRow({ icon, label, badge, badgeText = "", chevron, onCli
   );
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSPANELHEADER = {
+  backLabel: { sv: "Tillbaka", en: "Back" },
+};
+
 /**
  * Huvudet i en undervy: tillbaka, titel, åtgärd.
  *
@@ -212,7 +219,9 @@ export function OpsPanelRow({ icon, label, badge, badgeText = "", chevron, onCli
  * @param {string} [props.closeLabel] Skärmläsarnamn på stängknappen i sheeten (smal skärm).
  * @param {import("react").ReactNode} [props.action]
  */
-export function OpsPanelHeader({ title, onBack, backLabel = "Tillbaka", action }) {
+export function OpsPanelHeader({ title, onBack, backLabel: backLabelVal, action }) {
+  const o = forvalda(ORD_OPSPANELHEADER, useOpsSprak());
+  const backLabel = backLabelVal === undefined ? o.backLabel : backLabelVal;
   return (
     <div className="flex items-center gap-1 px-1 pb-1">
       {/* ⛔ INGEN TILLBAKAPIL PÅ ROTEN. En pil som inte går någonstans är ett
@@ -293,6 +302,12 @@ export function useSmalSkarmLage() {
   return smal;
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSPANEL = {
+  backLabel: { sv: "Tillbaka", en: "Back" },
+  closeLabel: { sv: "Stäng", en: "Close" },
+};
+
 /**
  * Panelen.
  *
@@ -318,9 +333,12 @@ export function OpsPanel({
   open,
   onOpenChange,
   align = "end",
-  backLabel = "Tillbaka",
-  closeLabel = "Stäng",
+  backLabel: backLabelVal,
+  closeLabel: closeLabelVal,
 }) {
+  const o = forvalda(ORD_OPSPANEL, useOpsSprak());
+  const backLabel = backLabelVal === undefined ? o.backLabel : backLabelVal;
+  const closeLabel = closeLabelVal === undefined ? o.closeLabel : closeLabelVal;
   const styrd = typeof open === "boolean";
   const [egetOppet, setEgetOppet] = useState(false);
   const oppet = styrd ? open : egetOppet;

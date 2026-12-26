@@ -4456,7 +4456,7 @@ function UtskriftKontroll({ post, jag, onSkrivUt, onSkrivUtIgen, onTaBortUtskrif
   const { kopierat, misslyckades, kopiera } = useKopiera("OpsBibliotek");
 
   const nu = Date.now();
-  const utl = utskriftLage(post, nu);
+  const utl = utskriftLage(post, nu, sprak);
   const text = typeof post.utskrift === "string" ? post.utskrift : null;
   const harText = text !== null && text.trim() !== "";
   // Vad som ändras när posten ändras på något sätt som rör utskriften. Väntan efter en körning slutar när nyckeln är en annan.
@@ -4573,7 +4573,7 @@ function UtskriftKontroll({ post, jag, onSkrivUt, onSkrivUtIgen, onTaBortUtskrif
                 <OpsSpinner size="sm" decorative />
                 {o("bakgrund")}
               </p>
-              <p data-bibliotek-utskrift-tid="" className="m-0">{[o("pagatI", { tid: utskriftPagatText(utl.startad, nu) }), utl.av && utl.av.uid !== jag?.uid && utl.av.namn ? o("startadAv", { namn: utl.av.namn }) : ""].filter(Boolean).join(" ")}</p>
+              <p data-bibliotek-utskrift-tid="" className="m-0">{[o("pagatI", { tid: utskriftPagatText(utl.startad, nu, sprak) }), utl.av && utl.av.uid !== jag?.uid && utl.av.namn ? o("startadAv", { namn: utl.av.namn }) : ""].filter(Boolean).join(" ")}</p>
               <p data-bibliotek-utskrift-uppskattning="" className="m-0">{minuter === null ? o("ingenUppskattning") : o("brukarTa", { min: minuter })}</p>
               {utl.av && utl.av.uid === jag?.uid ? <p className="m-0">{o("notis")}</p> : null}
             </>

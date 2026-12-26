@@ -1,4 +1,5 @@
 import { cx } from "../lib/cx.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Tillförlitlighet: hur sann är den här siffran?
@@ -38,10 +39,10 @@ import { cx } from "../lib/cx.js";
  */
 
 const SLAG = {
-  uppmatt: { klass: "bg-fact-uppmatt-bg text-fact-uppmatt", text: "Uppmätt" },
-  uppskattat: { klass: "bg-fact-uppskattat-bg text-fact-uppskattat", text: "Uppskattat" },
-  okant: { klass: "bg-fact-okant-bg text-fact-okant", text: "Okänt" },
-  scenario: { klass: "bg-fact-scenario-bg text-fact-scenario", text: "Scenario" },
+  uppmatt: { klass: "bg-fact-uppmatt-bg text-fact-uppmatt", text: { sv: "Uppmätt", en: "Measured" } },
+  uppskattat: { klass: "bg-fact-uppskattat-bg text-fact-uppskattat", text: { sv: "Uppskattat", en: "Estimated" } },
+  okant: { klass: "bg-fact-okant-bg text-fact-okant", text: { sv: "Okänt", en: "Unknown" } },
+  scenario: { klass: "bg-fact-scenario-bg text-fact-scenario", text: { sv: "Scenario", en: "Scenario" } },
 };
 
 /**
@@ -51,6 +52,7 @@ const SLAG = {
  * @param {string} [props.value] Siffran märket gäller, när märket bär den själv. ⛔ Aldrig tillsammans med `okant`.
  */
 export function OpsFact({ kind, label, value }) {
+  const sprak = useOpsSprak();
   const s = SLAG[kind];
   if (!s) {
     throw new Error(`OpsFact: okänt kind "${kind}". Giltiga: ${Object.keys(SLAG).join(", ")}.`);
@@ -67,7 +69,7 @@ export function OpsFact({ kind, label, value }) {
     );
   }
 
-  const text = label ?? s.text;
+  const text = label ?? s.text[sprak === "en" ? "en" : "sv"];
 
   return (
     <span className={cx("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-meta font-medium leading-tight", s.klass)}>

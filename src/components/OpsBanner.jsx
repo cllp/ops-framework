@@ -1,5 +1,7 @@
 import { cx } from "../lib/cx.js";
 import { KryssIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Banderoll, alltså ett meddelande som gäller hela vyn eller ett avsnitt.
@@ -22,6 +24,11 @@ const TONER = {
   danger: { yta: "bg-danger-bg border-danger/30", text: "text-danger", role: "alert" },
 };
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSBANNER = {
+  dismissLabel: { sv: "Stäng meddelandet", en: "Close message" },
+};
+
 /**
  * @param {object} props
  * @param {"info"|"success"|"warning"|"danger"} [props.tone]
@@ -31,7 +38,9 @@ const TONER = {
  * @param {() => void} [props.onDismiss]
  * @param {string} [props.dismissLabel]
  */
-export function OpsBanner({ tone = "info", title, children, action, onDismiss, dismissLabel = "Stäng meddelandet" }) {
+export function OpsBanner({ tone = "info", title, children, action, onDismiss, dismissLabel: dismissLabelVal }) {
+  const o = forvalda(ORD_OPSBANNER, useOpsSprak());
+  const dismissLabel = dismissLabelVal === undefined ? o.dismissLabel : dismissLabelVal;
   const t = TONER[tone];
   if (!t) {
     throw new Error(`OpsBanner: okänd tone "${tone}". Giltiga: ${Object.keys(TONER).join(", ")}.`);

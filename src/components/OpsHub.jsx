@@ -25,6 +25,15 @@ import { text } from "../lib/sprak.js";
 import { arBaraTillagg, hubbForGrupp, hubbPoster, tillaggsmodulerIGrupp } from "../lib/hubb.js";
 import { arKarna, medKarna } from "../lib/karna.js";
 import { synsPa, synsPaText } from "../lib/tillagg.js";
+import { forvalda } from "../lib/ord.js";
+
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSHUBFORVAL = {
+  ariaLabel: { sv: "Verktyg", en: "Tools" },
+  tomRubrik: { sv: "Inga verktyg än", en: "No tools yet" },
+  tomText: { sv: "Inga verktyg är installerade. Ägaren installerar dem i gruppens inställningar.", en: "No tools are installed. The owner installs them in the group settings." },
+  badgeText: { sv: "nya", en: "new" },
+};
 
 /**
  * Hub: appens moduler som ett rutnät av kort (0.30.0, #173).
@@ -95,16 +104,21 @@ export function OpsHub({
   moduler,
   activeHref = "",
   onNavigate,
-  ariaLabel = "Verktyg",
-  tomRubrik = "Inga verktyg än",
-  tomText = "Inga verktyg är installerade. Ägaren installerar dem i gruppens inställningar.",
-  badgeText = "nya",
+  ariaLabel: ariaLabelVal,
+  tomRubrik: tomRubrikVal,
+  tomText: tomTextVal,
+  badgeText: badgeTextVal,
   sprak: sprakProp,
   ingetNyttEtikett,
   ram = true,
 }) {
-  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSHUBFORVAL, sprakProp ?? sprakKontext);
+  const ariaLabel = ariaLabelVal === undefined ? o.ariaLabel : ariaLabelVal;
+  const tomRubrik = tomRubrikVal === undefined ? o.tomRubrik : tomRubrikVal;
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
+  const badgeText = badgeTextVal === undefined ? o.badgeText : badgeTextVal;
+  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprak = sprakProp ?? sprakKontext;
   validateNav(moduler, "OpsHub: moduler");
   const innehall =
@@ -759,6 +773,14 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
   return ram ? <OpsView>{innehall}</OpsView> : innehall;
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSHUBMODULFORVAL = {
+  brodsmulaEtikett: { sv: "Var du är", en: "Where you are" },
+  tomRubrik: { sv: "Inga undersidor än", en: "No subpages yet" },
+  tomText: { sv: "Det här verktyget har inga undersidor att visa.", en: "This tool has no subpages to show." },
+  badgeText: { sv: "nya", en: "new" },
+};
+
 /**
  * En moduls egen sida i Hub: en fast tillbaka-rad och modulens barn som kort (0.30.1).
  *
@@ -791,16 +813,21 @@ export function OpsHubModul({
   hubEtikett,
   activeHref = "",
   onNavigate,
-  brodsmulaEtikett = "Var du är",
-  tomRubrik = "Inga undersidor än",
-  tomText = "Det här verktyget har inga undersidor att visa.",
-  badgeText = "nya",
+  brodsmulaEtikett: brodsmulaEtikettVal,
+  tomRubrik: tomRubrikVal,
+  tomText: tomTextVal,
+  badgeText: badgeTextVal,
   sprak: sprakProp,
   ingetNyttEtikett,
   ram = true,
 }) {
-  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSHUBMODULFORVAL, sprakProp ?? sprakKontext);
+  const brodsmulaEtikett = brodsmulaEtikettVal === undefined ? o.brodsmulaEtikett : brodsmulaEtikettVal;
+  const tomRubrik = tomRubrikVal === undefined ? o.tomRubrik : tomRubrikVal;
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
+  const badgeText = badgeTextVal === undefined ? o.badgeText : badgeTextVal;
+  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprak = sprakProp ?? sprakKontext;
   if (!modul || typeof modul.href !== "string" || typeof modul.label !== "string") {
     throw new Error("OpsHubModul: modul krävs och måste vara { href, label, children? }.");

@@ -165,7 +165,7 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
       setFel({ konflikt: false, text: o(ritning ? "valjRitning" : "valjHtml") });
       return Promise.resolve();
     }
-    const formfel = filInmatningsfel({ namn: vald.name, mime, byte: vald.size });
+    const formfel = filInmatningsfel({ namn: vald.name, mime, byte: vald.size }, sprak);
     if (formfel) {
       setBesked("");
       setFel({ konflikt: false, text: formfel });

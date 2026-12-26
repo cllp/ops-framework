@@ -3,6 +3,8 @@ import { OpsInloggning } from "../components/OpsInloggning.jsx";
 import { OpsLaddaSkelett } from "../components/OpsLaddaSkelett.jsx";
 import { OpsView, OpsViewHeader } from "../components/OpsView.jsx";
 import { registreraFelmottagare } from "../lib/felrapport.js";
+import { useOpsSprak } from "../components/OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Inloggning och roller.
@@ -330,6 +332,13 @@ export function useInloggad() {
   return useContext(AuthContext)?.user ?? null;
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSAUTHGATE = {
+  title: { sv: "Logga in", en: "Sign in" },
+  deniedTitle: { sv: "Du har inte tillgång", en: "You do not have access" },
+  deniedText: { sv: "Ditt konto är inloggat men saknar behörighet här. Be den som förvaltar plattformen lägga till dig.", en: "Your account is signed in but does not have permission here. Ask whoever manages the platform to add you." },
+};
+
 /**
  * Visar sitt innehåll för den som är inloggad och godkänd.
  *
@@ -366,7 +375,7 @@ export function useInloggad() {
  */
 export function OpsAuthGate({
   allowedRoles,
-  title = "Logga in",
+  title: titleVal,
   namn,
   ordmarke,
   ordmarkeHojd,
@@ -374,10 +383,10 @@ export function OpsAuthGate({
   viskning,
   lankar,
   appVersion,
-  sprak = "sv",
+  sprak: sprakProp,
   onSprak,
-  deniedTitle = "Du har inte tillgång",
-  deniedText = "Ditt konto är inloggat men saknar behörighet här. Be den som förvaltar plattformen lägga till dig.",
+  deniedTitle: deniedTitleVal,
+  deniedText: deniedTextVal,
   laddaLangsamMs,
   laddaLangsamText,
   forsokIgenEtikett,
@@ -385,6 +394,12 @@ export function OpsAuthGate({
   children,
 }) {
   const { user, loading, error, auth, clearError } = useOpsAuth();
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
+  const o = forvalda(ORD_OPSAUTHGATE, sprak);
+  const title = titleVal === undefined ? o.title : titleVal;
+  const deniedTitle = deniedTitleVal === undefined ? o.deniedTitle : deniedTitleVal;
+  const deniedText = deniedTextVal === undefined ? o.deniedText : deniedTextVal;
 
   if (loading) {
     // ⛔ 0.31.0: ETT SKELETT AV HUVUDET OCH INNEHÅLLET, inte en text på en tom sida, och efter en tidsgräns en rad med
@@ -404,7 +419,7 @@ export function OpsAuthGate({
         viskning={viskning}
         lankar={lankar}
         appVersion={appVersion}
-        sprak={sprak}
+        sprak={/** @type {"sv" | "en"} */ (sprak)}
         onSprak={onSprak}
         fel={error?.message}
         onRensaFel={clearError}

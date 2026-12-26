@@ -6,6 +6,8 @@ import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { text } from "../lib/sprak.js";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Översikt: gruppens startsida, ett kort per widget.
@@ -49,6 +51,14 @@ export function iOrdning(widgets, ordning) {
   });
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSOVERSIKTSIDA = {
+  felRubrik: { sv: "Översikten kunde inte byggas", en: "The overview could not be built" },
+  hamtar: { sv: "Hämtar översikten", en: "Loading the overview" },
+  rubrik: { sv: "Översikt", en: "Overview" },
+  tomText: { sv: "Inga verktyg är installerade i den här gruppen.", en: "No tools are installed in this group." },
+};
+
 /**
  * @param {object} props
  * @param {ReturnType<typeof import("../lib/kallor.js").skapaKallregister> | null} props.register
@@ -59,14 +69,18 @@ export function iOrdning(widgets, ordning) {
  * @param {import("react").ReactNode} [props.tomAtgard] Vägen till inställningarna.
  * @param {string} [props.sprak]
  */
-export function OpsOversikt({ register, fraga, ordning, rubrik = "Översikt", tomText = "Inga verktyg är installerade i den här gruppen.", tomAtgard, sprak }) {
+export function OpsOversikt({ register, fraga, ordning, rubrik: rubrikVal, tomText: tomTextVal, tomAtgard, sprak }) {
+  const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSOVERSIKTSIDA, sprak ?? sprakKontext);
+  const rubrik = rubrikVal === undefined ? o.rubrik : rubrikVal;
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
   const { rader, laddar, fel } = useKallor(register, "widgets", fraga);
 
   return (
     <OpsView>
       <OpsViewHeader title={rubrik} />
-      {fel ? <OpsBanner tone="danger" title="Översikten kunde inte byggas">{fel.message}</OpsBanner> : null}
-      {!fel && laddar ? <OpsVantar text="Hämtar översikten" /> : null}
+      {fel ? <OpsBanner tone="danger" title={o.felRubrik}>{fel.message}</OpsBanner> : null}
+      {!fel && laddar ? <OpsVantar text={o.hamtar} /> : null}
       {!fel && !laddar && rader.length === 0 ? <OpsEmpty title={tomText} action={tomAtgard} /> : null}
       {!fel && !laddar && rader.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

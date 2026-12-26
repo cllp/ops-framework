@@ -136,7 +136,7 @@ export function OpsFilterPanel({
   onChange,
   ariaLabel,
   sorting,
-  clearLabel = "Rensa",
+  clearLabel: clearLabelVal,
   moreLabel = "filter",
   layout = "samlad",
   extraAktiv = false,
@@ -144,6 +144,8 @@ export function OpsFilterPanel({
   klarLabel,
 }) {
   const sprak = useOpsSprak();
+  const alla = sprak === "en" ? "All" : "Alla";
+  const clearLabel = clearLabelVal === undefined ? (sprak === "en" ? "Clear" : "Rensa") : clearLabelVal;
   const [oppen, setOppen] = useState(false);
   const [oppenGrupp, setOppenGrupp] = useState(/** @type {string | null} */ (null));
 
@@ -201,7 +203,7 @@ export function OpsFilterPanel({
    */
   const groupRows = (g) => (
     <>
-      <Row chosen={!choice[g.id]} onClick={() => vlj(g.id, null)} text={g.allLabel || "Alla"} antal={g.allBadge} />
+      <Row chosen={!choice[g.id]} onClick={() => vlj(g.id, null)} text={g.allLabel || alla} antal={g.allBadge} />
       {g.options.map((o) => (
         <Row key={o.value} chosen={choice[g.id] === o.value} onClick={() => vlj(g.id, o.value)} text={o.label} ikon={o.icon} antal={o.badge} />
       ))}
@@ -287,7 +289,7 @@ export function OpsFilterPanel({
               <section key={g.id} className="flex flex-col gap-2" aria-label={g.label}>
                 <h3 className="m-0 text-meta font-medium text-ink-muted">{g.label}</h3>
                 <div className="flex flex-wrap gap-2">
-                  {chip(!choice[g.id], () => vlj(g.id, null), g.allLabel || "Alla", "__alla")}
+                  {chip(!choice[g.id], () => vlj(g.id, null), g.allLabel || alla, "__alla")}
                   {g.options.map((o) => chip(choice[g.id] === o.value, () => vlj(g.id, o.value), o.label, o.value))}
                 </div>
               </section>

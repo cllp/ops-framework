@@ -2,6 +2,8 @@ import { useKallor } from "../data/useKallor.jsx";
 import { OpsEventList } from "./OpsEventList.jsx";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Händelseytan, fylld ur modulernas källor.
@@ -17,6 +19,15 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * står det "allt är gjort" medan sanningen är att ingenting frågades.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSMODULHANDELSER = {
+  felRubrik: { sv: "Händelserna kunde inte hämtas", en: "The events could not be loaded" },
+  tomText: { sv: "Inget inplanerat.", en: "Nothing scheduled." },
+  utanModulText: { sv: "Inget verktyg lämnar händelser till den här gruppen.", en: "No tool provides events for this group." },
+  ariaLabel: { sv: "Händelser", en: "Events" },
+  laddarText: { sv: "Hämtar händelser", en: "Loading events" },
+};
+
 /**
  * @param {object} props
  * @param {ReturnType<typeof import("../lib/kallor.js").skapaKallregister> | null} props.register
@@ -29,11 +40,16 @@ import { OpsVantar } from "./OpsVantar.jsx";
 export function OpsModulHandelser({
   register,
   fraga,
-  tomText = "Inget inplanerat.",
-  utanModulText = "Inget verktyg lämnar händelser till den här gruppen.",
-  ariaLabel = "Händelser",
-  laddarText = "Hämtar händelser",
+  tomText: tomTextVal,
+  utanModulText: utanModulTextVal,
+  ariaLabel: ariaLabelVal,
+  laddarText: laddarTextVal,
 }) {
+  const o = forvalda(ORD_OPSMODULHANDELSER, useOpsSprak());
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
+  const utanModulText = utanModulTextVal === undefined ? o.utanModulText : utanModulTextVal;
+  const ariaLabel = ariaLabelVal === undefined ? o.ariaLabel : ariaLabelVal;
+  const laddarText = laddarTextVal === undefined ? o.laddarText : laddarTextVal;
   const { rader, laddar, fel, tomt, fyller } = useKallor(register, "handelser", fraga);
 
   if (fel) {
@@ -42,7 +58,7 @@ export function OpsModulHandelser({
      * kontrakt ska synas som trasig, annars letar man i datan efter rader som
      * aldrig lämnade koden. Samma skäl som KatalogLarm i appen.
      */
-    return <OpsBanner tone="danger" title="Händelserna kunde inte hämtas">{fel.message}</OpsBanner>;
+    return <OpsBanner tone="danger" title={o.felRubrik}>{fel.message}</OpsBanner>;
   }
   if (laddar) return <OpsVantar text={laddarText} />;
 

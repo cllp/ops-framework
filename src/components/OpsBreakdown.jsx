@@ -2,6 +2,8 @@ import { useId, useState } from "react";
 import { cx } from "../lib/cx.js";
 import { ChevronNedIkon } from "./icons.jsx";
 import { OpsToggleRow } from "./OpsToggleRow.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * En summa uppdelad i grupper som går att fälla ut och tona ned.
@@ -60,6 +62,12 @@ import { OpsToggleRow } from "./OpsToggleRow.jsx";
  * @property {import("react").ReactNode} [note] Står under gruppen även när den är hopfälld.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSBREAKDOWN = {
+  offLabel: { sv: "räknas inte", en: "not counted" },
+  expandLabel: { sv: "Visa poster i", en: "Show entries in" },
+};
+
 /**
  * @param {object} props
  * @param {BreakdownGrupp[]} props.groups
@@ -69,7 +77,10 @@ import { OpsToggleRow } from "./OpsToggleRow.jsx";
  * @param {string} [props.offLabel] Vad nedtonat betyder, för skärmläsare.
  * @param {string} [props.expandLabel] Verb för utfällningsknappens namn, följt av gruppens etikett.
  */
-export function OpsBreakdown({ groups, onToggle, total, empty, offLabel = "räknas inte", expandLabel = "Visa poster i" }) {
+export function OpsBreakdown({ groups, onToggle, total, empty, offLabel: offLabelVal, expandLabel: expandLabelVal }) {
+  const o = forvalda(ORD_OPSBREAKDOWN, useOpsSprak());
+  const offLabel = offLabelVal === undefined ? o.offLabel : offLabelVal;
+  const expandLabel = expandLabelVal === undefined ? o.expandLabel : expandLabelVal;
   const [open, setOpen] = useState(/** @type {string[]} */ ([]));
   const idBas = useId();
 

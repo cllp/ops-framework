@@ -1,5 +1,7 @@
 import { OpsBanner } from "./OpsBanner.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * En vys tre datatillstånd: fel, hämtning, och innehåll som inte kom.
@@ -46,6 +48,12 @@ import { OpsEmpty } from "./OpsEmpty.jsx";
  * det finns data att anropa den med.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSDATAVIEW = {
+  missingTitle: { sv: "Innehållet saknas", en: "The content is missing" },
+  missingText: { sv: "Hämtningen gick igenom, men det kom inget innehåll tillbaka.", en: "The request went through, but no content came back." },
+};
+
 /**
  * @template T
  * @param {object} props
@@ -66,7 +74,9 @@ export function OpsDataView(props) {
      `null`, och `null` betyder något annat än "vyn skickade ingen data alls".
      En destrukturerad parameter gör de två omöjliga att skilja åt, och då hade
      varje vy som läser flera listor fått tomhetsbanderollen i ansiktet. */
-  const { loading, error, header, errorTitle, loadingLabel, missingTitle = "Innehållet saknas", children } = props;
+  const { loading, error, header, errorTitle, loadingLabel, missingTitle: missingVal, children } = props;
+  const o = forvalda(ORD_OPSDATAVIEW, useOpsSprak());
+  const missingTitle = missingVal === undefined ? o.missingTitle : missingVal;
   if (typeof children !== "function") {
     throw new Error("OpsDataView: children måste vara en funktion (data) => innehåll. Se regeln om barnen.");
   }
@@ -103,7 +113,7 @@ export function OpsDataView(props) {
             skärmläsaren. Att posten inte finns är information, precis som
             OpsEmpty redan säger om sig själv, och det är den som har
             `role="status"` och en artig annonsering. */}
-        <OpsEmpty title={missingTitle} description="Hämtningen gick igenom, men det kom inget innehåll tillbaka." />
+        <OpsEmpty title={missingTitle} description={o.missingText} />
       </>
     );
   }

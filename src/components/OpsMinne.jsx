@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bookmark } from "lucide-react";
-import { farAndraMinne } from "../lib/minne.js";
+import { farAndraMinne, minnestextFel } from "../lib/minne.js";
 import { NAMN_RESERV } from "../lib/personnamn.js";
 import { modulTillbaka } from "../lib/modulram.js";
 import { OpsButton } from "./OpsButton.jsx";
@@ -87,6 +87,11 @@ export function OpsMinne({ rader, fel = null, trasiga = [], laddar = false, uid,
   const spara = async (id, text) => {
     if (sparar) return;
     setHandlingsfel(null);
+    const textfel = minnestextFel(text, sprak);
+    if (textfel) {
+      setHandlingsfel(textfel);
+      return;
+    }
     setSparar(true);
     try {
       await onAndra(id, text);

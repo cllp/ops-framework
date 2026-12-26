@@ -148,7 +148,7 @@ function readAsDataUrl(file) {
  * @param {number} maxChars
  * @returns {Promise<Bilaga | null>} null när bilden inte gick att avkoda, så anroparen kan falla tillbaka på att bifoga den som fil.
  */
-async function shrinkImage(file, maxChars) {
+async function shrinkImage(file, maxChars, sprak = "sv") {
   /** @type {ImageBitmap | null} */
   let bitmap = null;
   try {
@@ -181,7 +181,7 @@ async function shrinkImage(file, maxChars) {
     if (dataUrl.length <= maxChars) {
       return {
         dataUrl,
-        namn: filensNamn(file),
+        namn: filensNamn(file, sprak),
         // ⛔ `image/jpeg` och inte filens ursprungliga typ. Duken har skrivit om
         // den, och en HEIC som sparas märkt `image/heic` men innehåller JPEG är
         // en lögn nästa läsare tror på.
@@ -202,13 +202,14 @@ async function shrinkImage(file, maxChars) {
  * hade svarat olika första gången en tredje sorts namnlös fil dök upp.
  *
  * @param {File | Blob} file
+ * @param {string} [sprak] Reservnamnets språk (`"en"`, annars svenska). Filens eget namn ändras aldrig.
  */
-export function filensNamn(file) {
+export function filensNamn(file, sprak = "sv") {
   const name = /** @type {any} */ (file).name;
   if (typeof name === "string" && name) return name;
   // Urklippsbilder är Blob utan namn. Ett tomt namn i en lista ser ut som en
   // trasig post, så den får säga vad den är.
-  return isImage(file.type) ? "Urklipp" : "Fil";
+  return isImage(file.type) ? (sprak === "en" ? "Clipboard" : "Urklipp") : sprak === "en" ? "File" : "Fil";
 }
 
 /**
@@ -223,18 +224,23 @@ export function filensNamn(file) {
  * INNAN filen läses, av samma skäl som storleken: att läsa in en fil för att sedan säga nej är väntan i onödan.
  *
  * @param {File | Blob} file
- * @param {{ maxChars: number, typer?: readonly string[] }} granser
+ * @param {{ maxChars: number, typer?: readonly string[], sprak?: string }} granser `sprak`: beskedens språk (`"en"`, annars svenska).
  * @returns {Promise<Bilaga>}
  */
-export async function readAttachment(file, { maxChars, typer }) {
-  if (!file) throw new Error("Ingen fil vald.");
+export async function readAttachment(file, { maxChars, typer, sprak = "sv" }) {
+  const en = sprak === "en";
+  if (!file) throw new Error(en ? "No file chosen." : "Ingen fil vald.");
   const tillaten = (/** @type {string} */ typ) => !typer || typer.includes(typ);
   const felTyp = (/** @type {string} */ typ) =>
-    new Error(`Filtypen ${typ ? `"${typ}"` : "är okänd och"} går inte att bifoga här. Tillåtna: ${typer ? typer.join(", ") : ""}.`);
+    new Error(
+      en
+        ? `The file type ${typ ? `"${typ}"` : "is unknown and"} cannot be attached here. Allowed: ${typer ? typer.join(", ") : ""}.`
+        : `Filtypen ${typ ? `"${typ}"` : "är okänd och"} går inte att bifoga här. Tillåtna: ${typer ? typer.join(", ") : ""}.`,
+    );
 
   // ⛔ (#572) `arHeic` OCKSÅ: en .heic utan typ eller med `application/octet-stream` (Chrome på Windows och Android, telefonens dela-ark) är en bild.
   if (isImage(file.type) || arHeic(file)) {
-    const shrunk = await shrinkImage(file, maxChars);
+    const shrunk = await shrinkImage(file, maxChars, sprak);
     if (shrunk && tillaten(shrunk.typ)) return shrunk;
     // Gick inte att avkoda eller inte att krympa nog. Faller igenom till
     // råvägen nedan, som bifogar filen som den är om den ryms.
@@ -243,19 +249,25 @@ export async function readAttachment(file, { maxChars, typer }) {
 
   const size = typeof (/** @type {any} */ (file).size) === "number" ? /** @type {any} */ (file).size : 0;
   if (size * CHARS_PER_BYTE > maxChars) {
-    throw new Error(
-      `Filen är för stor (${sizeText(size)}). ` +
-        (isImage(file.type)
-          ? "Den här webbläsaren kunde inte läsa bildformatet och kan därför inte krympa den. Spara om den som JPEG eller PNG, eller klistra in en skärmbild."
-          : "Dela upp den, eller skicka en sida eller en skärmbild av det som är relevant."),
-    );
+    const rad = isImage(file.type)
+      ? en
+        ? "This browser could not read the image format, so it cannot shrink it. Save it as JPEG or PNG, or paste a screenshot."
+        : "Den här webbläsaren kunde inte läsa bildformatet och kan därför inte krympa den. Spara om den som JPEG eller PNG, eller klistra in en skärmbild."
+      : en
+        ? "Split it up, or send a page or a screenshot of the relevant part."
+        : "Dela upp den, eller skicka en sida eller en skärmbild av det som är relevant.";
+    throw new Error(`${en ? "The file is too large" : "Filen är för stor"} (${sizeText(size)}). ${rad}`);
   }
 
-  const dataUrl = await readAsDataUrl(file);
+  const dataUrl = await readAsDataUrl(file).catch((e) => {
+    throw en ? new Error("The file could not be read.") : e;
+  });
   if (dataUrl.length > maxChars) {
-    throw new Error(`Filen är för stor (${sizeText(size)}). Skicka ett utdrag eller en skärmbild i stället.`);
+    throw new Error(
+      en ? `The file is too large (${sizeText(size)}). Send an extract or a screenshot instead.` : `Filen är för stor (${sizeText(size)}). Skicka ett utdrag eller en skärmbild i stället.`,
+    );
   }
-  return { dataUrl, namn: filensNamn(file), typ: file.type || "", tecken: dataUrl.length };
+  return { dataUrl, namn: filensNamn(file, sprak), typ: file.type || "", tecken: dataUrl.length };
 }
 
 /**

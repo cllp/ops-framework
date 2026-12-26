@@ -1,7 +1,7 @@
 import { cx } from "../lib/cx.js";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { text } from "../lib/sprak.js";
-import { ordet } from "../lib/ord.js";
+import { ordet, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsMedlemsrad } from "./OpsMedlemsrad.jsx";
@@ -16,6 +16,17 @@ import { AndraIkon, KugghjulIkon, PersonIkon, PlatsIkon } from "./icons.jsx";
 const ORD_OPSGRUPPSIDA = {
   medlemmarMedAi: { sv: "Medlemmar inklusive AI", en: "Members including AI" },
   installningar: { sv: "Gruppens inställningar", en: "Group settings" },
+  tillbaka: { sv: "Tillbaka", en: "Back" },
+  redigera: { sv: "Redigera", en: "Edit" },
+  redigeraGrupp: { sv: "Redigera grupp", en: "Edit group" },
+  medlemmar: { sv: "Medlemmar", en: "Members" },
+  inga: { sv: "Inga medlemmar", en: "No members" },
+  ort: { sv: "Ort", en: "Town" },
+  agentPa: { sv: "Agenten är på", en: "The agent is on" },
+  agentPaHjalp: { sv: "Avstängd svarar den inte, varken i gruppchatten eller privat.", en: "When off it does not answer, neither in the group chat nor privately." },
+  skrivTill: { sv: "Skriv till", en: "Write to" },
+  agenter: { sv: "Agenter", en: "Agents" },
+  online: { sv: "online", en: "online" },
 };
 
 /**
@@ -117,9 +128,9 @@ export function OpsGruppSida({ grupp, medlemmar = [], agenter = [], snabbval = [
   if (online !== undefined && (!online || typeof online.has !== "function")) {
     throw new Error("OpsGruppSida: online ska vara en mängd av userId (Set), eller utelämnas. Utan has() går det inte att veta vem som är online, och en lista som låtsades sortera hade sett rätt ut.");
   }
-  const t = { tillbaka: "Tillbaka", redigera: "Redigera", redigeraGrupp: "Redigera grupp", medlemmar: "Medlemmar", inga: "Inga medlemmar", ort: "Ort", agentPa: "Agenten är på", agentPaHjalp: "Avstängd svarar den inte, varken i gruppchatten eller privat.", skrivTill: "Skriv till", agenter: "Agenter", online: "online", ...(etiketter ?? {}) };
+  const t = { .../** @type {Record<keyof typeof ORD_OPSGRUPPSIDA, string>} */ (forvalda(ORD_OPSGRUPPSIDA, sprak ?? sprakKontext)), ...(etiketter ?? {}) };
   const medlemsrubrik = agenter.length > 0 ? (etiketter?.medlemmarMedAi ?? ordet(ORD_OPSGRUPPSIDA, "medlemmarMedAi", sprak ?? sprakKontext)) : t.medlemmar;
-  const namn = text(grupp.namn, sprak);
+  const namn = text(grupp.namn, sprak ?? sprakKontext);
   const kanRedigera = typeof onRedigera === "function" && (grupp.roll === "agare" || grupp.roll === "admin");
   const installningarNamn = installningarEtikett ?? ordet(ORD_OPSGRUPPSIDA, "installningar", sprak ?? sprakKontext);
   const kanVaxlaAgent = !agenterHref && typeof onVaxlaAgent === "function" && grupp.roll === "agare";

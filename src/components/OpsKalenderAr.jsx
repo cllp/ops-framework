@@ -8,6 +8,8 @@ import { ORD_HELSKARM } from "../lib/helskarmord.js";
 import { forvalda } from "../lib/ord.js";
 import { cx } from "../lib/cx.js";
 import { ChevronHogerIkon, ChevronVansterIkon, KryssIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { lokalFor } from "../lib/sprak.js";
 
 /**
  * Årsvyn (cllp/lifehub.app#874): tolv minimånader med ett färgband per kalender för heldags- och flerdagsposter.
@@ -55,7 +57,9 @@ export const ORD_ARSVY = {
  * @param {(ar: number, month: number) => void} props.onValjManad
  * @param {() => void} props.onStang
  */
-export function OpsKalenderAr({ ar, poster, kalendrar, forvaldId, arSynlig, onVaxla, locale = "sv-SE", today, inlasta, onAr, onValjDag, valdDag, onValjManad, onStang }) {
+export function OpsKalenderAr({ ar, poster, kalendrar, forvaldId, arSynlig, onVaxla, locale: localeVal, today, inlasta, onAr, onValjDag, valdDag, onValjManad, onStang }) {
+  const sprakApp = useOpsSprak();
+  const locale = localeVal === undefined ? lokalFor(sprakApp) : localeVal;
   const sprak = String(locale).toLowerCase().startsWith("en") ? "en" : "sv";
   const o = forvalda(ORD_ARSVY, sprak);
   const band = useMemo(() => arsband(poster, { kalendrar, forvaldId }), [poster, kalendrar, forvaldId]);

@@ -53,7 +53,7 @@ export function XmlForhandsvisning({ hamta, sokvag, namn }) {
           setLage({ lage: "text", blob, orsak: las.orsak });
           return;
         }
-        const faktura = efakturaUrDokument(las.rot, { avbruten: las.avbruten });
+        const faktura = efakturaUrDokument(las.rot, { avbruten: las.avbruten, sprak });
         if (faktura) setLage({ lage: "faktura", faktura });
         else setLage({ lage: "xml", ...formateraXml(las.rot), avbruten: las.avbruten });
       })

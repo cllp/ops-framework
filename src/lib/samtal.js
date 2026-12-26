@@ -905,9 +905,10 @@ function kortaVidOrd(text, max) {
  * Trådens härledda namn ur de första meddelandena, rotmeddelandet först.
  *
  * @param {ReadonlyArray<{ text?: unknown }>} meddelanden Rotmeddelandet och sedan trådens meddelanden, äldst först.
+ * @param {string} [tom] Namnet när ingen text finns. Förval svenska.
  * @returns {string}
  */
-export function autonamn(meddelanden) {
+export function autonamn(meddelanden, tom = NAMNLOS_TRAD) {
   /** @type {string[]} */
   const delar = [];
   for (const m of Array.isArray(meddelanden) ? meddelanden : []) {
@@ -916,7 +917,7 @@ export function autonamn(meddelanden) {
     delar.push(bit);
     if (delar.join(" / ").length >= AUTONAMN_MINST) break;
   }
-  if (!delar.length) return NAMNLOS_TRAD;
+  if (!delar.length) return tom;
   return kortaVidOrd(delar.join(" / "), AUTONAMN_LANGD);
 }
 
@@ -925,11 +926,12 @@ export function autonamn(meddelanden) {
  *
  * @param {{ namn?: unknown } | null | undefined} trad
  * @param {ReadonlyArray<{ text?: unknown }>} meddelanden
+ * @param {string} [tom]
  * @returns {string}
  */
-export function tradensNamn(trad, meddelanden) {
+export function tradensNamn(trad, meddelanden, tom = NAMNLOS_TRAD) {
   const satt = typeof trad?.namn === "string" ? trad.namn.trim() : "";
-  return satt ? satt.slice(0, MAX_TRADNAMN) : autonamn(meddelanden);
+  return satt ? satt.slice(0, MAX_TRADNAMN) : autonamn(meddelanden, tom);
 }
 
 /**

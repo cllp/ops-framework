@@ -24,6 +24,7 @@
 import { BIBLIOTEKTYPER } from "./bibliotek.js";
 import { SVARSVAL } from "./handelsemodell.js";
 import { epostFel } from "./mejl.js";
+import { reservnamnPa } from "./personnamn.js";
 import { SPRAK } from "./sprak.js";
 
 /**
@@ -538,6 +539,19 @@ export function gastGruppApi(anrop, sessionsnyckel) {
 
 /** Det en gäst ser i stället för namnet på en avsändare som inte längre finns bland gruppens medlemskap. Utskrivet, aldrig tomt (regel 5). */
 export const GASTTIDIGAREMEDLEM = "Tidigare medlem";
+
+/**
+ * Ett namn i tjänstens svar på gästsidans språk (cllp/lifehub.app#1769). Tjänsten vet inte vilket språk gästen läser, så den svarar med
+ * `GASTNAMNLOS`, `GASTTIDIGAREMEDLEM` eller `NAMN_SAKNAS`, och vyn byter just de tre. Varje annat namn står som det är.
+ * @param {string} namn
+ * @param {string} [sprak] Förval svenska.
+ * @returns {string}
+ */
+export function gastnamnPa(namn, sprak = "sv") {
+  if (sprak !== "en") return namn;
+  if (namn === GASTNAMNLOS) return "Guest";
+  return namn === GASTTIDIGAREMEDLEM ? "Former member" : reservnamnPa(namn, sprak);
+}
 
 /**
  * Fälten på en händelse i gästens kalender. Ur appens händelse listas bara titel, beskrivning, plats och typ (`grupp.handelseSida`), resten är ramverkets `HANDELSEKONTRAKT`.

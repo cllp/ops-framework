@@ -315,11 +315,12 @@ export function HubbRader({ hubbar, allaEtikett, sprak, etikett, aktivInnehall }
  */
 export function OpsHubblista({ hubbar }) {
   provaHubbar(hubbar);
-  const rubrik = hubbar.rubrik ?? "Hubbar";
+  const sprak = useOpsSprak();
+  const rubrik = hubbar.rubrik ?? (sprak === "en" ? "Hubs" : "Hubbar");
   return (
     <section aria-label={rubrik} data-hubbar="">
       <h2 className="m-0 mb-2 text-meta font-semibold uppercase tracking-wide text-ink-secondary">{rubrik}</h2>
-      <HubbRader hubbar={hubbar} allaEtikett="Alla hubbar" />
+      <HubbRader hubbar={hubbar} allaEtikett={sprak === "en" ? "All hubs" : "Alla hubbar"} />
     </section>
   );
 }

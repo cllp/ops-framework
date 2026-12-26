@@ -85,7 +85,7 @@ describe("Raden Översikt i gruppväxlaren (0.112.0)", () => {
   it("ordtabellen: engelska ger Overview, och utan oversikt finns ingen rad", async () => {
     expect(ORD_OPSOVERSIKT.etikett).toEqual({ sv: "Översikt", en: "Overview" });
     const { unmount } = render(<OpsGruppvaxlare grupper={lista} aktiv="g1" onValj={() => {}} sprak="en" oversikt={{ aktiv: true, onValj: () => {} }} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: /^Byt grupp/ }));
+    await userEvent.setup().click(screen.getByRole("button", { name: /^Switch group/ }));
     expect(screen.getByRole("button", { name: "Overview" })).toBeTruthy();
     unmount();
     render(<OpsGruppvaxlare grupper={lista} aktiv="g1" onValj={() => {}} />);
