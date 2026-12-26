@@ -14,6 +14,34 @@ import { SkapaPanelArKlarKontext, SkapaPanelKlarKontext, SkapaPanelStatusKontext
 const ORD = { skapasI: { sv: "Skapas i", en: "Created in" } };
 
 /**
+ * Raden "Kalender: Styrelse" eller "Skapas i: ...", som knapp när det går att byta. Panelen ritar den överst. Med
+ * `HandelseSkapare.egetFalt` (cllp/lifehub.app#1763) får formuläret i stället raden och placerar den själv.
+ * @param {{ etikett?: string, namn: string, onByt?: () => void, className?: string }} props
+ */
+export function SkapasIRad({ etikett, namn, onByt, className }) {
+  const sprak = useOpsSprak();
+  const ord = etikett ?? ordet(ORD, "skapasI", sprak);
+  return (
+    <div className={cx("flex min-w-0 items-center gap-2 text-etikett text-ink-secondary", className)}>
+      <span className="shrink-0 whitespace-nowrap">{ord}:</span>
+      {onByt ? (
+        <button
+          type="button"
+          onClick={onByt}
+          aria-label={`${ord}: ${namn}`}
+          className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1 rounded-base px-2 font-medium text-ink transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+        >
+          <span className="truncate">{namn}</span>
+          <ChevronNedIkon size={14} />
+        </button>
+      ) : (
+        <span className="min-w-0 truncate font-medium text-ink">{namn}</span>
+      )}
+    </div>
+  );
+}
+
+/**
  * Skapa-panelen: en SIDA i innehållskolumnen, inte en dialog (0.31.0).
  *
  * ══ ⛔ SESSIONSTUDIO SKAPAR I EN PANEL (CP 2026-09-29) ═══════════════════
@@ -145,24 +173,7 @@ export function OpsSkapaPanel({ kolumn = "bred", titel, onTillbaka, stangEtikett
               `ManageGroupModal.jsx:479`) och `EventModal` (`formPad: "py-4 ..."`, `eventModal/sizeClasses.js:7`). Luften bor här
               i panelens innehållsbehållare och inte i varje formulär, så att inget formulär kan glömma den. */}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 pb-4 md:overflow-visible">
-            {skapasI ? (
-              <div className="mb-4 flex min-w-0 items-center gap-2 text-etikett text-ink-secondary">
-                <span className="shrink-0 whitespace-nowrap">{skapasIOrd}:</span>
-                {onByt ? (
-                  <button
-                    type="button"
-                    onClick={onByt}
-                    aria-label={`${skapasIOrd}: ${skapasI}`}
-                    className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-1 rounded-base px-2 font-medium text-ink transition-colors duration-(--duration-fast) ease-standard hover:bg-accent-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                  >
-                    <span className="truncate">{skapasI}</span>
-                    <ChevronNedIkon size={14} />
-                  </button>
-                ) : (
-                  <span className="min-w-0 truncate font-medium text-ink">{skapasI}</span>
-                )}
-              </div>
-            ) : null}
+            {skapasI ? <SkapasIRad etikett={skapasIOrd} namn={skapasI} onByt={onByt} className="mb-4" /> : null}
             {children}
           </div>
         </div>

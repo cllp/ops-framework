@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Archive, ExternalLink, Pencil, RotateCcw } from "lucide-react";
+import { Archive, ExternalLink, Pencil } from "lucide-react";
 import { IKON_FOR } from "./ikonlexikon.js";
 import { platsnamnFel, farAndraPlats } from "../lib/platser.js";
 import { trimSomRegeln } from "../lib/bibliotek.js";
@@ -340,7 +340,7 @@ export function PlatsInstallningar({ egna, jag, sprak }) {
             const poster = [
               ...(!forv && far && egna.onByttNamn ? [{ id: "plats-namn", etikett: t("bytNamn"), ikon: <Pencil size={16} aria-hidden="true" />, onValj: () => setAtgard({ slag: "namn", plats: p }) }] : []),
               ...(!forv && far && !p.arkiverad && egna.onArkivera ? [{ id: "plats-arkivera", etikett: t("arkivera"), ikon: <Archive size={16} aria-hidden="true" />, onValj: () => setAtgard({ slag: "arkivera", plats: p }) }] : []),
-              ...(!forv && far && p.arkiverad && egna.onTaFram ? [{ id: "plats-ta-fram", etikett: t("taFram"), ikon: <RotateCcw size={16} aria-hidden="true" />, onValj: () => void taFram(p) }] : []),
+              ...(!forv && far && p.arkiverad && egna.onTaFram ? [{ id: "plats-ta-fram", etikett: t("taFram"), ikon: <IKON_FOR.aterstall size={16} aria-hidden="true" />, onValj: () => void taFram(p) }] : []),
             ];
             return (
               <RadMeny key={p.id} namn={p.namn} poster={poster} hoppaOver={(mal) => mal instanceof Element && Boolean(mal.closest("button, a"))}>
@@ -366,7 +366,7 @@ export function PlatsInstallningar({ egna, jag, sprak }) {
                     {p.arkiverad ? (
                       egna.onTaFram ? (
                         <OpsButton variant="secondary" size="sm" ariaLabel={`${t("taFram")}: ${p.namn}`} busy={upptagen === p.id} onClick={() => taFram(p)}>
-                          <RotateCcw size={14} aria-hidden="true" /> {t("taFram")}
+                          <IKON_FOR.aterstall size={14} aria-hidden="true" /> {t("taFram")}
                         </OpsButton>
                       ) : null
                     ) : egna.onArkivera ? (
