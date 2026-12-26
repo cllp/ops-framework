@@ -3,6 +3,7 @@ import { avkodaTextfil, filadressFel } from "../lib/bibliotek.js";
 import { blobBytes } from "../lib/blobbytes.js";
 import { tolkaIcs, tolkaVcf } from "../lib/kalenderfil.js";
 import { ordet } from "../lib/ord.js";
+import { KalenderImport } from "./KalenderImport.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsTable } from "./OpsTable.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
@@ -16,13 +17,13 @@ import { TextForhandsvisning } from "./TextForhandsvisning.jsx";
  * Ladda ned står kvar under. ⛔ INGEN IMPORT HÄR: att lägga in händelserna i en kalender är ett eget steg som skriver data (ärendets punkt 5).
  * ⛔ INGA LÄNKAR TILL TELEFON ELLER E-POST: numret och adressen är text som går att markera. Detaljen ritar inte `tel:` eller `mailto:` åt en fil någon laddat upp.
  *
- * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, sort: "ics" | "vcf" }} props
+ * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, sort: "ics" | "vcf", handelseImport?: import("./KalenderImport.jsx").HandelseImport }} props
  */
-export function KalenderfilForhandsvisning({ hamta, sokvag, namn, sort }) {
+export function KalenderfilForhandsvisning({ hamta, sokvag, namn, sort, handelseImport }) {
   const sprak = useOpsSprak();
   const o = (/** @type {keyof typeof ORD_KALENDERFIL} */ k) => ordet(ORD_KALENDERFIL, k, sprak);
   const [lage, setLage] = useState(
-    /** @type {{ lage: "hamtar" } | { lage: "ics", namn: string, handelser: import("../lib/kalenderfil.js").KalenderHandelse[] } | { lage: "vcf", kontakter: import("../lib/kalenderfil.js").Kontakt[] } | { lage: "text", blob: Blob } | { lage: "stor" } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }),
+    /** @type {{ lage: "hamtar" } | { lage: "ics", namn: string, handelser: import("../lib/kalenderfil.js").KalenderHandelse[], text: string } | { lage: "vcf", kontakter: import("../lib/kalenderfil.js").Kontakt[] } | { lage: "text", blob: Blob } | { lage: "stor" } | { lage: "fel", fel: string }} */ ({ lage: "hamtar" }),
   );
   const hamtaRef = useRef(hamta);
   hamtaRef.current = hamta;
@@ -40,7 +41,7 @@ export function KalenderfilForhandsvisning({ hamta, sokvag, namn, sort }) {
         const t = sort === "ics" ? tolkaIcs(text) : tolkaVcf(text);
         if (!kvar) return;
         if (!t.ok) setLage({ lage: "text", blob });
-        else if ("handelser" in t) setLage({ lage: "ics", namn: t.namn, handelser: t.handelser });
+        else if ("handelser" in t) setLage({ lage: "ics", namn: t.namn, handelser: t.handelser, text });
         else setLage({ lage: "vcf", kontakter: t.kontakter });
       })
       .catch((e) => {
@@ -86,6 +87,7 @@ export function KalenderfilForhandsvisning({ hamta, sokvag, namn, sort }) {
           }))}
           empty={<p className="m-0 text-meta text-ink-muted">{o("ingaHandelser")}</p>}
         />
+        {handelseImport && lage.handelser.length ? <KalenderImport text={lage.text} handelseImport={handelseImport} /> : null}
         {lage.handelser.length > visade.length ? <p className="m-0 text-meta text-ink-muted">{o("visar").replace("{visas}", String(visade.length)).replace("{alla}", String(lage.handelser.length))}</p> : null}
       </div>
     );

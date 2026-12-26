@@ -8,8 +8,7 @@
  * Fram till 0.269.0 nekades de vid uppladdningen.
  *
  * ⛔ REN LOGIK UTAN BEROENDEN, som `lib/sie.js`, så att förhandsvisningen och appens API kan läsa samma tolkning (regel 2).
- * ⛔ INGEN IMPORT TILL EN KALENDER HÄR. Ärendet säger "erbjud import av händelser till en LIFE Hub-kalender (ingen automatisk import)": det är ett eget steg
- * som skriver data, och den här filen läser bara.
+ * ⛔ INGEN IMPORT TILL EN KALENDER HÄR. Den här filen läser för att VISA. Det en kalender kan spara räknas ut i `lib/kalenderimport.js`, och skrivningen är appens.
  *
  * ══ VAD SOM LÄSES ══════════════════════════════════════════════════════════════════════════════════════════════
  *

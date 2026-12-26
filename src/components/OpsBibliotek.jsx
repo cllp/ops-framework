@@ -519,7 +519,7 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  * @param {(inmatning: { id?: string, typ?: string, rubrik?: string, text?: string, url?: string, bild?: string | null, poster?: string[], taggar?: string[] }) => void | boolean | Promise<void | boolean>} props.onSpara Kastar den eller avvisas löftet visas felet i formuläret och läget står kvar (0.93.0). `false` betyder att det inte gick.
  *   (0.128.0, cllp/lifehub.app#378) En länk bär också `bild` (omslaget, en https-adress, eller `null` när det inte finns något), och en lista (`typ: "lista"`) bär `poster`: postens id i ordning. `createBibliotekskalla().spara` tar emot båda. En lista sparas av vyn vid varje ändring (dra, ta bort, lägga till), inte vid ett Spara.
  * @param {(id: string) => void | Promise<void>} [props.onRadera] Tar bort posten efter bekräftelse. Saknas den och någon bekräftar visas felet, posten rörs inte.
- * @param {(inmatning: { id?: string, rubrik: string, fil: File }) => void | Promise<void>} [props.onLaddaUpp] Sparar en fil. Saknas den och någon försöker visas felet, filen laddas inte upp.
+ * @param {(inmatning: { id?: string, rubrik: string, fil: File, behall?: boolean }) => void | Promise<void>} [props.onLaddaUpp] Sparar en fil. Saknas den och någon försöker visas felet, filen laddas inte upp.
  * @param {(inmatning: { id: string, durationMs?: number, peaks?: string }) => void | Promise<void>} [props.onFyllLjud] Skriver längd och våg på en post som saknar dem. Listan räknar dem i bakgrunden, utan att någon trycker på spela. (0.93.0) Anropas bara när `jag` får ändra posten (`farAndra`): reglerna nekar alla andra, och längden visas ändå.
  * @param {(post: { fil?: { sokvag?: string } }) => string} [props.filUrl] Appen ger adressen till en fil. Tom sträng visas som att adressen saknas. Synkron, och vinner när den är ifylld.
  * @param {(sokvag: string) => Promise<string>} [props.hamtaAdress] (0.88.2) Nedladdningsadressen för `fil.sokvag`, när `filUrl` är tom. Svaret cachas per sökväg, så listan och detaljen delar den. Medan den hämtas visas inte "Filen har ingen adress."
@@ -628,6 +628,10 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  *   inte Dela länk, inte Flytta eller Kopiera, inte Nåla fast och inte Arkivera, eftersom gästens tjänst bara har de två (`bytNamnPost`, `taBortPost`). Dialogerna är medlemmens (samma fråga före Radera, samma fält
  *   för namnet) och väntar på löftet; ett fel står i dialogen. ⛔ BARA MED `jag: null`: gästen är ingen medlem, och att ge hen ett påhittat medlemskap hade öppnat varje meny som `farAndra` släpper in, utan någon
  *   tjänst bakom dem. Utelämnad: som förut.
+ * @param {import("./KalenderImport.jsx").HandelseImport} [props.handelseImport] (cllp/lifehub.app#884) Gör att en kalenderfils händelser kan läggas in i appens kalender. Utan den ritas ingen knapp, och appen
+ *   utelämnar den för den som inte får skapa händelser.
+ * @param {boolean} [props.sparaBilagor] (cllp/lifehub.app#884) Falskt stänger av Spara på ett mejls bilagor. Förvalet är sant, och knappen kräver `onLaddaUpp` och `jag`. Filen går till `onLaddaUpp({ rubrik, fil, behall: true })`:
+ *   `behall` säger att mejlet ska stå kvar.
  * @param {(sok: string) => Promise<{ traffar: readonly AndraPlatsTraff[], avkortat: boolean }>} [props.sokAndraPlatser] (0.305.0, cllp/lifehub.app#952 skiva 2, CP 2026-11-24) Söker det som står i sökfältet
  *   på gruppens ANDRA platser, normalt appens fråga till serverns sökning (lifehub.app `data/biblioteksokPlatser.js`). Anropas med fältets text (utan blanksteg runt) cirka 300 ms
  *   (`SOK_ANDRA_FORDROJNING_MS`) efter sista tecknet, bara när fältet har text, listan inte är inbäddad och ingen tagg är vald. Ett svar på en äldre fråga, eller på en annan plats, släpps
@@ -637,7 +641,7 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  *   står ett väntläge med text. Har bara de andra platserna träffar står "Inget på den här platsen matchar ..." i stället för det tomma läget. Ramverket känner inga platser: vilka
  *   som söks, och vägen dit, är appens. Utelämnad: som förut.
  */
-export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, trasiga: trasigaProp = [], laddar: laddarProp = false, vald = null, skapar = null, jag, onOppna, onStang, onSkapa, onSpara, onRadera, onLaddaUpp, onFyllLjud, onSpelaIn, inspelare, filUrl, hamtaAdress, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, grupper = [], onDela, platser = [], plats, onPlats, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, onGorForslag, delningar = [], delningGruppdel, gruppnamn: gruppnamnProp, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank, onLankInfo, githubLasare, repoLasare, onLaggRepoFil, hubHref, hubEtikett, onNavigate, modulId = "bibliotek", ram = null, activeHref, modul = null, inbaddad = false, tomText, utanHubb = false, adresserPaBegaran = false, gruppTaggar = [], egnaPlatser = null, stjarnor, onStjarna, huvudRad, utanNedladdning = false, kommentarer = null, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, postlank, gastAndring = null, sokAndraPlatser }) {
+export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, trasiga: trasigaProp = [], laddar: laddarProp = false, vald = null, skapar = null, jag, onOppna, onStang, onSkapa, onSpara, onRadera, onLaddaUpp, onFyllLjud, onSpelaIn, inspelare, filUrl, hamtaAdress, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, grupper = [], onDela, platser = [], plats, onPlats, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, onGorForslag, delningar = [], delningGruppdel, gruppnamn: gruppnamnProp, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank, onLankInfo, githubLasare, repoLasare, onLaggRepoFil, hubHref, hubEtikett, onNavigate, modulId = "bibliotek", ram = null, activeHref, modul = null, inbaddad = false, tomText, utanHubb = false, adresserPaBegaran = false, gruppTaggar = [], egnaPlatser = null, stjarnor, onStjarna, huvudRad, utanNedladdning = false, kommentarer = null, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, postlank, gastAndring = null, sokAndraPlatser, handelseImport, sparaBilagor = true }) {
   if (kalla !== undefined && (posterProp !== undefined || felProp !== null || laddarProp !== false || (Array.isArray(trasigaProp) && trasigaProp.length > 0))) {
     throw new Error("OpsBibliotek: kalla och poster/fel/trasiga/laddar kan inte ges tillsammans. Med kalla läser vyn själv, och två sanningar om samma lista hade låtit den ena vinna tyst.");
   }
@@ -1837,7 +1841,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
       <div data-bibliotek-ram="" className="flex min-w-0 w-full items-start gap-6">
       <div data-bibliotek="" className="flex min-w-0 w-full flex-1 flex-col gap-4">
         {detalj ? (
-          <Detalj key={`${skaparTyp ?? ""}:${vald?.id ?? ""}:${startLage}`} post={vald ? medFyll(poster.find((p) => p.id === vald.id) ?? vald) : null} skapar={skaparTyp} startLage={startLage} onStang={stangDetalj} onSpara={onSpara} aktuellPost={aktuellPost} onLaddaUpp={onLaddaUpp} filUrl={filUrl} hamtaFil={hamtaFil} htmlVersioner={htmlVersioner} hamtaHtmlVersion={hamtaHtmlVersion} aterstallHtml={aterstallHtml} nyHtmlVersion={nyHtmlVersion} oppnaHtml={oppnaHtml} oppnaPdf={oppnaPdf} sparaRitningskontroll={sparaRitningskontroll} adressFor={adressFor} taggrad={vald && !skaparTyp ? (() => {
+          <Detalj key={`${skaparTyp ?? ""}:${vald?.id ?? ""}:${startLage}`} post={vald ? medFyll(poster.find((p) => p.id === vald.id) ?? vald) : null} skapar={skaparTyp} startLage={startLage} onStang={stangDetalj} onSpara={onSpara} aktuellPost={aktuellPost} onLaddaUpp={onLaddaUpp} handelseImport={handelseImport} sparaBilagor={sparaBilagor} filUrl={filUrl} hamtaFil={hamtaFil} htmlVersioner={htmlVersioner} hamtaHtmlVersion={hamtaHtmlVersion} aterstallHtml={aterstallHtml} nyHtmlVersion={nyHtmlVersion} oppnaHtml={oppnaHtml} oppnaPdf={oppnaPdf} sparaRitningskontroll={sparaRitningskontroll} adressFor={adressFor} taggrad={vald && !skaparTyp ? (() => {
             // ⛔ TAGGARNA RITAS OCKSÅ I DETALJEN (0.153.0, ops-framework#460 punkt 3, lifehub.app QA-fynd 5): förut bara på listkortet, så den som öppnade en post såg inte vilka taggar den hade. Samma rad, samma rätt att ändra
             // (`farAndra`) och samma förslag som på kortet, men utan filter: listan är inte synlig medan en post är öppen, och ett tryck på en tagg skulle ställa in ett filter ingen ser.
             const rad = poster.find((p) => p.id === vald.id) ?? vald;
@@ -3346,9 +3350,9 @@ function FilMedLaddaNed({ adress, namn, hamta, sokvag, children }) {
 /**
  * Bild öppnas i förhandsvisning, en PDF i appens egen vy (0.193.0), övrigt i ny flik. Utan adress sägs det.
  *
- * @param {{ post: { id?: string, typ?: string, rubrik?: string, skapad?: number, skapadAv?: unknown, durationMs?: number, peaks?: string, fil?: { namn?: string, mime?: string, byte?: number, sokvag?: string } }, lage: Adresslage, kopplad: boolean, onLjus?: (adress: string) => void, onMeta?: (id: string, meta: { durationMs?: number, peaks?: string }) => void, onRadera?: () => void, hamtaFil?: (sokvag: string) => Promise<Blob>, sparaRitningskontroll?: (kontroll: { postId: string, nr: number, sokvag: string, rapport: { sida: number, fel: string[] }[] }) => unknown, htmlVy?: string, pdfVy?: string, versioner?: { lista: (post: any) => Promise<unknown>, hamtaVersion?: (post: any, nr: number) => Promise<any>, aterstall?: (post: any, nr: number, fran: number) => Promise<unknown>, nyVersion?: (post: any, fil: File, fran: number) => Promise<unknown>, kanAndra: boolean } }} props
+ * @param {{ post: { id?: string, typ?: string, rubrik?: string, skapad?: number, skapadAv?: unknown, durationMs?: number, peaks?: string, fil?: { namn?: string, mime?: string, byte?: number, sokvag?: string } }, lage: Adresslage, kopplad: boolean, onLjus?: (adress: string) => void, onMeta?: (id: string, meta: { durationMs?: number, peaks?: string }) => void, onRadera?: () => void, hamtaFil?: (sokvag: string) => Promise<Blob>, handelseImport?: import("./KalenderImport.jsx").HandelseImport, sparaFil?: (fil: File) => unknown, befintliga?: ReadonlyArray<{ namn: string, byte: number }>, sparaRitningskontroll?: (kontroll: { postId: string, nr: number, sokvag: string, rapport: { sida: number, fel: string[] }[] }) => unknown, htmlVy?: string, pdfVy?: string, versioner?: { lista: (post: any) => Promise<unknown>, hamtaVersion?: (post: any, nr: number) => Promise<any>, aterstall?: (post: any, nr: number, fran: number) => Promise<unknown>, nyVersion?: (post: any, fil: File, fran: number) => Promise<unknown>, kanAndra: boolean } }} props
  */
-function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, sparaRitningskontroll, versioner, htmlVy = "", pdfVy = "" }) {
+function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, handelseImport, sparaFil, befintliga, sparaRitningskontroll, versioner, htmlVy = "", pdfVy = "" }) {
   const spelare = useSpelare();
   const farLaddaNed = useContext(NedladdningKontext);
   const sprak = useOpsSprak();
@@ -3582,7 +3586,7 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, s
   if (typeof hamtaFil === "function" && arMejlfil(post) && post.fil?.sokvag) {
     return (
       <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
-        <MejlfilForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} />
+        <MejlfilForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} sparaFil={sparaFil} befintliga={befintliga} />
         <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
           <Filnamn>{rad}</Filnamn>
         </FilMedLaddaNed>
@@ -3626,12 +3630,12 @@ function FilVisning({ post, lage, kopplad, onLjus, onMeta, onRadera, hamtaFil, s
       </div>
     );
   }
-  // ⛔ EN KALENDERFIL ELLER KONTAKTFIL VISAS TOLKAD (0.269.0, cllp/lifehub.app#884 punkt 5): händelserna och kontakterna i en tabell. Ingen import här. Vad som är vad avgör `kalenderfilSort`.
+  // ⛔ EN KALENDERFIL ELLER KONTAKTFIL VISAS TOLKAD (0.269.0, cllp/lifehub.app#884 punkt 5): händelserna och kontakterna i en tabell. Import bara när appen ger `handelseImport`. Vad som är vad avgör `kalenderfilSort`.
   const kalenderfil = kalenderfilSort(post);
   if (typeof hamtaFil === "function" && kalenderfil && post.fil?.sokvag) {
     return (
       <div data-bibliotek-fil="" className="flex min-w-0 flex-col gap-2">
-        <KalenderfilForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} sort={kalenderfil} />
+        <KalenderfilForhandsvisningLat hamta={hamtaFil} sokvag={post.fil.sokvag} namn={post.rubrik ?? namn} sort={kalenderfil} handelseImport={handelseImport} />
         <FilMedLaddaNed adress={adress} namn={namn} hamta={hamtaFil} sokvag={post.fil?.sokvag}>
           <Filnamn>{rad}</Filnamn>
         </FilMedLaddaNed>
@@ -3689,7 +3693,7 @@ function Adress({ url }) {
  * @param {() => void} props.onStang
  * @param {(inmatning: { id?: string, typ: string, rubrik: string, text?: string, url?: string, fil?: { sokvag: string, namn: string, mime: string, byte: number } }) => void | boolean | Promise<void | boolean>} props.onSpara Kastar den eller avvisas löftet visas felet i formuläret och läget står kvar (0.93.0). `false` betyder att det inte gick.
  * @param {(id: string) => (import("../lib/bibliotek.js").Bibliotekspost & { id: string }) | null} [props.aktuellPost] (0.207.0) Posten ur bibliotekets senaste lista, för en bild som blir klar efter att redigeringen stängts.
- * @param {(inmatning: { id?: string, rubrik: string, fil: File }) => void | Promise<void>} [props.onLaddaUpp]
+ * @param {(inmatning: { id?: string, rubrik: string, fil: File, behall?: boolean }) => void | Promise<void>} [props.onLaddaUpp]
  * @param {(text: string) => void} [props.onBesked] (0.209.0, #706) Beskedet efter att en .md lagts in. Står i biblioteket, utanför formuläret, eftersom appen kan stänga formuläret när posten sparats.
  * @param {(post: { fil?: { sokvag?: string } }) => string} [props.filUrl]
  * @param {(sokvag: string) => Promise<Blob>} [props.hamtaFil] (0.153.0) Se `OpsBibliotek`.
@@ -3713,6 +3717,8 @@ function Adress({ url }) {
  * @param {string} props.tillbakaEtikett (0.121.0) "Tillbaka", eller i en händelse "Filer". Inbäddad i en händelse heter den "Filer", så den inte förväxlas med panelens egen.
  * @param {ReadonlyArray<import("../lib/bibliotek.js").Bibliotekspost & { id: string }>} props.poster (0.128.0) Platsens poster, de enda en lista läses mot.
  * @param {{ uid: string, roll: string, groupId?: string, status?: string } | null} props.jag
+ * @param {import("./KalenderImport.jsx").HandelseImport} [props.handelseImport] Se `OpsBibliotek`.
+ * @param {boolean} [props.sparaBilagor] Se `OpsBibliotek`.
  * @param {(url: string) => Promise<{ titel?: string, artist?: string, kalla?: string, bild?: string }>} [props.onLankInfo] (0.128.0) Se `OpsBibliotek`.
  * @param {(post: any) => Promise<import("./GithubDokumentVisning.jsx").GithubLasning>} [props.githubLasare] (0.186.0) Se `OpsBibliotek`.
  * @param {(post: import("../lib/bibliotek.js").Bibliotekspost & { id: string }) => void} props.onOppnaPost (0.128.0) Öppnar en post ur en lista.
@@ -3722,7 +3728,7 @@ function Adress({ url }) {
  * @param {(bild: { postId: string, plats: string, namn: string }) => string | Promise<string>} [props.bildIAnteckningAdress] (#696) Se `OpsBibliotek`.
  * @param {(bild: { postId: string, plats: string, namn: string }) => boolean | Promise<boolean>} [props.bildIAnteckningFel] (0.207.0) Se `OpsBibliotek`.
  */
-function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLaddaUpp, filUrl, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, taggrad, markering, adressFor, onLjus, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, menyFor, onMeta, tillbakaEtikett, poster, jag, onLankInfo, githubLasare, onOppnaPost, kommentarer = null, fokusKommentar = false, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, onBesked }) {
+function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLaddaUpp, handelseImport, sparaBilagor, filUrl, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, taggrad, markering, adressFor, onLjus, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, menyFor, onMeta, tillbakaEtikett, poster, jag, onLankInfo, githubLasare, onOppnaPost, kommentarer = null, fokusKommentar = false, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, onBesked }) {
   const sprak = useOpsSprak();
   const typ = skapar ?? post?.typ ?? "anteckning";
   const [rubrik, setRubrik] = useState(post && !skapar ? post.rubrik : "");
@@ -4151,7 +4157,10 @@ function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLadd
   const innehall = typ === "anteckning" ? (
     post?.text ? <OpsMarkdown text={post.text} dokument bildAdress={bildAdress} onBildFel={onBildFel} /> : <p className="text-etikett text-ink">{listord("anteckningUtanText", sprak)}</p>
   ) : typ === "fil" && post ? (
-    <FilVisning post={post} lage={filLage} kopplad={kopplad} onLjus={onLjus} onMeta={onMeta} onRadera={radera ? radera.onValj : undefined} hamtaFil={hamtaFil} sparaRitningskontroll={sparaRitningskontroll} htmlVy={htmlVyAdress(oppnaHtml, post)} pdfVy={pdfVyAdress(oppnaPdf, post)} versioner={htmlVersioner ? { lista: htmlVersioner, hamtaVersion: hamtaHtmlVersion, aterstall: aterstallHtml, nyVersion: nyHtmlVersion, kanAndra: farAndra(post, jag) } : undefined} />
+    <FilVisning post={post} lage={filLage} kopplad={kopplad} onLjus={onLjus} onMeta={onMeta} onRadera={radera ? radera.onValj : undefined} hamtaFil={hamtaFil} sparaRitningskontroll={sparaRitningskontroll} handelseImport={handelseImport} htmlVy={htmlVyAdress(oppnaHtml, post)}
+      // En bilaga ur ett mejl sparas på samma plats och genom samma väg som en vald fil.
+      sparaFil={sparaBilagor !== false && jag && typeof onLaddaUpp === "function" ? (/** @type {File} */ fil) => onLaddaUpp({ rubrik: rubrikUrFilnamn(fil.name, fil.name.slice(0, MAX_BIBLIOTEKRUBRIK)), fil, behall: true }) : undefined}
+      befintliga={(poster ?? []).flatMap((/** @type {any} */ p) => (p.fil?.namn ? [{ namn: p.fil.namn, byte: p.fil.byte }] : []))} pdfVy={pdfVyAdress(oppnaPdf, post)} versioner={htmlVersioner ? { lista: htmlVersioner, hamtaVersion: hamtaHtmlVersion, aterstall: aterstallHtml, nyVersion: nyHtmlVersion, kanAndra: farAndra(post, jag) } : undefined} />
   ) : typ === "lista" && post ? (
     <ListaVisning lista={post} poster={poster} kanAndra={farAndra(post, jag)} onSpara={onSpara} onOppnaPost={onOppnaPost} />
   ) : post && typ === "lank" && typeof githubLasare === "function" && githubDokument(post.url) !== null ? (

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { filadressFel } from "../lib/bibliotek.js";
+import { FILMIME, filInmatningsfel, filadressFel } from "../lib/bibliotek.js";
+import { bilagaSomFil, ledigtNamn } from "../lib/bilagefil.js";
 import { blobBytes } from "../lib/blobbytes.js";
 import { formatDateTime } from "../lib/format.js";
 import { tolkaEml } from "../lib/mejlfil.js";
 import { ordet } from "../lib/ord.js";
+import { OpsButton } from "./OpsButton.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 import { TextForhandsvisning } from "./TextForhandsvisning.jsx";
@@ -14,11 +16,11 @@ import { TextForhandsvisning } from "./TextForhandsvisning.jsx";
  * ⛔ SAMMA VÄG SOM DE ANDRA FÖRHANDSVISNINGARNA: byten hämtas med appens `hamtaFil`, bara när detaljen är öppen, och tolkas av `lib/mejlfil.js`.
  * Överst Från, Till, Kopia, Datum och Ämne, sedan texten, sist bilagornas namn och storlek. Ladda ned står kvar under.
  * ⛔ TEXT, ALDRIG HTML. Ett mejl med bara en HTML-del visas som text med en rad som säger det, så ingen bild hämtas och ingenting i mejlet körs (ärendets
- * "Ingen fjärrladdning av bilder i mejlet"). ⛔ BILAGORNA LISTAS, DE SPARAS INTE HÄR: att lägga en i Biblioteket skriver data och är ett eget steg.
+ * "Ingen fjärrladdning av bilder i mejlet"). ⛔ EN BILAGA SPARAS BARA DÄR APPEN GER `sparaFil` (den som får ladda upp), med samma prövning som en vald fil.
  *
- * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string }} props
+ * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, sparaFil?: (fil: File) => unknown, befintliga?: ReadonlyArray<{ namn: string, byte: number }> }} props
  */
-export function MejlfilForhandsvisning({ hamta, sokvag, namn }) {
+export function MejlfilForhandsvisning({ hamta, sokvag, namn, sparaFil, befintliga = [] }) {
   const sprak = useOpsSprak();
   const o = (/** @type {keyof typeof ORD_MEJLFIL} */ k) => ordet(ORD_MEJLFIL, k, sprak);
   const [lage, setLage] = useState(
@@ -95,14 +97,57 @@ export function MejlfilForhandsvisning({ hamta, sokvag, namn }) {
           <p className="m-0 text-meta text-ink-muted">{o("bilagor").replace("{antal}", String(mejl.bilagor.length))}</p>
           <ul data-mejl-bilagor="" className="m-0 flex list-none flex-col gap-1 p-0">
             {mejl.bilagor.map((b, i) => (
-              <li key={`${b.namn}-${i}`} className="text-etikett text-ink">
-                {b.namn} <span className="text-meta text-ink-muted tabular-nums">{storlek(b.byte)}</span>
-              </li>
+              <Bilaga key={`${sokvag}-${i}`} bilaga={b} sparaFil={sparaFil} befintliga={befintliga} />
             ))}
           </ul>
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * En bilaga, och knappen Spara när appen ger `sparaFil`. En filtyp eller storlek Biblioteket inte tar emot får sitt skäl i stället för en knapp.
+ * @param {{ bilaga: import("../lib/mejlfil.js").MejlBilaga, sparaFil?: (fil: File) => unknown, befintliga: ReadonlyArray<{ namn: string, byte: number }> }} props
+ */
+function Bilaga({ bilaga, sparaFil, befintliga }) {
+  const sprak = useOpsSprak();
+  const o = (/** @type {keyof typeof ORD_MEJLFIL} */ k) => ordet(ORD_MEJLFIL, k, sprak);
+  const [sparad, setSparad] = useState("");
+  const [fel, setFel] = useState("");
+  const { namn, mime } = bilagaSomFil(bilaga.namn, bilaga.typ);
+  const nej = !sparaFil
+    ? ""
+    : !(/** @type {readonly string[]} */ (FILMIME).includes(mime))
+      ? o("typNej")
+      : (filInmatningsfel({ namn, mime, byte: bilaga.byte }, sprak) ?? "");
+  const ledigt = sparad ? null : ledigtNamn(namn, bilaga.byte, befintliga);
+  async function spara() {
+    setFel("");
+    if (!sparaFil || !bilaga.data || !ledigt) return;
+    try {
+      await sparaFil(new File([/** @type {BlobPart} */ (bilaga.data)], ledigt, { type: mime }));
+      setSparad(ledigt);
+    } catch (e) {
+      setFel(e instanceof Error && e.message ? e.message : String(e));
+    }
+  }
+  const under = nej || (sparad ? o("sparad").replace("{namn}", sparad) : sparaFil && ledigt === null ? o("finns") : "");
+  return (
+    <li className="flex min-w-0 flex-col gap-1">
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="min-w-0 flex-1 break-all text-etikett text-ink">
+          {namn} <span className="text-meta text-ink-muted tabular-nums">{storlek(bilaga.byte)}</span>
+        </span>
+        {sparaFil && !under ? (
+          <OpsButton variant="secondary" size="sm" ariaLabel={o("sparaNamn").replace("{namn}", namn)} busyLabel={o("sparar")} onClick={spara}>
+            {o("spara")}
+          </OpsButton>
+        ) : null}
+      </span>
+      {under ? <span data-mejl-bilaga-lage="" role="status" className="text-meta text-ink-muted">{under}</span> : null}
+      {fel ? <span role="alert" className="text-meta text-danger">{`${o("sparfel")} ${fel}`}</span> : null}
+    </li>
   );
 }
 
@@ -131,4 +176,11 @@ const ORD_MEJLFIL = {
   franHtml: { sv: "Mejlet var formaterat. Här visas bara texten, utan bilder.", en: "The email was formatted. Only the text is shown here, without images." },
   utanText: { sv: "Mejlet har ingen text.", en: "The email has no text." },
   bilagor: { sv: "{antal} bilagor, i filen:", en: "{antal} attachments, in the file:" },
+  spara: { sv: "Spara", en: "Save" },
+  sparaNamn: { sv: "Spara {namn} i samma mapp", en: "Save {namn} to the same folder" },
+  sparar: { sv: "Sparar…", en: "Saving…" },
+  sparad: { sv: "Sparad i samma mapp som {namn}", en: "Saved to the same folder as {namn}" },
+  finns: { sv: "Finns redan i mappen", en: "Already in the folder" },
+  typNej: { sv: "Biblioteket tar inte emot den filtypen.", en: "The library does not accept that file type." },
+  sparfel: { sv: "Sparades inte.", en: "Not saved." },
 };

@@ -105,7 +105,19 @@ function parametrar(v) {
   const p = {};
   for (const d of rest) {
     const i = d.indexOf("=");
-    if (i > 0) p[d.slice(0, i).trim().toLowerCase().replace(/\*$/, "")] = d.slice(i + 1).trim().replace(/^"|"$/g, "").replace(/^utf-8''/i, "");
+    if (i <= 0) continue;
+    const namn = d.slice(0, i).trim().toLowerCase();
+    let varde = d.slice(i + 1).trim().replace(/^"|"$/g, "");
+    // `filename*=utf-8''m%C3%B6te.pdf` (RFC 2231) är procentkodat.
+    if (namn.endsWith("*") && /^utf-8''/i.test(varde)) {
+      varde = varde.slice(7);
+      try {
+        varde = decodeURIComponent(varde);
+      } catch {
+        // En trasig kodning står kvar som den är.
+      }
+    }
+    p[namn.replace(/\*$/, "")] = varde;
   }
   return { varde: forsta.trim().toLowerCase(), p };
 }
@@ -130,7 +142,7 @@ export function htmlSomText(html) {
 }
 
 /**
- * @typedef {{ namn: string, typ: string, byte: number }} MejlBilaga
+ * @typedef {{ namn: string, typ: string, byte: number, data?: Uint8Array }} MejlBilaga
  * @typedef {{ fran: string, till: string, kopia: string, datum: string | null, amne: string, text: string, franHtml: boolean, bilagor: MejlBilaga[] }} Mejl
  */
 
@@ -164,7 +176,8 @@ export function tolkaEml(bytes) {
     const filnamn = avkodaRubrik(disp.p.filename || typ.p.name || "");
     const arBilaga = disp.varde === "attachment" || (filnamn && !typ.varde.startsWith("text/"));
     if (arBilaga) {
-      fynd.bilagor.push({ namn: filnamn || typ.varde, typ: typ.varde, byte: innehall.length });
+      // Byten följer med för den som sparar bilagan, men räknas inte upp: tolkningen går ut som den gjorde.
+      fynd.bilagor.push(Object.defineProperty({ namn: filnamn || typ.varde, typ: typ.varde, byte: innehall.length }, "data", { value: innehall }));
       return;
     }
     if (typ.varde === "text/plain" && fynd.plain === null) fynd.plain = somText(innehall, typ.p.charset);
