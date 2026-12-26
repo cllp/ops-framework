@@ -121,10 +121,12 @@ function Valet({ text, handelseImport, onStang }) {
     setKlart(n);
   }
 
+  // Allt valt är inlagt: då är Klar det enda som är kvar att trycka på.
+  const fardig = klart !== null && antal === 0;
   const kalender = handelseImport.kalender || o("kalendern");
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {klart !== null && antal === 0 ? null : <p className="m-0 text-etikett text-ink-muted">{o("antal").replace("{valda}", String(antal)).replace("{alla}", String(handelser.length)).replace("{kalender}", kalender)}</p>}
+      {fardig ? null : <p className="m-0 text-etikett text-ink-muted">{o("antal").replace("{valda}", String(antal)).replace("{alla}", String(handelser.length)).replace("{kalender}", kalender)}</p>}
       {klart !== null ? <OpsBanner tone={Object.keys(fel).length ? "warning" : "success"} title={o("klart").replace("{antal}", String(klart))} /> : null}
       {kvar > IMPORT_TAK ? <p className="m-0 text-meta text-ink-muted">{o("tak").replace("{tak}", String(IMPORT_TAK))}</p> : null}
       {fil.utanSlut ? <p className="m-0 text-meta text-ink-muted">{o("utanSlut")}</p> : null}
@@ -165,12 +167,14 @@ function Valet({ text, handelseImport, onStang }) {
         })}
       </ul>
       <div className="flex justify-end gap-2">
-        <OpsButton variant="secondary" onClick={onStang}>
+        <OpsButton variant={fardig ? "primary" : "secondary"} onClick={onStang}>
           {klart !== null ? o("stang") : o("avbryt")}
         </OpsButton>
-        <OpsButton variant="primary" disabled={antal === 0} busyLabel={o("lagger")} onClick={laggIn}>
-          {o("laggIn").replace("{antal}", String(antal))}
-        </OpsButton>
+        {fardig ? null : (
+          <OpsButton variant="primary" disabled={antal === 0} busyLabel={o("lagger")} onClick={laggIn}>
+            {o("laggIn").replace("{antal}", String(antal))}
+          </OpsButton>
+        )}
       </div>
     </div>
   );

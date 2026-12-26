@@ -34,7 +34,9 @@ describe("händelser ur en kalenderfil", () => {
     await screen.findByText("1 inlagda.");
     expect(imp.laggIn).toHaveBeenCalledTimes(1);
     expect(imp.laggIn.mock.calls[0]).toEqual([expect.objectContaining({ nyckel: "ics:a", datum: "2027-03-15", tid: "18:00" }), { typ: "mote" }]);
-    expect(screen.getByRole("button", { name: "Lägg in 0" })).toBeDisabled();
+    // Allt valt är inlagt: ingen tom knapp, bara Klar.
+    expect(screen.queryByRole("button", { name: /^Lägg in \d/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Klar" })).toBeEnabled();
   });
 
   it("frågar igen när man trycker, så det som lagts in under tiden inte blir två", async () => {
