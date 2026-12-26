@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
 import { OpsButton } from "./OpsButton.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
+
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSLADDASKELETT = {
+  etikett: { sv: "Kontrollerar inloggning", en: "Checking sign-in" },
+  langsamText: { sv: "Det här tar längre tid än väntat. Kontrollera anslutningen och försök igen.", en: "This is taking longer than expected. Check your connection and try again." },
+  forsokIgenEtikett: { sv: "Försök igen", en: "Try again" },
+};
 
 /**
  * Skelettet medan inloggningen kontrolleras (0.31.0, fynd 7 i cllp/bolag-ops#475).
@@ -25,12 +34,16 @@ import { OpsButton } from "./OpsButton.jsx";
  * @param {() => void} [props.onForsokIgen]
  */
 export function OpsLaddaSkelett({
-  etikett = "Kontrollerar inloggning",
+  etikett: etikettVal,
   langsamEfterMs = 8000,
-  langsamText = "Det här tar längre tid än väntat. Kontrollera anslutningen och försök igen.",
-  forsokIgenEtikett = "Försök igen",
+  langsamText: langsamTextVal,
+  forsokIgenEtikett: forsokIgenEtikettVal,
   onForsokIgen,
 }) {
+  const o = forvalda(ORD_OPSLADDASKELETT, useOpsSprak());
+  const etikett = etikettVal === undefined ? o.etikett : etikettVal;
+  const langsamText = langsamTextVal === undefined ? o.langsamText : langsamTextVal;
+  const forsokIgenEtikett = forsokIgenEtikettVal === undefined ? o.forsokIgenEtikett : forsokIgenEtikettVal;
   const [langsam, setLangsam] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setLangsam(true), langsamEfterMs);

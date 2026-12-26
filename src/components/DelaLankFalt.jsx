@@ -12,6 +12,7 @@ import { forvalda } from "../lib/ord.js";
 import { OpsField, OpsInput } from "./OpsField.jsx";
 import { OpsSegmented } from "./OpsSegmented.jsx";
 import { OpsRadioGroup } from "./OpsRadioGroup.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Fälten som en person fyller i när hen skapar en publik länk: hur länge den gäller, en valfri kod och adressen (0.125.0, cllp/lifehub.app#377).
@@ -80,7 +81,9 @@ const fyll = (s, v) => Object.entries(v).reduce((t, [k, x]) => t.replaceAll(`{${
  * @param {number | null} d.forvalDagar Det som är valt från början.
  * @param {string} [d.sprak]
  */
-export function useDelaLankFalt({ slag, grupp, titel, gruppdelForslag, dagval, forvalDagar, sprak = "sv" }) {
+export function useDelaLankFalt({ slag, grupp, titel, gruppdelForslag, dagval, forvalDagar, sprak: sprakProp }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   const forslag = useMemo(() => foreslaAdress({ grupp, titel, slag }), [grupp, titel, slag]);
   const [dagar, setDagar] = useState(/** @type {number | null} */ (forvalDagar));
   const [kod, setKod] = useState("");
@@ -135,7 +138,9 @@ export function useDelaLankFalt({ slag, grupp, titel, gruppdelForslag, dagval, f
  * @param {string} [props.sprak]
  * @param {boolean} [props.disabled]
  */
-export function DelaLankFalt({ falt, sprak = "sv", disabled = false }) {
+export function DelaLankFalt({ falt, sprak: sprakProp, disabled = false }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   const t = forvalda(ORD_DELALANK, sprak);
   const adressId = useId();
   const { slag, dagval, dagar, setDagar, kod, setKod, gruppdel, setGruppdel, sista, setSista, rensad } = falt;

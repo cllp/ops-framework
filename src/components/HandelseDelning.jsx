@@ -7,6 +7,7 @@ import { LankRad } from "./LankRad.jsx";
 import { MejlaLank } from "./MejlaLank.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsModal } from "./OpsModal.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * "Delade länkar" i händelsepanelen: varje aktiv länk till händelsen med sin fulla adress, och Dela för att skapa en ny (0.125.0, cllp/lifehub.app#377).
@@ -34,7 +35,9 @@ import { OpsModal } from "./OpsModal.jsx";
  * @param {string} [props.sprak]
  * @param {Partial<Record<string, string>>} [props.ord] Egna texter (se `ORD_HANDELSEDELNING`, `ORD_DELALANK`, `ORD_LANKRAD` och `ORD_MEJLALANK`).
  */
-export function HandelseDelning({ handelse, delningar, onDela, onAterkalla, onMejlaLank, gruppdel, sprak = "sv", ord }) {
+export function HandelseDelning({ handelse, delningar, onDela, onAterkalla, onMejlaLank, gruppdel, sprak: sprakProp, ord }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   if (typeof onDela !== "function") throw new Error("HandelseDelning: onDela krävs, en funktion som skapar länken och svarar med den.");
   if (typeof onAterkalla !== "function") throw new Error("HandelseDelning: onAterkalla krävs. En länk man kan skapa men inte stänga är en länk som lever för alltid.");
   if (onMejlaLank !== undefined && typeof onMejlaLank !== "function") throw new Error("HandelseDelning: onMejlaLank måste vara en funktion (eller utelämnas). Utan den ritas inget mejlfält.");

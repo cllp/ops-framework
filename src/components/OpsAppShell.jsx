@@ -889,13 +889,13 @@ function skapaFormFranNyckel(skapa, nyckel, extra = {}) {
     // att öppna, och beskrivningen blir `null` (adressen ignoreras, `oppna` kastar) i stället för ett formulär som skulle spara en ny rad.
     if (extra.redigera) {
       if (!handelseSkapareFinns(skapa) || typeof skapa.handelse.redigera !== "function") return null;
-      return { kind: "modul", registrering: { id: "handelse", namn: extra.nyHandelseEtikett ?? "Ny händelse", katalog: skapa.handelse.katalog === undefined ? "handelsetyper" : skapa.handelse.katalog, form: skapa.handelse.form }, datum: null, redigera: extra.redigera };
+      return { kind: "modul", registrering: { id: "handelse", namn: extra.nyHandelseEtikett ?? ORD_OPSAPPSHELL.nyHandelseEtikett.sv, katalog: skapa.handelse.katalog === undefined ? "handelsetyper" : skapa.handelse.katalog, form: skapa.handelse.form }, datum: null, redigera: extra.redigera };
     }
     // ⛔ 0.37.0 (#206): DAGEN FÖLJER MED I BESKRIVNINGEN, INTE I EN GLOBAL. Formuläret får den som prop (`datum`), och
     // adressen bär den som `&datum=`, så att en omladdning ger samma dag. Appens brygga `forifylldDag.js` (en modulvariabel
     // som gällde i två sekunder) behövs då inte.
     return typeof skapa.handelse === "object" && !isValidElement(skapa.handelse) && typeof (/** @type {any} */ (skapa.handelse)).form === "function"
-      ? { kind: "modul", registrering: { id: "handelse", namn: extra.nyHandelseEtikett ?? "Ny händelse", katalog: /** @type {any} */ (skapa.handelse).katalog === undefined ? "handelsetyper" : /** @type {any} */ (skapa.handelse).katalog, form: /** @type {any} */ (skapa.handelse).form }, datum: extra.datum ?? null }
+      ? { kind: "modul", registrering: { id: "handelse", namn: extra.nyHandelseEtikett ?? ORD_OPSAPPSHELL.nyHandelseEtikett.sv, katalog: /** @type {any} */ (skapa.handelse).katalog === undefined ? "handelsetyper" : /** @type {any} */ (skapa.handelse).katalog, form: /** @type {any} */ (skapa.handelse).form }, datum: extra.datum ?? null }
       : { kind: "handelse" };
   }
   if (nyckel === "arende" && skapa.arende) return { kind: "arende" };

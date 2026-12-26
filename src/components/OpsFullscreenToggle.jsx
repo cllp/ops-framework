@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { cx } from "../lib/cx.js";
 import { HelskarmIkon, HelskarmAvIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Helskärm på och av, via webbläsarens egen API.
@@ -41,12 +43,21 @@ import { HelskarmIkon, HelskarmAvIkon } from "./icons.jsx";
  * prefixade hade gett tillbaka exakt den döda knapp raden finns för att ta bort.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSFULLSCREEN = {
+  enterLabel: { sv: "Helskärm", en: "Full screen" },
+  exitLabel: { sv: "Avsluta helskärm", en: "Exit full screen" },
+};
+
 /**
  * @param {object} props
  * @param {string} [props.enterLabel]
  * @param {string} [props.exitLabel]
  */
-export function OpsFullscreenToggle({ enterLabel = "Helskärm", exitLabel = "Avsluta helskärm" }) {
+export function OpsFullscreenToggle({ enterLabel: enterLabelVal, exitLabel: exitLabelVal }) {
+  const o = forvalda(ORD_OPSFULLSCREEN, useOpsSprak());
+  const enterLabel = enterLabelVal === undefined ? o.enterLabel : enterLabelVal;
+  const exitLabel = exitLabelVal === undefined ? o.exitLabel : exitLabelVal;
   const [helskarm, setHelskarm] = useState(false);
   // Läses en gång vid montering. Svaret ändras inte under en sidas livstid, och
   // ett värde som läses vid varje rendering är ett värde som kan hoppa.

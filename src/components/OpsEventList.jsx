@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { definierade, forvalda } from "../lib/ord.js";
+import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
 import { tidsgrupper, urgency } from "../lib/events.js";
@@ -82,6 +82,11 @@ import { OpsButton } from "./OpsButton.jsx";
  * språk, men det går inte att få bort det.
  */
 
+const ORD_EVENTFORVAL = {
+  forsenat: { sv: "Försenat", en: "Overdue" },
+  oppna: { sv: "Öppna", en: "Open" },
+};
+
 /**
  * @param {object} props
  * @param {import("../lib/events.js").OpsEvent[]} props.events
@@ -142,7 +147,7 @@ function OpsEventListRitad({
   //
   // En app som VILL ha ett ord på de andra skickar det själv.
   const word = {
-    forsenat: labels.forsenat ?? "Försenat",
+    forsenat: labels.forsenat ?? ordet(ORD_EVENTFORVAL, "forsenat", sprak),
     pagar: labels.pagar ?? "",
     framat: labels.framat ?? "",
     odaterat: labels.odaterat ?? "",
@@ -321,8 +326,8 @@ function OpsEventListRitad({
                 className="relative z-10 rounded-sm text-ink-secondary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {/* ⛔ Synlig text är `urlLabel` (#183) eller "Öppna". Skärmläsarnamnet tar alltid med titeln så tio länkar inte uppläses som samma ord. */}
-                <span aria-hidden="true">{h.urlLabel || "Öppna"}</span>
-                <span className="sr-only">{h.urlLabel ? `${h.urlLabel} ${rubrik}` : `Öppna ${rubrik}`}</span>
+                <span aria-hidden="true">{h.urlLabel || ordet(ORD_EVENTFORVAL, "oppna", sprak)}</span>
+                <span className="sr-only">{h.urlLabel ? `${h.urlLabel} ${rubrik}` : `${ordet(ORD_EVENTFORVAL, "oppna", sprak)} ${rubrik}`}</span>
               </a>
             ),
           });

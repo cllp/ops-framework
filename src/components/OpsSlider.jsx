@@ -1,5 +1,7 @@
 import { useId } from "react";
 import { cx } from "../lib/cx.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Ett dragreglage med ett nolläge, för att laborera med ett tal utan att ändra det.
@@ -65,6 +67,11 @@ import { cx } from "../lib/cx.js";
  * liten".
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSSLIDER = {
+  resetLabel: { sv: "Återställ", en: "Reset" },
+};
+
 /**
  * @param {object} props
  * @param {string} props.label Vad reglaget styr. Syns, och är kontrollens namn.
@@ -89,8 +96,10 @@ export function OpsSlider({
   formatValue,
   hiddenLabel = false,
   step = 1,
-  resetLabel = "Återställ",
+  resetLabel: resetLabelVal,
 }) {
+  const o = forvalda(ORD_OPSSLIDER, useOpsSprak());
+  const resetLabel = resetLabelVal === undefined ? o.resetLabel : resetLabelVal;
   /*
    * ⛔ KASTAR HELLRE ÄN RITAR ETT REGLAGE DÄR NOLLÄGET INTE GÅR ATT NÅ. Ligger
    * `zero` utanför spannet blir återställningsknappen en knapp som sätter ett

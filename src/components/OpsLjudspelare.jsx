@@ -26,6 +26,7 @@ import { cx } from "../lib/cx.js";
 import { HoppaBakatIkon, HoppaFramatIkon, PausaIkon, SpelaIkon } from "./icons.jsx";
 import { OpsSpinner } from "./OpsSpinner.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * En ljudspelare för allt ljud: Bibliotekets inspelningar, chattens bilagor och en fil appen redan har en adress till.
@@ -74,6 +75,7 @@ import { OpsVantar } from "./OpsVantar.jsx";
  *   ritar en ny spelare per låt får en spellista som stannar efter första låten på en telefon.
  */
 export function OpsLjudspelare(props) {
+  const ingenAdress = useOpsSprak() === "en" ? "The file has no address." : "Filen har ingen adress.";
   const tillatna = ["src", "sokvag", "hamtaAdress", "namn", "visaNamn", "kompakt", "liten", "meta", "durationMs", "peaks", "onOppna", "onMeta", "onFel", "styrId", "utanNedladdning", "onSlut", "onSpelstatus", "autoSpela", "startnummer"];
   const okanda = Object.keys(props).filter((k) => !tillatna.includes(k));
   if (okanda.length > 0) {
@@ -129,7 +131,7 @@ export function OpsLjudspelare(props) {
     if (!vag || typeof hamta !== "function") {
       setAdress("");
       setHamtar(false);
-      setAdressFel("Filen har ingen adress.");
+      setAdressFel(ingenAdress);
       return undefined;
     }
     let kvar = true;
@@ -152,7 +154,7 @@ export function OpsLjudspelare(props) {
         if (!kvar) return;
         const text = typeof url === "string" ? url.trim() : "";
         if (!text) {
-          setAdressFel("Filen har ingen adress.");
+          setAdressFel(ingenAdress);
           setHamtar(false);
           return;
         }
@@ -184,7 +186,7 @@ export function OpsLjudspelare(props) {
   if (!adress) {
     return (
       <p role="alert" data-ljudspelare="saknas" className="m-0 text-meta text-danger">
-        {adressFel || "Filen har ingen adress."}
+        {adressFel || ingenAdress}
       </p>
     );
   }
@@ -227,6 +229,7 @@ function mediaFel(el) {
  * @param {{ adress: string, namn: string, visaNamn: boolean, kompakt: boolean, liten: boolean, meta: string, durationMs: number, peaks: number[] | null, onOppna: (() => void) | null, onMeta: ((meta: { durationMs?: number, peaks?: string }) => void) | null, onFel: ((fel: string) => void) | null, styrId: string, utanNedladdning: boolean, onSlut: (() => void) | null, onSpelstatus: ((spelar: boolean) => void) | null, autoSpela: boolean, startnummer: number }} props
  */
 function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, peaks, onOppna, onMeta, onFel, styrId, utanNedladdning, onSlut, onSpelstatus, autoSpela, startnummer }) {
+  const sprakApp = useOpsSprak();
   const ljud = useRef(/** @type {HTMLAudioElement | null} */ (null));
   const begart = useRef(false);
   const drar = useRef(false);
@@ -703,7 +706,7 @@ function Spelare({ adress, namn, visaNamn, kompakt, liten, meta, durationMs, pea
               <button
                 type="button"
                 onClick={onOppna}
-                aria-label={etikett || "Öppna"}
+                aria-label={etikett || (sprakApp === "en" ? "Open" : "Öppna")}
                 className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center bg-transparent text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
               >
                 <span className="block truncate text-etikett font-medium text-ink">{etikett}</span>

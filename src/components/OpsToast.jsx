@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import * as Toast from "@radix-ui/react-toast";
 import { cx } from "../lib/cx.js";
-import { ordet } from "../lib/ord.js";
+import { ordet, forvalda } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { ANGRA_MS } from "./OpsSvepRad.jsx";
@@ -46,6 +46,7 @@ import { KryssIkon } from "./icons.jsx";
 const ToastContext = createContext(/** @type {{ show: (t: Omit<Toastpost, "id">) => void } | null} */ (null));
 
 export const ORD_OPSTOAST = {
+  closeLabel: { sv: "Stäng", en: "Close" },
   atgardFel: { sv: "Det gick inte", en: "That did not work" },
   // ⛔ Skärmläsarens beskrivning av åtgärden (Radix `Toast.Action altText`, granskningen av PR 464): toasten läses upp, men knappen i den nås inte med Tab från där man står. F8 är Radix förvalda
   // kortkommando till aviseringarna (`Toast.Viewport hotkey`). `{etikett}` byts mot knappens ord.
@@ -71,8 +72,10 @@ const TONER = {
  * @param {import("react").ReactNode} props.children
  * @param {string} [props.closeLabel]
  */
-export function OpsToastProvider({ children, closeLabel = "Stäng" }) {
+export function OpsToastProvider({ children, closeLabel: closeLabelVal }) {
   const sprak = useOpsSprak();
+  const o = forvalda(ORD_OPSTOAST, sprak);
+  const closeLabel = closeLabelVal === undefined ? o.closeLabel : closeLabelVal;
   const [entries, setPoster] = useState(/** @type {Toastpost[]} */ ([]));
 
   const show = useCallback((/** @type {Omit<Toastpost, "id">} */ entry) => {

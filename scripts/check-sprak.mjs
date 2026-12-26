@@ -30,8 +30,22 @@ const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const katalog = path.join(rot, "src", "components");
 
 /** Taket. ⛔ FÅR BARA SJUNKA. */
-export const TAK = 86;
+export const TAK = 1;
 const GOLV_FILER = 90;
+
+/*
+ * ══ ⛔ OCH INGET SVENSKT FÖRVAL UTAN ENGELSKA, OAVSETT VAD DET HETER (cllp/lifehub.app#1769) ═════════
+ *
+ * Ett förval (` = "…"`, `?? "…"`, `|| "…"`) med å, ä eller ö är svenska, vad parametern än heter, och en engelsk app får det på skärmen.
+ * Noll, inget tak: ordet hör hemma i en ordbok på båda språken (`forvalda(ORD_X, useOpsSprak())`).
+ */
+const SVENSKT_FORVAL = /(?:\s=|\?\?|\|\|)\s*(["'`])(?:(?!\1)[^\n])*?[åäöÅÄÖ](?:(?!\1)[^\n])*?\1/g;
+
+/** @param {string} kod @returns {string[]} */
+export function svenskaForval(kod) {
+  const utanKommentarer = kod.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
+  return [...utanKommentarer.matchAll(SVENSKT_FORVAL)].map((m) => m[0].trim());
+}
 const MONSTER = /(?:^|[\s({,])([a-zA-Z]*(?:[Ll]abel|[Ee]tikett|[Tt]ext|[Rr]ubrik|[Tt]itel|[Bb]eskrivning)) = "([^"]+)"/g;
 
 /** @param {string} kod */
@@ -53,6 +67,13 @@ function main() {
     console.error(`check-sprak: RÖTT. ${antal} svenska förval i komponenternas parametrar, taket är ${TAK}.`);
     console.error("  Lägg etiketterna i en ordbok (src/lib/ord.js, mönstret i OpsAppShell) i stället för att höja taket.");
     for (const [f, t] of per.filter(([, t]) => t.length).sort((a, b) => b[1].length - a[1].length).slice(0, 10)) console.error(`  ${f}: ${t.length}`);
+    process.exit(1);
+  }
+  const inloggning = path.join(rot, "src", "auth", "auth.jsx");
+  const svenska = [...filer.map((f) => path.join(katalog, f)), inloggning].flatMap((f) => svenskaForval(fs.readFileSync(f, "utf8")).map((t) => `${path.basename(f)}: ${t}`));
+  if (svenska.length > 0) {
+    console.error(`check-sprak: RÖTT. ${svenska.length} svenska förval utan engelska. Lägg texten i en ordbok med sv och en, och läs den på appens språk.`);
+    for (const t of svenska) console.error(`  ${t}`);
     process.exit(1);
   }
   const marginal = TAK - antal;

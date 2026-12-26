@@ -6,6 +6,8 @@ import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsBanner } from "./OpsBanner.jsx";
 import { text } from "../lib/sprak.js";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Översikt: gruppens startsida, ett kort per widget.
@@ -49,6 +51,12 @@ export function iOrdning(widgets, ordning) {
   });
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSOVERSIKTSIDA = {
+  rubrik: { sv: "Översikt", en: "Overview" },
+  tomText: { sv: "Inga verktyg är installerade i den här gruppen.", en: "No tools are installed in this group." },
+};
+
 /**
  * @param {object} props
  * @param {ReturnType<typeof import("../lib/kallor.js").skapaKallregister> | null} props.register
@@ -59,7 +67,11 @@ export function iOrdning(widgets, ordning) {
  * @param {import("react").ReactNode} [props.tomAtgard] Vägen till inställningarna.
  * @param {string} [props.sprak]
  */
-export function OpsOversikt({ register, fraga, ordning, rubrik = "Översikt", tomText = "Inga verktyg är installerade i den här gruppen.", tomAtgard, sprak }) {
+export function OpsOversikt({ register, fraga, ordning, rubrik: rubrikVal, tomText: tomTextVal, tomAtgard, sprak }) {
+  const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSOVERSIKTSIDA, sprak ?? sprakKontext);
+  const rubrik = rubrikVal === undefined ? o.rubrik : rubrikVal;
+  const tomText = tomTextVal === undefined ? o.tomText : tomTextVal;
   const { rader, laddar, fel } = useKallor(register, "widgets", fraga);
 
   return (

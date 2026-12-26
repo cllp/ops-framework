@@ -24,7 +24,6 @@ import { BRICKA_GRANS_CSS, BRICKA_MINSTA_OVERHANG, Dagruta } from "./OpsCalendar
 import { HandelseLank } from "./HandelseLank.jsx";
 import { DOLD_RAD_KLASS, OpsDoldMarke } from "./OpsDoldMarke.jsx";
 import {
-  DEFAULT_LOCALE,
   monthNames,
   weekdayNames,
   dateKey,
@@ -85,6 +84,7 @@ import { kallaForRad, losKnapprad } from "../lib/radkallor.js";
 import { radPoster } from "../lib/radPoster.js";
 import { RadGester } from "./RadGester.jsx";
 import { ValRad } from "./ValRad.jsx";
+import { lokalFor } from "../lib/sprak.js";
 
 /**
  * "Datum ej satt" på det språk kalendern ritas på (0.127.0). Orden bor i `DATUM_EJ_SATT` (`lib/handelsemodell.js`), och panelen läser dem därifrån också.
@@ -1554,7 +1554,7 @@ export function OpsCalendar({
   monthsForward = 12,
   today,
   emptyText,
-  locale = DEFAULT_LOCALE,
+  locale: localeVal,
   tidszon = STANDARD_TIDSZON,
   kalendrar,
   kalenderMinne,
@@ -1582,6 +1582,8 @@ export function OpsCalendar({
   lage = "manad",
   navigeringVidSkroll = false,
 }) {
+  const sprakApp = useOpsSprak();
+  const locale = localeVal === undefined ? lokalFor(sprakApp) : localeVal;
   const o = useKalenderord(locale);
   const sprakKalender = useKalenderSprak(locale);
   if (!ariaLabel) {

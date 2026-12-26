@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../lib/cx.js";
 import { isImage as arBildtyp, attachmentSize, filensNamn, readAttachment } from "../lib/file.js";
-import { forvalda, ordet } from "../lib/ord.js";
+import { forvalda } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { FilIkon, GemIkon } from "./icons.jsx";
 import { Faltknapp } from "./Faltknapp.jsx";
@@ -81,7 +81,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  */
 
 /**
- * @typedef {FilvaljareGrund & { flera?: false, value: import("../lib/file.js").Bilaga | null, onChange: (attachment: import("../lib/file.js").Bilaga | null) => void }} FilvaljareEn
+ * @typedef {FilvaljareGrund & { flera?: false, value: import("../lib/file.js").Bilaga | null, onChange: (attachment: import("../lib/file.js").Bilaga | null) => void, sprak?: "sv" | "en" }} FilvaljareEn
  *   Utan `flera`: en fil. `onChange(null)` när den tas bort eller inte kunde läsas.
  */
 
@@ -93,14 +93,15 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 /**
  * Orden i väljaren med `flera`, svenska och engelska (0.149.0).
  *
- * ⛔ DET NYA LÄGET FICK SINA ORD I EN ORDBOK FRÅN FÖRSTA RADEN, och `check-sprak` var det som sade till: ett svenskt förval i parameterlistan
- * (`ariaLabel = "Bifoga filer"`) tog antalet över taket 112, och taket får bara sjunka. Läget utan `flera` är oförändrat och har kvar sina svenska
- * förval (de räknas redan i taket); att flytta dem hit ändrar vad en engelsk app ser och hör till ett eget beslut. `valdBilaga` är den enda
- * texten båda lägena delar, och läget utan `flera` läser den på svenska härifrån så att ordet bara står på ett ställe.
+ * ⛔ ORDEN STÅR I ORDBOKEN, BÅDA LÄGENA (cllp/lifehub.app#1769). Läget utan `flera` hade förut svenska förval i parameterlistan, så en engelsk app fick svenska knappar.
  *
- * Felen ur `lib/file.js` ("Filen är för stor ...") är svenska ännu och visas som de är. Appens egna `labels` och `ariaLabel` vinner alltid.
+ * Beskeden ur `lib/file.js` ("Filen är för stor ...") får samma språk. Appens egna `labels` och `ariaLabel` vinner alltid.
  */
 export const ORD_OPSFILEPICKER = {
+  bifogaFil: { sv: "Bifoga fil", en: "Attach file" },
+  bytFil: { sv: "Byt fil", en: "Replace file" },
+  valjFil: { sv: "Välj fil", en: "Choose file" },
+  klistra: { sv: "eller klistra in en skärmbild", en: "or paste a screenshot" },
   bifogaFiler: { sv: "Bifoga filer", en: "Attach files" },
   valjFiler: { sv: "Välj filer", en: "Choose files" },
   laggTillFler: { sv: "Lägg till fler", en: "Add more" },
@@ -142,10 +143,14 @@ function EnFil({
   accept,
   typer,
   paste = true,
-  ariaLabel = "Bifoga fil",
+  ariaLabel: ariaLabelVal,
   labels = {},
   knappPlats,
+  sprak: sprakProp,
 }) {
+  const sprakKontext = useOpsSprak();
+  const ord = /** @type {Record<keyof typeof ORD_OPSFILEPICKER, string>} */ (forvalda(ORD_OPSFILEPICKER, sprakProp ?? sprakKontext));
+  const ariaLabel = ariaLabelVal === undefined ? ord.bifogaFil : ariaLabelVal;
   const filRef = useRef(/** @type {HTMLInputElement | null} */ (null));
   const [error, setError] = useState("");
   const [reading, setLaser] = useState(false);
@@ -158,10 +163,10 @@ function EnFil({
     setError("");
     setLaser(true);
     try {
-      onChange(await readAttachment(file, { maxChars, typer }));
+      onChange(await readAttachment(file, { maxChars, typer, sprak: sprakProp ?? sprakKontext }));
     } catch (err) {
       onChange(null);
-      setError(err instanceof Error ? err.message : "Filen kunde inte läsas.");
+      setError(err instanceof Error ? err.message : ord.kundeInteLasas);
     } finally {
       setLaser(false);
     }
@@ -215,10 +220,10 @@ function EnFil({
             ) : null}
             {value ? (
               <div className="flex flex-col gap-2">
-                <Forhandsvisning value={value} isImage={isImage} valdBilaga={ordet(ORD_OPSFILEPICKER, "valdBilaga", "sv")} />
+                <Forhandsvisning value={value} isImage={isImage} valdBilaga={ord.valdBilaga} />
                 <div>
                   <OpsButton variant="ghost" size="sm" onClick={() => onChange(null)}>
-                    {labels.remove ?? "Ta bort"}
+                    {labels.remove ?? ord.taBort}
                   </OpsButton>
                 </div>
               </div>
@@ -253,11 +258,11 @@ function EnFil({
 
       <div className="flex flex-wrap items-center gap-2">
         <OpsButton variant="secondary" onClick={() => filRef.current?.click()} busy={reading}>
-          {reading ? "Läser" : value ? labels.byt ?? "Byt fil" : labels.select ?? "Välj fil"}
+          {reading ? ord.laser : value ? labels.byt ?? ord.bytFil : labels.select ?? ord.valjFil}
         </OpsButton>
         {value ? (
           <OpsButton variant="ghost" onClick={() => onChange(null)}>
-            {labels.remove ?? "Ta bort"}
+            {labels.remove ?? ord.taBort}
           </OpsButton>
         ) : null}
         {/* ⛔ HINTEN GÖMS PÅ TELEFON, inte lyssnaren. Att ta en skärmbild och
@@ -271,7 +276,7 @@ function EnFil({
         {paste && !value ? (
           <span className="hidden items-center gap-1 text-etikett text-ink-muted sm:inline-flex">
             <GemIkon />
-            {labels.klistra ?? "eller klistra in en skärmbild"}
+            {labels.klistra ?? ord.klistra}
           </span>
         ) : null}
       </div>
@@ -284,7 +289,7 @@ function EnFil({
         </p>
       ) : null}
 
-      {value ? <Forhandsvisning value={value} isImage={isImage} valdBilaga={ordet(ORD_OPSFILEPICKER, "valdBilaga", "sv")} /> : null}
+      {value ? <Forhandsvisning value={value} isImage={isImage} valdBilaga={ord.valdBilaga} /> : null}
     </div>
   );
 }
@@ -389,7 +394,7 @@ function FleraFiler({ value, onChange, maxChars, accept, typer, paste = true, ar
       // En i taget och inte alla på en gång: tio kamerabilder avkodade samtidigt är tio dukar i minnet, på en telefon.
       for (const f of filer) {
         try {
-          nya.push(await readAttachment(f, { maxChars, typer }));
+          nya.push(await readAttachment(f, { maxChars, typer, sprak: sprak ?? kontext }));
         } catch (err) {
           nej.push(`${filensNamn(f)}: ${err instanceof Error ? err.message : o.kundeInteLasas}`);
         }

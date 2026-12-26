@@ -378,12 +378,16 @@ describe("OpsFilePicker med flera följer språket", () => {
     expect(screen.getByLabelText("Attach files")).toBeInTheDocument();
   });
 
-  it("läget utan flera är oförändrat och förblir svenskt även med providern på engelska", () => {
-    render(
+  it("läget utan flera följer språket, och är svenskt utan provider (cllp/lifehub.app#1769)", () => {
+    const { unmount } = render(
       <OpsSprakProvider sprak="en">
         <OpsFilePicker value={bild} onChange={() => {}} maxChars={100000} />
       </OpsSprakProvider>,
     );
+    expect(screen.getByRole("button", { name: "Replace file" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Selected attachment: kvitto.jpg" })).toBeInTheDocument();
+    unmount();
+    render(<OpsFilePicker value={bild} onChange={() => {}} maxChars={100000} />);
     expect(screen.getByRole("button", { name: "Byt fil" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Vald bilaga: kvitto.jpg" })).toBeInTheDocument();
   });

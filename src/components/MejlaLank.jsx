@@ -3,6 +3,7 @@ import { epostFel } from "../lib/mejl.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * "Skicka till mejl" i dialogen Dela länk (0.128.0, cllp/lifehub.app#356). Fältet, knappen och svaret.
@@ -38,7 +39,9 @@ export const ORD_MEJLALANK = {
  * @param {string} [props.sprak]
  * @param {Partial<Record<string, string>>} [props.ord] Egna texter (se `ORD_MEJLALANK`).
  */
-export function MejlaLank({ lank, onMejlaLank, extraSparrade, sprak = "sv", ord }) {
+export function MejlaLank({ lank, onMejlaLank, extraSparrade, sprak: sprakProp, ord }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   if (typeof onMejlaLank !== "function") throw new Error("MejlaLank: onMejlaLank krävs, en funktion som skickar mejlet. Utan den ritas komponenten inte alls.");
   if (!lank || typeof lank.id !== "string" || typeof lank.url !== "string" || lank.url === "") {
     throw new Error("MejlaLank: lank är { id, url }, där url är hela adressen. Ett mejl utan adress har inget att skicka.");

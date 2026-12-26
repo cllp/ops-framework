@@ -5,6 +5,7 @@ import { OpsButton } from "./OpsButton.jsx";
 import { OpsCard } from "./OpsCard.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
 import { OpsBanner } from "./OpsBanner.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Inloggningsvyn, utloggat läge. Ritas av `OpsAuthGate` (`src/auth/auth.jsx`).
@@ -153,7 +154,9 @@ function AppleIkon() {
  * @param {string} [props.fel]
  * @param {() => void} [props.onRensaFel]
  */
-export function OpsInloggning({ auth, namn: markeNamn, ordmarke, ordmarkeHojd = "h-56", etikett, viskning, lankar = [], appVersion, sprak = "sv", onSprak, fel, onRensaFel }) {
+export function OpsInloggning({ auth, namn: markeNamn, ordmarke, ordmarkeHojd = "h-56", etikett, viskning, lankar = [], appVersion, sprak: sprakProp, onSprak, fel, onRensaFel }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = /** @type {"sv" | "en"} */ (sprakProp ?? sprakKontext);
   if (!auth) throw new Error("OpsInloggning: auth krävs. Utan den vet vyn inte vilka förmågor som finns.");
   const t = COPY[sprak] ?? COPY.sv;
 

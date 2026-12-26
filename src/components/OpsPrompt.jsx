@@ -3,6 +3,8 @@ import { OpsButton } from "./OpsButton.jsx";
 import { OpsField, OpsTextarea } from "./OpsField.jsx";
 import { OpsMarkdown } from "./OpsMarkdown.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Promptruta: en fråga in, ett svar ut.
@@ -39,6 +41,12 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * inte var hens.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSPROMPT = {
+  sendLabel: { sv: "Fråga", en: "Ask" },
+  waitingLabel: { sv: "Väntar på svar", en: "Waiting for an answer" },
+};
+
 /**
  * @param {object} props
  * @param {import("../lib/prompt.js").PromptSource} props.source Från `createPromptSource`.
@@ -61,11 +69,14 @@ export function OpsPrompt({
   hint,
   placeholder,
   context,
-  sendLabel = "Fråga",
-  waitingLabel = "Väntar på svar",
+  sendLabel: sendLabelVal,
+  waitingLabel: waitingLabelVal,
   suggestions = [],
   onAnswer,
 }) {
+  const o = forvalda(ORD_OPSPROMPT, useOpsSprak());
+  const sendLabel = sendLabelVal === undefined ? o.sendLabel : sendLabelVal;
+  const waitingLabel = waitingLabelVal === undefined ? o.waitingLabel : waitingLabelVal;
   if (!source || typeof source.ask !== "function") {
     throw new Error(
       "OpsPrompt: source måste komma från createPromptSource. Utan den vet rutan inte var frågan ska skickas, och det syns först när någon trycker.",

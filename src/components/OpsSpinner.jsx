@@ -1,4 +1,6 @@
 import { cx } from "../lib/cx.js";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Väntesnurra. EN väntesymbol i hela huset.
@@ -44,6 +46,11 @@ const TONER = {
   muted: "text-ink-muted",
 };
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSSPINNER = {
+  label: { sv: "Hämtar", en: "Loading" },
+};
+
 /**
  * @param {object} props
  * @param {"sm"|"md"|"lg"} [props.size]
@@ -51,7 +58,9 @@ const TONER = {
  * @param {string} [props.label] Vad som väntas på. Läses upp, syns inte.
  * @param {boolean} [props.decorative] Sätts när omgivningen redan annonserar väntan.
  */
-export function OpsSpinner({ size = "md", tone = "current", label = "Hämtar", decorative = false }) {
+export function OpsSpinner({ size = "md", tone = "current", label: labelVal, decorative = false }) {
+  const o = forvalda(ORD_OPSSPINNER, useOpsSprak());
+  const label = labelVal === undefined ? o.label : labelVal;
   const px = STORLEKAR[size];
   if (!px) {
     throw new Error(`OpsSpinner: okänd size "${size}". Giltiga: ${Object.keys(STORLEKAR).join(", ")}.`);

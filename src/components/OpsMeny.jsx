@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ordet } from "../lib/ord.js";
+import { ordet, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsPanelRow } from "./OpsPanel.jsx";
 import { ChevronVansterIkon, LoggaUtIkon } from "./icons.jsx";
@@ -231,6 +231,11 @@ export function MenyAvdelningar({ avdelningar }) {
   ));
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSMENYPOSTER = {
+  badgeText: { sv: "nya", en: "new" },
+};
+
 /**
  * Appens egna länkar (`meny.app`), som INTERNA länkar med samma rad som resten av
  * menyn. Barn (en nivå) ritas indragna under sin förälder.
@@ -245,7 +250,9 @@ export function MenyAvdelningar({ avdelningar }) {
  * @param {string} [props.badgeText]
  * @param {boolean} [props.ark] (0.218.0) Raderna står i menyarket på telefonen (`OpsBottomNav`): större text och ikon. Inte huvudets meny.
  */
-export function MenyAppPoster({ poster, activeHref, onNavigate, stang, badgeText = "nya", ark = false }) {
+export function MenyAppPoster({ poster, activeHref, onNavigate, stang, badgeText: badgeTextVal, ark = false }) {
+  const o = forvalda(ORD_OPSMENYPOSTER, useOpsSprak());
+  const badgeText = badgeTextVal === undefined ? o.badgeText : badgeTextVal;
   // ⛔ 0.31.0 (CP: raden "Primitiver" hade ingen ikon och låg därför inte i linje med raderna ovanför): en rad utan ikon
   // får en TOM 16 px-plats när någon av de andra raderna har en, så etiketterna står i samma kolumn. Har ingen rad en
   // ikon reserveras ingen plats. Alternativet, att kräva ikon, hade tvingat appen att hitta på en bild åt "Primitiver".
@@ -323,6 +330,11 @@ export function menyAppAvdelning({ meny, activeHref, onNavigate, stang, badgeTex
   };
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSMENYFORVAL = {
+  backLabel: { sv: "Tillbaka till menyn", en: "Back to the menu" },
+};
+
 /**
  * Rubrikraden i menyns huvud: tillbakapil (bara i en undervy) + rubrik + en
  * valfri åtgärd till höger. Delad mellan header-popovern (som redan hade en
@@ -342,7 +354,9 @@ export function menyAppAvdelning({ meny, activeHref, onNavigate, stang, badgeTex
  * @param {import("react").ReactNode} [props.action]
  * @param {string} [props.className]
  */
-export function MenyRubrikRad({ rubrik, onBack, backLabel = "Tillbaka till menyn", action, className }) {
+export function MenyRubrikRad({ rubrik, onBack, backLabel: backLabelVal, action, className }) {
+  const o = forvalda(ORD_OPSMENYFORVAL, useOpsSprak());
+  const backLabel = backLabelVal === undefined ? o.backLabel : backLabelVal;
   return (
     <div className={cx("flex items-center gap-1", className)}>
       <MenyTillbakaKnapp onBack={onBack} backLabel={backLabel} />
@@ -362,7 +376,9 @@ export function MenyRubrikRad({ rubrik, onBack, backLabel = "Tillbaka till menyn
  * @param {(() => void)} [props.onBack] Utan den ritas ingenting (menyns rot).
  * @param {string} [props.backLabel]
  */
-export function MenyTillbakaKnapp({ onBack, backLabel = "Tillbaka till menyn" }) {
+export function MenyTillbakaKnapp({ onBack, backLabel: backLabelVal }) {
+  const o = forvalda(ORD_OPSMENYFORVAL, useOpsSprak());
+  const backLabel = backLabelVal === undefined ? o.backLabel : backLabelVal;
   if (!onBack) return null;
   return (
     <button
@@ -383,6 +399,7 @@ export function MenyTillbakaKnapp({ onBack, backLabel = "Tillbaka till menyn" })
 /** Förvalet för raden medan utloggningen väntar, på appens språk (`meny.loggarUtEtikett` går före). */
 export const ORD_LOGGAUT = {
   loggarUt: { sv: "Loggar ut…", en: "Signing out…" },
+  loggaUt: { sv: "Logga ut", en: "Sign out" },
 };
 
 /**
@@ -431,7 +448,7 @@ function LoggaUtRad({ onLoggaUt, etikett, vantarEtikett, kor, ark = false }) {
       throw fel;
     });
   };
-  return <OpsPanelRow icon={<LoggaUtIkon />} label={pagar ? (vantarEtikett ?? ordet(ORD_LOGGAUT, "loggarUt", sprak)) : etikett} busy={pagar} onClick={klick} ark={ark} />;
+  return <OpsPanelRow icon={<LoggaUtIkon />} label={pagar ? (vantarEtikett ?? ordet(ORD_LOGGAUT, "loggarUt", sprak)) : (etikett === undefined ? ordet(ORD_LOGGAUT, "loggaUt", sprak) : etikett)} busy={pagar} onClick={klick} ark={ark} />;
 }
 
 /**
@@ -450,9 +467,9 @@ function LoggaUtRad({ onLoggaUt, etikett, vantarEtikett, kor, ark = false }) {
  * @param {boolean} [props.ark] (0.218.0) Raderna står i menyarket på telefonen (`OpsBottomNav`): större text och ikon. Inte huvudets meny.
  * @returns {MenyAvdelning[]}
  */
-export function menyFot({ onLoggaUt, loggaUtEtikett = "Logga ut", loggarUtEtikett, appVersion, kor, ark = false }) {
+export function menyFot({ onLoggaUt, loggaUtEtikett, loggarUtEtikett, appVersion, kor, ark = false }) {
   return [
-    { key: "loggaut", innehall: <LoggaUtRad onLoggaUt={onLoggaUt} etikett={loggaUtEtikett} vantarEtikett={loggarUtEtikett} kor={kor} ark={ark} /> },
+    { key: "loggaut", innehall: <LoggaUtRad onLoggaUt={onLoggaUt} etikett={/** @type {string} */ (loggaUtEtikett)} vantarEtikett={loggarUtEtikett} kor={kor} ark={ark} /> },
     {
       // ⛔ TVÅ RADER, INTE EN. Ramverkets rad kommer ur en konstant som
       // skrivs vid bygget ur package.json, ALDRIG en handskriven kopia här:

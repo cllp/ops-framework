@@ -8,6 +8,7 @@ import { OpsSegmented } from "./OpsSegmented.jsx";
 import { OpsSelect } from "./OpsSelect.jsx";
 import { OpsSwitch } from "./OpsToggle.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Orden i jobbvyn (0.256.0, cllp/lifehub.app#888), på svenska och engelska.
@@ -185,7 +186,9 @@ export function jobbschemaForSteg(steg, gammalt) {
  *   ritar en växel "På" och döljer Kör nu när jobbet är av. Ett läge som inte står med visas som `av`.
  * @param {(jobb: Jobbrad) => import("react").ReactNode} [props.tillagg] (0.283.0) Appens del av raden, under senaste utfallet.
  */
-export function OpsJobb({ jobb, typer, onSpara, onKorNu, kanAndra = false, utanRubrik = false, sprak = "sv", lagen, tillagg }) {
+export function OpsJobb({ jobb, typer, onSpara, onKorNu, kanAndra = false, utanRubrik = false, sprak: sprakProp, lagen, tillagg }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   const o = (/** @type {keyof typeof ORD_JOBB} */ k, /** @type {Record<string, string | number>} */ v = {}) =>
     Object.entries(v).reduce((t, [n, x]) => t.replace(`{${n}}`, String(x)), ordet(ORD_JOBB, k, sprak));
   const locale = sprak === "en" ? "en-GB" : "sv-SE";

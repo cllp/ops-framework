@@ -13,6 +13,7 @@ import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsPanel } from "./OpsPanel.jsx";
 import { ChevronNedIkon, MerIkon, ReglageIkon } from "./icons.jsx";
 import { OpsCountBadge } from "./counter.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Aktiviteten: vad som kördes, när, och vad det ändrade.
@@ -389,6 +390,13 @@ export function OpsActivityList({ entries, kindLabel, kindMarke, kindIcon, empty
   );
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSACTIVITYLIST = {
+  merLabel: { sv: "Mer", en: "More" },
+  filterLabel: { sv: "Filter", en: "Filter" },
+  clearLabel: { sv: "Rensa", en: "Clear" },
+};
+
 /**
  * Filter- och mer-knapparna i panelens huvud.
  *
@@ -415,7 +423,10 @@ export function OpsActivityList({ entries, kindLabel, kindMarke, kindIcon, empty
  * @param {() => void} [props.onClear]
  * @param {string} [props.clearLabel]
  */
-export function OpsActivityListActions({ filter, filterLabel = "Filter", onClear, clearLabel = "Rensa" }) {
+export function OpsActivityListActions({ filter, filterLabel: filterLabelVal, onClear, clearLabel: clearLabelVal }) {
+  const o = forvalda(ORD_OPSACTIVITYLIST, useOpsSprak());
+  const filterLabel = filterLabelVal === undefined ? o.filterLabel : filterLabelVal;
+  const clearLabel = clearLabelVal === undefined ? o.clearLabel : clearLabelVal;
   const [filterOppen, setFilterOppen] = useState(false);
   const [menyOppen, setMenyOppen] = useState(false);
 
@@ -437,7 +448,7 @@ export function OpsActivityListActions({ filter, filterLabel = "Filter", onClear
       ) : null}
       {onClear ? (
         <Popover.Root open={menyOppen} onOpenChange={setMenyOppen}>
-          <Popover.Trigger aria-label="Mer" className={ikonknapp}>
+          <Popover.Trigger aria-label={o.merLabel} className={ikonknapp}>
             <MerIkon size={18} />
           </Popover.Trigger>
           <Popover.Portal>
@@ -459,6 +470,13 @@ export function OpsActivityListActions({ filter, filterLabel = "Filter", onClear
     </div>
   );
 }
+
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSACTIVITYBUTTON = {
+  title: { sv: "Aktivitet", en: "Activity" },
+  label: { sv: "Aktivitet", en: "Activity" },
+  filterLabel: { sv: "Filter", en: "Filter" },
+};
 
 /**
  * Klockikonen med sitt märke, listan bakom den, och detaljen på plats i raden.
@@ -518,8 +536,8 @@ export function OpsActivityButton({
   kindLabel,
   kindMarke,
   kindIcon,
-  title = "Aktivitet",
-  label = "Aktivitet",
+  title: titleVal,
+  label: labelVal,
   lasning,
   onSeen,
   onRead,
@@ -530,15 +548,19 @@ export function OpsActivityButton({
   icon,
   empty,
   filter,
-  filterLabel = "Filter",
+  filterLabel: filterLabelVal,
   open,
   onOpenChange,
   renderTrigger = true,
   now,
   sprak: sprakProp,
 }) {
-  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSACTIVITYBUTTON, sprakProp ?? sprakKontext);
+  const title = titleVal === undefined ? o.title : titleVal;
+  const label = labelVal === undefined ? o.label : labelVal;
+  const filterLabel = filterLabelVal === undefined ? o.filterLabel : filterLabelVal;
+  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprak = sprakProp ?? sprakKontext;
   if (!renderTrigger && (typeof open !== "boolean" || !onOpenChange)) {
     throw new Error(

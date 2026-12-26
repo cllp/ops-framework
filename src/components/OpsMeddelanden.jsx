@@ -921,13 +921,22 @@ function mejlHref(mejl) {
   return `mailto:${t}`;
 }
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSMEDDELANDELANK = {
+  etikett: { sv: "Meddelanden", en: "Messages" },
+  olastaText: { sv: "olästa", en: "unread" },
+};
+
 /**
  * Ingången till meddelandena, med antalet olästa (0.34.0). En `OpsIconLink` med ramverkets ikon, för appens `actions`.
  *
  * @param {{ href: string, olasta: number, olastaFler?: boolean, etikett?: string, olastaText?: string, onNavigate?: (href: string, e: any) => void, active?: boolean }} props
  *   `olastaFler` (chattens nattskiva): antalet är ett golv, märket visar "50+". Ges av `onOlasta`:s andra argument.
  */
-export function OpsMeddelandeLank({ href, olasta, olastaFler = false, etikett = "Meddelanden", olastaText = "olästa", onNavigate, active }) {
+export function OpsMeddelandeLank({ href, olasta, olastaFler = false, etikett: etikettVal, olastaText: olastaTextVal, onNavigate, active }) {
+  const o = forvalda(ORD_OPSMEDDELANDELANK, useOpsSprak());
+  const etikett = etikettVal === undefined ? o.etikett : etikettVal;
+  const olastaText = olastaTextVal === undefined ? o.olastaText : olastaTextVal;
   return <OpsIconLink href={href} icon={<MeddelandeIkon size={20} />} label={etikett} badge={olasta} badgeFler={olastaFler} badgeText={olastaText} onNavigate={onNavigate} active={active} />;
 }
 
@@ -3101,7 +3110,7 @@ function useHarKamera() {
  * @param {((filer: File[], slag: "bild" | "foto" | "fil") => void) | undefined} onBifogaProp
  * @param {Required<Meddelandetexter>} texter
  */
-function useBilageutkast(kalla, onBifogaProp, texter) {
+function useBilageutkast(kalla, onBifogaProp, texter, /** @type {string} */ sprak) {
   const [bilaga, setBilaga] = useState(/** @type {import("../lib/file.js").Bilaga | null} */ (null));
   const [fel, setFel] = useState(/** @type {string | null} */ (null));
   const [notis, setNotis] = useState(/** @type {string | null} */ (null));
@@ -3133,7 +3142,7 @@ function useBilageutkast(kalla, onBifogaProp, texter) {
     }
     vantar.current = true;
     try {
-      const b = await readAttachment(filer[0], { maxChars: MAX_KOMMENTARBILAGA, typer: KOMMENTARBILAGA_TYPER });
+      const b = await readAttachment(filer[0], { maxChars: MAX_KOMMENTARBILAGA, typer: KOMMENTARBILAGA_TYPER, sprak });
       const ogiltig = kommentarbilagaFel(b);
       if (ogiltig) throw new Error(texter.bilagaGarInteAttSkicka.replace("{skal}", ogiltig));
       setBilaga(b);
@@ -3332,7 +3341,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
   const t = texterPa(sprak, texter);
-  const bilage = useBilageutkast(kalla, onBifogaProp, t);
+  const bilage = useBilageutkast(kalla, onBifogaProp, t, sprak);
   const locale = sprak === "en" ? "en-GB" : "sv-SE";
   // ⛔ ETT ÄMNE BARA MED KÄLLANS ÄMNEN OCH ETT AGENTSAMTAL (0.106.0). Ett nytt ämne läser ingenting: samtalet finns inte, och regeln
   // hade nekat varje läsning under det. Därför får varje lyssnare `null` som källa tills första Skicka skapat det.
@@ -4526,7 +4535,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
   const t = texterPa(sprak, texter);
-  const bilage = useBilageutkast(kalla, onBifogaProp, t);
+  const bilage = useBilageutkast(kalla, onBifogaProp, t, sprak);
   const locale = sprak === "en" ? "en-GB" : "sv-SE";
   const [rot, setRot] = useState(/** @type {(import("../lib/samtal.js").Meddelande & { id: string }) | null | undefined} */ (undefined));
   const [trad, setTrad] = useState(/** @type {import("../lib/samtal.js").Trad | null} */ (null));

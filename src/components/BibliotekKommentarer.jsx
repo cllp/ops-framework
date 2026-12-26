@@ -5,6 +5,7 @@ import { ordet } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsTextarea } from "./OpsField.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Orden i tråden på en post (0.191.0, cllp/lifehub.app#663), på svenska och engelska.
@@ -46,7 +47,9 @@ const LANKUTRYMME = 400;
  * @param {boolean} [props.fokus] Fältet får fokus och rullas fram när tråden ritas: personen valde Kommentera i menyn.
  * @param {string} [props.sprak]
  */
-export function BibliotekKommentarer({ post: postProp, kalla, fokus = false, sprak = "sv" }) {
+export function BibliotekKommentarer({ post: postProp, kalla, fokus = false, sprak: sprakProp }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   // ⛔ POSTEN SOM NYCKEL, INTE SOM OBJEKT: biblioteket ger ett nytt objekt för samma post vid varje ritning, och tråden ska läsas och följas en gång per post, inte en gång per ritning.
   const post = useMemo(() => ({ id: postProp.id, groupId: postProp.groupId }), [postProp.id, postProp.groupId]);
   const o = (/** @type {keyof typeof ORD_BIBLIOTEKKOMMENTARER} */ k) => ordet(ORD_BIBLIOTEKKOMMENTARER, k, sprak);

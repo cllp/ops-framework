@@ -1014,6 +1014,8 @@ function OpsProfilRitad({
  * @type {import("../lib/ord.js").Ordbok}
  */
 /** Vad språken heter i väljaren, på varje språk. */
+const ROLLNAMN = { sv: { agare: "Ägare", admin: "Admin", medlem: "Medlem" }, en: { agare: "Owner", admin: "Admin", medlem: "Member" } };
+
 const SPRAKNAMN = { sv: { sv: "Svenska", en: "Engelska" }, en: { sv: "Swedish", en: "English" } };
 
 export const ORD_OPSPROFIL = {
@@ -1092,5 +1094,6 @@ export function OpsProfil(props) {
   const sprak = props.sprak ?? kontext;
   // ⛔ Språkens namn i väljaren följer också språket: "Engelska" i en engelsk profil är ett ord den som bytte inte kan läsa.
   const sprakNamn = props.sprakNamn ?? SPRAKNAMN[sprak === "en" ? "en" : "sv"];
-  return <OpsProfilRitad {...forvalda(ORD_OPSPROFIL, sprak)} {...definierade(props)} sprak={sprak} sprakNamn={sprakNamn} hubbar={props.hubbar ?? skaletsHubbar} />;
+  const rollNamn = props.rollNamn ?? ROLLNAMN[sprak === "en" ? "en" : "sv"];
+  return <OpsProfilRitad {...forvalda(ORD_OPSPROFIL, sprak)} {...definierade(props)} sprak={sprak} sprakNamn={sprakNamn} rollNamn={rollNamn} hubbar={props.hubbar ?? skaletsHubbar} />;
 }

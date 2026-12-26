@@ -11,8 +11,14 @@ import { AndraIkon, ArkiveraIkon, TaFramIkon } from "./icons.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
 import { OpsList, OpsListRow } from "./OpsList.jsx";
 import { OpsPill } from "./OpsPill.jsx";
+import { forvalda } from "../lib/ord.js";
 
 const rensa = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : "");
+
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSMODULTYPER = {
+  rubrik: { sv: "Typer från verktyg", en: "Types from tools" },
+};
 
 /**
  * Typerna modulerna bidrar med, i gruppens inställningar (0.42.0, #217).
@@ -46,9 +52,11 @@ const rensa = (/** @type {unknown} */ v) => (typeof v === "string" ? v.trim() : 
  * @param {string} [props.rubrik]
  * @param {(ikon: string) => import("react").ReactNode} [props.ikonRitare] Ritar ett ikonnamn. Utan den visas inget (ikonen är valfri).
  */
-export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: sprakProp, rubrik = "Typer från verktyg", ikonRitare }) {
-  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
+export function OpsModulTyper({ bidrag, yta, onAndra, kanAndra = false, sprak: sprakProp, rubrik: rubrikVal, ikonRitare }) {
   const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSMODULTYPER, sprakProp ?? sprakKontext);
+  const rubrik = rubrikVal === undefined ? o.rubrik : rubrikVal;
+  // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprak = sprakProp ?? sprakKontext;
   const rubrikId = useId();
   // ⛔ I EN INSTÄLLNINGSPANEL (0.69.0, #274) blir rubriken en nivå under panelens, och samma som panelens ritas den inte alls (`delrubrik`).

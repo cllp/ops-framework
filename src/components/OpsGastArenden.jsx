@@ -9,6 +9,7 @@ import { OpsGastFelrad } from "./OpsGastFelrad.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { Skrivfalt, texterPa } from "./OpsMeddelanden.jsx";
 import { OpsPill } from "./OpsPill.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 
 /**
  * Orden i gästens ärenden, på svenska och engelska (0.132.0, cllp/lifehub.app#389, skiva 3). Statusorden är ärendemodellens statusar (`ny`, `pagar`, `parkerad`, `hanterad`, `avskriven`); en annan status ritas som den är.
@@ -207,7 +208,9 @@ function Arendekort({ post, onKommentera, onKlar, sprak, t }) {
  * @param {string} [props.sprak]
  * @param {Partial<Record<keyof typeof ORD_OPSGASTARENDEN, string>>} [props.ord]
  */
-export function OpsGastArenden({ poster, avkortad = false, onKommentera, onKlar, laddar = false, fel = null, onForsokIgen, sprak = "sv", ord }) {
+export function OpsGastArenden({ poster, avkortad = false, onKommentera, onKlar, laddar = false, fel = null, onForsokIgen, sprak: sprakProp, ord }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   if (!Array.isArray(poster)) {
     throw new Error("OpsGastArenden: poster måste vara en lista, tom när gästen inte har några. Utan den går det inte att skilja 'inga ärenden' från 'inte hämtade'.");
   }

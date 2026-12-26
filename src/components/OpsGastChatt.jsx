@@ -7,6 +7,7 @@ import { OpsGastFelrad } from "./OpsGastFelrad.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { Meddelanderader, Skrivfalt, SvararPaRad, texterPa, tradknappKlass } from "./OpsMeddelanden.jsx";
 import { TradIkon } from "./icons.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
 /** Kortets ritning, hämtad när ett kort slås upp (se `bibliotekPostkortVisning`). */
 const laddaPostkortVisning = () => import("./bibliotekPostkortVisning.jsx");
 
@@ -102,7 +103,9 @@ const EGEN = "__gast_egen__";
  * @param {import("./OpsMeddelanden.jsx").MeddelandeHref} [props.meddelandeHref] (lifehub.app#712) Adressen till ett meddelande i gästens chatt, för Kopiera länk i menyn. Ritas bara när den skickas in; utan den finns Kopiera (texten) ändå. Gästens chatt har inget `samtalId`; i en tråd följer `tradId` med.
  * @param {string} [props.gruppnamn] (0.195.0) Gruppens namn, till skrivfältets platstext ("Meddelande till {grupp}"). Utan den står skrivfältets egen platstext.
  */
-export function OpsGastChatt({ meddelanden, fler = false, onAldre, onSkriv, laddar = false, fel = null, onForsokIgen, sprak = "sv", ord, fyll = false, onLasTrad, onSkrivITrad, onOppnaPost, gruppnamn, meddelandeHref }) {
+export function OpsGastChatt({ meddelanden, fler = false, onAldre, onSkriv, laddar = false, fel = null, onForsokIgen, sprak: sprakProp, ord, fyll = false, onLasTrad, onSkrivITrad, onOppnaPost, gruppnamn, meddelandeHref }) {
+  const sprakKontext = useOpsSprak();
+  const sprak = sprakProp ?? sprakKontext;
   if (!Array.isArray(meddelanden)) {
     throw new Error("OpsGastChatt: meddelanden måste vara en lista, tom när chatten är tom. Utan den går det inte att skilja 'inga meddelanden' från 'inte hämtad'.");
   }

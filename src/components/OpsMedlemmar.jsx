@@ -21,6 +21,21 @@ const ORD_OPSMEDLEMMAR = {
   agentFor: { sv: "agent för {namn}", en: "agent for {namn}" },
 };
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ROLLNAMN = { sv: { agare: "Ägare", admin: "Admin", medlem: "Medlem" }, en: { agare: "Owner", admin: "Admin", medlem: "Member" } };
+const ORD_OPSMEDLEMMARFORVAL = {
+  rubrik: { sv: "Medlemmar", en: "Members" },
+  epostEtikett: { sv: "E-post", en: "Email" },
+  rollEtikett: { sv: "Roll", en: "Role" },
+  bjudInEtikett: { sv: "Bjud in", en: "Invite" },
+  taBortEtikett: { sv: "Ta bort", en: "Remove" },
+  aterkallaEtikett: { sv: "Återkalla", en: "Revoke" },
+  vantarEtikett: { sv: "Väntar", en: "Pending" },
+  duEtikett: { sv: "Du", en: "You" },
+  ingaText: { sv: "Gruppen har inga medlemmar än.", en: "The group has no members yet." },
+  mejlNot: { sv: "Inget mejl skickas. Be personen logga in, så blir inbjudan ett medlemskap.", en: "No email is sent. Ask the person to sign in and the invitation becomes a membership." },
+};
+
 /**
  * Medlemmarna i en grupp: lista, bjud in, ändra roll, ta bort.
  *
@@ -104,23 +119,36 @@ export function OpsMedlemmar({
   onAterkalla,
   onTaBortAgent,
   agentForEtikett,
-  rubrik = "Medlemmar",
-  epostEtikett = "E-post",
-  rollEtikett = "Roll",
-  bjudInEtikett = "Bjud in",
-  taBortEtikett = "Ta bort",
-  aterkallaEtikett = "Återkalla",
-  vantarEtikett = "Väntar",
-  duEtikett = "Du",
+  rubrik: rubrikVal,
+  epostEtikett: epostEtikettVal,
+  rollEtikett: rollEtikettVal,
+  bjudInEtikett: bjudInEtikettVal,
+  taBortEtikett: taBortEtikettVal,
+  aterkallaEtikett: aterkallaEtikettVal,
+  vantarEtikett: vantarEtikettVal,
+  duEtikett: duEtikettVal,
   aiEtikett,
-  ingaText = "Gruppen har inga medlemmar än.",
-  mejlNot = "Inget mejl skickas. Be personen logga in, så blir inbjudan ett medlemskap.",
-  rollNamn = { agare: "Ägare", admin: "Admin", medlem: "Medlem" },
+  ingaText: ingaTextVal,
+  mejlNot: mejlNotVal,
+  rollNamn: rollNamnVal,
   gaster,
   mejlNotMedGast,
   sprak: sprakProp,
   agentLage,
 }) {
+  const sprakKontext = useOpsSprak();
+  const o = forvalda(ORD_OPSMEDLEMMARFORVAL, sprakProp ?? sprakKontext);
+  const rollNamn = /** @type {Record<string, string>} */ (rollNamnVal === undefined ? ROLLNAMN[(sprakProp ?? sprakKontext) === "en" ? "en" : "sv"] : rollNamnVal);
+  const rubrik = rubrikVal === undefined ? o.rubrik : rubrikVal;
+  const epostEtikett = epostEtikettVal === undefined ? o.epostEtikett : epostEtikettVal;
+  const rollEtikett = rollEtikettVal === undefined ? o.rollEtikett : rollEtikettVal;
+  const bjudInEtikett = bjudInEtikettVal === undefined ? o.bjudInEtikett : bjudInEtikettVal;
+  const taBortEtikett = taBortEtikettVal === undefined ? o.taBortEtikett : taBortEtikettVal;
+  const aterkallaEtikett = aterkallaEtikettVal === undefined ? o.aterkallaEtikett : aterkallaEtikettVal;
+  const vantarEtikett = vantarEtikettVal === undefined ? o.vantarEtikett : vantarEtikettVal;
+  const duEtikett = duEtikettVal === undefined ? o.duEtikett : duEtikettVal;
+  const ingaText = ingaTextVal === undefined ? o.ingaText : ingaTextVal;
+  const mejlNot = mejlNotVal === undefined ? o.mejlNot : mejlNotVal;
   if (typeof migUid !== "string" || !migUid) {
     throw new Error("OpsMedlemmar: migUid krävs. Utan den vet vyn inte vilken rad som är ens egen, och skyddet mot att ta bort sig själv blir en gissning.");
   }
@@ -128,7 +156,6 @@ export function OpsMedlemmar({
   const personnamn = usePersonnamn();
   const [epost, setEpost] = useState("");
   const [roll, setRoll] = useState("medlem");
-  const sprakKontext = useOpsSprak();
   const t = /** @type {Record<string, string>} */ (forvalda(ORD_OPSGASTLISTA, sprakProp ?? sprakKontext));
   const agentFor = agentForEtikett ?? forvalda(ORD_OPSMEDLEMMAR, sprakProp ?? sprakKontext).agentFor;
   const [gastFel, setGastFel] = useState("");

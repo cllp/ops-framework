@@ -2,6 +2,8 @@ import { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { cx } from "../lib/cx.js";
 import { OpsSlider } from "./OpsSlider.jsx";
+import { useOpsSprak } from "./OpsSprak.jsx";
+import { forvalda } from "../lib/ord.js";
 
 /**
  * Ikon som öppnar ett simuleringsreglage i en popover.
@@ -27,6 +29,11 @@ import { OpsSlider } from "./OpsSlider.jsx";
  * inkluderar nästa radens trigger. Ingen delad state behövs.
  */
 
+/** Förvalen på båda språken (cllp/lifehub.app#1769). Appens egen text vinner alltid. */
+const ORD_OPSSIMULATE = {
+  resetLabel: { sv: "Återställ", en: "Reset" },
+};
+
 /**
  * @param {object} props
  * @param {string} props.label Vad reglaget styr. Syns i popovern och i triggerns namn.
@@ -48,8 +55,10 @@ export function OpsSimulatePopover({
   zero,
   formatValue,
   step = 1,
-  resetLabel = "Återställ",
+  resetLabel: resetLabelVal,
 }) {
+  const o = forvalda(ORD_OPSSIMULATE, useOpsSprak());
+  const resetLabel = resetLabelVal === undefined ? o.resetLabel : resetLabelVal;
   if (!(zero >= min && zero <= max)) {
     throw new Error(
       `OpsSimulatePopover: noll (${zero}) ligger utanför ${min} till ${max}. Nolläget är det man återställer till, så ett nolläge utanför spannet är ett reglage som inte går att nollställa.`,
