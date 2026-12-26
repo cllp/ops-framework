@@ -139,6 +139,7 @@ function PlatsfilerRitad({ slag: kravtSlag, sprak, kalla, jag, kanLaggaTill, rub
       </div>
       <OpsBibliotek
         inbaddad
+        sparaBilagor={kanLagga}
         tomText={ordet(ORD_OPSPLATSFILER, SLAG[objekt.slag].tom, sprak)}
         kalla={kalla}
         jag={jag}
@@ -153,7 +154,7 @@ function PlatsfilerRitad({ slag: kravtSlag, sprak, kalla, jag, kanLaggaTill, rub
         onLaddaUpp={async (/** @type {any} */ inmatning) => {
           await kalla.laddaUppFil(inmatning);
           // En ny fil leder tillbaka till listan, där den redan syns (källan prenumererar). Byts filen på en befintlig post står detaljen kvar.
-          if (!inmatning?.id) stang();
+          if (!inmatning?.id && !inmatning?.behall) stang();
         }}
         onRadera={async (/** @type {string} */ id) => {
           await kalla.radera(id);
