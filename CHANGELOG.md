@@ -9,6 +9,11 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.358.0
+
+- **Bibliotek, kalenderfil (cllp/lifehub.app#884).** En `.ics` har nu knappen Lägg in i kalendern, när appen ger `handelseImport`. Man ser hur många det gäller och kan välja bort; en händelse som redan finns säger det, och det som inte går att lägga in står kvar med skälet. Tider räknas till svensk tid och upprepningar vecklas ut. Också en export med hundratals gamla serier läses direkt: det som ligger bakåt i tiden räknas inte om. En HEIC i ett mejl sparas inte härifrån, ladda ned den och ladda upp den som vanligt.
+- **Bibliotek, sparat mejl.** Varje bilaga i en `.eml` har Spara, som lägger den i samma mapp genom samma prövning som en vald fil. En filtyp Biblioteket inte tar emot får ett besked. `onLaddaUpp` får `behall: true`, så att mejlet står kvar.
+
 ## 0.357.0
 
 - Alla förvalda texter som var svenska följer nu språket i `OpsSprakProvider` (cllp/lifehub.app#1769): bland annat datumväljarens ”Välj datum” och ”Rensa datum”, händelselistans ”Försenat” och ”Öppna”, filväljaren, menyn, gruppväxlaren, medlemslistan, mottagarväljaren, söket, notiserna, inloggningsgrinden och sidan för den utan medlemskap. En egen text från appen visas exakt som förut, och utan språk är allt på svenska.
