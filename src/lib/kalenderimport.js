@@ -277,7 +277,8 @@ export function tolkaImport(text, { nu = new Date() } = {}) {
       const fran = start.zon ? vagg(ogonblick(v, start.zon), SVENSK) : v;
       rad.datum = datumAv(fran);
       rad.tid = tidAv(fran);
-      rad.omraknad = fran !== v;
+      // UTC är hur kalenderprogrammen skriver vilken tid som helst, så bara en namngiven zon sägs.
+      rad.omraknad = start.zon !== "UTC" && fran !== v;
       if (l > 0 && start.zon) {
         const till = vagg(ogonblick(v, start.zon) + l, SVENSK);
         // Slutar den prick vid midnatt hör den till kvällen, inte till två dagar.

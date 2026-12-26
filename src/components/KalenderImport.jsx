@@ -124,7 +124,7 @@ function Valet({ text, handelseImport, onStang }) {
   const kalender = handelseImport.kalender || o("kalendern");
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <p className="m-0 text-etikett text-ink-muted">{o("antal").replace("{valda}", String(antal)).replace("{alla}", String(handelser.length)).replace("{kalender}", kalender)}</p>
+      {klart !== null && antal === 0 ? null : <p className="m-0 text-etikett text-ink-muted">{o("antal").replace("{valda}", String(antal)).replace("{alla}", String(handelser.length)).replace("{kalender}", kalender)}</p>}
       {klart !== null ? <OpsBanner tone={Object.keys(fel).length ? "warning" : "success"} title={o("klart").replace("{antal}", String(klart))} /> : null}
       {kvar > IMPORT_TAK ? <p className="m-0 text-meta text-ink-muted">{o("tak").replace("{tak}", String(IMPORT_TAK))}</p> : null}
       {fil.utanSlut ? <p className="m-0 text-meta text-ink-muted">{o("utanSlut")}</p> : null}
