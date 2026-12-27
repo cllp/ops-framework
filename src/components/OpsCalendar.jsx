@@ -1518,6 +1518,10 @@ export const VECKONUMMER_NYCKEL = "ops-kalender-veckonummer";
  *   dagarna, eller idag när ingen är vald.
  * @param {() => void} [props.onHanteraKalendrar] Raden "Hantera kalendrar" längst ned i kalenderväljaren (0.37.0, #179 F2):
  *   appen visar `OpsKalendrar`. Utan den ritas ingen rad (till 0.36.0 en rad som sade att den kom i F2).
+ * @param {{ datum: string, begaran?: string }} [props.visaDag] (cllp/lifehub.app#1792) En dag utifrån, för en länk till en händelse: dagen (`YYYY-MM-DD`) blir den enda valda, som efter ett tryck
+ *   på den, dess månad rullas fram så att dagen syns och dagpanelen öppnas. ⛔ EN BEGÄRAN UTFÖRS EN GÅNG: `begaran` (förval `datum`) är dess namn, appen byter den när samma dag ska väljas igen (en ny
+ *   navigering). Omritningar och nya `entries` väljer aldrig tillbaka det personen själv ändrat sedan dess. Är kalendern dold (skalets händelsepanel ligger över) rullas det när den syns. En dag utanför
+ *   fönstret (`monthsBack`, `monthsForward`), eller ett värde som inte är ett datum, gör ingenting.
  * @param {(dayKey: string) => import("./OpsCalendarDagruta.jsx").Dagdekor | undefined} [props.dagdekor] (0.37.0, typad 0.61.0) Per dag
  *   en ton, en ram i lagrets färg och antalen för hörnbrickorna (`borta`, `lager`), som SS lager och tillgänglighet. Rutan ritar
  *   brickorna själv; appen avgör vad som returneras när `tillganglighet` är på.
@@ -1579,6 +1583,7 @@ export function OpsCalendar({
   onOppnaHandelse,
   filterMinne,
   onSynligaManader,
+  visaDag,
   arsvy = true,
   lage = "manad",
   navigeringVidSkroll = false,
@@ -1965,6 +1970,18 @@ export function OpsCalendar({
     requestAnimationFrame(() => rulle.scrollTo({ top: Math.max(0, el.offsetTop - header), behavior: "auto" }));
   }, []);
 
+  /** Rullar till dagens månad och, ligger rutan nedanför rullens kant, så långt till att den syns. Omedelbart: en rullning i efterhand hade kört över dagpanelens egen (telefon, `skuldRullning`). */
+  const rullaTillDag = useCallback((/** @type {string} */ dag) => {
+    const rulle = rulleRef.current;
+    const manad = rulle ? /** @type {HTMLElement | null} */ (rulle.querySelector(`[data-kalender-manad="${dag.slice(0, 7)}"]`)) : null;
+    const ruta = manad ? /** @type {HTMLElement | null} */ (manad.querySelector(`[data-cal-day="${dag}"]`)) : null;
+    if (!rulle || !manad || !ruta) return;
+    const header = huvudRef.current ? huvudRef.current.offsetHeight : 0;
+    rulle.scrollTo({ top: Math.max(0, manad.offsetTop - header), behavior: "auto" });
+    const nedanfor = ruta.getBoundingClientRect().bottom - rulle.getBoundingClientRect().bottom;
+    if (nedanfor > 0) rulle.scrollTo({ top: rulle.scrollTop + nedanfor, behavior: "auto" });
+  }, []);
+
   /*
    * ⛔ ETT HOPP UTAN ANIMERING VID MONTERING, EN GÅNG. Med ett år bakåt ligger innevarande månad långt ner i rullen, och
    * utan hoppet öppnar kalendern på en månad som passerat. `didRef` gör att det inte sker igen när posterna uppdateras.
@@ -1972,6 +1989,7 @@ export function OpsCalendar({
   const didRef = useRef(false);
   // ⛔ MONTERAD MEDAN DOLD (cllp/lifehub.app#583): utan höjd landar hoppet överst, tolv månader bakåt. Då väntar hoppet tills ytan syns.
   const idagVantar = useRef(false);
+  const dagVantar = useRef("");
   useEffect(() => {
     if (didRef.current) return;
     didRef.current = true;
@@ -1995,7 +2013,13 @@ export function OpsCalendar({
     let dold = rulle.clientHeight === 0;
     const obs = new ResizeObserver(() => {
       const nuDold = rulle.clientHeight === 0;
-      if (!nuDold && idagVantar.current) {
+      if (!nuDold && dagVantar.current) {
+        // En begärd dag går före både hoppet till idag och det sparade läget.
+        const dag = dagVantar.current;
+        dagVantar.current = "";
+        idagVantar.current = false;
+        rullaTillDag(dag);
+      } else if (!nuDold && idagVantar.current) {
         idagVantar.current = false;
         toToday();
       } else if (dold && !nuDold && senasteTopp.current > 0 && rulle.scrollTop !== senasteTopp.current) rulle.scrollTop = senasteTopp.current;
@@ -2003,7 +2027,33 @@ export function OpsCalendar({
     });
     obs.observe(rulle);
     return () => obs.disconnect();
-  }, [toToday]);
+  }, [toToday, rullaTillDag]);
+
+  /*
+   * ══ ⛔ EN DAG UTIFRÅN (`visaDag`, cllp/lifehub.app#1792) ═════════════════════════════════════════════════════════════════
+   *
+   * CP 2026-12-27: "Om jag klickar i Gitarr för nybörjare så blir den inte vald i kalendern. Den borde bli vald." Valet var kalenderns eget tillstånd och ingen app kunde sätta det.
+   * ⛔ EFTER HOPPET TILL IDAG (effekten ovan), annars hade det kört över rullningen. ⛔ `gjordBegaran` GÖR DEN TILL EN HÄNDELSE OCH INTE ETT TILLSTÅND: en styrd prop hade valt tillbaka dagen så
+   * fort personen valt en annan.
+   */
+  const gjordBegaran = useRef("");
+  const begartDatum = visaDag?.datum ?? "";
+  const begaran = visaDag ? visaDag.begaran ?? visaDag.datum : "";
+  useEffect(() => {
+    if (!begaran || gjordBegaran.current === begaran) return;
+    gjordBegaran.current = begaran;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(begartDatum)) return;
+    if (arVecka) {
+      setVeckaStart(veckansDagar(begartDatum)[0]);
+      setValda([begartDatum]);
+      return;
+    }
+    const rulle = rulleRef.current;
+    if (!rulle || !rulle.querySelector(`[data-cal-day="${begartDatum}"]`)) return;
+    setValda([begartDatum]);
+    if (rulle.clientHeight === 0 && typeof ResizeObserver === "function") dagVantar.current = begartDatum;
+    else rullaTillDag(begartDatum);
+  }, [begaran, begartDatum, arVecka, rullaTillDag]);
 
   /*
    * ══ ⛔ VILKA MÅNADER SOM SYNS, NÄR RULLNINGEN HAR STANNAT (0.74.0, #284) ══════════════════════════════════════════════
@@ -2103,8 +2153,20 @@ export function OpsCalendar({
   // poster och tillbaka (som rensar urvalet). Veckolägets översikt är inget urval och räknas inte, den har inget att gå tillbaka från.
   const dagSp = String(locale).toLowerCase().startsWith("en") ? "en" : "sv";
   const dagPoster = new Set(days.flatMap((d) => d.entries.map((e) => e.id))).size;
+  // ⛔ EN DOLD KALENDER TAR INTE DEN SMALA RADEN (cllp/lifehub.app#1792). Skalet döljer appens vy medan händelsens panel ligger över, och en dag som väljs där
+  // bakom (`visaDag` vid en länk) registrerade annars sin detalj ovanpå panelens: panelens "Tillbaka" rensade dagen och panelen stod kvar (mätt på 390 px).
+  const kalenderRot = useRef(/** @type {HTMLElement | null} */ (null));
+  const [kalenderDold, setKalenderDold] = useState(false);
+  useLayoutEffect(() => {
+    const las = () => setKalenderDold(Boolean(kalenderRot.current?.closest("[hidden], [inert]")));
+    las();
+    if (typeof MutationObserver !== "function") return undefined;
+    const obs = new MutationObserver(las);
+    obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "inert"] });
+    return () => obs.disconnect();
+  }, []);
   useOpsDetaljlage(
-    panelOppen && !veckoOversikt
+    panelOppen && !veckoOversikt && !kalenderDold
       ? {
           titel: days.length > 1 ? ORD_DAGLAGE.dagar[dagSp].replace("{n}", String(days.length)) : dateText(days[0].dayKey, locale),
           undertitel: dagPoster === 0 ? ORD_DAGLAGE.ingen[dagSp] : dagPoster === 1 ? ORD_DAGLAGE.en[dagSp] : ORD_DAGLAGE.flera[dagSp].replace("{n}", String(dagPoster)),
@@ -2292,7 +2354,7 @@ export function OpsCalendar({
      * under det staplas de UNDER. Panelen är SAMMA nod i båda lägena, bara flexriktningen byts: två renderingar av
      * samma panel hade betytt två ställen att rätta.
      */
-    <section {...hamtaMedDrag} aria-busy={hamtar || undefined} aria-label={ariaLabel} data-ops-kalender="" className="relative flex flex-col lg:flex-row lg:items-start lg:gap-4">
+    <section ref={kalenderRot} {...hamtaMedDrag} aria-busy={hamtar || undefined} aria-label={ariaLabel} data-ops-kalender="" className="relative flex flex-col lg:flex-row lg:items-start lg:gap-4">
       {arsvy ? (
         <div
           ref={arRam}
