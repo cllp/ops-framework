@@ -24,20 +24,34 @@ const BRUS_MS = 0.5;
 /** `tecken` upprepat till ungefär `n` tecken. */
 const upp = (tecken, n) => tecken.repeat(Math.max(1, Math.floor(n / tecken.length)));
 
-/** Tiden för ett anrop i ms: snabba anrop upprepas tills de går att mäta, och det bästa av tre räknas. */
-function matTid(fn) {
-  let basta = Infinity;
-  for (let forsok = 0; forsok < 3; forsok += 1) {
-    let antal = 0;
-    const start = performance.now();
-    let gatt = 0;
-    do {
-      fn();
-      antal += 1;
-      gatt = performance.now() - start;
-    } while (gatt < 10);
-    basta = Math.min(basta, gatt / antal);
-    if (gatt > 400) break;
+/** Så många varv tiderna mäts. Det bästa per längd räknas. */
+const VARV = 5;
+
+/** Tiden för ett anrop i ms, mätt en gång: snabba anrop upprepas tills de går att mäta. */
+function matEnGang(fn) {
+  let antal = 0;
+  const start = performance.now();
+  let gatt = 0;
+  do {
+    fn();
+    antal += 1;
+    gatt = performance.now() - start;
+  } while (gatt < 10);
+  return gatt / antal;
+}
+
+/**
+ * Den bästa tiden för varje anrop. Last på datorn kan bara göra en mätning långsammare, så den minsta är närmast sanningen.
+ * ⛔ VARVEN GÅR ÖVER ALLA LÄNGDER: en tillfällig last ska inte träffa alla mätningar av en och samma längd och förvrida kvoten.
+ */
+function matTider(anrop) {
+  const basta = anrop.map(() => Infinity);
+  for (let varv = 0; varv < VARV; varv += 1) {
+    anrop.forEach((fn, i) => {
+      basta[i] = Math.min(basta[i], matEnGang(fn));
+    });
+    // Ett anrop på över en sekund är redan kvadratiskt, och fler varv säger inget nytt.
+    if (basta.some((t) => t > 1000)) break;
   }
   return basta;
 }
@@ -118,10 +132,12 @@ describe("tolkarnas tid växer linjärt", () => {
   it.each(FALL)(
     "%s",
     (_namn, bygg, kor) => {
-      const tider = LANGDER.map((n) => {
-        const indata = bygg(n);
-        return matTid(() => kor(indata));
-      });
+      const tider = matTider(
+        LANGDER.map((n) => {
+          const indata = bygg(n);
+          return () => kor(indata);
+        }),
+      );
       const kvot = tider[2] / Math.max(tider[0], BRUS_MS);
       const text = LANGDER.map((n, i) => `${n / 1000}k ${tider[i].toFixed(2)} ms`).join(", ");
       if (process.env.VISA_TID) process.stdout.write(`TID\t${_namn}\t${text}\tkvot ${(tider[2] / tider[0]).toFixed(1)}\n`);
