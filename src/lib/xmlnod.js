@@ -28,6 +28,8 @@
 /** Djupare än så läses inte, och dokumentet ger ett nej. */
 export const XML_DJUP_MAX = 256;
 
+import { teckenAvKod } from "./teckenkod.js";
+
 /**
  * @typedef {{ namn: string, ns: string, q: string, varde: string }} Xmlattr
  * @typedef {{ namn: string, ns: string, q: string, attr: Xmlattr[], xmlns: Array<{ q: string, varde: string }>, barn: Array<Xmlnod | string> }} Xmlnod
@@ -45,7 +47,7 @@ export function avkodaXmltext(s) {
   return s.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, (hel, e) => {
     if (e[0] === "#") {
       const kod = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isFinite(kod) && kod > 0 && kod <= 0x10ffff ? String.fromCodePoint(kod) : hel;
+      return teckenAvKod(kod);
     }
     return ENTITETER[e] ?? hel;
   });

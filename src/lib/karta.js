@@ -399,12 +399,17 @@ export function granser(samling) {
 
 /** @param {unknown} koord @param {(x: number, y: number) => void} cb */
 function gaKoordinater(koord, cb) {
-  if (!Array.isArray(koord)) return;
-  if (typeof koord[0] === "number" && typeof koord[1] === "number") {
-    if (Number.isFinite(koord[0]) && Number.isFinite(koord[1])) cb(koord[0], koord[1]);
-    return;
+  // En egen stack, inte rekursion: hur djupt listorna ligger bestäms av filen.
+  const kvar = [koord];
+  while (kvar.length > 0) {
+    const nu = kvar.pop();
+    if (!Array.isArray(nu)) continue;
+    if (typeof nu[0] === "number" && typeof nu[1] === "number") {
+      if (Number.isFinite(nu[0]) && Number.isFinite(nu[1])) cb(nu[0], nu[1]);
+      continue;
+    }
+    for (const del of nu) kvar.push(del);
   }
-  for (const del of koord) gaKoordinater(del, cb);
 }
 
 const GLYF_ORT = ["Noto Sans Regular"];

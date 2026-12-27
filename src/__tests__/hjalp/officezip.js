@@ -113,7 +113,7 @@ const sp = (typ, stycken) => `<p:sp><p:nvSpPr><p:cNvPr id="2" name="x"/><p:cNvSp
 /** @param {string} text @param {number} [lvl] */
 const ap = (text, lvl) => `<a:p>${lvl ? `<a:pPr lvl="${lvl}"/>` : ""}<a:r><a:t>${text}</a:t></a:r></a:p>`;
 
-/** En presentation med tre bilder i en annan ordning än filnamnen: rubrik och punkter, en tabell och ett foto, och en dold bild med anteckningar. @param {{ antal?: number }} [o] */
+/** En presentation med tre bilder i en annan ordning än filnamnen: rubrik och punkter, en tabell och ett foto, och en dold bild med anteckningar. @param {{ antal?: number, ersatt?: Record<string, string> }} [o] `ersatt` byter ut delar */
 export function pptxFil(o = {}) {
   const fler = Array.from({ length: o.antal ?? 0 }, (_, i) => i + 4);
   return zipAv({
@@ -136,5 +136,6 @@ export function pptxFil(o = {}) {
     "ppt/slides/slide2.xml": sld(sp("title", [ap("Reserv")]) + `<p:grpSp>${sp("", [ap("I en grupp")])}</p:grpSp>`, ' show="0"'),
     "ppt/slides/_rels/slide2.xml.rels": rels([["rId1", `${R}/notesSlide`, "../notesSlides/notesSlide1.xml"]]),
     "ppt/notesSlides/notesSlide1.xml": `<p:notes xmlns:p="${P}" xmlns:a="${A}"><p:cSld><p:spTree>${sp("sldImg", [])}${sp("body", [ap("Säg detta högt")])}</p:spTree></p:cSld></p:notes>`,
+    ...o.ersatt,
   });
 }

@@ -129,18 +129,30 @@ function tillSamling(varde) {
 /**
  * Ett objekt blir en eller flera features. GeometryCollection delas, och en geometri som inte är punkt, linje eller yta släpps.
  *
- * @param {any} feature
+ * ⛔ EN EGEN STACK, INTE REKURSION: en fil med hundratusen geometrisamlingar inuti varandra tömde anropsstacken och kastade (cllp/lifehub.app#884).
+ *
+ * @param {any} forsta
  * @returns {KartaFeature[]}
  */
-function dela(feature) {
-  if (!feature || feature.type !== "Feature" || !feature.geometry) return [];
-  const geometri = feature.geometry;
-  const egenskaper = egenskaperAv(feature);
-  if (geometri.type === "GeometryCollection" && Array.isArray(geometri.geometries)) {
-    return geometri.geometries.flatMap((/** @type {any} */ g) => dela({ type: "Feature", geometry: g, properties: egenskaper, id: feature.id }));
+function dela(forsta) {
+  /** @type {KartaFeature[]} */
+  const ut = [];
+  /** @type {any[]} */
+  const kvar = [forsta];
+  while (kvar.length > 0) {
+    const feature = kvar.pop();
+    if (!feature || feature.type !== "Feature" || !feature.geometry) continue;
+    const geometri = feature.geometry;
+    const egenskaper = egenskaperAv(feature);
+    if (geometri.type === "GeometryCollection" && Array.isArray(geometri.geometries)) {
+      // Baklänges på stacken, så att delarna kommer ut i filens ordning.
+      for (let i = geometri.geometries.length - 1; i >= 0; i -= 1) kvar.push({ type: "Feature", geometry: geometri.geometries[i], properties: egenskaper, id: feature.id });
+      continue;
+    }
+    if (!KANDA.has(geometri.type) || !Array.isArray(geometri.coordinates)) continue;
+    ut.push({ type: "Feature", id: feature.id, geometry: geometri, properties: egenskaper });
   }
-  if (!KANDA.has(geometri.type) || !Array.isArray(geometri.coordinates)) return [];
-  return [{ type: "Feature", id: feature.id, geometry: geometri, properties: egenskaper }];
+  return ut;
 }
 
 /**

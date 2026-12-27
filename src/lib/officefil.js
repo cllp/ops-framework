@@ -219,6 +219,8 @@ export function excelDatum(serie, system1904 = false) {
   const sekunder = Math.round((serie - dagar) * 86400);
   const bas = system1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
   const d = new Date(bas + dagar * 86400000 + sekunder * 1000);
+  // Ett tal bortom det sista datum som går att uttrycka visas som talet.
+  if (Number.isNaN(d.getTime())) return String(serie);
   const datum = `${d.getUTCFullYear()}-${tva(d.getUTCMonth() + 1)}-${tva(d.getUTCDate())}`;
   const tid = `${tva(d.getUTCHours())}:${tva(d.getUTCMinutes())}${d.getUTCSeconds() ? `:${tva(d.getUTCSeconds())}` : ""}`;
   if (dagar === 0 && !system1904 && sekunder > 0) return tid;
@@ -496,7 +498,9 @@ function styckeText(p) {
  * @returns {Officetabell}
  */
 function lasTabell(rader) {
-  const bredast = Math.max(0, ...rader.map((r) => r.length));
+  // ⛔ En slinga, inte `Math.max(...)`: en tabell med hundratusentals rader hade gett fler argument än motorn tar (cllp/lifehub.app#884).
+  let bredast = 0;
+  for (const r of rader) if (r.length > bredast) bredast = r.length;
   const bredd = Math.min(bredast, OFFICE_TABELL_KOLUMNER_MAX);
   const visade = rader.slice(0, OFFICE_TABELL_RADER_MAX).map((r) => Array.from({ length: bredd }, (_, i) => r[i] ?? ""));
   return { rader: visade, avkortad: rader.length > visade.length || bredast > bredd };
@@ -554,7 +558,9 @@ function lasBild(sld, nummer) {
   while (kvar.length > 0) {
     const f = /** @type {import("./xmlnod.js").Xmlnod} */ (kvar.pop());
     if (f.namn === "grpSp") {
-      kvar.push(...xmlBarn(f).reverse());
+      // Ett i taget: en grupp med hundratusentals former ryms inte som argument till ett anrop.
+      const barn = xmlBarn(f);
+      for (let k = barn.length - 1; k >= 0; k -= 1) kvar.push(barn[k]);
     } else if (f.namn === "pic") {
       bild.bilder += 1;
     } else if (f.namn === "graphicFrame") {

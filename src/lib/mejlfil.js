@@ -21,6 +21,7 @@
 export const MEJL_DJUP = 8;
 
 import { nastaTraff } from "./linjart.js";
+import { teckenAvKod } from "./teckenkod.js";
 
 // Typen står i `filtyper.js`, så att Bibliotekets startfil inte drar in tolken (0.270.0).
 export { MEJLFIL_MIME } from "./filtyper.js";
@@ -162,7 +163,7 @@ export function htmlSomText(html) {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#(\d+);/g, (_, n) => teckenAvKod(Number(n)))
     .replace(/&amp;/g, "&")
     // ⛔ Bara från början av en rad blanksteg: utan bakåtblicken provades varje tecken i en lång rad utan radbrytning.
     .replace(/(?<![ \t])[ \t]+\n/g, "\n")
