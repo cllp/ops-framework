@@ -1,0 +1,2 @@
+- En trasig eller fientlig fil kan inte längre låsa fliken: tolkarna för XML, mejl, Office-talformat, markdown, GitHub-dokument och kalenderimport tar tid i proportion till filens längd. Resultatet för riktiga filer är detsamma (cllp/lifehub.app#884).
+- `ops-framework/node` exporterar `officefilSort`, `arZipfil`, `arMejlfil` och `arXmlfil`, så att appens API kan välja tolk på samma sätt som Biblioteket.

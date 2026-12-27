@@ -34,6 +34,8 @@ const APPENS_NAMN = [
   "mimeForFil", "mimeUrFilnamn", "GEOJSON_MIME",
   // (cllp/ops-framework#772) Tavlan och taggarna på servern: samma funktioner som vyn, så att lifehub.app kan ta bort `functions/ramverkskopior.js`.
   "ordnaEfter", "normaliseraTaggar",
+  // (cllp/lifehub.app#884) Vilken tolk en fil ska till, för appens API.
+  "officefilSort", "arZipfil", "arMejlfil", "arXmlfil",
 ];
 
 /**
