@@ -55,6 +55,8 @@ export { STANDARDKALENDER_ID, STANDARDKALENDER_NAMN, standardGruppkalender } fro
  */
 export { createHandelsefilerService, createPlatsfilerService } from "./handelsefiler.js";
 export { arDelbar } from "../lib/bibliotek.js";
+// (cllp/lifehub.app#884) Vilken tolk en fil ska till, samma frågor som Biblioteket ställer, så att appens API inte bär en egen lista.
+export { officefilSort, arZipfil, arMejlfil, arXmlfil } from "../lib/bibliotek.js";
 // ⛔ FILENS TYP HAR ETT HEM ÄVEN PÅ SERVERN (cllp/ops-framework#596): appens API (`filer/ny` i lifehub.app `functions/apifiler.js`) tar emot en fil med den typ anroparen säger,
 // och en `.geojson` som sägs vara `application/json` blev då ingen karta. Samma `mimeForFil` som Ny fil i Biblioteket, så att webben och API:t inte kan svara olika om samma fil.
 export { GEOJSON_MIME, mimeForFil, mimeUrFilnamn } from "../lib/bibliotek.js";

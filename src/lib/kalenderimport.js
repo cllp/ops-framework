@@ -301,7 +301,10 @@ export function tolkaImport(text, { nu = new Date() } = {}) {
   const perUid = new Map();
   for (const e of rader) {
     const uid = t(e, "UID") || `-${summa([t(e, "SUMMARY"), ett(e, "DTSTART")?.varde, ett(e, "RECURRENCE-ID")?.varde].join("|"))}`;
-    perUid.set(uid, [...(perUid.get(uid) ?? []), e]);
+    // Lägg till i listan, kopiera den inte: tusentals händelser med samma UID gav annars kvadratisk tid.
+    const lista = perUid.get(uid);
+    if (lista) lista.push(e);
+    else perUid.set(uid, [e]);
   }
 
   for (const [uid, grupp] of perUid) {

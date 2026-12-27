@@ -20,6 +20,9 @@
 /** Hur djupt nästlade delar läses. Ett mejl med fler nivåer är trasigt eller fientligt. */
 export const MEJL_DJUP = 8;
 
+import { nastaTraff } from "./linjart.js";
+import { teckenAvKod } from "./teckenkod.js";
+
 // Typen står i `filtyper.js`, så att Bibliotekets startfil inte drar in tolken (0.270.0).
 export { MEJLFIL_MIME } from "./filtyper.js";
 
@@ -122,21 +125,48 @@ function parametrar(v) {
   return { varde: forsta.trim().toLowerCase(), p };
 }
 
+/**
+ * `<script>`, `<style>` och `<head>` med sitt innehåll borttagna. Sluttaggen söks en gång per namn: utan det läste varje oavslutad starttagg
+ * till slutet av filen (cllp/lifehub.app#884).
+ * @param {string} s
+ */
+function utanBlock(s) {
+  const start = /<(script|style|head)/gi;
+  /** @type {Record<string, (fran: number) => number>} */
+  const slut = { script: nastaTraff(s, /<\/script>/gi), style: nastaTraff(s, /<\/style>/gi), head: nastaTraff(s, /<\/head>/gi) };
+  let ut = "";
+  let sist = 0;
+  for (let m = start.exec(s); m; m = start.exec(s)) {
+    const k = slut[m[1].toLowerCase()](start.lastIndex);
+    if (k < 0) continue;
+    ut += s.slice(sist, m.index);
+    sist = k + m[1].length + 3;
+    start.lastIndex = sist;
+  }
+  return ut + s.slice(sist);
+}
+
+/** Taggarna borttagna. ⛔ Bara fram till det sista `>`: efter det finns ingen tagg, och varje `<` där hade läst till slutet. @param {string} s */
+function utanTaggar(s) {
+  const slut = s.lastIndexOf(">") + 1;
+  return s.slice(0, slut).replace(/<[^>]+>/g, "") + s.slice(slut);
+}
+
 /** HTML som text, utan att något i den laddas eller körs. @param {string} html */
 export function htmlSomText(html) {
-  return String(html ?? "")
-    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, "")
+  const text = utanBlock(String(html ?? ""))
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|tr|li|h[1-6])>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<\/(p|div|tr|li|h[1-6])>/gi, "\n");
+  return utanTaggar(text)
     .replace(/&nbsp;/g, " ")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#(\d+);/g, (_, n) => teckenAvKod(Number(n)))
     .replace(/&amp;/g, "&")
-    .replace(/[ \t]+\n/g, "\n")
+    // ⛔ Bara från början av en rad blanksteg: utan bakåtblicken provades varje tecken i en lång rad utan radbrytning.
+    .replace(/(?<![ \t])[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

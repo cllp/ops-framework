@@ -21,8 +21,9 @@
  * ⛔ INGEN `..`, INGET TOMT SEGMENT. Sökvägen avkodas med `decodeURIComponent` per segment, och en felaktig avkodning (`%E0%A4%A`) ger `null` i stället för en halv sökväg. Ett avkodat segment
  * som är `.`, `..`, innehåller `/`, `\` eller ett styrtecken ger `null`: `%2e%2e` är samma sak som `..`. Query och fragment (`?plain=1`, `#L10`) ignoreras.
  *
- * Filen importerar ingenting: den delas av klienten och nodsidan (appens läsare).
+ * Filen importerar bara ren logik (`linjart.js`): den delas av klienten och nodsidan (appens läsare).
  */
+import { klammerSokare } from "./linjart.js";
 
 /**
  * Filtyperna en GitHub-post kan ha, ur ändelsen. `svg` är `annat` med avsikt: en SVG kan bära skript, och en bild ritas som `<img>` utan skydd mot det.
@@ -132,7 +133,40 @@ export function githubDokumentUrl({ agare, repo, ref, sokvag }) {
  * @returns {string}
  */
 export function githubMarkdown(text) {
-  return String(text)
-    .replace(/!\[([^\]\n]*)\]\(([^)\s]*)[^)\n]*\)/g, (_h, alt) => (alt.trim() === "" ? "bild" : alt))
-    .replace(/\[([^\]\n]+)\]\(([^)\s]*)[^)\n]*\)/g, (hel, rubrik, mal) => (/^(https?:|mailto:|#)/i.test(mal) ? hel : rubrik));
+  const utanBilder = ersattKlamrade(String(text), GITHUB_BILD, 1, (m) => (m[1].trim() === "" ? "bild" : m[1]));
+  return ersattKlamrade(utanBilder, GITHUB_LANK, 0, (m) => (/^(https?:|mailto:|#)/i.test(m[2]) ? m[0] : m[1]));
+}
+
+// ⛔ `(?![^)\s])` HÅLLER ADRESSEN HEL. Utan den delade uttrycket adressen mellan grupp 2 och resten på alla sätt när `)` saknades.
+const GITHUB_BILD = /!\[([^\]\n]*)\]\(([^)\s]*)(?![^)\s])[^)\n]*\)/y;
+const GITHUB_LANK = /\[([^\]\n]+)\]\(([^)\s]*)(?![^)\s])[^)\n]*\)/y;
+
+/**
+ * Som `text.replace` med ett globalt uttryck för en bild eller länk, men uttrycket provas bara där en hel `[...](...)` finns (`klammerSokare`).
+ * @param {string} s
+ * @param {RegExp} monster med flaggan `y`
+ * @param {0 | 1} fore tecken före `[` som hör till träffen (`!`)
+ * @param {(m: RegExpExecArray) => string} ersatt
+ */
+function ersattKlamrade(s, monster, fore, ersatt) {
+  const nasta = klammerSokare(s, /[)\n]/g, 0);
+  let ut = "";
+  let sist = 0;
+  let p = nasta(0);
+  while (p >= 0) {
+    const start = p - fore;
+    let m = null;
+    if (start >= sist) {
+      monster.lastIndex = start;
+      m = monster.exec(s);
+    }
+    if (!m) {
+      p = nasta(p + 1);
+      continue;
+    }
+    ut += s.slice(sist, start) + ersatt(m);
+    sist = monster.lastIndex;
+    p = nasta(sist);
+  }
+  return ut + s.slice(sist);
 }

@@ -71,7 +71,10 @@ function quotedPrintable(v) {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(byte));
   } catch {
-    return String.fromCharCode(...byte);
+    // Latin-1, byte för byte. ⛔ I bitar: alla på en gång blir fler argument än motorn tar (cllp/lifehub.app#884).
+    let ut = "";
+    for (let i = 0; i < byte.length; i += 0x8000) ut += String.fromCharCode(...byte.slice(i, i + 0x8000));
+    return ut;
   }
 }
 
