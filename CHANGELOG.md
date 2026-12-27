@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.360.0
+
+- `OpsCalendar` har propen `visaDag={{ datum, begaran }}`: en länk till en händelse kan välja dagen. Dagen väljs som efter ett tryck, dess månad rullas fram och dagens poster visas. Begäran utförs en gång, så det personen väljer sedan står kvar (cllp/lifehub.app#1792).
+
 ## 0.359.0
 
 - På telefonen går samtalets färg ända ned till kanten. Den mörka randen under skrivfältet är borta (cllp/lifehub.app#1783).
