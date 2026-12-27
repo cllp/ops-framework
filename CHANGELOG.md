@@ -9,6 +9,14 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.359.0
+
+- På telefonen går samtalets färg ända ned till kanten. Den mörka randen under skrivfältet är borta (cllp/lifehub.app#1783).
+
+- En trasig eller fientlig fil kan inte längre låsa fliken: tolkarna för XML, mejl, Office-talformat, markdown, GitHub-dokument och kalenderimport tar tid i proportion till filens längd. Ett långt meddelande i chatten eller i ett ärende kan inte heller längre frysa sidan. Resultatet för riktiga filer är detsamma (cllp/lifehub.app#884).
+- En trasig fil ger ett nej eller ett ersättningstecken och inget kast: en ogiltig teckenreferens i ett mejl eller i XML blir U+FFFD, och mycket stora tabeller, djupt nästlad GeoJSON och för stora Excel-datum går att öppna (cllp/lifehub.app#884).
+- `ops-framework/node` exporterar `officefilSort`, `arZipfil`, `arMejlfil` och `arXmlfil`, så att appens API kan välja tolk på samma sätt som Biblioteket.
+
 ## 0.358.0
 
 - **Bibliotek, kalenderfil (cllp/lifehub.app#884).** En `.ics` har nu knappen Lägg in i kalendern, när appen ger `handelseImport`. Man ser hur många det gäller och kan välja bort; en händelse som redan finns säger det, och det som inte går att lägga in står kvar med skälet. Tider räknas till svensk tid och upprepningar vecklas ut. Också en export med hundratals gamla serier läses direkt: det som ligger bakåt i tiden räknas inte om. En HEIC i ett mejl sparas inte härifrån, ladda ned den och ladda upp den som vanligt.
