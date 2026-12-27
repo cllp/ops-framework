@@ -46,6 +46,7 @@
  */
 
 import { arRelativAppadress } from "./applank.js";
+import { klammerSokare } from "./linjart.js";
 
 /**
  * ⛔ TECKEN SOM AVSLUTAR EN MENING TILLHÖR MENINGEN, INTE ADRESSEN.
@@ -53,7 +54,8 @@ import { arRelativAppadress } from "./applank.js";
  * och semikolon FÅR förekomma inuti en URL men aldrig sist, så att klippa dem
  * i slutet kan inte göra en giltig adress ogiltig.
  */
-const CLOSE = /[.,;:!?)\]]+$/;
+// ⛔ Bakåtblicken: sökningen börjar bara i början av en rad skiljetecken, inte i varje tecken av den (cllp/lifehub.app#884).
+const CLOSE = /(?<![.,;:!?)\]])[.,;:!?)\]]+$/;
 
 /**
  * `image` (cllp/lifehub.app#696): `value` är alt-texten, kanske tom, och `namn` filnamnet i postens mapp, alltid ett säkert segment.
@@ -80,6 +82,50 @@ const CLOSE = /[.,;:!?)\]]+$/;
 // träffa, och grupperna för de andra står kvar där de stod. Alt-texten får vara tom (`![](namn)` är vad knappen skriver).
 const INLINE =
   /`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|(https?:\/\/[^\s<>"'`]+)|(?<![*\p{L}\p{N}])\*(?![\s*])([^*\n]*[^\s*])\*(?![*\p{L}\p{N}])|(?<![\p{L}\p{N}_])_(?![\s_])([^_\n]*[^\s_])_(?![\p{L}\p{N}_])|!\[([^\]\n]*)\]\(([^)\s]+)\)/gu;
+
+/*
+ * ⛔ LÄNKEN OCH BILDEN SÖKS FÖR SIG (cllp/lifehub.app#884). Tusentals `[` utan slut gjorde att varje försök läste till radens slut.
+ * `INLINE_ANDRA` är samma uttryck med länken och bilden avslagna (`(?!)`, så att gruppernas nummer står kvar), och `INLINE_HAR` provar hela
+ * uttrycket på precis den plats där `klammerSokare` funnit en hel `[...](...)`.
+ */
+const INLINE_ANDRA = /`([^`\n]+)`|(?!)\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|(https?:\/\/[^\s<>"'`]+)|(?<![*\p{L}\p{N}])\*(?![\s*])([^*\n]*[^\s*])\*(?![*\p{L}\p{N}])|(?<![\p{L}\p{N}_])_(?![\s_])([^_\n]*[^\s_])_(?![\p{L}\p{N}_])|(?!)!\[([^\]\n]*)\]\(([^)\s]+)\)/gu;
+const INLINE_HAR = new RegExp(INLINE.source, "yu");
+
+/**
+ * Samma träffar, i samma ordning, som `INLINE.exec` hade gett från `fran`. ⛔ `fran` FÅR ALDRIG MINSKA mellan anropen.
+ * @param {string} row
+ * @returns {(fran: number) => RegExpExecArray | null}
+ */
+function inlineSokare(row) {
+  const klammer = klammerSokare(row, /[)\s]/g, 1);
+  /** @param {number} i */
+  const har = (i) => {
+    INLINE_HAR.lastIndex = i;
+    return INLINE_HAR.exec(row);
+  };
+  /** @type {RegExpExecArray | null | undefined} */
+  let andra;
+  /** @type {RegExpExecArray | null | undefined} */
+  let klamrad;
+  return (fran) => {
+    if (andra === undefined || (andra && andra.index < fran)) {
+      INLINE_ANDRA.lastIndex = fran;
+      andra = INLINE_ANDRA.exec(row);
+    }
+    if (klamrad === undefined || (klamrad && klamrad.index < fran)) {
+      klamrad = null;
+      let p = klammer(fran);
+      while (p >= 0) {
+        // ⛔ Sökaren frågas bara vidare när platsen inte gav något: en fråga för mycket hade flyttat dess läge förbi nästa länk.
+        klamrad = (p > fran && row[p - 1] === "!" ? har(p - 1) : null) ?? har(p);
+        if (klamrad) break;
+        p = klammer(p + 1);
+      }
+    }
+    if (andra && klamrad) return andra.index < klamrad.index ? andra : klamrad;
+    return andra ?? klamrad;
+  };
+}
 
 /**
  * Är namnet ett filnamn som får stå i en bild i en anteckning (cllp/lifehub.app#696)? Bara ett segment: A till Z, a till z, 0 till 9,
@@ -199,10 +245,12 @@ function delaMedPlats(row, bilder = false) {
   /** @type {Array<Bit & { fran?: number, till?: number }>} */
   const out = [];
   let last = 0;
-  INLINE.lastIndex = 0;
+  const sok = inlineSokare(row);
+  let fran = 0;
 
-  for (let m = INLINE.exec(row); m; m = INLINE.exec(row)) {
+  for (let m = sok(0); m; m = sok(fran)) {
     const start = m.index;
+    fran = start + m[0].length;
     /** @type {(Bit & { fran?: number, till?: number }) | null} */
     let piece = null;
 
@@ -211,7 +259,7 @@ function delaMedPlats(row, bilder = false) {
       // så att resten blir exakt det den var före bilderna: en länk om adressen är http eller https, annars sin råa text.
       if (bilder && sakertBildnamn(m[9])) piece = { kind: "image", value: m[8], namn: m[9] };
       else {
-        INLINE.lastIndex = start + 1;
+        fran = start + 1;
         continue;
       }
     } else if (m[1] !== undefined) piece = { kind: "code", value: m[1] };
@@ -230,7 +278,7 @@ function delaMedPlats(row, bilder = false) {
       if (start > last) out.push({ kind: "text", value: row.slice(last, start) });
       out.push(lank);
       last = start + url.length;
-      INLINE.lastIndex = last;
+      fran = last;
       continue;
     }
 
@@ -280,7 +328,7 @@ export function utanLankar(text, adresser) {
   const bort = new Set(adresser);
   const kalla = typeof text === "string" ? text : "";
   if (bort.size === 0) return kalla;
-  return kalla
+  const stadad = kalla
     .split(/\r?\n/)
     .map((rad) => {
       let ut = "";
@@ -297,7 +345,10 @@ export function utanLankar(text, adresser) {
     .filter((rad) => rad !== null)
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
-    .replace(/^\s*\n|\n\s*$/g, "");
+    .replace(/^\s*\n/, "");
+  // Tomma rader sist tas bort. ⛔ Utan uttryck: `\n\s*$` provades från varje radbrytning i en lång följd blanksteg.
+  const slut = stadad.indexOf("\n", stadad.trimEnd().length);
+  return slut < 0 ? stadad : stadad.slice(0, slut);
 }
 
 /** @param {string} row @returns {string[]} */
@@ -344,6 +395,9 @@ export function splitMarkdown(text, val = {}) {
   const block = [];
   /** @type {string[]} */
   let paragraph = [];
+  // ⛔ En punkt med fortsättningsrader delas EN gång, när hela texten är läst: att dela om den för varje rad var kvadratiskt (cllp/lifehub.app#884).
+  /** @type {Map<ListEntry, string[]>} */
+  const fortsatta = new Map();
   /**
    * Den listpunkt som en följande rad fortsätter, med sin råa text (cllp/lifehub.app, CP 2026-11-13: "5 punkter i readme alla fick en 1:a").
    * ⛔ En punkt som radbryts i filen fortsätter på nästa rad, som i GitHub och CommonMark. Förut blev fortsättningen ett stycke, stycket
@@ -453,8 +507,9 @@ export function splitMarkdown(text, val = {}) {
     // ⛔ Fortsättningen av en punkt: raden direkt efter, utan tom rad emellan. I chatten bara en indragen rad, eftersom chattens rader
     // är det som skrevs (en rad under en punkt är där oftast en ny mening, inte en radbruten punkt).
     if (punkt && !/^\s*>/.test(row) && (!chatt || /^\s/.test(row))) {
-      punkt.raw = `${punkt.raw} ${row.trim()}`;
-      punkt.entry.inline = inl(punkt.raw);
+      const delar = fortsatta.get(punkt.entry);
+      if (delar) delar.push(row.trim());
+      else fortsatta.set(punkt.entry, [punkt.raw, row.trim()]);
       continue;
     }
 
@@ -483,6 +538,7 @@ export function splitMarkdown(text, val = {}) {
   }
 
   closeParagraph();
+  for (const [entry, delar] of fortsatta) entry.inline = inl(delar.join(" "));
   return block;
 }
 
