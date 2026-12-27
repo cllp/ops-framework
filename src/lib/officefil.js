@@ -197,7 +197,11 @@ const DATUMFORMAT = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
  * @param {string} kod
  */
 export function arDatumformat(kod) {
-  const ren = kod.replace(/"[^"]*"/g, "").replace(/\[(?!h\]|hh\]|m\]|mm\]|s\]|ss\])[^\]]*\]/gi, "").replace(/\\./g, "").replace(/_./g, "");
+  const utanCitat = kod.replace(/"[^"]*"/g, "");
+  // ⛔ Hakparenteserna tas bort fram till det sista `]`: efter det stängs ingen, och varje `[` där hade läst till slutet (cllp/lifehub.app#884).
+  const slut = utanCitat.lastIndexOf("]") + 1;
+  const utanFarg = utanCitat.slice(0, slut).replace(/\[(?!h\]|hh\]|m\]|mm\]|s\]|ss\])[^\]]*\]/gi, "") + utanCitat.slice(slut);
+  const ren = utanFarg.replace(/\\./g, "").replace(/_./g, "");
   return /[dmyhs]/i.test(ren) && !/^general$/i.test(ren.trim());
 }
 
@@ -275,10 +279,14 @@ export async function tolkaXlsx(bytes) {
         /** @type {Map<number, string>} */
         const egna = new Map();
         for (const f of xmlBarn(xmlForsta(st, "numFmts"), "numFmt")) egna.set(Number(xmlAttr(f, "numFmtId")), xmlAttr(f, "formatCode") ?? "");
+        // ⛔ Varje formatkod prövas en gång, inte en gång per cellformat som pekar på den: annars blir det antalet gånger längden.
+        /** @type {Map<string, boolean>} */
+        const provade = new Map();
+        const arDatum = (/** @type {string} */ kod) => provade.get(kod) ?? provade.set(kod, arDatumformat(kod)).get(kod) === true;
         styles.datum = xmlBarn(xmlForsta(st, "cellXfs"), "xf").map((xf) => {
           const id = Number(xmlAttr(xf, "numFmtId") ?? 0);
           const kod = egna.get(id);
-          return kod !== undefined ? arDatumformat(kod) : DATUMFORMAT.has(id);
+          return kod !== undefined ? arDatum(kod) : DATUMFORMAT.has(id);
         });
       }
     }
