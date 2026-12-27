@@ -1551,6 +1551,10 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
         aria-label={nyttLage ? t.nytt : vald ? rubrikFor(vald) : t.valjSamtal}
         className={cx("min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden bg-surface md:flex md:rounded-xl", hoger ? "flex" : "hidden")}
       >
+        {/* ⛔ SAMTALETS FÄRG GÅR ÄNDA NED PÅ TELEFONEN (cllp/lifehub.app#1783, CP 2026-12-27: "Kan man få bort den mörka randen längst ner?"). Skalet
+            lämnar `--safe-bottom` fri under sidan, och där syntes dess bakgrund som en mörk rand under skrivfältet. Bara i den gemensamma ramen,
+            där ett öppet samtal tar bort bottenraden: med bottenraden kvar är ytan radens. */}
+        {gemensamRam && hoger ? <div aria-hidden="true" data-samtalskant="" className="pointer-events-none fixed inset-x-0 bottom-0 h-(--safe-bottom) bg-surface md:hidden" /> : null}
         {hoger && !(vald && tradId) && !iAmne && !detaljSamtal && !detaljLista ? (
           /* Telefon: en rad "‹ Tillbaka" överst, som SS (`ChatInboxPanel.jsx:880-892`). Läget "nytt" har samma rad.
              ⛔ INTE I EN TRÅD (0.68.0): tråden har sin egen rad tillbaka till gruppchatten, och två rader tillbaka ovanför
