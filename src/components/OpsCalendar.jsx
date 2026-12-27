@@ -2153,8 +2153,20 @@ export function OpsCalendar({
   // poster och tillbaka (som rensar urvalet). Veckolägets översikt är inget urval och räknas inte, den har inget att gå tillbaka från.
   const dagSp = String(locale).toLowerCase().startsWith("en") ? "en" : "sv";
   const dagPoster = new Set(days.flatMap((d) => d.entries.map((e) => e.id))).size;
+  // ⛔ EN DOLD KALENDER TAR INTE DEN SMALA RADEN (cllp/lifehub.app#1792). Skalet döljer appens vy medan händelsens panel ligger över, och en dag som väljs där
+  // bakom (`visaDag` vid en länk) registrerade annars sin detalj ovanpå panelens: panelens "Tillbaka" rensade dagen och panelen stod kvar (mätt på 390 px).
+  const kalenderRot = useRef(/** @type {HTMLElement | null} */ (null));
+  const [kalenderDold, setKalenderDold] = useState(false);
+  useLayoutEffect(() => {
+    const las = () => setKalenderDold(Boolean(kalenderRot.current?.closest("[hidden], [inert]")));
+    las();
+    if (typeof MutationObserver !== "function") return undefined;
+    const obs = new MutationObserver(las);
+    obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden", "inert"] });
+    return () => obs.disconnect();
+  }, []);
   useOpsDetaljlage(
-    panelOppen && !veckoOversikt
+    panelOppen && !veckoOversikt && !kalenderDold
       ? {
           titel: days.length > 1 ? ORD_DAGLAGE.dagar[dagSp].replace("{n}", String(days.length)) : dateText(days[0].dayKey, locale),
           undertitel: dagPoster === 0 ? ORD_DAGLAGE.ingen[dagSp] : dagPoster === 1 ? ORD_DAGLAGE.en[dagSp] : ORD_DAGLAGE.flera[dagSp].replace("{n}", String(dagPoster)),
@@ -2342,7 +2354,7 @@ export function OpsCalendar({
      * under det staplas de UNDER. Panelen är SAMMA nod i båda lägena, bara flexriktningen byts: två renderingar av
      * samma panel hade betytt två ställen att rätta.
      */
-    <section {...hamtaMedDrag} aria-busy={hamtar || undefined} aria-label={ariaLabel} data-ops-kalender="" className="relative flex flex-col lg:flex-row lg:items-start lg:gap-4">
+    <section ref={kalenderRot} {...hamtaMedDrag} aria-busy={hamtar || undefined} aria-label={ariaLabel} data-ops-kalender="" className="relative flex flex-col lg:flex-row lg:items-start lg:gap-4">
       {arsvy ? (
         <div
           ref={arRam}

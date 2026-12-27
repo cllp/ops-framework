@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render } from "@testing-library/react";
 import { OpsCalendar } from "../components/OpsCalendar.jsx";
+import { OpsDetaljlageKontext } from "../components/detaljlage.js";
 
 /**
  * cllp/lifehub.app#1792: en dag utifrån (`visaDag`), för en länk till en händelse.
@@ -105,5 +106,21 @@ describe("⛔ visaDag (lifehub.app#1792)", () => {
   it("veckoläget byter vecka och väljer dagen", () => {
     const { container } = render(kalender({ lage: "vecka", visaDag: { datum: "2027-03-10", begaran: "n1" } }));
     expect(valda(container)).toEqual(["2027-03-10"]);
+  });
+});
+
+describe("⛔ en dold kalender tar inte den smala raden på telefon (lifehub.app#1792)", () => {
+  it("registrerar ingen detalj medan den är dold, och registrerar när den syns", async () => {
+    const registrera = vi.fn(() => () => {});
+    const i = (dold) => (
+      <OpsDetaljlageKontext.Provider value={{ smal: true, registrera }}>
+        <div hidden={dold}>{kalender({ visaDag: { datum: "2026-12-29", begaran: "n1" } })}</div>
+      </OpsDetaljlageKontext.Provider>
+    );
+    const { container, rerender } = render(i(true));
+    expect(valda(container)).toEqual(["2026-12-29"]);
+    expect(registrera).not.toHaveBeenCalled();
+    await act(async () => rerender(i(false)));
+    expect(registrera).toHaveBeenCalledTimes(1);
   });
 });
