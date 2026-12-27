@@ -57,7 +57,13 @@ const delaNamn = (qnamn) => {
   return k < 0 ? { prefix: "", lokal: qnamn } : { prefix: qnamn.slice(0, k), lokal: qnamn.slice(k + 1) };
 };
 
-const ATTR = /([^\s=/>]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
+/*
+ * ⛔ ETT ATTRIBUT LÄSES I TVÅ STEG: namnet, och sedan `=` och värdet precis efter det. Ett enda uttryck med båda provades från varje tecken i ett
+ * långt namn utan `=`, och tiden växte med kvadraten på längden (cllp/lifehub.app#884). Misslyckas steg två vid namnets början, misslyckas det
+ * också längre in i samma namn, så nästa försök börjar efter det.
+ */
+const ATTRNAMN = /[^\s=/>]+/g;
+const ATTRVARDE = /\s*=\s*(?:"([^"]*)"|'([^']*)')/y;
 
 /**
  * Ett XML-dokument som träd, eller ett nej.
@@ -67,8 +73,12 @@ const ATTR = /([^\s=/>]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
 export function lasXml(text) {
   /** @type {Xmlnod} */
   const dokument = { namn: "", ns: "", q: "", attr: [], xmlns: [], barn: [] };
-  /** @type {Array<{ nod: Xmlnod, qnamn: string, ns: Map<string, string> }>} */
-  const stack = [{ nod: dokument, qnamn: "", ns: new Map([["xml", "http://www.w3.org/XML/1998/namespace"]]) }];
+  // ⛔ NAMNRYMDERNA ÄRVS GENOM PROTOTYPKEDJAN, inte genom en kopia per element: tusentals deklarationer i roten gånger tusentals element var
+  // kvadratiskt (cllp/lifehub.app#884). Utan prototyp i botten, så att inget prefix krockar med ett ärvt namn som `constructor`.
+  /** @type {Record<string, string>} */
+  const grundNs = Object.assign(Object.create(null), { xml: "http://www.w3.org/XML/1998/namespace" });
+  /** @type {Array<{ nod: Xmlnod, qnamn: string, ns: Record<string, string> }>} */
+  const stack = [{ nod: dokument, qnamn: "", ns: grundNs }];
   const n = text.length;
   let i = 0;
   let avbruten = false;
@@ -131,13 +141,18 @@ export function lasXml(text) {
     const raa = [];
     /** @type {Array<{ q: string, varde: string }>} */
     const xmlns = [];
-    const ns = new Map(topp.ns);
-    ATTR.lastIndex = qnamn.length;
-    for (let a = ATTR.exec(inne); a; a = ATTR.exec(inne)) {
-      const q = a[1];
-      const v = avkodaXmltext(a[3] ?? a[4] ?? "");
+    let ns = topp.ns;
+    ATTRNAMN.lastIndex = qnamn.length;
+    for (let a = ATTRNAMN.exec(inne); a; a = ATTRNAMN.exec(inne)) {
+      ATTRVARDE.lastIndex = ATTRNAMN.lastIndex;
+      const w = ATTRVARDE.exec(inne);
+      if (!w) continue;
+      ATTRNAMN.lastIndex = ATTRVARDE.lastIndex;
+      const q = a[0];
+      const v = avkodaXmltext(w[1] ?? w[2] ?? "");
       if (q === "xmlns" || q.startsWith("xmlns:")) {
-        ns.set(q === "xmlns" ? "" : q.slice(6), v);
+        if (ns === topp.ns) ns = Object.create(topp.ns);
+        ns[q === "xmlns" ? "" : q.slice(6)] = v;
         xmlns.push({ q, varde: v });
       } else raa.push({ q, v });
     }
@@ -145,11 +160,11 @@ export function lasXml(text) {
     /** @type {Xmlnod} */
     const nod = {
       namn: lokal,
-      ns: ns.get(prefix) ?? "",
+      ns: ns[prefix] ?? "",
       q: qnamn,
       attr: raa.map(({ q, v }) => {
         const d = delaNamn(q);
-        return { namn: d.lokal, ns: d.prefix ? ns.get(d.prefix) ?? "" : "", q, varde: v };
+        return { namn: d.lokal, ns: d.prefix ? ns[d.prefix] ?? "" : "", q, varde: v };
       }),
       xmlns,
       barn: [],
