@@ -1,0 +1,1 @@
+- På telefonen går samtalets färg ända ned till kanten. Den mörka randen under skrivfältet är borta (cllp/lifehub.app#1783).
