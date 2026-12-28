@@ -33,6 +33,7 @@ import { AnteckningsTextLat, forladdaAnteckningsbild } from "./BibliotekAnteckni
 import { GithubDokumentVisningLat } from "./GithubDokumentVisningLat.jsx";
 import { BibliotekRepoLat } from "./BibliotekRepoLat.jsx";
 import { githubDokument } from "../lib/githubdokument.js";
+import { OpsBekrafta } from "./OpsBekrafta.jsx";
 import { OpsModal } from "./OpsModal.jsx";
 import { OpsSvepRad } from "./OpsSvepRad.jsx";
 import { ID_FORM } from "../lib/katalog.js";
@@ -782,7 +783,6 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   const namnSparar = useRef(false);
   const [raderar, setRaderar] = useState(/** @type {string | null} */ (null));
   const [taggarFor, setTaggarFor] = useState(/** @type {string | null} */ (null));
-  const [raderaFel, setRaderaFel] = useState("");
   const [delar, setDelar] = useState(/** @type {null | (import("../lib/bibliotek.js").Bibliotekspost & { id: string })} */ (null));
   // ⛔ Dela länk (0.119.0): dialogen för en publik länk till en fil.
   const [delarLank, setDelarLank] = useState(/** @type {null | (import("../lib/bibliotek.js").Bibliotekspost & { id: string })} */ (null));
@@ -1295,34 +1295,16 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
    * @param {string} id
    */
   function fragaRadera(id) {
-    setRaderaFel("");
     setRaderar(id);
   }
 
+  // ⛔ ETT KAST OCH ETT AVSLAG VISAS AV `OpsBekrafta`, som också spärrar ett andra tryck så länge löftet pågår (cllp/lifehub.app#217) och stänger när det gått.
   function korRadera() {
-    if (!raderar) return;
+    if (!raderar) return undefined;
     // ⛔ (0.254.0) GÄSTENS RADERING GÅR TILL GÄSTENS TJÄNST (`gastAndring.onTaBort`), aldrig till `onRadera`: med `jag: null` är den här vägen den enda som kan ha öppnat dialogen.
-    if (gastAndring) {
-      return Promise.resolve()
-        .then(() => gastAndring.onTaBort({ id: raderar }))
-        .then(() => setRaderar(null), (e) => setRaderaFel(e instanceof Error ? e.message : String(e)));
-    }
-    if (typeof onRadera !== "function") {
-      setRaderaFel(listord("raderingEjKopplad", sprak));
-      return;
-    }
-    try {
-      const svar = onRadera(raderar);
-      if (svar && typeof svar.then === "function") {
-        // ⛔ LÖFTET LÄMNAS TILLBAKA (0.129.0, cllp/lifehub.app#217): Radera-knappen är en `OpsButton` utan `busy`, och den visar snurra och
-        // spärrar ett andra tryck så länge löftet pågår. Det hade den inte kunnat se om funktionen svalde löftet och inte gav det vidare.
-        return svar.then(() => setRaderar(null)).catch((e) => setRaderaFel(e instanceof Error ? e.message : String(e)));
-      }
-      setRaderar(null);
-    } catch (e) {
-      setRaderaFel(e instanceof Error ? e.message : String(e));
-    }
-    return undefined;
+    if (gastAndring) return Promise.resolve().then(() => gastAndring.onTaBort({ id: raderar }));
+    if (typeof onRadera !== "function") throw new Error(listord("raderingEjKopplad", sprak));
+    return onRadera(raderar);
   }
 
   /**
@@ -2055,26 +2037,15 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
         />
       ) : null}
       </div>
-      <OpsModal
+      <OpsBekrafta
         open={raderar !== null}
-        onOpenChange={(oppen) => {
-          if (!oppen) {
-            setRaderar(null);
-            setRaderaFel("");
-          }
-        }}
+        onOpenChange={(oppen) => { if (!oppen) setRaderar(null); }}
         title={lord("radera")}
-        size="sm"
-        footer={(
-          <>
-            <OpsButton variant="secondary" onClick={() => { setRaderar(null); setRaderaFel(""); }}>{lord("avbryt")}</OpsButton>
-            <OpsButton variant="danger" onClick={korRadera}>{lord("raderaPosten")}</OpsButton>
-          </>
-        )}
-      >
-        <p>{lord("raderaFraga")}</p>
-        {raderaFel ? <p role="alert">{raderaFel}</p> : null}
-      </OpsModal>
+        text={lord("raderaFraga")}
+        confirmLabel={lord("raderaPosten")}
+        cancelLabel={lord("avbryt")}
+        onConfirm={korRadera}
+      />
       {/* ⛔ PDF AV EN ANTECKNING (0.209.0, #706) ÄR WEBBLÄSARENS UTSKRIFT AV DEN STATISKA SIDAN, i den avspärrade rutan (`OpsHtmlDokumentLat`, samma väg som ett HTML-dokuments "Spara som PDF").
           Sidan ritas aldrig i appens origin, och den byggs ur texten här (`markdownSomHtml`, inläst när den behövs): ingenting hämtas utifrån, och sökvägen är bara rutans nyckel. */}
       <OpsModal
@@ -4605,23 +4576,17 @@ function UtskriftKontroll({ post, jag, onSkrivUt, onSkrivUtIgen, onTaBortUtskrif
       {/* vantar-ej: knappen byts mot en rad med role=status ("Skriver ut ...") i samma varv som trycket, se status ovan */}
       {kanSkrivaUt && !pagar && !forsok && !(bakgrund || kor !== null || vantarNu) ? <OpsButton variant="secondary" size="sm" onClick={skrivUt}>{o("skrivUt")}</OpsButton> : null}
       {kanSkrivaUt && bakgrund ? <OpsButton variant="secondary" size="sm" disabled>{o("skrivUt")}</OpsButton> : null}
-      <OpsModal
+      {/* vantar-ej: rutan stängs i samma varv och raden role=status ("Tar bort ...", "Skriver ut ...") visar vad som pågår, se korOp() */}
+      <OpsBekrafta
         open={fraga !== null}
-        onOpenChange={(oppen) => {
-          if (!oppen) setFraga(null);
-        }}
+        onOpenChange={(oppen) => { if (!oppen) setFraga(null); }}
         title={fraga === "taBort" ? o("taBort") : o("skrivUtIgen")}
-        size="sm"
-        footer={(
-          <>
-            <OpsButton variant="secondary" onClick={() => setFraga(null)}>{o("avbryt")}</OpsButton>
-            {/* vantar-ej: rutan stängs i samma varv och raden role=status ("Tar bort ...", "Skriver ut ...") visar vad som pågår, se korOp() */}
-            <OpsButton variant={fraga === "taBort" ? "danger" : "primary"} onClick={() => { if (fraga) korOp(fraga); }}>{fraga === "taBort" ? o("taBort") : o("skrivUtIgen")}</OpsButton>
-          </>
-        )}
-      >
-        <p>{fraga === "taBort" ? o("fragaTaBort") : o("fragaIgen")}</p>
-      </OpsModal>
+        text={fraga === "taBort" ? o("fragaTaBort") : o("fragaIgen")}
+        confirmLabel={fraga === "taBort" ? o("taBort") : o("skrivUtIgen")}
+        cancelLabel={o("avbryt")}
+        danger={fraga === "taBort"}
+        onConfirm={() => { if (fraga) korOp(fraga); }}
+      />
     </div>
   );
 }

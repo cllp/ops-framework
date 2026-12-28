@@ -3,8 +3,7 @@ import { cx } from "../lib/cx.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { ChevronHogerIkon, KugghjulIkon } from "./icons.jsx";
-import { OpsButton } from "./OpsButton.jsx";
-import { OpsModal } from "./OpsModal.jsx";
+import { OpsBekrafta } from "./OpsBekrafta.jsx";
 import { SIDRUBRIK_KLASS } from "./OpsTillbaka.jsx";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 import { useOpsDetaljlage } from "./detaljlage.js";
@@ -375,14 +374,12 @@ const ORD_FARLIGA = { avbryt: { sv: "Avbryt", en: "Cancel" }, stang: { sv: "Stä
  * De farliga åtgärderna längst ned: under listan, på samma lugna yta, med etiketten i farans ton. Ett tryck öppnar alltid en bekräftelse (filhuvudet).
  *
  * ⛔ RADEN VÄNTAR INTE. Med `bekrafta` bor väntan i dialogens knapp (`OpsButton`, som spärrar dubbeltryck i en `ref` och visar `vantar`), och dialogen går
- * inte att stänga medan den väntar. Ett avslag står i dialogen och knappen blir ledig igen; ett uppfyllt löfte stänger dialogen. Med `oppnarBekraftelse`
+ * inte att stänga medan den väntar. Ett avslag står i dialogen och knappen blir ledig igen; ett uppfyllt löfte stänger dialogen (`OpsBekrafta`). Med `oppnarBekraftelse`
  * öppnar appen sin egen dialog, och väntan bor där.
  * @param {{ farliga: ReadonlyArray<FarligAtgard>, sprak: "sv" | "en" }} p
  */
 function FarligaAtgarder({ farliga, sprak }) {
   const [oppen, setOppen] = useState(/** @type {string | null} */ (null));
-  const [fel, setFel] = useState("");
-  const vantar = useRef(false);
   const idPrefix = useId();
   if (farliga.length === 0) return null;
   const aktiv = farliga.find((f) => f.id === oppen && f.bekrafta) ?? null;
@@ -390,7 +387,6 @@ function FarligaAtgarder({ farliga, sprak }) {
   const valj = (f) => {
     if (f.avstangd || typeof f.onValj !== "function") return;
     if (f.bekrafta) {
-      setFel("");
       setOppen(f.id);
       return;
     }
@@ -398,22 +394,6 @@ function FarligaAtgarder({ farliga, sprak }) {
     if (svar && typeof svar.then === "function") {
       utvecklingsvarning(`OpsInstallningar: "${f.id}" har oppnarBekraftelse men onValj gav ett löfte. Raden väntar inte: öppna bekräftelsen, och vänta i den.`);
     }
-  };
-  const bekrafta = () => {
-    if (!aktiv || typeof aktiv.onValj !== "function") return undefined;
-    vantar.current = true;
-    setFel("");
-    return Promise.resolve(aktiv.onValj()).then(
-      () => {
-        vantar.current = false;
-        setOppen(null);
-      },
-      (/** @type {unknown} */ e) => {
-        vantar.current = false;
-        // ⛔ AVSLAGET STÅR I DIALOGEN (regel 5), och knappen blir ledig igen. Det sväljs inte: det visas där frågan ställdes.
-        setFel(e instanceof Error && e.message ? e.message : String(e));
-      },
-    );
   };
   return (
     <div data-installningar-farliga="" className="mt-2 rounded-xl bg-surface p-2">
@@ -449,29 +429,20 @@ function FarligaAtgarder({ farliga, sprak }) {
         })}
       </ul>
       {aktiv && aktiv.bekrafta ? (
-        <OpsModal
+        <OpsBekrafta
           open
           onOpenChange={(o) => {
-            if (!o && !vantar.current) setOppen(null);
+            if (!o) setOppen(null);
           }}
           title={aktiv.bekrafta.titel}
-          description={aktiv.bekrafta.text}
+          text={aktiv.bekrafta.text}
+          confirmLabel={aktiv.bekrafta.knapp}
+          busyLabel={aktiv.bekrafta.vantar}
+          cancelLabel={ORD_FARLIGA.avbryt[sprak]}
           closeLabel={ORD_FARLIGA.stang[sprak]}
-          footer={
-            <>
-              <OpsButton onClick={() => (vantar.current ? undefined : setOppen(null))}>{ORD_FARLIGA.avbryt[sprak]}</OpsButton>
-              <OpsButton variant="danger" busyLabel={aktiv.bekrafta.vantar} onClick={bekrafta}>
-                {aktiv.bekrafta.knapp}
-              </OpsButton>
-            </>
-          }
-        >
-          {fel ? (
-            <p role="alert" data-farlig-fel="" className="m-0 text-etikett text-danger wrap-anywhere">
-              {fel}
-            </p>
-          ) : null}
-        </OpsModal>
+          errorProps={{ "data-farlig-fel": "" }}
+          onConfirm={() => aktiv.onValj?.()}
+        />
       ) : null}
     </div>
   );

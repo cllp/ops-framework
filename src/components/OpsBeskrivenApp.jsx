@@ -7,7 +7,7 @@ import { OpsDatePicker } from "./OpsDatePicker.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsField, OpsInput, OpsTextarea } from "./OpsField.jsx";
 import { OpsList, OpsListRow } from "./OpsList.jsx";
-import { OpsModal } from "./OpsModal.jsx";
+import { OpsBekrafta } from "./OpsBekrafta.jsx";
 import { ModulLageKnapp, OpsModulRam, kravRam } from "./OpsModulRam.jsx";
 import { OpsSelect } from "./OpsSelect.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
@@ -283,8 +283,6 @@ function Appvy({ b, kalla, jag, medlemmar, sprak, tillbaka }) {
   const [sok, setSok] = useState("");
   const [lage, setLage] = useState(/** @type {null | { lista: string, rad: import("../data/beskrivenappkalla.js").Beskrivenapprad | null }} */ (null));
   const [raderar, setRaderar] = useState(/** @type {null | import("../data/beskrivenappkalla.js").Beskrivenapprad} */ (null));
-  const [raderaFel, setRaderaFel] = useState("");
-  const [raderaBusy, setRaderaBusy] = useState(false);
   const [data, setData] = useState(/** @type {{ laddar: boolean, rader: import("../data/beskrivenappkalla.js").Beskrivenapprad[], fel: string, trasiga: { id: string, fel: string }[] }} */ ({ laddar: true, rader: [], fel: "", trasiga: [] }));
   const levande = useRef(true);
   useEffect(() => {
@@ -339,19 +337,14 @@ function Appvy({ b, kalla, jag, medlemmar, sprak, tillbaka }) {
 
   async function taBort() {
     if (!raderar) return;
-    setRaderaBusy(true);
-    setRaderaFel("");
     try {
       await kalla.taBort(raderar.id);
-      if (!levande.current) return;
-      setRaderar(null);
-      setLage(null);
-      await ladda();
     } catch (e) {
-      if (levande.current) setRaderaFel(e instanceof Error && e.message ? e.message : t("taBortFel"));
-    } finally {
-      if (levande.current) setRaderaBusy(false);
+      throw e instanceof Error && e.message ? e : new Error(t("taBortFel"));
     }
+    if (!levande.current) return;
+    setLage(null);
+    void ladda();
   }
 
   const detaljLista = lage ? b.listor.find((l) => l.id === lage.lista) : null;
@@ -451,7 +444,6 @@ function Appvy({ b, kalla, jag, medlemmar, sprak, tillbaka }) {
             }}
             onTaBort={() => {
               if (lage.rad) {
-                setRaderaFel("");
                 setRaderar(lage.rad);
               }
             }}
@@ -473,27 +465,16 @@ function Appvy({ b, kalla, jag, medlemmar, sprak, tillbaka }) {
           </>
         )}
       </div>
-      <OpsModal
+      <OpsBekrafta
         open={raderar !== null}
-        onOpenChange={(oppen) => {
-          if (!oppen) {
-            setRaderar(null);
-            setRaderaFel("");
-          }
-        }}
+        onOpenChange={(oppen) => { if (!oppen) setRaderar(null); }}
         title={t("taBortTitel")}
-        size="sm"
+        text={raderar && detaljLista ? fyll(t("taBortFraga"), { rubrik: rubrikFor(detaljLista, raderar) }) : undefined}
+        confirmLabel={t("taBort")}
+        cancelLabel={t("avbryt")}
         closeLabel={t("stang")}
-        footer={(
-          <>
-            <OpsButton variant="secondary" onClick={() => { setRaderar(null); setRaderaFel(""); }}>{t("avbryt")}</OpsButton>
-            <OpsButton variant="danger" busy={raderaBusy} onClick={() => void taBort()}>{t("taBort")}</OpsButton>
-          </>
-        )}
-      >
-        <p>{raderar && detaljLista ? fyll(t("taBortFraga"), { rubrik: rubrikFor(detaljLista, raderar) }) : null}</p>
-        {raderaFel ? <p role="alert">{raderaFel}</p> : null}
-      </OpsModal>
+        onConfirm={taBort}
+      />
     </OpsView>
   );
 }
