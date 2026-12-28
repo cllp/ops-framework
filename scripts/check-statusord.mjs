@@ -119,7 +119,8 @@ const UNDANTAG = [
  * ⛔ FÖRLED, INTE EFTERLED. Se resonemanget överst. Negativ lookbehind på en
  * bokstav, inklusive å, ä och ö, som annars räknas som ordgräns av `\b`.
  */
-const ORDET = /(?<![\p{L}])läge/giu;
+/** Inte "lägenhet": det är en bostad (cllp/lifehub.app#1834). */
+const ORDET = /(?<![\p{L}])läge(?!nhet)/giu;
 
 /** @param {string} kod @returns {string} */
 function utanKommentarer(kod) {
