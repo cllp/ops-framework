@@ -259,7 +259,7 @@ describe("en delad länk frågar samma plats", () => {
   it("borttaget verktyg: raden, och ingen hämtning av filen", async () => {
     svar(DATA);
     render(<OpsDelad delning={delning({ verktygBorttaget: true })} visare={pa()} />);
-    expect(screen.getByText(/Kartor är borttaget ur gruppen/)).toBeInTheDocument();
+    expect(screen.getByText(/Filen går inte att visa här längre/)).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
     expect(Ritaren).not.toHaveBeenCalled();
   });

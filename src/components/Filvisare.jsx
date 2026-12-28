@@ -24,6 +24,7 @@ export const ORD_FILVISARE = {
   lasfel: { sv: "Filen gick inte att visa. Ladda om sidan.", en: "The file could not be shown. Reload the page." },
   egetFonster: { sv: "Öppna i eget fönster", en: "Open in its own window" },
   borttaget: { sv: "{verktyg} är borttaget ur gruppen. Lägg till det igen för att se det här.", en: "{verktyg} has been removed from the group. Add it again to see this." },
+  borttagetDelad: { sv: "Filen går inte att visa här längre.", en: "The file can no longer be shown here." },
 };
 
 /** Ritarna för ytan (`visareFor`). Tom utan dem, och då ritar Biblioteket allt själv. */
@@ -32,12 +33,12 @@ export const VisareKontext = createContext(/** @type {ReadonlyArray<import("../l
 /** Ritaren för en filtyp på den här ytan, eller `null`. @param {unknown} mime */
 export const useVisare = (mime) => valjVisare(useContext(VisareKontext), mime);
 
-/** Raden när verktyget är borttaget. ⛔ EN RAD FÖR ALLA VERKTYG, och den säger vad man gör. @param {{ visare: import("../lib/visare.js").Visare }} props */
-export function VerktygBorttaget({ visare }) {
+/** Raden när verktyget är borttaget. ⛔ EN RAD FÖR ALLA VERKTYG, och den säger vad man gör. På en delad länk (`delad`) är läsaren inte med i gruppen och kan inte göra något åt det. @param {{ visare: import("../lib/visare.js").Visare, delad?: boolean }} props */
+export function VerktygBorttaget({ visare, delad = false }) {
   const sprak = useOpsSprak();
   return (
     <p role="status" data-verktyg-borttaget={visare.modulId} className="m-0 text-etikett text-ink-secondary">
-      {ordet(ORD_FILVISARE, "borttaget", sprak).replace("{verktyg}", text(visare.namn, sprak))}
+      {ordet(ORD_FILVISARE, delad ? "borttagetDelad" : "borttaget", sprak).replace("{verktyg}", text(visare.namn, sprak))}
     </p>
   );
 }
@@ -105,7 +106,7 @@ export function Filvisare({ val, hamta, sokvag, namn, reserv = () => null, bortt
     };
   }, [sokvag, borta, verktyg, enGang]);
 
-  if (borta) return ram(<VerktygBorttaget visare={val.visare} />);
+  if (borta) return ram(<VerktygBorttaget visare={val.visare} delad={borttaget} />);
   if (lage.lage === "reserv") return reserv(enGang);
   const vantar = <div data-filvisare-lage="hamtar" className="m-0 text-etikett text-ink-muted"><OpsVantar text={o("hamtar")} /></div>;
   if (lage.lage === "hamtar") return ram(vantar);
