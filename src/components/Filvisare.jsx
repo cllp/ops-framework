@@ -1,6 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { Suspense, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { LatGrans } from "./LatGrans.jsx";
+import { OpsBanner } from "./OpsBanner.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsVantar } from "./OpsVantar.jsx";
 import { avkodaTextfil, filadressFel } from "../lib/bibliotek.js";
@@ -110,11 +111,11 @@ export function Filvisare({ val, hamta, sokvag, namn, reserv = () => null, bortt
   if (lage.lage === "reserv") return reserv(enGang);
   const vantar = <div data-filvisare-lage="hamtar" className="m-0 text-etikett text-ink-muted"><OpsVantar text={o("hamtar")} /></div>;
   if (lage.lage === "hamtar") return ram(vantar);
-  if (lage.lage === "fel") return ram(onHamtfel ? null : <p role="alert" data-filvisare-lage="fel" className="m-0 text-etikett text-danger wrap-anywhere">{`${o("fel")} ${lage.fel}`}</p>);
+  if (lage.lage === "fel") return ram(onHamtfel ? null : <div data-filvisare-lage="fel"><OpsBanner tone="danger" title={`${o("fel")} ${lage.fel}`} /></div>);
   const Ritaren = val.visare.komponent;
   return ram(
     <>
-    <LatGrans key={sokvag} fel={<p role="alert" data-filvisare-lage="lasfel" className="m-0 text-etikett text-danger wrap-anywhere">{o("lasfel")}</p>}>
+    <LatGrans key={sokvag} fel={<div data-filvisare-lage="lasfel"><OpsBanner tone="danger" title={o("lasfel")} /></div>}>
       <Suspense fallback={vantar}>
         <Ritaren innehall={lage.innehall} namn={namn} fyll={fyll} />
       </Suspense>
