@@ -5,7 +5,7 @@ import { cx } from "../lib/cx.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
-import { OpsModal } from "./OpsModal.jsx";
+import { OpsBekrafta } from "./OpsBekrafta.jsx";
 import { OpsPill } from "./OpsPill.jsx";
 import { OpsSegmented } from "./OpsSegmented.jsx";
 import { OpsCheckbox, OpsSwitch } from "./OpsToggle.jsx";
@@ -340,40 +340,25 @@ function delningsorsak(e) {
  */
 export function GastBekraftelse({ bekrafta, t, onBekrafta, onAvbryt, fel = "" }) {
   const vem = bekrafta.namn || bekrafta.epost || ("telefon" in bekrafta ? bekrafta.telefon : "") || "";
-  const [pagar, setPagar] = useState(false);
-  const pagarRef = useRef(false);
-  const avbryt = () => {
-    if (!pagarRef.current) onAvbryt();
-  };
-  const genomfor = async () => {
-    pagarRef.current = true;
-    setPagar(true);
-    try {
-      await onBekrafta();
-    } finally {
-      pagarRef.current = false;
-      setPagar(false);
-    }
-  };
   return (
-    <OpsModal
+    <OpsBekrafta
       open
       onOpenChange={(o) => {
-        if (!o) avbryt();
+        if (!o) onAvbryt();
       }}
-      size="sm"
       title={(bekrafta.slag === "grupp" ? t.bekraftaGruppTitel : bekrafta.slag === "medlem" ? t.bekraftaMedlemTitel : t.bekraftaRaderaTitel).replace("{vem}", vem)}
+      cancelLabel={t.avbryt}
       closeLabel={t.stang}
-      footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <OpsButton variant="secondary" onClick={avbryt} disabled={pagar}>
-            {t.avbryt}
-          </OpsButton>
-          <OpsButton variant={bekrafta.slag === "radera" ? "danger" : "primary"} onClick={genomfor} busyLabel={bekrafta.slag === "grupp" ? t.bekraftaGruppPagar : bekrafta.slag === "medlem" ? t.bekraftaMedlemPagar : t.bekraftaRaderaPagar}>
-            {bekrafta.slag === "grupp" ? t.bekraftaGruppKnapp : bekrafta.slag === "medlem" ? t.bekraftaMedlemKnapp : t.bekraftaRaderaKnapp}
-          </OpsButton>
-        </div>
-      }
+      danger={bekrafta.slag === "radera"}
+      confirmLabel={bekrafta.slag === "grupp" ? t.bekraftaGruppKnapp : bekrafta.slag === "medlem" ? t.bekraftaMedlemKnapp : t.bekraftaRaderaKnapp}
+      busyLabel={bekrafta.slag === "grupp" ? t.bekraftaGruppPagar : bekrafta.slag === "medlem" ? t.bekraftaMedlemPagar : t.bekraftaRaderaPagar}
+      error={fel}
+      errorProps={{ "data-gastlista-bekrafta-fel": "" }}
+      // ⛔ APPEN STÄNGER. `onBekrafta` fångar sina egna fel (`fel`), och en dialog som stängde sig själv hade dolt dem.
+      onConfirm={async () => {
+        await onBekrafta();
+        return false;
+      }}
     >
       {bekrafta.slag === "grupp" ? (
         <div data-gastlista-bekrafta="grupp" className="flex min-w-0 flex-col gap-3 text-etikett text-ink-secondary">
@@ -387,8 +372,7 @@ export function GastBekraftelse({ bekrafta, t, onBekrafta, onAvbryt, fel = "" })
       ) : (
         <p data-gastlista-bekrafta="radera" className="m-0 text-etikett text-ink-secondary">{t.bekraftaRaderaText}</p>
       )}
-      {fel ? <p role="alert" data-gastlista-bekrafta-fel="" className="m-0 mt-3 text-etikett text-danger wrap-anywhere">{fel}</p> : null}
-    </OpsModal>
+    </OpsBekrafta>
   );
 }
 

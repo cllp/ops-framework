@@ -58,13 +58,16 @@ export const MISSING = "-";
 
 /**
  * Belopp med valuta.
+ * `decimals: "auto"` (cllp/lifehub.app#1840) ger hela kronor utan ören ("249 kr") och annars två ("249,50 kr"), så att rader i en lista summerar till talet ovanför.
+ *
  * @param {number | null | undefined} value
- * @param {{ currency?: string, decimals?: number, locale?: string }} [choice]
+ * @param {{ currency?: string, decimals?: number | "auto", locale?: string }} [choice]
  * @returns {string}
  */
 export function formatCurrency(value, choice = {}) {
   if (value === null || value === undefined || Number.isNaN(value)) return MISSING;
-  const { currency = "SEK", decimals = 0, locale = LANGUAGE } = choice;
+  const { currency = "SEK", locale = LANGUAGE } = choice;
+  const decimals = choice.decimals === "auto" ? (Math.round(value * 100) % 100 === 0 ? 0 : 2) : choice.decimals ?? 0;
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
@@ -268,14 +271,124 @@ export function formatDagOchKlockslag(value, choice = {}) {
  * ⛔ TVÅ SIFFROR I BÅDA FÄLTEN, via `Intl`. "9:5" är inget klockslag, och
  * handskriven nollutfyllnad är precis det fel som syns först före klockan tio.
  *
+ * ⛔ `tidszon` (cllp/lifehub.app#1840) för en vy som visar en bestämd zons klocka, som kalendern i svensk tid. Utan den gäller enhetens.
+ *
  * @param {Date | number | string | null | undefined} value
- * @param {{ locale?: string }} [choice]
+ * @param {{ locale?: string, tidszon?: string }} [choice]
  * @returns {string}
  */
 export function formatTime(value, choice = {}) {
   const d = toDate(value);
   if (!d) return MISSING;
-  return new Intl.DateTimeFormat(choice.locale ?? LANGUAGE, { hour: "2-digit", minute: "2-digit" }).format(d);
+  return new Intl.DateTimeFormat(choice.locale ?? LANGUAGE, { hour: "2-digit", minute: "2-digit", ...(choice.tidszon ? { timeZone: choice.tidszon } : {}) }).format(d);
+}
+
+const ORD_NAR = {
+  idag: { sv: "i dag", en: "today" },
+  igar: { sv: "i går", en: "yesterday" },
+};
+
+/** @param {string} sprak */
+const lokalAv = (sprak) => (sprak === "en" ? "en-GB" : LANGUAGE);
+
+/**
+ * När något hände, i en rad: "i dag 14:05", "i går 21:30", annars "8 nov 09:10" (cllp/lifehub.app#1840).
+ *
+ * ⛔ APPEN HADE FYRA EGNA KLOCKSLAG, med punkt på en skärm och kolon på nästa. Klockslaget är `formatTime`s, med kolon, på båda språken.
+ * `utanIdag` skriver bara klockslaget för i dag ("03:17"), som raden bredvid en hämtaknapp. Kalenderdagar räknas på enhetens klocka.
+ *
+ * @param {Date | number | string | { toMillis: () => number } | null | undefined} value
+ * @param {{ sprak?: string, nu?: Date | number | string, utanIdag?: boolean }} [choice]
+ * @returns {string}
+ */
+export function formatNar(value, choice = {}) {
+  const d = toDate(value);
+  if (!d) return MISSING;
+  const sprak = choice.sprak === "en" ? "en" : "sv";
+  const nu = toDate(choice.nu ?? Date.now()) ?? new Date();
+  const dagar = Math.round((midnight(d) - midnight(nu)) / 86400000);
+  const locale = lokalAv(sprak);
+  if (dagar !== 0 && dagar !== -1) return formatDagOchKlockslag(d, { locale });
+  const klocka = formatTime(d, { locale });
+  if (dagar === 0) return choice.utanIdag ? klocka : `${ORD_NAR.idag[sprak]} ${klocka}`;
+  return `${ORD_NAR.igar[sprak]} ${klocka}`;
+}
+
+const ORD_HANDELSENAR = {
+  idag: { sv: "Idag", en: "Today" },
+  till: { sv: "till", en: "to" },
+  heldag: { sv: "Heldag", en: "All day" },
+};
+
+/**
+ * När en händelse är, i en rad: "Måndag 12 oktober, 18:00-21:00" eller "Måndag 12 oktober till tisdag 13 oktober, Heldag" (cllp/lifehub.app#1840).
+ *
+ * ⛔ DAGEN LÄSES OCH SKRIVS SOM UTC, som i `formatDate`: annars blir den dagen innan i en zon väster om Greenwich.
+ *
+ * Med `idag` (ÅÅÅÅ-MM-DD) står "Idag" för dagens datum, och årtalet sätts ut för ett datum i ett annat år. Utan `idag` står varken eller.
+ *
+ * @param {{ datum?: string, slutDatum?: string, tid?: string, slutTid?: string, heldag?: boolean } | null | undefined} h
+ * @param {{ sprak?: string, idag?: string }} [choice]
+ * @returns {string} Tom när händelsen inte har något datum.
+ */
+export function formatNarHandelse(h, choice = {}) {
+  if (!h || typeof h.datum !== "string" || !h.datum) return "";
+  const sprak = choice.sprak === "en" ? "en" : "sv";
+  const { idag } = choice;
+  const dag = (/** @type {string} */ datum) => {
+    if (idag && datum === idag) return ORD_HANDELSENAR.idag[sprak];
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datum);
+    if (!m) return datum;
+    const medAr = Boolean(idag) && m[1] !== /** @type {string} */ (idag).slice(0, 4);
+    const delar = new Intl.DateTimeFormat(lokalAv(sprak), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).formatToParts(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))));
+    const del = (/** @type {string} */ typ) => delar.find((p) => p.type === typ)?.value ?? "";
+    const text = `${del("weekday")} ${del("day")} ${del("month")}${medAr ? ` ${del("year")}` : ""}`;
+    return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  };
+  const forsta = dag(h.datum);
+  let dagar = forsta;
+  if (h.slutDatum && h.slutDatum > h.datum) {
+    const sista = dag(h.slutDatum);
+    dagar = `${forsta} ${ORD_HANDELSENAR.till[sprak]} ${sprak === "en" ? sista : sista.toLocaleLowerCase("sv")}`;
+  }
+  const tid = h.heldag === true ? ORD_HANDELSENAR.heldag[sprak] : h.tid ? (h.slutTid ? `${h.tid}-${h.slutTid}` : h.tid) : "";
+  return tid ? `${dagar}, ${tid}` : dagar;
+}
+
+const ORD_OMDAGAR = {
+  pagar: { sv: "Pågår", en: "In progress" },
+  idag: { sv: "Idag", en: "Today" },
+  imorgon: { sv: "I morgon", en: "Tomorrow" },
+  igar: { sv: "I går", en: "Yesterday" },
+  forDagarSedan: { sv: "För {n} dagar sedan", en: "{n} days ago" },
+  omDagar: { sv: "Om {n} dagar", en: "In {n} days" },
+  omEnVecka: { sv: "Om 1 vecka", en: "In 1 week" },
+  omVeckor: { sv: "Om {n} veckor", en: "In {n} weeks" },
+};
+
+/**
+ * Hur långt bort något är, i ord: "Idag", "I morgon", "Om 4 dagar", "Om 2 veckor" (cllp/lifehub.app#1840, appens `narText` på Hem).
+ *
+ * ⛔ "OM 4 DAGAR" OCH INTE "den 12:e": läsaren räknar inte dagar i huvudet på morgonen. Bortom en vecka räknas veckor, och singularis finns.
+ *
+ * @param {number | null | undefined} dagar Dagar från idag, negativt för förflutet.
+ * @param {{ sprak?: string, pagar?: boolean, tillagg?: string }} [choice] `tillagg` står i parentes efter.
+ * @returns {string} Tom när antalet saknas.
+ */
+export function formatOmDagar(dagar, choice = {}) {
+  if (dagar === null || dagar === undefined || Number.isNaN(dagar)) return "";
+  const sprak = choice.sprak === "en" ? "en" : "sv";
+  const svans = choice.tillagg ? ` (${choice.tillagg})` : "";
+  /** @param {keyof typeof ORD_OMDAGAR} nyckel @param {number} [n] */
+  const o = (nyckel, n) => `${ORD_OMDAGAR[nyckel][sprak].replace("{n}", String(n))}${svans}`;
+  if (choice.pagar) return o("pagar");
+  if (dagar === 0) return o("idag");
+  if (dagar === 1) return o("imorgon");
+  if (dagar === -1) return o("igar");
+  if (dagar < 0) return o("forDagarSedan", Math.abs(dagar));
+  if (dagar <= 7) return o("omDagar", dagar);
+  const veckor = Math.round(dagar / 7);
+  return veckor === 1 ? o("omEnVecka") : o("omVeckor", veckor);
 }
 
 /**

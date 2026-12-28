@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { IKON_FOR } from "./ikonlexikon.js";
-import { OpsButton } from "./OpsButton.jsx";
+import { Filknapp } from "./Filknapp.jsx";
 import { AnteckningsRuta } from "./BibliotekAnteckningsbildLat.jsx";
 import { bilagaTillBlob, readAttachment } from "../lib/file.js";
 import { arHeic } from "../lib/heic.js";
@@ -129,7 +129,6 @@ export { medBildInsatt };
 export function AnteckningsText({ text, setText, post, onLaggBild, sprak, onPagar, onEfterStangning }) {
   const o = (/** @type {keyof typeof ORD_ANTECKNINGSBILD} */ k) => ordet(ORD_ANTECKNINGSBILD, k, sprak);
   const ruta = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const filFalt = useRef(/** @type {HTMLInputElement | null} */ (null));
   const textRef = useRef(text);
   textRef.current = text;
   const [pagar, setPagar] = useState(0);
@@ -243,23 +242,10 @@ export function AnteckningsText({ text, setText, post, onLaggBild, sprak, onPaga
     <AnteckningsRuta text={text} setText={setText} sprak={sprak} rutaRef={ruta} onPaste={klistra}>
       {kan ? (
         <div className="flex flex-wrap items-center gap-2">
-          <OpsButton variant="secondary" size="sm" busy={pagar > 0} onClick={() => filFalt.current?.click()}>
+          <Filknapp size="sm" flera etikett={o("laggTill")} accept="image/*" busy={pagar > 0} onFiler={(filer) => void laddaUpp(filer)}>
             <IKON_FOR.slappBild size={16} aria-hidden="true" />
             {o("laggTill")}
-          </OpsButton>
-          <input
-            ref={filFalt}
-            type="file"
-            accept="image/*"
-            multiple
-            aria-label={o("laggTill")}
-            className="hidden"
-            onChange={(e) => {
-              const valda = Array.from(e.target.files ?? []);
-              e.target.value = "";
-              if (valda.length) void laddaUpp(valda);
-            }}
-          />
+          </Filknapp>
         </div>
       ) : null}
       {pagar > 0 ? <div data-anteckningsbild="laddar" className="m-0 text-meta text-ink-secondary"><OpsVantar storlek="sm" text={o("laddarUpp")} /></div> : null}

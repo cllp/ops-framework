@@ -8,6 +8,8 @@ import { PausaIkon, SpelaIkon } from "./icons.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsLjudspelare } from "./OpsLjudspelare.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
+import { Filvisare, sparaMedVisare, useVisare } from "./Filvisare.jsx";
+import { lasFilbytes } from "../data/filbytes.js";
 
 /**
  * En delad FIL som den ritas på den publika sidan: ljud, bild, video, PDF eller ett dokument som inte går att visa (0.119.0, lifehub.app#356).
@@ -18,7 +20,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  *
  * `iLista`: filen ligger i en delad lista, och raden i listan har redan rubriken. Då ritas ingen egen rubrik.
  *
- * @typedef {{ rubrik: string, typ: string, mime?: string, storlek?: number | null, langd?: number | null, peaks?: string | null, nedladdning?: boolean, url: string, visaUrl?: string | null }} DeladFilSvar
+ * @typedef {{ rubrik: string, typ: string, mime?: string, storlek?: number | null, langd?: number | null, peaks?: string | null, nedladdning?: boolean, url: string, visaUrl?: string | null, verktygBorttaget?: boolean }} DeladFilSvar
  */
 
 /** Typens namn på svenska, härlett ur `ORD_OPSDELAD` (0.201.0: orden finns på båda språken där). Namnet står kvar för den som redan läser det. @type {Record<string, string>} */
@@ -32,6 +34,9 @@ export function DeladFil({ delning, onNyUrl, iLista = false }) {
   const kanLadda = delning.nedladdning === true;
   const t = forvalda(ORD_OPSDELAD, useOpsSprak());
   const FIL_FEL = t.filFel;
+  // (cllp/lifehub.app#1842) Verktyget som ritar filens typ, samma plats som i Biblioteket. Utan `visare` på `OpsDelad` finns inget.
+  const val = useVisare(delning.mime);
+  const [verktygets, setVerktygets] = useState(false);
   // ⛔ En adress som gått ut ger fel, och ber om en ny EN gång. Den nya adressen får sin egen chans, men inte en loop.
   const bedd = useRef(/** @type {string | null} */ (null));
   const [fel, setFel] = useState("");
@@ -48,6 +53,8 @@ export function DeladFil({ delning, onNyUrl, iLista = false }) {
   const meta = [t[`typ_${typ}`] ?? t.typ_dokument, storlek ? sizeText(storlek) : "", typ === "ljud" && langd ? formateraTid(langd / 1000) : ""].filter(Boolean);
   // En inbäddad PDF kan inte komma från en adress med `attachment`: servern ger då en egen adress för att visa den.
   const visa = delning.visaUrl || url;
+
+  const visasInte = <p className="m-0 text-etikett text-ink-secondary">{t.visasInte}{kanLadda ? t.visasInteLadda : ""}</p>;
 
   return (
     <article data-delad={typ} className="flex min-w-0 w-full flex-col gap-4">
@@ -75,15 +82,22 @@ export function DeladFil({ delning, onNyUrl, iLista = false }) {
           </object>
           <a href={visa} target="_blank" rel="noopener noreferrer" data-delad-oppna="" className="text-etikett text-accent underline underline-offset-2">{t.oppnaPdf}</a>
         </div>
+      ) : val ? (
+        <Filvisare val={val} hamta={lasFilbytes} sokvag={url} namn={rubrik} borttaget={delning.verktygBorttaget === true} onAvgjord={setVerktygets} onHamtfel={() => filFel(FIL_FEL)} reserv={() => visasInte} />
       ) : (
-        <p className="m-0 text-etikett text-ink-secondary">{t.visasInte}{kanLadda ? t.visasInteLadda : ""}</p>
+        visasInte
       )}
 
       {fel ? <p role="alert" data-delad-fel="" className="m-0 text-etikett text-danger">{fel}</p> : null}
 
       {kanLadda ? (
         <div>
-          <OpsButton variant="secondary" href={url} ariaLabel={t.laddaNerNamn.replace("{namn}", rubrik)}>{t.laddaNer}</OpsButton>
+          {val && verktygets ? (
+            // Verktyget gör filen i stunden, så att den fungerar för sig.
+            <OpsButton variant="secondary" onClick={() => void sparaMedVisare({ val, hamta: lasFilbytes, sokvag: url, namn: rubrik, adress: url })} ariaLabel={t.laddaNerNamn.replace("{namn}", rubrik)}>{t.laddaNer}</OpsButton>
+          ) : (
+            <OpsButton variant="secondary" href={url} ariaLabel={t.laddaNerNamn.replace("{namn}", rubrik)}>{t.laddaNer}</OpsButton>
+          )}
         </div>
       ) : null}
     </article>

@@ -160,6 +160,9 @@ describe("rutans zoomskript", () => {
     skicka("wheel", nyp);
     expect(nyp.preventDefault).toHaveBeenCalled();
     expect(parent.postMessage).toHaveBeenLastCalledWith({ typ: HTML_ZOOMSTEGMEDDELANDE, delta: 4.5 }, "*");
+    // Har dokumentet självt tagit gesten (en karta som zoomar) behåller det den, som för två fingrar.
+    skicka("wheel", { ...hjul({ ctrlKey: true, deltaY: 4.5 }), defaultPrevented: true });
+    expect(parent.postMessage).toHaveBeenCalledTimes(3);
   });
 
   it("⛔ två fingrar UTAN fokus zoomar dokumentet och stoppar sidans nypning. Ett finger rullar som förut, och ett dokument som redan tagit gesten behåller den", () => {

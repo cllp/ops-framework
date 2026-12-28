@@ -64,3 +64,23 @@ export function ordet(ordbok, nyckel, sprak) {
   if (!t) throw new Error(`ordet: nyckeln ${JSON.stringify(nyckel)} finns inte i ordboken. Ett ord som saknas ska bli ett fel här, inte en tom etikett på skärmen.`);
   return (/** @type {any} */ (t))[sprak] || t[RESERVSPRAK];
 }
+
+/**
+ * Orden på knappar och kvitton som ska heta likadant överallt (cllp/lifehub.app#1840).
+ *
+ * ⛔ HÄNDELSEN: samma knapp hette "Klar" och "Spara", "Ta bort" blev både "Remove" och "Delete" på engelska, över ett fyrtiotal ordböcker.
+ * En ordbok hämtar ordet härifrån (`taBort: FASTA_ORD.taBort`) eller läser det med `ordet(FASTA_ORD, "taBort", sprak)`.
+ *
+ * @satisfies {Ordbok}
+ */
+export const FASTA_ORD = {
+  laggTill: { sv: "Lägg till", en: "Add" },
+  taBort: { sv: "Ta bort", en: "Remove" },
+  spara: { sv: "Spara", en: "Save" },
+  klar: { sv: "Klar", en: "Done" },
+  andra: { sv: "Ändra", en: "Edit" },
+  avbryt: { sv: "Avbryt", en: "Cancel" },
+  stang: { sv: "Stäng", en: "Close" },
+  tillbaka: { sv: "Tillbaka", en: "Back" },
+  kopierat: { sv: "Kopierat", en: "Copied" },
+};

@@ -2,8 +2,9 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { SPRAK, text } from "../lib/sprak.js";
-import { BILDTYPER, MAX_PRESENTATION } from "../lib/grupp.js";
+import { BILDTYPER, MAX_BILDBYTE, MAX_PRESENTATION } from "../lib/grupp.js";
 import { PROFILENS_FALT, andringen } from "../lib/profil.js";
+import { Filknapp } from "./Filknapp.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsCard } from "./OpsCard.jsx";
 import { OpsChip } from "./OpsChip.jsx";
@@ -316,7 +317,6 @@ function OpsProfilRitad({
   };
   const [bildLaddar, setBildLaddar] = useState(false);
   const [bildFel, setBildFel] = useState("");
-  const filValjare = useRef(/** @type {HTMLInputElement | null} */ (null));
   // Ett nej på ett språkbyte i kontoläget, där språket sparas direkt.
   const [sprakFel, setSprakFel] = useState("");
   const [sprakByter, setSprakByter] = useState(false);
@@ -454,7 +454,7 @@ function OpsProfilRitad({
       setBildFel(ordet(ORD_PROFILBILD, "fel_typ", sprak));
       return;
     }
-    if (fil.size >= 2 * 1024 * 1024) {
+    if (fil.size >= MAX_BILDBYTE) {
       setBildFel(ordet(ORD_PROFILBILD, "fel_storlek", sprak));
       return;
     }
@@ -718,22 +718,7 @@ function OpsProfilRitad({
     <>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {lagring && visas("bild") ? (
-          <>
-            <input
-              ref={filValjare}
-              type="file"
-              accept={BILDTYPER.join(",")}
-              className="hidden"
-              onChange={(e) => {
-                const fil = e.target.files?.[0];
-                e.target.value = "";
-                if (fil) ladda(fil);
-              }}
-            />
-            <OpsButton variant="secondary" size="sm" busy={bildLaddar} onClick={() => filValjare.current?.click()}>
-              {laddaUppEtikett}
-            </OpsButton>
-          </>
+          <Filknapp size="sm" etikett={laddaUppEtikett} accept={BILDTYPER.join(",")} busy={bildLaddar} onFiler={([fil]) => void ladda(fil)} />
         ) : null}
         {/* ⛔ cllp/lifehub.app#786: bilden är inloggningens. Ett val, visa eller inte, i utkastet och med Spara. */}
         {doldBildLage && inloggningsBild && visas("utanBild") ? (

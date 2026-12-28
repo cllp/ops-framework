@@ -30,8 +30,10 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  * @param {string} [props.idPrefix]
  * @param {boolean} [props.disabled]
  * @param {{ aktiv: boolean, etikett: string, onValj: () => void }} [props.initialer] Knappen "Aa" först bland de vanliga (gruppens initialer). Utelämnad: ingen knapp.
+ * @param {readonly string[]} [props.tillatna] (lifehub.app#1840) Bara de här namnen går att välja. Är de högst 48 står alla i raden "Vanliga". Den valda står alltid med, också om den inte längre är tillåten.
+ * @param {(namn: string) => import("react").ReactNode} [props.ritare] Appens egen bild för ett namn. Ger den inget ritas katalogens.
  */
-export function OpsIkonValjare({ vald, onIkon, namn, sprak: sprakProp, t: egna = {}, idPrefix, disabled = false, initialer }) {
+export function OpsIkonValjare({ vald, onIkon, namn, sprak: sprakProp, t: egna = {}, idPrefix, disabled = false, initialer, tillatna, ritare }) {
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
   const autoId = useId();
@@ -43,8 +45,16 @@ export function OpsIkonValjare({ vald, onIkon, namn, sprak: sprakProp, t: egna =
   useEffect(() => setSenaste(lasSenasteGruppikoner()), []);
 
   const medForslag = typeof namn === "string";
+  const far = tillatna ? new Set(tillatna) : null;
+  const bara = (/** @type {ReadonlyArray<string>} */ lista) => (far ? lista.filter((n) => far.has(n)) : lista);
   const forslag = useMemo(() => (medForslag ? forslagUrGruppnamn(namn).slice(0, 12) : []), [namn, medForslag]);
-  const traffar = useMemo(() => (fraga.trim() ? sokGruppikoner(fraga) : []), [fraga]);
+  const sokta = useMemo(() => (fraga.trim() ? sokGruppikoner(fraga) : []), [fraga]);
+  // Appens egna namn utanför katalogen söks på namnet.
+  const egnaNamn = (tillatna ?? []).filter((n) => !gruppikonKomponent(n));
+  const q = fraga.trim().toLocaleLowerCase("sv");
+  const traffar = q ? [...egnaNamn.filter((n) => n.toLocaleLowerCase("sv").includes(q)), ...bara(sokta)] : [];
+  const vanliga = tillatna && tillatna.length <= 48 ? [...tillatna] : [...egnaNamn, ...bara(VANLIGA_GRUPPIKONER)];
+  if (tillatna && vald && !vanliga.includes(vald)) vanliga.unshift(vald);
 
   const valjIkon = (/** @type {string} */ n) => {
     onIkon(n);
@@ -80,7 +90,8 @@ export function OpsIkonValjare({ vald, onIkon, namn, sprak: sprakProp, t: egna =
           ) : null}
           {lista.map((n) => {
             const Ikon = gruppikonKomponent(n);
-            if (!Ikon) return null;
+            const bild = ritare?.(n) || (Ikon ? <Ikon size={18} /> : null);
+            if (!bild) return null;
             const ar = vald === n;
             return (
               <button
@@ -97,7 +108,7 @@ export function OpsIkonValjare({ vald, onIkon, namn, sprak: sprakProp, t: egna =
                   ar && "bg-accent-subtle text-ink ring-2 ring-accent",
                 )}
               >
-                <Ikon size={18} />
+                {bild}
               </button>
             );
           })}
@@ -130,9 +141,9 @@ export function OpsIkonValjare({ vald, onIkon, namn, sprak: sprakProp, t: egna =
           rad({ id: "traffar", rubrik: `${t.traffar} (${traffar.length})`, namn: traffar.slice(0, 48), tomText: t.ingaTraffar.replace("{fraga}", fraga.trim()) })
         ) : (
           <>
-            {medForslag ? rad({ id: "forslag", rubrik: t.forslagUrNamn, namn: forslag, tomText: String(namn).trim() ? t.forslagInga : t.forslagSkrivNamn }) : null}
-            {rad({ id: "senaste", rubrik: t.senastAnvanda, namn: senaste, tomText: t.senastInga })}
-            {rad({ id: "vanliga", rubrik: t.vanliga, namn: VANLIGA_GRUPPIKONER, tomText: "", medInitialer: true })}
+            {medForslag ? rad({ id: "forslag", rubrik: t.forslagUrNamn, namn: bara(forslag), tomText: String(namn).trim() ? t.forslagInga : t.forslagSkrivNamn }) : null}
+            {rad({ id: "senaste", rubrik: t.senastAnvanda, namn: bara(senaste), tomText: t.senastInga })}
+            {rad({ id: "vanliga", rubrik: t.vanliga, namn: vanliga, tomText: "", medInitialer: true })}
           </>
         )}
       </div>

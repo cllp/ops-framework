@@ -2878,11 +2878,38 @@ ${nuRegelfunktion("opsPlatsernaNu")}
  * ⛔ RAMVERKET KÄNNER INTE SAMLINGSNAMNET. Fragmentet använder \`opsArMedlem\` och \`opsArAgare\`
  * ur \`regelfragment()\`, och ska limmas in efter det.
  *
+ * `nekaUrMejl` (cllp/lifehub.app#1837): samtalens samlingsnamn, samma som till `samtalsregelfragment` (hela objektet går att skicka; `samtal`, `meddelanden` och
+ * `tradar` läses). Med den nekas en NY minnesrad vars källmeddelande bär fältet `urMejl`. En källa som inte finns går som förut. Radens ändring prövas inte mot källan:
+ * källan står stilla, och texten skrivs ändå fritt av den som får ändra.
+ *
  * @param {string} namn Samlingsnamnet appen valt.
+ * @param {{ nekaUrMejl?: { samtal?: string, meddelanden?: string, tradar?: string } }} [val]
  * @returns {string}
  */
-export function minnesregelfragment(namn) {
+export function minnesregelfragment(namn, { nekaUrMejl } = {}) {
   const samling = kontrolleraNamn(namn, "minne");
+  // ⛔ TEXT UR ETT MEJL GÅR INTE TILL MINNET (cllp/lifehub.app#1837). Utan nyckeln är fragmentet byte för byte det förra.
+  let urMejlFunktion = "";
+  if (nekaUrMejl !== undefined) {
+    if (!nekaUrMejl || typeof nekaUrMejl !== "object") throw new Error("minnesregelfragment: nekaUrMejl är samtalens samlingsnamn ({ samtal, meddelanden, tradar }) eller utelämnat.");
+    const samtal = kontrolleraNamn(nekaUrMejl.samtal ?? "samtal", "samtal");
+    const meddelanden = kontrolleraNamn(nekaUrMejl.meddelanden ?? "meddelanden", "meddelanden");
+    const tradar = nekaUrMejl.tradar === undefined ? null : kontrolleraNamn(nekaUrMejl.tradar, "tradar");
+    const iSamtalet = `/databases/$(database)/documents/${samtal}/$(k.samtal)/${meddelanden}/$(k.meddelande)`;
+    const vag = tradar
+      ? `k.slag == "trad" && k.trad != k.meddelande\n        ? opsMinneMeddelandeUrMejl(/databases/$(database)/documents/${samtal}/$(k.samtal)/${tradar}/$(k.trad)/${meddelanden}/$(k.meddelande))\n        : opsMinneMeddelandeUrMejl(${iSamtalet})`
+      : `opsMinneMeddelandeUrMejl(${iSamtalet})`;
+    urMejlFunktion = `
+    // Källmeddelandet bär urMejl (satt av servern). En källa som inte finns nekar ingenting.
+    function opsMinneMeddelandeUrMejl(vag) {
+      return exists(vag) && 'urMejl' in get(vag).data;
+    }
+
+    function opsMinneUrMejl(k) {
+      return ${vag};
+    }
+`;
+  }
   const lista = (/** @type {readonly string[]} */ f) => f.map((x) => `"${x}"`).join(", ");
   if (MINNESKALLOR.join(",") !== "samtal,trad,meddelande") {
     throw new Error(`minnesregelfragment: källorna är ${MINNESKALLOR.join(", ")}. Fragmentet har grenar för samtal, trad och meddelande, och en ny källa behöver sin egen.`);
@@ -2915,7 +2942,7 @@ ${nuRegelfunktion("opsMinnetNu")}
         && d.lyftAv.kalla is string
         && d.andrad >= d.lyft;
     }
-
+${urMejlFunktion}
     function opsFarAndraMinnet() {
       return (opsArMedlem(resource.data.groupId) && resource.data.lyftAv.uid == request.auth.uid)
         || opsArAgare(resource.data.groupId);
@@ -2928,7 +2955,7 @@ ${nuRegelfunktion("opsMinnetNu")}
         && request.resource.data.lyftAv.uid == request.auth.uid
         && opsMinnetNu(request.resource.data.lyft)
         && opsMinnetNu(request.resource.data.andrad)
-        && opsMinnesradGiltig(request.resource.data);
+        && opsMinnesradGiltig(request.resource.data)${nekaUrMejl ? "\n        && !opsMinneUrMejl(request.resource.data.kalla)" : ""};
       allow update: if opsFarAndraMinnet()
         && request.resource.data.groupId == resource.data.groupId
         && request.resource.data.kalla == resource.data.kalla

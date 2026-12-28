@@ -1,12 +1,13 @@
 import { useId, useMemo, useState } from "react";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
-import { BILDTYPER, MAX_GRUPPBESKRIVNING, MAX_GRUPPORT } from "../lib/grupp.js";
+import { MAX_GRUPPBESKRIVNING, MAX_GRUPPORT } from "../lib/grupp.js";
 import { gruppmarkeProps } from "../lib/gruppikoner.js";
 import { EPOSTFORM } from "../lib/mejl.js";
 import { kulorTillFarg } from "../lib/gruppfarg.js";
 import { OpsGruppmarkeValjare } from "./OpsGruppmarkeValjare.jsx";
 import { OpsBanner } from "./OpsBanner.jsx";
+import { OpsBildfalt } from "./OpsBildfalt.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsMerInstallningar } from "./OpsDisclosure.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
@@ -18,7 +19,6 @@ import { synsPa, synsPaText } from "../lib/tillagg.js";
 import { arKarna, medKarna } from "../lib/karna.js";
 import { OpsSelect } from "./OpsSelect.jsx";
 import { BockIkon, ChevronNedIkon, KryssIkon, PlusIkon } from "./icons.jsx";
-import { OpsSpinner } from "./OpsSpinner.jsx";
 import { useSkapaPanelStatus } from "./skapaPanelStatus.js";
 /**
  * Formuläret "Ny grupp": SessionStudios `ManageGroupModal` i sin `inline`-form, som en PANEL (0.32.0, #180).
@@ -346,8 +346,6 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
   const [ikon, setIkon] = useState(befintlig?.ikon ?? "");
   const [epostsprak, setEpostsprak] = useState(/** @type {"sv"|"en"} */ (befintlig?.epostsprak ?? (sprak === "en" ? "en" : "sv")));
   const [bild, setBild] = useState(/** @type {{ sokvag: string, url: string }} */ ({ sokvag: befintlig?.bild ?? "", url: bildUrl }));
-  const [bildArbete, setBildArbete] = useState(false);
-  const [bildFel, setBildFel] = useState("");
   const [identitetOppen, setIdentitetOppen] = useState(false);
   const [inbjudna, setInbjudna] = useState(/** @type {Array<{ epost: string, roll: "admin"|"medlem" }>} */ ([]));
   const [nyEpost, setNyEpost] = useState("");
@@ -561,67 +559,32 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
             {!redigerar || onLaddaUppBild ? (
               <div>
               {redigerar && onLaddaUppBild ? (
-                <div className="flex flex-col gap-1" data-gruppbild="">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="relative inline-flex">
-                      <span className="sr-only">{bild.url ? t.bytBild : t.laddaUpp}</span>
-                      <input
-                        type="file"
-                        accept={BILDTYPER.join(",")}
-                        disabled={bildArbete || upptagen}
-                        className="peer absolute inset-0 size-full cursor-pointer opacity-0"
-                        aria-label={bild.url ? t.bytBild : t.laddaUpp}
-                        onChange={async (e) => {
-                          const fil = e.target.files?.[0];
-                          e.target.value = "";
-                          if (!fil) return;
-                          setBildFel("");
-                          if (fil.size > 2 * 1024 * 1024) {
-                            setBildFel(t.bildForStor);
-                            return;
-                          }
-                          setBildArbete(true);
-                          try {
-                            const svar = await onLaddaUppBild(fil);
-                            setBild({ sokvag: svar.sokvag, url: svar.url });
-                          } catch {
-                            setBildFel(t.bildFel);
-                          } finally {
-                            setBildArbete(false);
-                          }
-                        }}
-                      />
-                      <span className="pointer-events-none inline-flex min-h-11 items-center gap-2 rounded-base border border-line-strong bg-surface px-3 text-etikett font-medium text-ink peer-hover:border-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
-                        {bildArbete ? <OpsSpinner size="sm" decorative /> : null}
-                        {bild.url ? t.bytBild : t.laddaUpp}
-                      </span>
-                    </label>
-                    {bild.url && onTaBortBild ? (
-                      <OpsButton
-                        variant="ghost"
-                        disabled={bildArbete || upptagen}
-                        onClick={async () => {
-                          setBildFel("");
-                          setBildArbete(true);
-                          try {
-                            await onTaBortBild();
-                            setBild({ sokvag: "", url: "" });
-                          } catch {
-                            setBildFel(t.bildFel);
-                          } finally {
-                            setBildArbete(false);
-                          }
-                        }}
-                      >
-                        {t.taBortBild}
-                      </OpsButton>
-                    ) : null}
-                  </div>
-                  {bildFel ? (
-                    <p role="alert" className="m-0 text-hjalp text-danger">
-                      {bildFel}
-                    </p>
-                  ) : null}
+                <div data-gruppbild="">
+                  {/* Bilden själv syns i märket ovanför, så fältet visar bara knapparna. */}
+                  <OpsBildfalt
+                    miniatyr={false}
+                    value={bild.url ? { id: bild.sokvag || bild.url, namn: namn.trim(), bild: bild.url } : ""}
+                    kravs={!onTaBortBild}
+                    disabled={upptagen}
+                    labels={{ laddaUpp: t.laddaUpp, byt: t.bytBild, taBort: t.taBortBild, forStor: t.bildForStor }}
+                    onLaddaUpp={async (fil) => {
+                      try {
+                        const svar = await onLaddaUppBild(fil);
+                        setBild({ sokvag: svar.sokvag, url: svar.url });
+                      } catch {
+                        throw new Error(t.bildFel);
+                      }
+                      return null;
+                    }}
+                    onChange={async () => {
+                      try {
+                        await onTaBortBild?.();
+                      } catch {
+                        throw new Error(t.bildFel);
+                      }
+                      setBild({ sokvag: "", url: "" });
+                    }}
+                  />
                 </div>
               ) : null}
               <p className="m-0 mt-1 text-hjalp text-ink-muted">{redigerar ? t.bildHintRedigera : t.bildHint}</p>
@@ -763,15 +726,9 @@ export function OpsGruppFormular({ formId, onSkapa, onSkapad, onKlar, sprak: spr
               <li key={r.epost} className="flex min-h-11 items-center gap-2">
                 <span className="min-w-0 flex-1 truncate text-etikett text-ink">{r.epost}</span>
                 <OpsPill tone={r.roll === "admin" ? "info" : "neutral"}>{t.roller[r.roll]}</OpsPill>
-                <button
-                  type="button"
-                  onClick={() => setInbjudna((lista) => lista.filter((x) => x.epost !== r.epost))}
-                  disabled={upptagen}
-                  aria-label={`${t.taBort} ${r.epost}`}
-                  className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-base text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                >
+                <OpsButton variant="ghost" iconOnly disabled={upptagen} ariaLabel={`${t.taBort} ${r.epost}`} onClick={() => setInbjudna((lista) => lista.filter((x) => x.epost !== r.epost))}>
                   <KryssIkon size={16} />
-                </button>
+                </OpsButton>
               </li>
             ))}
           </ul>

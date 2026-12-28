@@ -10,6 +10,7 @@ import { RadMeny } from "./useRadMeny.jsx";
 import { cx } from "../lib/cx.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsField, OpsInput } from "./OpsField.jsx";
+import { OpsBekrafta } from "./OpsBekrafta.jsx";
 import { OpsModal } from "./OpsModal.jsx";
 import { sparaOchVanta } from "./BibliotekLista.jsx";
 
@@ -183,36 +184,26 @@ function NamnDialog({ atgard, egna, sprak, t, onStang, onKlar }) {
 
 /** @param {{ atgard: { slag: "namn" | "arkivera", plats: import("../lib/platser.js").Plats } | null, egna: EgnaPlatser, sprak: string, t: (k: any) => string, onStang: () => void, onKlar: (slag: "namn" | "arkivera", plats: import("../lib/platser.js").Plats) => void }} props */
 function ArkivDialog({ atgard, egna, sprak, t, onStang, onKlar }) {
-  const [fel, setFel] = useState("");
-  const [upptagen, setUpptagen] = useState(false);
-  async function arkivera() {
-    if (!atgard || upptagen) return;
-    setFel("");
-    setUpptagen(true);
-    try {
-      await sparaOchVanta(egna.onArkivera ?? (() => { throw new Error(t("ejKopplad")); }), { id: atgard.plats.id }, t("sparatInte"), sprak);
-      onKlar("arkivera", atgard.plats);
-    } catch (e) {
-      setFel(felText(e));
-      setUpptagen(false);
-    }
-  }
   return (
-    <OpsModal
+    <OpsBekrafta
       open={atgard !== null}
       onOpenChange={(oppen) => { if (!oppen) onStang(); }}
       title={t("arkivera")}
-      size="sm"
-      footer={(
-        <>
-          <OpsButton variant="secondary" onClick={onStang}>{t("avbryt")}</OpsButton>
-          <OpsButton variant="primary" onClick={arkivera} busy={upptagen}>{t("arkivera")}</OpsButton>
-        </>
-      )}
-    >
-      <p>{atgard ? t("arkiveraFraga").replace("{namn}", atgard.plats.namn) : ""}</p>
-      {fel ? <p role="alert">{fel}</p> : null}
-    </OpsModal>
+      text={atgard ? t("arkiveraFraga").replace("{namn}", atgard.plats.namn) : ""}
+      confirmLabel={t("arkivera")}
+      cancelLabel={t("avbryt")}
+      danger={false}
+      onConfirm={async () => {
+        if (!atgard) return false;
+        try {
+          await sparaOchVanta(egna.onArkivera ?? (() => { throw new Error(t("ejKopplad")); }), { id: atgard.plats.id }, t("sparatInte"), sprak);
+        } catch (e) {
+          throw new Error(felText(e));
+        }
+        onKlar("arkivera", atgard.plats);
+        return false;
+      }}
+    />
   );
 }
 

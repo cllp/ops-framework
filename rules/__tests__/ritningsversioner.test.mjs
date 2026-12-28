@@ -15,7 +15,7 @@
  */
 
 import { medlemskapsId } from "../../src/lib/grupp.js";
-import { RITNING_MIME } from "../../src/lib/bibliotek.js";
+import { KARTA_MIME, RITNING_MIME } from "../../src/lib/bibliotek.js";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
@@ -173,6 +173,24 @@ describe("Ritningen: lagringen", () => {
   it("en vanlig JSON-fil går att skriva över som förut", async () => {
     await lyckas(uploadBytes(sok("l4", "data.json"), BYTE, { contentType: "application/json" }));
     await lyckas(uploadBytes(sok("l4", "data.json"), BYTE, { contentType: "application/json" }));
+  });
+});
+
+// En karta från verktyget Kartor (cllp/lifehub.app#1842) är data med samma versioner. Reglerna är genererade ur samma lista, så två av varje räcker.
+describe("Kartan: samma versioner som ritningen", () => {
+  const kartpost = (id) => ({ ...ritningspost(id, KARTA_MIME), fil: { sokvag: `grupper/${CPS}/bibliotek/${id}/visby.karta`, namn: "visby.karta", mime: KARTA_MIME, byte: 40, klar: true } });
+  it("posten går att lägga in, och version 2 skrivs med versionsdokumentet men aldrig utan", async () => {
+    await lyckas(setDoc(doc(som(SKAPARE), "bibliotek/k1"), kartpost("k1")));
+    const fore = await sata("k2", kartpost("k2"));
+    const efter = steg(fore, "k2", { nr: 2, fil: { ...fore.fil, sokvag: `grupper/${CPS}/bibliotek/k2/v2-visby.karta`, byte: 41 } });
+    await nekas(updateDoc(doc(som(SKAPARE), "bibliotek/k2"), efter));
+    await lyckas(stegSom(SKAPARE, "k2", efter, versionsdok(fore, "k2", 1)));
+  });
+  it("objektet laddas upp med typen och skrivs aldrig över", async () => {
+    await sata("k3", kartpost("k3"));
+    const objekt = ref(lagringSom(SKAPARE), `grupper/${CPS}/bibliotek/k3/visby.karta`);
+    await lyckas(uploadBytes(objekt, new Uint8Array([123, 125]), { contentType: KARTA_MIME }));
+    await nekas(uploadBytes(objekt, new Uint8Array([123, 32, 125]), { contentType: KARTA_MIME }));
   });
 });
 

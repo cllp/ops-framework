@@ -38,7 +38,8 @@ import { KryssIkon } from "./icons.jsx";
  */
 
 /**
- * @typedef {{ etikett: string, onKlick: () => void | Promise<unknown>, beskrivning?: string }} Toastatgard
+ * @typedef {{ etikett: string, onKlick: () => void | Promise<unknown>, beskrivning?: string, utanRam?: boolean }} Toastatgard
+ * `utanRam` (cllp/lifehub.app#1837): knappen utan egen ram och fyllning, så att den kompakta rutan blir en ruta och inte två. Bara med `kompakt`.
  * @typedef {{ id: number, title: string, description?: string, tone: "success"|"danger"|"info", atgard?: Toastatgard, kvar?: boolean, kompakt?: boolean, nyckel?: string }} Toastpost
  */
 
@@ -87,6 +88,9 @@ export function OpsToastProvider({ children, closeLabel: closeLabelVal }) {
     }
     if (entry.kompakt && entry.description) {
       throw new Error("OpsToast: kompakt har en rad. Lägg beskedet i title utan description.");
+    }
+    if (entry.atgard?.utanRam && !entry.kompakt) {
+      throw new Error("OpsToast: atgard.utanRam hör till den kompakta rutan. Sätt kompakt, eller utelämna utanRam.");
     }
     if (entry.nyckel !== undefined && (typeof entry.nyckel !== "string" || !entry.nyckel.trim())) {
       throw new Error("OpsToast: nyckel ska vara en text som inte är tom.");
@@ -154,7 +158,7 @@ export function OpsToastProvider({ children, closeLabel: closeLabelVal }) {
                 >
                   <div className={p.kompakt ? "shrink-0" : "mt-2"} data-toast-atgard-ram="">
                     {/* ⛔ EN `OpsButton`, så att knappen är upptagen medan åtgärden väntar (`check-vantar`) och är 44 px hög under md. Toasten stängs när åtgärden är klar, se `kor`. */}
-                    <OpsButton variant="secondary" size="sm" onClick={() => kor(/** @type {Toastatgard} */ (p.atgard), p.id)}>
+                    <OpsButton variant={p.atgard.utanRam ? "ghost" : "secondary"} size="sm" onClick={() => kor(/** @type {Toastatgard} */ (p.atgard), p.id)}>
                       {p.atgard.etikett}
                     </OpsButton>
                   </div>

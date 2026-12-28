@@ -66,6 +66,9 @@ export { radKlass, faltKlass } from "./lib/radKlass.js";
 export { OpsVyValjare } from "./components/OpsVyValjare.jsx";
 export { OpsHuvudmenyProvider, useIHuvudmenyn } from "./components/OpsHuvudmeny.jsx";
 export { OpsModal } from "./components/OpsModal.jsx";
+export { OpsBekrafta } from "./components/OpsBekrafta.jsx";
+// cllp/lifehub.app#1840: ett bildfält, ur Biblioteket eller uppladdat.
+export { OpsBildfalt } from "./components/OpsBildfalt.jsx";
 export { OpsPanelFot } from "./components/OpsPanelFot.jsx";
 export { OpsDisclosure, OpsMerInstallningar } from "./components/OpsDisclosure.jsx";
 // #157: sektionsrubrik och chip, mätta ur SessionStudios ProfileView.
@@ -167,7 +170,7 @@ export { OpsDataView } from "./components/OpsDataView.jsx";
 export { OpsPill } from "./components/OpsPill.jsx";
 export { OpsCountBadge, OpsFelBadge } from "./components/counter.jsx";
 export { OpsSprakProvider, useOpsSprak } from "./components/OpsSprak.jsx";
-export { ordet } from "./lib/ord.js";
+export { ordet, FASTA_ORD } from "./lib/ord.js";
 export { OpsCalendar } from "./components/OpsCalendar.jsx";
 export { OpsStatusDot } from "./components/OpsStatusDot.jsx";
 export { OpsMarkdown } from "./components/OpsMarkdown.jsx";
@@ -272,7 +275,8 @@ export { hubbForGrupp, valbaraModuler, hubbPoster, huvudmenyPoster, modulLage, b
  * Tilläggen (0.60.0, #251, beslut 0003): en app pluggar in i en plats ramverkets yta erbjuder, och ändrar aldrig ytan.
  * `tillagg` i `defineModule`, platserna, filtret på påslagna moduler och raden "Syns på".
  */
-export { HANDELSE_PLATSER, INSPELNING_PLATSER, INSTALLNINGAR_PLATSER, SKAPA_PLATSER, PLATSER, PLATSYTOR, tillaggFor, malForInspelning, synsPa, synsPaText } from "./lib/tillagg.js";
+export { HANDELSE_PLATSER, INSPELNING_PLATSER, INSTALLNINGAR_PLATSER, SKAPA_PLATSER, BIBLIOTEK_PLATSER, PLATSER, PLATSYTOR, tillaggFor, malForInspelning, synsPa, synsPaText } from "./lib/tillagg.js";
+export { visareFor, valjVisare } from "./lib/visare.js";
 
 /*
  * ⛔ KÄLLKONTRAKTET (#129). Registret och granskarna är data in och data ut,
@@ -319,7 +323,7 @@ export { skaparFor, kontrolleraSkaparkataloger, typerAttValja, skapalaget } from
  * samma skäl som katalogen: en grupp måste gå att bygga och validera av det som
  * körs utan skärm, och reglerna genereras av ett skript.
  */
-export { BILDTYPER, ROLLER, MEDLEMSTYPER, MEDLEMSSTATUS, AGENT_NAMN, agentId, agentMedlemskap, arInbjudenAgent, farSkrivaPrivatTillAgent, agentensAgare, INBJUDNINGSSTATUS, TEMAN, MEDLEMSKAPSAVGRANSARE, MAX_PRESENTATION, GRUPPIKONER, GRUPPINITIALER_FORM, MAX_GRUPPBESKRIVNING, MAX_GRUPPORT, EXTERNTYPER, MAX_EXTERNA, MAX_EXTERNREPO, MAX_EXTERNLABEL, MAX_EXTERNHEMLIGHET, INBJUDNING_GILTIGHET_DAGAR, byggAnvandare, byggGrupp, byggExternaDatakallor, byggMedlemskap, medlemskapAvslutas, byggInbjudan, medlemskapsId } from "./lib/grupp.js";
+export { BILDTYPER, MAX_BILDBYTE, ROLLER, MEDLEMSTYPER, MEDLEMSSTATUS, AGENT_NAMN, agentId, agentMedlemskap, arInbjudenAgent, farSkrivaPrivatTillAgent, agentensAgare, INBJUDNINGSSTATUS, TEMAN, MEDLEMSKAPSAVGRANSARE, MAX_PRESENTATION, GRUPPIKONER, GRUPPINITIALER_FORM, MAX_GRUPPBESKRIVNING, MAX_GRUPPORT, EXTERNTYPER, MAX_EXTERNA, MAX_EXTERNREPO, MAX_EXTERNLABEL, MAX_EXTERNHEMLIGHET, INBJUDNING_GILTIGHET_DAGAR, byggAnvandare, byggGrupp, byggExternaDatakallor, byggMedlemskap, medlemskapAvslutas, byggInbjudan, medlemskapsId } from "./lib/grupp.js";
 export { gruppmarkeProps, gruppikonKomponent, ARV_GRUPPIKON, ARV_PROFILIKON, personmarkeProps } from "./lib/gruppikoner.js";
 export { personmarke } from "./lib/personmarke.js";
 export { gruppikonSvg } from "./lib/gruppikonsvg.js";
@@ -476,7 +480,7 @@ export { OpsIkonValjare, ORD_IKONVALJARE } from "./components/OpsIkonValjare.jsx
 export { OpsFargvalLat, ORD_OPSFARGVAL_LAT } from "./components/OpsFargvalLat.jsx";
 export { sakerstallAnvandare, sparaInstallningar, andringen, PROFILENS_FALT } from "./lib/profil.js";
 export { createCatalogSource } from "./data/katalogkalla.js";
-export { BIBLIOTEKTYPER, anteckningsrubrikNu, BIBLIOTEKFLIKAR, BIBLIOTEKFALT, FILFALT, FILMIME, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, MAX_BIBLIOTEKFIL, MAX_BIBLIOTEKLJUD, filTak, mimeUrFilnamn, mimeForFil, CSV_MIME, GEOJSON_MIME, ZIP_MIME, BILAGAMIME, arKartfil, arSieFil, kalenderfilSort, arMejlfil, arXmlfil, arZipfil, officefilSort, iworkfilSort, MAX_BIBLIOTEKFILNAMN, MAX_BIBLIOTEKSOKVAG, MAX_BIBLIOTEKUTSKRIFT, IDE_MAX_SEKUNDER, LJUD_STOLPAR, MAX_LJUD_MS, ADRESSFORM, inmatningsfel, filInmatningsfel, filFel, filSort, LJUDFIL_ACCEPT, ljudfilFel, arLjudpost, arDelbar, filMimeMonster, filContentTypeMonster, versioneradContentTypeMonster, lagringsContentType, lagringsContentDisposition, HTML_MIME, RITNING_MIME, VERSIONERADMIME, arVersioneratMime, HTML_DISPOSITIONSMONSTER, MAX_HTMLVERSION, HTMLVERSIONSFALT, arHtmlMime, htmlVersionFel, avkodaTextfil, TEXTFORHANDS_BYTE, normaliseraMime, utskriftFel, ideRubrik, ljudRubrik, ljudDatum, peaksGiltiga, kodaToppar, avkodaToppar, ljudMetaFel, postFel, byggPost, filtreraBibliotek, ARKIVTAGG, arArkiverad, NALTAGG, arNalad, normaliseraAdress, farAndra, farFlyttaTill, MAX_TAGGAR, MAX_TAGGLANGD, TAGGFORM, normaliseraTagg, normaliseraTaggar, taggarFel, allaTaggar, taggfarg, TAGGFARGER, MITT_PREFIX, MITTFORM, mittBibliotek, arMittBibliotek, mittJag, HANDELSE_PREFIX, HANDELSEIDFORM, HANDELSEFORM, handelseBibliotek, arHandelseBibliotek, handelsedelar, ARENDE_PREFIX, ARENDEIDFORM, ARENDEFORM, arendeBibliotek, arArendeBibliotek, arendedelar, arObjektbibliotek, gruppForPlats, PLATS_PREFIX, PLATSIDFORM, PLATSFORM, platsBibliotek, arPlatsBibliotek, platsdelar, MAX_LISTPOSTER, POSTIDFORM, BILDFORM, listaFel } from "./lib/bibliotek.js";
+export { BIBLIOTEKTYPER, anteckningsrubrikNu, BIBLIOTEKFLIKAR, BIBLIOTEKFALT, FILFALT, FILMIME, MAX_BIBLIOTEKRUBRIK, MAX_BIBLIOTEKTEXT, MAX_BIBLIOTEKURL, MAX_BIBLIOTEKFIL, MAX_BIBLIOTEKLJUD, filTak, mimeUrFilnamn, mimeForFil, CSV_MIME, GEOJSON_MIME, ZIP_MIME, BILAGAMIME, arKartfil, arSieFil, kalenderfilSort, arMejlfil, arXmlfil, arZipfil, officefilSort, iworkfilSort, MAX_BIBLIOTEKFILNAMN, MAX_BIBLIOTEKSOKVAG, MAX_BIBLIOTEKUTSKRIFT, IDE_MAX_SEKUNDER, LJUD_STOLPAR, MAX_LJUD_MS, ADRESSFORM, inmatningsfel, filInmatningsfel, filFel, filSort, LJUDFIL_ACCEPT, ljudfilFel, arLjudpost, arDelbar, filMimeMonster, filContentTypeMonster, versioneradContentTypeMonster, lagringsContentType, lagringsContentDisposition, HTML_MIME, RITNING_MIME, KARTA_MIME, KARTA_ANDELSE, VERSIONERADMIME, arVersioneratMime, HTML_DISPOSITIONSMONSTER, MAX_HTMLVERSION, HTMLVERSIONSFALT, arHtmlMime, htmlVersionFel, avkodaTextfil, TEXTFORHANDS_BYTE, normaliseraMime, utskriftFel, ideRubrik, ljudRubrik, ljudDatum, peaksGiltiga, kodaToppar, avkodaToppar, ljudMetaFel, postFel, byggPost, filtreraBibliotek, ARKIVTAGG, arArkiverad, NALTAGG, arNalad, normaliseraAdress, farAndra, farFlyttaTill, MAX_TAGGAR, MAX_TAGGLANGD, TAGGFORM, normaliseraTagg, normaliseraTaggar, taggarFel, allaTaggar, taggfarg, TAGGFARGER, MITT_PREFIX, MITTFORM, mittBibliotek, arMittBibliotek, mittJag, HANDELSE_PREFIX, HANDELSEIDFORM, HANDELSEFORM, handelseBibliotek, arHandelseBibliotek, handelsedelar, ARENDE_PREFIX, ARENDEIDFORM, ARENDEFORM, arendeBibliotek, arArendeBibliotek, arendedelar, arObjektbibliotek, gruppForPlats, PLATS_PREFIX, PLATSIDFORM, PLATSFORM, platsBibliotek, arPlatsBibliotek, platsdelar, MAX_LISTPOSTER, POSTIDFORM, BILDFORM, listaFel } from "./lib/bibliotek.js";
 export { PLATSFALT, PLATSFALT_FORVALTAD, FORVALTNINGSFALT, MAX_FORVALTARE, arForvaltad, byggForvaltadPlats, uppdateraForvaltadPlats, MAX_PLATSNAMN, PLATSER_UTAN_SOK, platsnyckel, harledPlatsId, ORD_PLATSNAMNFEL, platsnamnFel, platsidFel, byggPlats, platsFranRad, lasPlatser, platsval, farAndraPlats } from "./lib/platser.js";
 export { createPlatskalla } from "./data/platskalla.js";
 /* (0.128.0, cllp/lifehub.app#378) Smart länk och listor i Biblioteket: källan ur adressen, rubriken ur titel och artist, och en listas rader mot platsens poster. */
@@ -502,7 +506,7 @@ export { ORD_LANKRAD } from "./components/LankRad.jsx";
 export { ORD_HANDELSEDELNING } from "./components/HandelseDelning.jsx";
 export { ORD_MEJLALANK } from "./components/MejlaLank.jsx";
 export { DELAD_SPRAKNYCKEL, webblasarSprak, valdSprak, lasSparatSprak, sparaSprak, kortDatum, antalDagar, deladTid } from "./lib/deladdatum.js";
-export { DELNINGSDAGAR, FORVAL_DELNINGSDAGAR, HANDELSEDAGAR, FORVAL_HANDELSEDAGAR, SIGNERAD_SEKUNDER, TOKENFORM, DELNINGSSLAG, DELNINGSRATTIGHETER, DELNINGSFALT, ADRESSPREFIX, ADRESSSEGMENT, ADRESSDELFORM, MAX_ADRESSDEL, MAX_ADRESSDEL_TOTALT, SLUMPSLUT_TECKEN, SLUMPSLUTFORM, KODLANGD, FELKOD_MAX, FELKOD_FONSTER_MS, adressdel, arAdressdel, nastaAdressdel, foreslaAdress, byggAdress, tolkaAdress, delningsSokvag, delningsUrl, adressUrUppslag, kodFel, normaliseraKod, DELNINGSORSAKER, DELNINGSFEL, DELNINGSFELKODER, DELNINGSSVARSFALT, HANDELSESVARSFALT, HANDELSEFILFALT, MAX_HANDELSEFILER, ANTECKNINGSSVARSFALT, LANKSVARSFALT, LISTSVARSFALT, LISTRADSNYCKEL, LISTRADSKAL, MAX_DELADE_LISTPOSTER, delningsTyp, delningsfel, delningsbesked, ORD_DELNINGSFEL } from "./lib/delning.js";
+export { DELNINGSDAGAR, FORVAL_DELNINGSDAGAR, HANDELSEDAGAR, FORVAL_HANDELSEDAGAR, SIGNERAD_SEKUNDER, TOKENFORM, DELNINGSSLAG, DELNINGSRATTIGHETER, DELNINGSFALT, ADRESSPREFIX, ADRESSSEGMENT, ADRESSDELFORM, MAX_ADRESSDEL, MAX_ADRESSDEL_TOTALT, SLUMPSLUT_TECKEN, SLUMPSLUTFORM, KODLANGD, FELKOD_MAX, FELKOD_FONSTER_MS, adressdel, arAdressdel, nastaAdressdel, foreslaAdress, byggAdress, tolkaAdress, delningsSokvag, delningsUrl, adressUrUppslag, kodFel, normaliseraKod, DELNINGSORSAKER, DELNINGSFEL, DELNINGSFELKODER, DELNINGSSVARSFALT, DELNINGSSVARSFALT_VALFRIA, HANDELSESVARSFALT, HANDELSEFILFALT, MAX_HANDELSEFILER, ANTECKNINGSSVARSFALT, LANKSVARSFALT, LISTSVARSFALT, LISTRADSNYCKEL, LISTRADSKAL, MAX_DELADE_LISTPOSTER, delningsTyp, delningsfel, delningsbesked, ORD_DELNINGSFEL } from "./lib/delning.js";
 /*
  * 0.131.0 (cllp/lifehub.app#389): gäster. En gäst är en inbjudan och aldrig ett konto eller ett medlemskap. Konstanterna, formerna, texterna och `gastId` ligger här (vyn och reglerna läser dem),
  * nyckeln, sessionen och tjänsten i `ops-framework/node`. Vyerna: medlemmens lista och gästens egen sida.
@@ -582,12 +586,13 @@ export { bibliotekPostkort } from "./components/bibliotekPostkort.jsx";
 export { postkortFor } from "./components/bibliotekPostkortVisning.jsx";
 export { useSamtal } from "./data/useSamtal.jsx";
 export { OpsMottagare } from "./components/OpsMottagare.jsx";
+export { OpsVemValjare } from "./components/OpsVemValjare.jsx";
 export { OpsMeddelanden, OpsSamtal, OpsMeddelandeLank, OpsTrad } from "./components/OpsMeddelanden.jsx";
 export { OpsOmrostning, OpsOmrostningAnsikten, ORD_OPSOMROSTNING, OMROSTNING_ANSIKTEN } from "./components/OpsOmrostning.jsx";
 export { OpsChattinfo } from "./components/OpsChattinfo.jsx";
 export { STATUS_TONES, statusTone } from "./lib/statusTone.js";
 export { createActivityLog, unreadCount, isUnread, unread, unreadRows, activityId, activityWindow, groupByDay, ACTIVITY_RESULTS, ACTIVITY_SECTIONS } from "./lib/aktivitet.js";
-export { formatCurrency, formatNumber, formatPercent, formatDate, formatDateTime, formatDagOchKlockslag, formatRelativeDate, NUMBER_SPACE, MISSING } from "./lib/format.js";
+export { formatCurrency, formatNumber, formatPercent, formatDate, formatDateTime, formatDagOchKlockslag, formatRelativeDate, formatTime, formatNar, formatNarHandelse, formatOmDagar, NUMBER_SPACE, MISSING } from "./lib/format.js";
 
 /*
  * ⛔ #159: FELGRÄNSEN, LOGGPUNKTEN OCH KONTRAKTET. `rapporteraFel` är

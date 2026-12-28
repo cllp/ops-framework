@@ -1,0 +1,1 @@
+- `OpsVemValjare`: välj vem, människor och agenter med ansikten, som rad eller blad, ett val eller flera i ordning. Samma rader som `OpsMottagare` (cllp/lifehub.app#1840).

@@ -39,7 +39,7 @@
 import { parse } from "@babel/parser";
 
 /** Antal `vantar-ej`-rader som får finnas. Sänks när en rad lagas, höjs aldrig utan skäl i CHANGELOG. */
-export const UNDANTAGSTAK = 8;
+export const UNDANTAGSTAK = 7;
 
 export const GOLV = {
   filer: 60,

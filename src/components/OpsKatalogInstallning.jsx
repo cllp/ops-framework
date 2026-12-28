@@ -18,6 +18,8 @@ import { OpsFargval } from "./OpsFargval.jsx";
 import { OpsList, OpsListRow } from "./OpsList.jsx";
 import { OpsPill } from "./OpsPill.jsx";
 import { OpsSelect } from "./OpsSelect.jsx";
+import { OpsIkonValjare } from "./OpsIkonValjare.jsx";
+import { gruppikonKomponent } from "../lib/gruppikoner.js";
 
 /**
  * Inställningsvyn för en katalog: lägg till, döp om, arkivera (#112).
@@ -122,8 +124,6 @@ export const ORD_OPSKATALOGINSTALLNING = {
   farg: { sv: "Färg", en: "Colour" },
   fargHjalp: { sv: "Färgen syns som prick i kalendern.", en: "The colour shows as a dot in the calendar." },
   ikon: { sv: "Ikon", en: "Icon" },
-  sokIkon: { sv: "Sök ikon", en: "Search icons" },
-  ingenIkon: { sv: "Ingen ikon matchar.", en: "No icon matches." },
   fas: { sv: "Fas", en: "Phase" },
   fasHjalp: {
     sv: "Ramverkets fem. De går inte att lägga till, så en vy kan fråga om något är klart utan att veta vad kategorin heter.",
@@ -440,7 +440,7 @@ export function OpsKatalogInstallning({
             <span className={cx("size-2 shrink-0 rounded-full", slagPrick(/** @type {number} */ (kategori.farg), text(kategori.namn, sprak), "OpsKatalogInstallning"))} aria-hidden="true" />
           ) : null}
           <span className="min-w-0 break-words text-etikett font-medium text-ink">{text(kategori.namn, sprak)}</span>
-          {ikonRitare ? <span className="inline-flex shrink-0 text-ink-muted">{ikonRitare(kategori.ikon)}</span> : null}
+          {ikonRitare ? <span className="inline-flex shrink-0 text-ink-muted">{ikonRitare(kategori.ikon) || <Katalogikon namn={kategori.ikon} />}</span> : null}
           {kategori.fas ? <OpsPill tone="neutral">{fasOrd(kategori.fas)}</OpsPill> : null}
           {kategori.arkiverad ? <OpsPill tone="warning">{o.arkiverad}</OpsPill> : null}
         </div>
@@ -552,7 +552,10 @@ export function OpsKatalogInstallning({
           ) : null}
 
           {ikonRitare ? (
-            <IkonRutnat ord={o} ikoner={ikoner} ikonRitare={ikonRitare} vald={utkast.ikon} onVal={(v) => setUtkast({ ...utkast, ikon: v })} />
+            /* Ramverkets ikonväljare (cllp/lifehub.app#1840), begränsad till appens tillåtelselista: det som går att välja går att spara. */
+            <div data-katalog-ikoner="">
+              <OpsIkonValjare vald={utkast.ikon} onIkon={(v) => setUtkast({ ...utkast, ikon: v })} namn={utkast.sv} tillatna={ikoner} ritare={ikonRitare} sprak={sprak === "en" ? "en" : "sv"} />
+            </div>
           ) : (
             <OpsField label={o.ikon} required>
               <OpsSelect options={ikoner.map((n) => ({ value: n, label: n }))} value={utkast.ikon} onChange={(v) => setUtkast({ ...utkast, ikon: v })} />
@@ -641,51 +644,8 @@ export function OpsKatalogInstallning({
   );
 }
 
-/**
- * Ikonerna som ett sökbart rutnät där man ser ikonen (#367, bolag-ops#532 och #534). Bara tillåtelselistan går att välja,
- * så valet är lika stängt som rullgardinen. Sökningen matchar ikonens namn. Utan `ikonRitare` står rullgardinen kvar,
- * eftersom ett rutnät utan bilder vore namnen som text igen.
- *
- * @param {{ ord: Record<string, string>, ikoner: readonly string[], ikonRitare: (namn: string) => import("react").ReactNode, vald: string, onVal: (namn: string) => void }} props
- */
-function IkonRutnat({ ord, ikoner, ikonRitare, vald, onVal }) {
-  const [fraga, setFraga] = useState("");
-  const q = fraga.trim().toLowerCase();
-  const traffar = q ? ikoner.filter((n) => n.toLowerCase().includes(q)) : ikoner;
-  return (
-    <div data-katalog-ikoner="" role="group" aria-label={ord.ikon} className="flex flex-col gap-2">
-      <span className="text-meta font-medium text-ink-secondary">{ord.ikon}</span>
-      <input
-        type="search"
-        value={fraga}
-        onChange={(e) => setFraga(e.target.value)}
-        placeholder={ord.sokIkon}
-        aria-label={ord.sokIkon}
-        autoComplete="off"
-        className="min-h-11 w-full rounded-base border-[1.5px] border-line bg-surface px-3 py-2 text-brod md:text-etikett text-ink placeholder:text-ink-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-      />
-      {traffar.length === 0 ? (
-        <p className="m-0 text-meta text-ink-muted">{ord.ingenIkon}</p>
-      ) : (
-        <div className="flex max-h-56 flex-wrap gap-1 overflow-y-auto">
-          {traffar.map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-label={n}
-              title={n}
-              aria-pressed={n === vald}
-              onClick={() => onVal(n)}
-              className={cx(
-                "flex size-11 cursor-pointer items-center justify-center rounded-base border text-ink focus-visible:outline-2 focus-visible:outline-accent",
-                n === vald ? "border-accent bg-accent-subtle" : "border-transparent hover:bg-hover",
-              )}
-            >
-              {ikonRitare(n)}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+/** En ikon ur katalogen, när appens ritare inte har namnet (en sparad ikon får aldrig bli en tom ruta). @param {{ namn: string }} props */
+function Katalogikon({ namn }) {
+  const Ikon = gruppikonKomponent(namn);
+  return Ikon ? <Ikon size={18} /> : null;
 }

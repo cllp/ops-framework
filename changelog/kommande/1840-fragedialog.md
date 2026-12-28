@@ -1,0 +1,2 @@
+- `OpsBekrafta`: en fråga före det som tar bort, arkiverar eller inte går att ångra, med rubrik, en mening, valfri lista, röd eller vanlig knapp, väntläge och fel i `OpsBanner` (cllp/lifehub.app#1840).
+- Biblioteket (radera, ta bort och skriv ut igen), arkivera plats, de farliga åtgärderna i Inställningar, radera i beskrivna appar och gästlistans bekräftelser använder `OpsBekrafta`. Avbryt har samma tysta kant som i andra paneler, och ett fel står i en banderoll (cllp/lifehub.app#1840).
