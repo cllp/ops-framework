@@ -583,6 +583,7 @@ export { bibliotekPostkort } from "./components/bibliotekPostkort.jsx";
 export { postkortFor } from "./components/bibliotekPostkortVisning.jsx";
 export { useSamtal } from "./data/useSamtal.jsx";
 export { OpsMottagare } from "./components/OpsMottagare.jsx";
+export { OpsVemValjare } from "./components/OpsVemValjare.jsx";
 export { OpsMeddelanden, OpsSamtal, OpsMeddelandeLank, OpsTrad } from "./components/OpsMeddelanden.jsx";
 export { OpsOmrostning, OpsOmrostningAnsikten, ORD_OPSOMROSTNING, OMROSTNING_ANSIKTEN } from "./components/OpsOmrostning.jsx";
 export { OpsChattinfo } from "./components/OpsChattinfo.jsx";

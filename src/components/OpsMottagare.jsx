@@ -161,19 +161,52 @@ export function OpsMottagare({
     return <p className="m-0 text-etikett text-ink-secondary">{tomText}</p>;
   }
 
+  return <VemLista rader={rader} vald={vald} onValj={(r) => onChange(/** @type {any} */ (r).varde)} ariaLabel={ariaLabel} id={namnId} gastText={gastText} pausOrd={paus} />;
+}
+
+/**
+ * @typedef {object} VemRad En rad i väljaren för vem.
+ * @property {string} nyckel
+ * @property {string} namn
+ * @property {import("react").ReactNode} [ikon] Ansiktet eller märket. Ritas som dekor, namnet står bredvid.
+ * @property {boolean} [saknas] Namnet saknas (märks med `data-namn-saknas`).
+ * @property {boolean} [gast] Märket Gäst.
+ * @property {boolean} [pausad]
+ * @property {string} [undertext] Raden under namnet.
+ * @property {boolean} [disabled] Går inte att välja.
+ */
+
+/**
+ * Raderna i väljaren för vem (cllp/lifehub.app#1840). EN lista för `OpsMottagare` och `OpsVemValjare`, så att vem man kan välja ser likadant ut överallt.
+ * Intern: inte exporterad ur paketets rot.
+ *
+ * @param {object} props
+ * @param {VemRad[]} props.rader
+ * @param {string | readonly string[] | null} props.vald Vald nyckel, eller med `flera` de valda i ordning.
+ * @param {(r: VemRad) => void} props.onValj
+ * @param {boolean} [props.flera] Kryssrutor i stället för ett val. Med två eller fler valda står siffran i ordningen.
+ * @param {string} props.ariaLabel
+ * @param {string} [props.id]
+ * @param {string} props.gastText
+ * @param {Record<string, string>} props.pausOrd
+ */
+export function VemLista({ rader, vald, onValj, flera = false, ariaLabel, id, gastText, pausOrd }) {
+  const valda = Array.isArray(vald) ? vald : vald === null || vald === undefined ? [] : [vald];
   return (
-    <div role="radiogroup" aria-label={ariaLabel} id={namnId} className="flex flex-col gap-0.5">
+    <div role={flera ? "group" : "radiogroup"} aria-label={ariaLabel} id={id} className="flex flex-col gap-0.5">
       {rader.map((r) => {
-        const ar = vald === r.nyckel;
+        const plats = valda.indexOf(r.nyckel);
+        const ar = plats >= 0;
         return (
           <button
             key={r.nyckel}
             type="button"
-            role="radio"
+            role={flera ? "checkbox" : "radio"}
             aria-checked={ar}
-            onClick={() => onChange(r.varde)}
+            disabled={r.disabled}
+            onClick={() => onValj(r)}
             className={cx(
-              "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-base px-2 py-1.5 text-left text-etikett transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+              "flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-base px-2 py-1.5 text-left text-etikett transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent",
               ar ? "bg-accent-faint font-medium text-ink" : "text-ink hover:bg-raised",
             )}
           >
@@ -187,13 +220,17 @@ export function OpsMottagare({
               </span>
               {r.undertext || r.pausad ? (
                 <span data-undertext="" className="text-meta wrap-anywhere text-ink-muted">
-                  {r.undertext || paus.pausadRad}
-                  {r.pausad && r.undertext && !r.undertext.toLocaleLowerCase("sv").includes(paus.pausad) ? <span className="sr-only">{`, ${paus.pausad}`}</span> : null}
+                  {r.undertext || pausOrd.pausadRad}
+                  {r.pausad && r.undertext && !r.undertext.toLocaleLowerCase("sv").includes(pausOrd.pausad) ? <span className="sr-only">{`, ${pausOrd.pausad}`}</span> : null}
                 </span>
               ) : null}
             </span>
             {r.gast ? <span data-gast-markning="" className="shrink-0 rounded-full bg-sunken px-1.5 py-px text-mikro font-medium text-ink-secondary">{gastText}</span> : null}
-            {ar ? (
+            {ar && valda.length > 1 ? (
+              <span aria-hidden="true" data-ordning="" className="flex size-5 shrink-0 items-center justify-center rounded-full border border-accent bg-accent text-liten text-accent-contrast">
+                {plats + 1}
+              </span>
+            ) : ar ? (
               <span className="shrink-0 text-accent">
                 <BockIkon size={16} />
               </span>
