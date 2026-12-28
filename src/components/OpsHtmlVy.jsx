@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { OpsButton } from "./OpsButton.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
+import { Filvisare } from "./Filvisare.jsx";
 import { HtmlRuta, ORD_HTMLDOKUMENT, useHamtatHtml } from "./OpsHtmlDokument.jsx";
 import { HtmlZoomRad, useHtmlZoom } from "./htmlZoom.jsx";
 import { HTML_UTSKRIFTSMEDDELANDE } from "../lib/htmldokument.js";
@@ -33,8 +34,39 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @param {unknown} [props.skapadAv] Den som laddade upp filen (postens `skapadAv`).
  * @param {() => void} [props.onStang] Stäng eller tillbaka. Utan den ritas ingen knapp (vyn som en sida bland andra).
  * @param {string} [props.stangEtikett] Knappens ord. Förval "Stäng".
+ * @param {import("../lib/visare.js").Visarval | null} [props.visare] (cllp/lifehub.app#1842) Verktyget som ritar filens typ (`valjVisare`). Är filen verktygets fyller dess ritare fönstret, annars ritas dokumentet som förut.
  */
-export function OpsHtmlVy({ hamta, sokvag, namn, skapadAv, onStang, stangEtikett }) {
+export function OpsHtmlVy({ hamta, sokvag, namn, skapadAv, onStang, stangEtikett, visare = null }) {
+  const sprak = useOpsSprak();
+  const dokumentet = (/** @type {(sokvag: string) => Promise<Blob>} */ las) => <Dokumentvy hamta={las} sokvag={sokvag} namn={namn} skapadAv={skapadAv} onStang={onStang} stangEtikett={stangEtikett} />;
+  if (!visare) return dokumentet(hamta);
+  return (
+    <Filvisare
+      val={visare}
+      hamta={hamta}
+      sokvag={sokvag}
+      namn={namn}
+      fyll
+      reserv={dokumentet}
+      ram={(ritat) => (
+        <section data-html-vy="" data-html-vy-visare="" aria-label={namn} className="flex h-dvh min-h-0 w-full min-w-0 flex-col bg-surface text-ink">
+          <header data-html-vy-rad="" className="flex shrink-0 items-center gap-4 bg-canvas px-4 py-2">
+            <h1 data-html-vy-namn="" className="m-0 min-w-0 flex-1 truncate text-etikett font-medium text-ink">{namn}</h1>
+            {onStang ? (
+              <OpsButton variant="ghost" size="sm" onClick={onStang}>
+                {stangEtikett || ordet(ORD_HTMLDOKUMENT, "stang", sprak)}
+              </OpsButton>
+            ) : null}
+          </header>
+          <div className="flex min-h-0 flex-1 flex-col [&>p]:px-4 [&>p]:py-4 [&>[data-filvisare-lage]]:px-4 [&>[data-filvisare-lage]]:py-4">{ritat}</div>
+        </section>
+      )}
+    />
+  );
+}
+
+/** @param {Omit<import("react").ComponentProps<typeof OpsHtmlVy>, "visare">} props */
+function Dokumentvy({ hamta, sokvag, namn, skapadAv, onStang, stangEtikett }) {
   const sprak = useOpsSprak();
   const o = (/** @type {keyof typeof ORD_HTMLDOKUMENT} */ k) => ordet(ORD_HTMLDOKUMENT, k, sprak);
   const ram = useRef(/** @type {HTMLIFrameElement | null} */ (null));

@@ -53,7 +53,7 @@
  * de gäller nu båda sorterna. Ett dokument byter aldrig sort i ett versionssteg: den nya versionen har samma typ som den förra.
  */
 
-import { MAX_BIBLIOTEKFIL, MAX_HTMLVERSION, POSTIDFORM, arHtmlMime, arVersioneratMime, avkodaTextfil, normaliseraMime } from "./bibliotek.js";
+import { MAX_BIBLIOTEKFIL, MAX_HTMLVERSION, POSTIDFORM, VERSIONERADMIME, arHtmlMime, arVersioneratMime, avkodaTextfil, normaliseraMime } from "./bibliotek.js";
 import { byggSkapare } from "./skapare.js";
 
 /**
@@ -132,13 +132,16 @@ const arHtmlFil = (/** @type {any} */ post) => post?.typ === "fil" && arHtmlMime
  * en `javascript:`-, `data:`- eller `blob:`-adress i en länk som öppnas i ett nytt fönster hade kört dokumentets kod med appens rättigheter, och en adress som tyst ignorerades hade lämnat en länk som ser trasig ut utan
  * att någon vet varför. Svarar funktionen `null`, `undefined` eller en tom text gäller posten som förut (nedladdning), och det är ett svar och inget fel.
  *
+ * ⛔ EN FIL SOM ETT VERKTYG RITAR (cllp/lifehub.app#1842) FÅR SAMMA FÖNSTER, men bara när den som ritar sagt att ritaren finns (`egenRitare`). En ritning och ett borttaget verktygs fil får det inte.
+ *
  * @param {unknown} oppnaHtml `(post) => string | null | undefined`, eller något annat (då `""`).
  * @param {{ typ?: unknown, fil?: { mime?: unknown, sokvag?: unknown } | null } | null | undefined} post
+ * @param {boolean} [egenRitare] Filens verktyg ritar den och är inte borttaget (`valjVisare`).
  * @returns {string}
  */
-export function htmlVyAdress(oppnaHtml, post) {
+export function htmlVyAdress(oppnaHtml, post, egenRitare = false) {
   if (typeof oppnaHtml !== "function") return "";
-  if (!arHtmlFil(post) || typeof post?.fil?.sokvag !== "string" || post.fil.sokvag === "") return "";
+  if (!(arHtmlFil(post) || (egenRitare && post?.typ === "fil")) || typeof post?.fil?.sokvag !== "string" || post.fil.sokvag === "") return "";
   return provadVyAdress(oppnaHtml(post), "oppnaHtml");
 }
 
@@ -216,7 +219,7 @@ export function versionsnyckel(postId, nr) {
  * @returns {{ nr: number, av: import("./skapare.js").Skapare, tid: number }}
  */
 export function nuvarandeVersion(post) {
-  if (!arVersioneratDokument(post)) throw new Error("nuvarandeVersion: bara ett HTML-dokument eller en ritning (en filpost med MIME text/html eller application/vnd.skiss+json) har versioner.");
+  if (!arVersioneratDokument(post)) throw new Error(`nuvarandeVersion: bara ett HTML-dokument, en ritning eller en karta (en filpost med MIME ${VERSIONERADMIME.join(", ")}) har versioner.`);
   const v = post.version;
   if (v && typeof v === "object") return { nr: v.nr, av: byggSkapare(v.av), tid: v.tid };
   return { nr: 1, av: byggSkapare(post.skapadAv), tid: post.skapad };
@@ -258,7 +261,7 @@ export function nastaVersionssokvag(post, slump) {
  */
 export function byggNyVersion(d) {
   const post = d?.post;
-  if (!arVersioneratDokument(post)) throw new Error("byggNyVersion: bara ett HTML-dokument eller en ritning (en filpost med MIME text/html eller application/vnd.skiss+json) har versioner.");
+  if (!arVersioneratDokument(post)) throw new Error(`byggNyVersion: bara ett HTML-dokument, en ritning eller en karta (en filpost med MIME ${VERSIONERADMIME.join(", ")}) har versioner.`);
   if (post.fil?.klar === false) throw new Error("byggNyVersion: dokumentets fil är inte uppladdad än. Ett dokument som laddas upp får ingen ny version förrän det är klart.");
   const nuvarande = nuvarandeVersion(post);
   if (nuvarande.nr + 1 > MAX_HTMLVERSION) throw new Error(`Dokumentet har redan ${nuvarande.nr} versioner. Taket är ${MAX_HTMLVERSION}.`);

@@ -7,16 +7,19 @@
  * Därför ligger den här i lib och inte i en komponent: komponenter skapar aldrig blob-adresser (htmldokument-helfonster-provet).
  * Sedan 0.228.0 (cllp/lifehub.app#765) går också HTML-dokumentet hit: Ladda ned i detaljen är en knapp och inte lagringens `attachment`-länk, så ingen adress med token ritas. Typen ovan gör att det bara
  * kan sparas. Utan appens `hamta` ger detaljen `lasFilbytes` med adressen Biblioteket redan har.
- * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, adress?: string, doc?: any, url?: any, oppna?: (a: string) => unknown }} arg
+ * @param {{ hamta: (sokvag: string) => Promise<Blob>, sokvag: string, namn: string, adress?: string, gorOm?: (blob: Blob) => Promise<{ innehall: string, namn: string } | null>, doc?: any, url?: any, oppna?: (a: string) => unknown }} arg
+ *   `gorOm` (cllp/lifehub.app#1842): filen som sparas i stället, gjord i stunden ur den hämtade. `null` sparar den hämtade.
  * @returns {Promise<boolean>}
  */
-export async function sparaSomFil({ hamta, sokvag, namn, adress, doc = document, url = URL, oppna = (a) => window.open(a, "_blank", "noopener") }) {
+export async function sparaSomFil({ hamta, sokvag, namn, adress, gorOm, doc = document, url = URL, oppna = (a) => window.open(a, "_blank", "noopener") }) {
   try {
-    const blob = new Blob([await hamta(sokvag)], { type: "application/octet-stream" });
+    const hamtad = await hamta(sokvag);
+    const gjord = gorOm ? await gorOm(hamtad) : null;
+    const blob = new Blob([gjord ? gjord.innehall : hamtad], { type: "application/octet-stream" });
     const objektAdress = url.createObjectURL(blob);
     const a = doc.createElement("a");
     a.href = objektAdress;
-    a.download = namn;
+    a.download = gjord ? gjord.namn : namn;
     a.rel = "noopener";
     doc.body.appendChild(a);
     a.click();

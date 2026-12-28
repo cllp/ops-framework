@@ -489,6 +489,8 @@ const nej = (orsak) => ({ ok: /** @type {const} */ (false), orsak });
  * @param {Delningssamlingar} konfig.samlingar
  * @param {(handelse: Record<string, any>) => Handelsesida} [konfig.handelseSida] Krävs när `samlingar.handelser` finns: vilka av appens fält som är titel, beskrivning och plats.
  * @param {(arg: { uid: string, groupId: string, medlemskap: Record<string, any>, handelse: Record<string, any> }) => boolean | Promise<boolean>} [konfig.farDelaHandelse]
+ * @param {(fraga: { groupId: string, mime: string }) => boolean | Promise<boolean>} [konfig.verktygPa] (cllp/lifehub.app#1842) Har gruppen verktyget som ritar filtypen (`bibliotek.visare`)? Ramverket vet inte vilket verktyg som äger en
+ *   filtyp, så appen svarar `true` för varje typ som inget verktyg äger. `false` ger `verktygBorttaget: true` i svaret, och sidan ritar raden i stället. ⛔ DET ÄR INGET SKYDD: länken är fortfarande öppen och filen går att hämta. Ett kast går vidare.
  *   Appens regel för vem som får dela och stänga en händelses länkar, om den är snävare än "aktiv medlem". Prövas EFTER medlemskapet, aldrig i stället för det
  *   (samma mönster som `farRedigera` i `createFlyttaService`).
  * @param {() => number} [konfig.klocka] Millisekunder. Förval `Date.now`. Provens enda sätt att låta en länk gå ut.
@@ -498,7 +500,7 @@ export function createDelningService(konfig) {
    * ⛔ DESTRUKTURERINGEN LIGGER I KROPPEN, av samma skäl som i `inbjudningstjanst`: `({ kalla })` i signaturen kastar Nodes
    * "Cannot destructure" innan valideringen hinner köra, och det felet nämner inte fabriken.
    */
-  const { kalla, lagring, samlingar, handelseSida, farDelaHandelse, klocka = Date.now } = konfig ?? {};
+  const { kalla, lagring, samlingar, handelseSida, farDelaHandelse, verktygPa, klocka = Date.now } = konfig ?? {};
   const namn = "createDelningService";
   if (!kalla || typeof kalla.read !== "function" || typeof kalla.list !== "function") {
     throw new Error(`${namn}: en datakälla med read och list krävs. Ramverket känner ingen databas.`);
@@ -536,6 +538,7 @@ export function createDelningService(konfig) {
     throw new Error(`${namn}: handelseSida och farDelaHandelse hör till händelsedelningen och kräver samlingar.handelser. Utan den går ingen händelse att dela, och en regel som aldrig anropas hade bara sett ut som ett skydd.`);
   }
   if (handelseSida !== undefined && typeof handelseSida !== "function") throw new Error(`${namn}: handelseSida måste vara en funktion (eller utelämnas).`);
+  if (verktygPa !== undefined && typeof verktygPa !== "function") throw new Error(`${namn}: verktygPa måste vara en funktion (eller utelämnas).`);
   if (farDelaHandelse !== undefined && typeof farDelaHandelse !== "function") throw new Error(`${namn}: farDelaHandelse måste vara en funktion (eller utelämnas).`);
   /*
    * ⛔ ANROPEN GÅR TILL KÄLLAN VARJE GÅNG, METODEN FÅNGAS INTE VID BYGGET (samma skäl som i `inbjudningstjanst`). En källa som lindas in efteråt,
@@ -963,6 +966,8 @@ export function createDelningService(konfig) {
       nedladdning,
       url,
       visaUrl,
+      // (cllp/lifehub.app#1842) Sidan har ingen grupp och vet inte vilka verktyg den har. Appen svarar för filens typ, och fältet finns bara när svaret är nej.
+      ...(verktygPa && !(await verktygPa({ groupId: gruppForPlats(post.groupId), mime: normaliseraMime(post.fil.mime) })) ? { verktygBorttaget: /** @type {const} */ (true) } : {}),
     };
   }
 

@@ -98,14 +98,33 @@ export const INSTALLNINGAR_PLATSER = /** @type {const} */ (["installningar.sekti
  */
 export const SKAPA_PLATSER = /** @type {const} */ (["skapa.rad"]);
 
-/** @typedef {typeof HANDELSE_PLATSER[number] | typeof INSPELNING_PLATSER[number] | typeof INSTALLNINGAR_PLATSER[number] | typeof SKAPA_PLATSER[number]} Plats */
+/**
+ * Platsen i Biblioteket (cllp/lifehub.app#1842, del av #1840): ett verktyg ritar sin egen filtyp.
+ *
+ * - `bibliotek.visare`: `{ plats, id, etikett, filtyper, komponent, tolkar?, exportera? }`. Biblioteket, versionsraden, helfönstervyn och sidan för en delad länk frågar samma plats innan de väljer sin egen ritare.
+ *
+ * ══ ⛔ HÄNDELSEN: EN DELAD KARTA HADE EN KOPIA AV MOTORN I SIG ══════════════════════════════════════════════════════
+ *
+ * CP 2026-12-28: "EN kartfunktion ... Skall finnas på ETT ställe, en kärna, oavsett om kartan hamnar på verktyget kartor, i biblioteket eller på en webplats". Dela i Kartor sparade en HTML-fil med motorn i, så en rättning i motorn
+ * nådde aldrig en karta som redan låg i Biblioteket. Nu sparar verktyget sin data, och ritar den på varje yta med den kod som finns just då. Ramverket känner varken verktyget eller formatet: det läser filen och lämnar texten.
+ *
+ *   - `filtyper`: MIME-typerna som är verktygets egna (de ska stå i `FILMIME`). ⛔ En filtyp har ett verktyg: två som gör anspråk på samma kastar (`visareFor`).
+ *   - `komponent`: får `{ innehall, namn, fyll }`. `innehall` är filens text, `fyll` är sant när ytan har en egen höjd att fylla. ⛔ Komponenten får varken filens adress, gruppen eller vem som tittar.
+ *   - `tolkar` (valfri): `{ filtyper, ar }`, för verktygets äldre filer i en typ som andra också använder. `ar(innehall)` svarar om filen är verktygets. Svarar den nej, eller faller den, ritas filen som utan tillägget.
+ *   - `exportera` (valfri): `({ innehall, namn }) => { innehall, namn }`. Ladda ned går genom den, så att filen fungerar för sig. Utan den sparas filen som den ligger.
+ *
+ * ⛔ ÄR VERKTYGET BORTTAGET UR GRUPPEN anropas ingenting av det. Då står en gemensam rad för filer av verktygets egna typer, filen ligger kvar och går att ladda ned. Se `visare.js`.
+ */
+export const BIBLIOTEK_PLATSER = /** @type {const} */ (["bibliotek.visare"]);
+
+/** @typedef {typeof BIBLIOTEK_PLATSER[number] | typeof HANDELSE_PLATSER[number] | typeof INSPELNING_PLATSER[number] | typeof INSTALLNINGAR_PLATSER[number] | typeof SKAPA_PLATSER[number]} Plats */
 
 /**
  * Alla platser, för valideringen. ⛔ Härledd ur ytornas listor och aldrig skriven för sig: en andra lista hade kunnat sakna en plats
  * som en yta ritar.
  * @type {ReadonlyArray<string>}
  */
-export const PLATSER = Object.freeze([...HANDELSE_PLATSER, ...INSPELNING_PLATSER, ...INSTALLNINGAR_PLATSER, ...SKAPA_PLATSER]);
+export const PLATSER = Object.freeze([...HANDELSE_PLATSER, ...INSPELNING_PLATSER, ...INSTALLNINGAR_PLATSER, ...SKAPA_PLATSER, ...BIBLIOTEK_PLATSER]);
 
 /**
  * Ytornas namn som användaren ser dem, nyckel är platsens första led (`handelse` i `handelse.sektion`).
@@ -119,6 +138,7 @@ export const PLATSYTOR = Object.freeze({
   inspelning: Object.freeze({ sv: "Inspelning", en: "Recording" }),
   installningar: Object.freeze({ sv: "Inställningar", en: "Settings" }),
   skapa: Object.freeze({ sv: "Plus", en: "Plus" }),
+  bibliotek: Object.freeze({ sv: "Biblioteket", en: "Library" }),
 });
 
 /** @param {string} plats @returns {string} */

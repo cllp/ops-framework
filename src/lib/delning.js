@@ -335,6 +335,12 @@ export const DELNINGSFELKODER = /** @type {const} */ (["adress-upptagen", "ogilt
 export const DELNINGSSVARSFALT = /** @type {const} */ (["rubrik", "typ", "mime", "storlek", "langd", "peaks", "nedladdning", "url", "visaUrl"]);
 
 /**
+ * Fält som svaret för en FIL bara bär ibland (cllp/lifehub.app#1842). `verktygBorttaget: true` när filen ritas av ett verktyg som gruppen har tagit bort (`verktygPa` i `createDelningService`).
+ * Appen släpper igenom dem bredvid `DELNINGSSVARSFALT`.
+ */
+export const DELNINGSSVARSFALT_VALFRIA = /** @type {const} */ (["verktygBorttaget"]);
+
+/**
  * Fälten i svaret för en HÄNDELSE som går att visa. Inget annat lämnar servern: inte gruppen, medlemmarna, svaren, chatten, kommentarerna,
  * vem som skapade händelsen eller något annat av appens fält än de `handelseSida` listar. `ejVisade` är hur många filer som inte fick plats
  * (tak: `MAX_HANDELSEFILER`), så att en lista som kapats aldrig ser ut som hela listan.

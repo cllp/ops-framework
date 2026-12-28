@@ -28,7 +28,7 @@
  * strömma utan att kunna hade varit den tysta nedfallsväg `contract.js` varnar för. Ingen polling.
  */
 
-import { NALTAGG, normaliseraTaggar, arHtmlMime, arVersioneratMime, byggPost, farAndra, filInmatningsfel, filSort, kodaToppar, lagringsContentDisposition, lagringsContentType, mimeForFil, peaksGiltiga, postFel, trimSomRegeln, MAX_LJUD_MS, MAX_BIBLIOTEKFIL, FILMIME, beskrivObjektbibliotek } from "../lib/bibliotek.js";
+import { NALTAGG, RITNING_MIME, normaliseraMime, normaliseraTaggar, arHtmlMime, arVersioneratMime, byggPost, farAndra, filInmatningsfel, filSort, kodaToppar, lagringsContentDisposition, lagringsContentType, mimeForFil, peaksGiltiga, postFel, trimSomRegeln, MAX_LJUD_MS, MAX_BIBLIOTEKFIL, FILMIME, beskrivObjektbibliotek } from "../lib/bibliotek.js";
 import { metaUrBytes, wavMetaUrBlob } from "../lib/ljudspelare.js";
 import { byggSkapare } from "../lib/skapare.js";
 import { bilagaTillBlob } from "../lib/file.js";
@@ -405,10 +405,11 @@ export function createBibliotekskalla(config) {
         // ⛔ ETT HTML-DOKUMENT ERSÄTTS ALDRIG PÅ DEN HÄR VÄGEN (0.156.0, cllp/ops-framework#472). Att byta dess fil är en ny version med den förra kvar (`createHtmlDokumentService.uppdatera`), och reglerna nekar ett byte av fil
         // utan det. Säger vi det här får personen skälet i stället för "Missing or insufficient permissions".
         // En ritning (cllp/lifehub.app#989, steg 3) har samma versioner och ersätts inte heller här.
-        if (arVersioneratDokumentFil(tidigare)) {
-          throw new Error(arVersioneratDokumentFil(tidigare) === "html"
+        const dokument = arVersioneratDokumentFil(tidigare);
+        if (dokument) {
+          throw new Error(dokument === "html"
             ? "Ett HTML-dokument ersätts inte med en ny fil. Att uppdatera det skapar en ny version, och den förra finns kvar."
-            : "En ritning ersätts inte med en ny fil. Att uppdatera den skapar en ny version, och den förra finns kvar.");
+            : `En ${dokument} ersätts inte med en ny fil. Att uppdatera den skapar en ny version, och den förra finns kvar.`);
         }
       }
       const nu = Date.now();
@@ -488,11 +489,11 @@ export function createBibliotekskalla(config) {
 }
 
 /**
- * Har posten versioner (`VERSIONERADMIME`)? `"html"` för ett HTML-dokument, `"ritning"` för en ritning, annars `false`.
+ * Har posten versioner (`VERSIONERADMIME`)? `"html"` för ett HTML-dokument, `"ritning"` för en ritning, `"karta"` för en karta, annars `false`.
  * @param {Record<string, any> | null} post
- * @returns {"html" | "ritning" | false}
+ * @returns {"html" | "ritning" | "karta" | false}
  */
-const arVersioneratDokumentFil = (post) => (post?.typ === "fil" && arVersioneratMime(post.fil?.mime) ? (arHtmlMime(post.fil.mime) ? "html" : "ritning") : false);
+const arVersioneratDokumentFil = (post) => (post?.typ === "fil" && arVersioneratMime(post.fil?.mime) ? (arHtmlMime(post.fil.mime) ? "html" : normaliseraMime(post.fil.mime) === RITNING_MIME ? "ritning" : "karta") : false);
 
 /**
  * Flyttar eller kopierar en post från en plats till en annan (0.101.0, lifehub.app#226): från gruppen till Mitt bibliotek, från

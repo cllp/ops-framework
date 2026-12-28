@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsDisclosure } from "./OpsDisclosure.jsx";
+import { Filvisare } from "./Filvisare.jsx";
 import { OpsHtmlDokument } from "./OpsHtmlDokument.jsx";
 import { RitningForhandsvisningLat } from "./BibliotekFilvisningLat.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
@@ -39,8 +40,9 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @param {(post: any, nr: number) => Promise<unknown>} [props.hamtaVersion] Texten för en version, som en sträng eller `{ text }` (`html.lasVersion`).
  * @param {(post: any, nr: number, fran: number) => Promise<unknown>} [props.aterstall] Återställer version `nr` som en ny version, ur version `fran`. Löser till svaret från `html.aterstall` (`{ ny, nr }`) eller inget.
  * @param {(post: any, fil: File, fran: number) => Promise<unknown>} [props.nyVersion] Sparar `fil` som en ny version, ur version `fran`. Löser till svaret från `html.uppdatera` (`{ ny, nr }`) eller inget.
+ * @param {import("../lib/visare.js").Visarval | null} [props.visare] (cllp/lifehub.app#1842) Verktyget som ritar filens typ: en äldre version ritas av samma ritare som posten.
  */
-export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, aterstall, nyVersion }) {
+export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, aterstall, nyVersion, visare = null }) {
   const sprak = useOpsSprak();
   const o = (/** @type {keyof typeof ORD_HTMLVERSIONER} */ k, /** @type {Record<string, string | number>} */ v = {}) =>
     Object.entries(v).reduce((t, [n, x]) => t.replaceAll(`{${n}}`, String(x)), ordet(ORD_HTMLVERSIONER, k, sprak));
@@ -56,6 +58,18 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
   const filFalt = useRef(/** @type {HTMLInputElement | null} */ (null));
   // HTML eller ritning, ur postens typ. Allt annat på raden är gemensamt.
   const ritning = !arHtmlMime(post.fil?.mime);
+  // ⛔ EN FIL AV ETT VERKTYGS EGEN TYP (cllp/lifehub.app#1842) ändras i verktyget, som skriver nästa version. Därför finns ingen knapp för att ladda upp en här. Se, läs och återställ är som för de andra.
+  const egen = visare?.egen === true;
+
+  /** En äldre version, ritad som posten själv: av verktyget den hör till, som ritning eller som HTML. @param {{ nr: number, av: unknown, html?: string }} v */
+  const versionen = (v) => {
+    const html = String(v.html);
+    const versionsnamn = `${namn}, ${o("version", { nr: v.nr }).toLowerCase()}`;
+    const sokvag = `version-${v.nr}`;
+    const hamta = () => Promise.resolve(new Blob([html], { type: "application/json" }));
+    const sjalv = () => (ritning ? <RitningForhandsvisningLat hamta={hamta} sokvag={sokvag} namn={versionsnamn} skapadAv={v.av} /> : <OpsHtmlDokument html={html} namn={versionsnamn} skapadAv={v.av} />);
+    return visare ? <Filvisare val={visare} hamta={hamta} sokvag={sokvag} namn={versionsnamn} reserv={sjalv} /> : sjalv();
+  };
 
   // ⛔ FUNKTIONERNA I REFAR, som `OpsHtmlDokumentHamtat`: en app som skickar nya pilfunktioner vid varje rendering ska inte hämta om listan.
   const ref = useRef({ post, lista, hamtaVersion, aterstall, nyVersion });
@@ -259,7 +273,7 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
           {fel && !fel.konflikt ? <p role="alert" data-html-versioner-fel="" className="m-0 text-etikett text-danger wrap-anywhere">{fel.text}</p> : null}
           {besked ? <p role="status" data-html-versioner-besked="" className="m-0 text-etikett text-ink-secondary wrap-anywhere">{besked}</p> : null}
 
-          {kanAndra && nyVersion ? (
+          {kanAndra && nyVersion && !egen ? (
             <div data-html-versioner-ny="" className="flex min-w-0 flex-col items-start gap-1 pt-3">
               <OpsButton
                 variant="secondary"
@@ -287,17 +301,7 @@ export function BibliotekHtmlVersioner({ post, kanAndra, lista, hamtaVersion, at
               {visad.lage === "hamtar" ? <div data-html-versioner-lage="oppnar" className="m-0 text-etikett text-ink-muted"><OpsVantar storlek="sm" text={o("hamtarVersion", { nr: visad.nr })} /></div> : null}
               {visad.lage === "fel" ? <p role="alert" data-html-versioner-lage="oppnaFel" className="m-0 text-etikett text-danger wrap-anywhere">{`${o("oppnaFel", { nr: visad.nr })} ${visad.fel ?? ""}`}</p> : null}
               {visad.lage === "klar" && (visad.html ?? "").trim() === "" ? <p role="status" data-html-versioner-lage="tomVersion" className="m-0 text-etikett text-ink-muted">{o("tomVersion", { nr: visad.nr })}</p> : null}
-              {visad.lage === "klar" && (visad.html ?? "").trim() !== "" && ritning ? (
-                <RitningForhandsvisningLat
-                  hamta={() => Promise.resolve(new Blob([/** @type {string} */ (visad.html)], { type: "application/json" }))}
-                  sokvag={`version-${visad.nr}`}
-                  namn={`${namn}, ${o("version", { nr: visad.nr }).toLowerCase()}`}
-                  skapadAv={visad.av}
-                />
-              ) : null}
-              {visad.lage === "klar" && (visad.html ?? "").trim() !== "" && !ritning ? (
-                <OpsHtmlDokument html={/** @type {string} */ (visad.html)} namn={`${namn}, ${o("version", { nr: visad.nr }).toLowerCase()}`} skapadAv={visad.av} />
-              ) : null}
+              {visad.lage === "klar" && (visad.html ?? "").trim() !== "" ? versionen(visad) : null}
             </div>
           ) : null}
         </div>
