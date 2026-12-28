@@ -24,6 +24,6 @@ export const REGLER = [
   { namn: "knapp", text: "Knappar är OpsButton.", traffar: (n) => element(n, "button") },
 ];
 
-const TAK = { filfalt: 14, urklipp: 7, portal: 4, felrad: 142, lista: 96, knapp: 314 };
+const TAK = { filfalt: 12, urklipp: 7, portal: 4, felrad: 141, lista: 96, knapp: 314 };
 
 kor({ namn: "check-hopsatta-delar", rot: path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), egenKatalog: "src/components", egnaTak: TAK, egetGolv: 150, regler: REGLER });

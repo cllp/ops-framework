@@ -67,6 +67,8 @@ export { OpsVyValjare } from "./components/OpsVyValjare.jsx";
 export { OpsHuvudmenyProvider, useIHuvudmenyn } from "./components/OpsHuvudmeny.jsx";
 export { OpsModal } from "./components/OpsModal.jsx";
 export { OpsBekrafta } from "./components/OpsBekrafta.jsx";
+// cllp/lifehub.app#1840: ett bildfält, ur Biblioteket eller uppladdat.
+export { OpsBildfalt } from "./components/OpsBildfalt.jsx";
 export { OpsPanelFot } from "./components/OpsPanelFot.jsx";
 export { OpsDisclosure, OpsMerInstallningar } from "./components/OpsDisclosure.jsx";
 // #157: sektionsrubrik och chip, mätta ur SessionStudios ProfileView.
@@ -321,7 +323,7 @@ export { skaparFor, kontrolleraSkaparkataloger, typerAttValja, skapalaget } from
  * samma skäl som katalogen: en grupp måste gå att bygga och validera av det som
  * körs utan skärm, och reglerna genereras av ett skript.
  */
-export { BILDTYPER, ROLLER, MEDLEMSTYPER, MEDLEMSSTATUS, AGENT_NAMN, agentId, agentMedlemskap, arInbjudenAgent, farSkrivaPrivatTillAgent, agentensAgare, INBJUDNINGSSTATUS, TEMAN, MEDLEMSKAPSAVGRANSARE, MAX_PRESENTATION, GRUPPIKONER, GRUPPINITIALER_FORM, MAX_GRUPPBESKRIVNING, MAX_GRUPPORT, EXTERNTYPER, MAX_EXTERNA, MAX_EXTERNREPO, MAX_EXTERNLABEL, MAX_EXTERNHEMLIGHET, INBJUDNING_GILTIGHET_DAGAR, byggAnvandare, byggGrupp, byggExternaDatakallor, byggMedlemskap, medlemskapAvslutas, byggInbjudan, medlemskapsId } from "./lib/grupp.js";
+export { BILDTYPER, MAX_BILDBYTE, ROLLER, MEDLEMSTYPER, MEDLEMSSTATUS, AGENT_NAMN, agentId, agentMedlemskap, arInbjudenAgent, farSkrivaPrivatTillAgent, agentensAgare, INBJUDNINGSSTATUS, TEMAN, MEDLEMSKAPSAVGRANSARE, MAX_PRESENTATION, GRUPPIKONER, GRUPPINITIALER_FORM, MAX_GRUPPBESKRIVNING, MAX_GRUPPORT, EXTERNTYPER, MAX_EXTERNA, MAX_EXTERNREPO, MAX_EXTERNLABEL, MAX_EXTERNHEMLIGHET, INBJUDNING_GILTIGHET_DAGAR, byggAnvandare, byggGrupp, byggExternaDatakallor, byggMedlemskap, medlemskapAvslutas, byggInbjudan, medlemskapsId } from "./lib/grupp.js";
 export { gruppmarkeProps, gruppikonKomponent, ARV_GRUPPIKON, ARV_PROFILIKON, personmarkeProps } from "./lib/gruppikoner.js";
 export { personmarke } from "./lib/personmarke.js";
 export { gruppikonSvg } from "./lib/gruppikonsvg.js";

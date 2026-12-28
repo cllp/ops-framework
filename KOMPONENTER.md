@@ -15,7 +15,7 @@ Det som står som "appen" nås genom kärnan (`karnan`) i ett verktyg, inte geno
 | Färg och ikon ihop | `import { OpsGruppmarkeValjare } from "ops-framework";` | |
 | Agentens utseende | `import { OpsAgentUtseendeValjare } from "ops-framework";` | |
 | Fil | `import { OpsFilePicker } from "ops-framework";` | Ett dolt `<input type="file">` med egen knapp |
-| Bild | Finns inte än: lägg den i ramverket först | Ett eget filfält och en egen miniatyr på varje ställe |
+| Bild | `import { OpsBildfalt } from "ops-framework";` | Ett eget filfält, en egen miniatyr eller ett eget rutnät med bilder |
 | Person eller agent | `import { OpsVemValjare } from "ops-framework";`. För ärenden och meddelanden: `OpsMottagare` | En rullista med namn, eller egna rader med ansikten |
 | Grupp | `import { OpsGruppvaljare } from "ops-framework";` | |
 | Dag och klockslag | `import { OpsDatePicker, OpsTimePicker } from "ops-framework";` | Råa `date`- och `time`-fält |
@@ -35,6 +35,19 @@ Det som står som "appen" nås genom kärnan (`karnan`) i ett verktyg, inte geno
   onChange={setAnsvarig}
 />
 // Bara bladet, för den som har en egen knapp: form="ark" open={oppen} onOpenChange={setOppen}. Flera i ordning: flera.
+
+// En bild. Listan är appens, och uppladdningen svarar med posten. `bild` får vara en funktion: då hämtas adressen när rutan syns.
+<OpsField label="Bild">
+  <OpsBildfalt
+    value={bildId}
+    onChange={setBildId}
+    bilder={poster.map((p) => ({ id: p.id, namn: p.namn, bild: () => adress(p.sokvag) }))}
+    onLaddaUpp={async (fil) => {
+      const p = await laddaUpp(fil);
+      return { id: p.id, namn: p.namn, bild: () => adress(p.sokvag) };
+    }}
+  />
+</OpsField>
 ```
 
 ## Visa

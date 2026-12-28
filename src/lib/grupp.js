@@ -140,6 +140,9 @@ export const MAX_GRUPPORT = 80;
  */
 export const BILDTYPER = Object.freeze(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
+/** Taket för en profilbild och en gruppbild, 2 MB. Bilden ska vara mindre, som i lagringsregeln (`request.resource.size < 2 * 1024 * 1024`). */
+export const MAX_BILDBYTE = 2 * 1024 * 1024;
+
 /** Tak för presentationen. En biografi som aldrig tar slut är ingen kort presentation. */
 export const MAX_PRESENTATION = 500;
 
