@@ -305,8 +305,9 @@ const TITLE_SIZE = {
  *   "Ladda om sidan för att se bilden.". Utan propen: "Bilden kunde inte visas." som förut. Fel för en adress som aldrig fanns (tom eller avvisad `bildAdress`) frågar aldrig.
  * @param {ReadonlyArray<string>} [props.omnamnanden] (0.213.0, cllp/lifehub.app#751) Bara med `chatt`: namnen meddelandet nämner, utan snabel-a. Varje fritt `@Namn` i
  *   ren text ritas som ett omnämnande (`data-omnamnande-i-text`, halvfet text (500, som ett piller) på en ton av bubblans färg). Utan propen är texten som förut.
+ * @param {boolean} [props.lankarSomText] (cllp/lifehub.app#1837) Bara i chatten: ingen adress blir en länk. Raden står som den skrevs, så att `[ord](adress)` visar adressen.
  */
-export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress, onBildFel, omnamnanden }) {
+export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress, onBildFel, omnamnanden, lankarSomText = false }) {
   const sprak = useOpsSprak();
   const bild = { bildAdress, onBildFel, sprak };
   // De längsta först, så att "@Anna Ek" vinner över "@Anna". Tomma och dubbletter bort.
@@ -314,6 +315,9 @@ export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress,
     ? [...new Set(omnamnanden.filter((n) => typeof n === "string" && n.trim()))].sort((a, b) => b.length - a.length)
     : null;
   const block = splitMarkdown(text, { chatt });
+  // ⛔ Länkbitarna blir text innan något ritas: ingen `<a>` finns alls, och omnämnandena markeras som förut.
+  const somText = (/** @type {import("../lib/markdown.js").Bit[]} */ bitar) =>
+    lankarSomText ? bitar.map((b) => (b.kind === "link" ? { kind: /** @type {const} */ ("text"), value: b.value === b.url ? b.value : `[${b.value}](${b.url})` } : b)) : bitar;
   if (block.length === 0) return null;
   if (chatt) {
     // ⛔ Ingen egen textfärg och ingen egen storlek: bubblan bestämmer, och den egna bubblan är accentfärgad (#273).
@@ -323,7 +327,7 @@ export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress,
       <div data-ops-markdown="chatt" className="flex flex-col gap-1.5 wrap-anywhere">
         {block.map((b, i) => {
           const k = `b${i}`;
-          if (b.kind === "paragraph") return <p key={k} className="m-0">{inline(b.inline, k, true, undefined, omn)}</p>;
+          if (b.kind === "paragraph") return <p key={k} className="m-0">{inline(somText(b.inline), k, true, undefined, omn)}</p>;
           // ⛔ Kan inte hända: chattens delmängd ger bara stycken och listor. Skulle den ändå ge något annat sägs det, i stället
           // för att texten tyst försvinner ur bubblan (regel 5).
           if (b.kind !== "list") throw new Error(`OpsMarkdown: chattens delmängd gav blocket "${b.kind}", som den inte ska kunna ge.`);
@@ -336,7 +340,7 @@ export function OpsMarkdown({ text, chatt = false, dokument = false, bildAdress,
                     {entry.cross === null ? (b.ordered ? `${pi + 1}.` : "•") : entry.cross ? "☑" : "☐"}
                   </span>
                   {entry.cross === null ? null : <span className="sr-only">{ordet(ORD_MARKDOWN, entry.cross ? "gjort" : "ogjort", sprak)}</span>}
-                  <span className="min-w-0 flex-1">{inline(entry.inline, `${k}-p${pi}`, true, undefined, omn)}</span>
+                  <span className="min-w-0 flex-1">{inline(somText(entry.inline), `${k}-p${pi}`, true, undefined, omn)}</span>
                 </li>
               ))}
             </List>
