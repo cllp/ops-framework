@@ -1,2 +1,0 @@
-- `FASTA_ORD`: orden Lägg till, Ta bort, Spara, Klar, Ändra, Avbryt, Stäng, Tillbaka och Kopierat på två språk, så att en app kan hämta dem i stället för att skriva egna (cllp/lifehub.app#1840).
-- `formatNar`, `formatNarHandelse` och `formatOmDagar`, `formatTime` med `tidszon` och `formatCurrency` med `decimals: "auto"`, så att appens egna klockslag och "när" kan bytas mot ramverkets. Klockslaget skrivs med kolon (cllp/lifehub.app#1840).

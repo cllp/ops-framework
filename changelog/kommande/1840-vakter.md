@@ -1,1 +1,0 @@
-- Tre vakter med sjunkande tak mot att samma sak byggs igen: `check-hopsatta-delar`, `check-fasta-ord` och `check-server-provning`. En app kan köra dem på sina källor med egna tak (cllp/lifehub.app#1840).
