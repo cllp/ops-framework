@@ -145,7 +145,7 @@ export function OpsBildfalt({ value, onChange, bilder, laddar = false, fel = "",
       const felen = [];
       for (const fil of filer.slice(0, plats)) {
         try {
-          const post = await onLaddaUpp?.(await forbered(fil, { maxByte, heic, o, forStor: labels.forStor }));
+          const post = await onLaddaUpp?.(await provadFil(fil, { maxByte, heic, o, forStor: labels.forStor }));
           if (post) nya.push(post);
         } catch (e) {
           const text = feltext(e, o.uppladdningsfel);
@@ -353,7 +353,7 @@ const feltext = (e, annars) => (e instanceof Error && e.message ? e.message : ty
  * @param {{ maxByte: number, heic: boolean, o: Record<keyof typeof ORD_BILDFALT, string>, forStor?: string }} val
  * @returns {Promise<File>}
  */
-async function forbered(fil, { maxByte, heic, o, forStor }) {
+async function provadFil(fil, { maxByte, heic, o, forStor }) {
   let ut = fil;
   if (heic && arHeic(fil)) {
     const jpeg = await heicTillJpeg(fil);
