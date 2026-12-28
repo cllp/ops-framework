@@ -46,6 +46,7 @@ const PaminnelserForm = lazy(() => import("./PaminnelserForm.jsx"));
 
 /** Samma skäl som vyn ovan. */
 const PaminnelserTillagg = lazy(() => import("./PaminnelserTillagg.jsx"));
+const PaminnelserFil = lazy(() => import("./PaminnelserFil.jsx"));
 
 /** Inspelarens mål. Exemplet tar emot ljudet och sparar inget: formen är det som ska synas. */
 function sparaPaminnelse() {}
@@ -256,6 +257,20 @@ export const paminnelser = defineModule({
       onSkapa: () => {
         window.location.assign("/paminnelser/lista");
       },
+    },
+    /*
+     * ⛔ `bibliotek.visare` (0.361.0, lifehub.app#1842): modulen ritar sina egna filer, på ett ställe för Biblioteket, en äldre version, eget
+     * fönster och en delad länk. `filtyper` är modulens egna, och ingen annan modul får äga samma. `tolkar` (valfritt) är typer modulen delar
+     * med andra: `ar(text)` säger om just den filen är dess. `exportera` (valfritt) gör filen som Ladda ned sparar.
+     */
+    {
+      plats: "bibliotek.visare",
+      id: "paminnelsefil",
+      etikett: { sv: "Påminnelser", en: "Reminders" },
+      filtyper: ["text/calendar"],
+      tolkar: { filtyper: ["text/plain"], ar: async (/** @type {string} */ text) => (await import("./PaminnelserFil.jsx")).arPaminnelser(text) },
+      komponent: PaminnelserFil,
+      exportera: async (/** @type {{ innehall: string, namn: string }} */ { innehall, namn }) => ({ innehall, namn: namn.endsWith(".ics") ? namn : `${namn}.ics` }),
     },
   ],
 
