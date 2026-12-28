@@ -4576,7 +4576,6 @@ function UtskriftKontroll({ post, jag, onSkrivUt, onSkrivUtIgen, onTaBortUtskrif
       {/* vantar-ej: knappen byts mot en rad med role=status ("Skriver ut ...") i samma varv som trycket, se status ovan */}
       {kanSkrivaUt && !pagar && !forsok && !(bakgrund || kor !== null || vantarNu) ? <OpsButton variant="secondary" size="sm" onClick={skrivUt}>{o("skrivUt")}</OpsButton> : null}
       {kanSkrivaUt && bakgrund ? <OpsButton variant="secondary" size="sm" disabled>{o("skrivUt")}</OpsButton> : null}
-      {/* vantar-ej: rutan stängs i samma varv och raden role=status ("Tar bort ...", "Skriver ut ...") visar vad som pågår, se korOp() */}
       <OpsBekrafta
         open={fraga !== null}
         onOpenChange={(oppen) => { if (!oppen) setFraga(null); }}
