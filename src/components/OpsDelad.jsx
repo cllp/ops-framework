@@ -3,6 +3,7 @@ import { useDeladeBilder } from "./useDeladeBilder.js";
 import { forvalda } from "../lib/ord.js";
 import { DeladFel } from "./DeladFel.jsx";
 import { DeladFil } from "./DeladFil.jsx";
+import { VisareKontext } from "./Filvisare.jsx";
 import { DeladKod } from "./DeladKod.jsx";
 import { DeladLista } from "./DeladLista.jsx";
 import { OpsSprakProvider, useOpsSprak } from "./OpsSprak.jsx";
@@ -64,8 +65,10 @@ import { OpsMarkdown } from "./OpsMarkdown.jsx";
  *   sedan 0.125.0); appen frågar servern med koden (`hamta(ref, { kod })`) och ger vyn ett nytt svar. Utan den står orsaken som text.
  * @param {string} [props.sprak] (0.125.0) `sv` eller `en`. Förval: språket i `OpsSprakProvider`. ⛔ (0.201.0) HELA VYN FÖLJER SPRÅKET, inte bara kodrutan (cllp/ops-framework#544): före 0.201.0 var resten svensk.
  *   `OpsDeladSida` sätter språket, med samma ordning som gästens sida.
+ * @param {ReadonlyArray<import("../lib/visare.js").Visare>} [props.visare] (cllp/lifehub.app#1842) Verktygens ritare, `visareFor({ moduler, grupp: null })`: samma plats som i Biblioteket (`bibliotek.visare`). Sidan har ingen grupp.
+ *   Har gruppen tagit bort verktyget säger servern det (`delning.verktygBorttaget`), och då står raden i stället. ⛔ GE EN OCH SAMMA LISTA vid varje ritning.
  */
-export function OpsDelad({ delning = null, orsak, laddar = false, onNyUrl, onKod, sprak }) {
+export function OpsDelad({ delning = null, orsak, laddar = false, onNyUrl, onKod, sprak, visare }) {
   const kontextSprak = useOpsSprak();
   const lagen = [Boolean(delning), orsak !== undefined, laddar].filter(Boolean).length;
   if (lagen !== 1) {
@@ -105,7 +108,7 @@ export function OpsDelad({ delning = null, orsak, laddar = false, onNyUrl, onKod
       );
   }
   // Barnen (`DeladFil`, `DeladLista`, ljudspelaren) läser språket ur sammanhanget, så det sätts här också när det kom som prop.
-  return <OpsSprakProvider sprak={aktivt}>{innehall}</OpsSprakProvider>;
+  return <OpsSprakProvider sprak={aktivt}>{visare ? <VisareKontext.Provider value={visare}>{innehall}</VisareKontext.Provider> : innehall}</OpsSprakProvider>;
 }
 
 /**

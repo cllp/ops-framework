@@ -65,7 +65,7 @@ const MODULFALT = ["id", "namn", "beskrivning", "nav", "routes", "samlingar", "k
  * ⛔ INGA PROPS. Komponenten får `{ handelse, grupp }` av ytan och inget annat, och ett fält som lät manifestet skicka egna värden
  * hade gjort tillägget till något ytan inte längre kan uttala sig om.
  */
-const TILLAGGSFALT = ["plats", "id", "etikett", "komponent", "spara", "maxSekunder", "skapa", "ikon", "onSkapa"];
+const TILLAGGSFALT = ["plats", "id", "etikett", "komponent", "spara", "maxSekunder", "skapa", "ikon", "onSkapa", "filtyper", "tolkar", "exportera"];
 
 /**
  * Fälten modulens kort i hubben får bära (0.37.0, #184).
@@ -143,7 +143,7 @@ export const KALLTYPER = /** @type {const} */ (["handelser", "sok", "hjalp", "no
 
 /**
  * @typedef {object} Tillagg
- * @property {string} plats En av ramverkets platser (`PLATSER`: `HANDELSE_PLATSER`, `INSPELNING_PLATSER`, `INSTALLNINGAR_PLATSER`, `SKAPA_PLATSER`).
+ * @property {string} plats En av ramverkets platser (`PLATSER`: `HANDELSE_PLATSER`, `INSPELNING_PLATSER`, `INSTALLNINGAR_PLATSER`, `SKAPA_PLATSER`, `BIBLIOTEK_PLATSER`).
  * @property {string} id Maskinnyckeln. Unik inom modulen.
  * @property {{ sv: string, en: string }} etikett Det användaren ser: sektionens rubrik, åtgärdens namn. Båda språken krävs.
  * @property {unknown} [komponent] Komponenten ytan ritar med `{ handelse, grupp }` (på `handelse.skapa`: `{ grupp, varde, onVarde }`, på `installningar.sektion` (0.140.0): `{ grupp }`). Krävs på händelsens platser. Hör inte hemma på `inspelning.mal`.
@@ -153,6 +153,9 @@ export const KALLTYPER = /** @type {const} */ (["handelser", "sok", "hjalp", "no
  *   än, och `efterSkapa({ handelseId, varde, grupp })` anropas en gång efter att händelsen är skriven. Alla valfria, minst en krävs. Se `tillagg.js`.
  * @property {number} [maxSekunder] (0.93.0) Längsta inspelningen målet tar emot, i sekunder, ett positivt heltal. Bara på `inspelning.mal`. Utelämnad gäller TALK:s tak (`MAX_SEKUNDER`, 120). Bibliotekets mål anger `IDE_MAX_SEKUNDER` (10 minuter).
  * @property {unknown} [ikon] (0.155.0) Ett React-element, till exempel `<FolderPlus size={18} />`. Bara på `skapa.rad`, och krävs där: raden i plusmenyn har en ikon som alla andra rader.
+ * @property {ReadonlyArray<string>} [filtyper] Bara på `bibliotek.visare`, och krävs där: MIME-typerna verktyget ritar. Se `tillagg.js`.
+ * @property {{ filtyper: ReadonlyArray<string>, ar: (innehall: string) => unknown }} [tolkar] Bara på `bibliotek.visare`: verktygets äldre filer i en typ som andra också använder.
+ * @property {(arg: { innehall: string, namn: string }) => unknown} [exportera] Bara på `bibliotek.visare`: filen som Ladda ned sparar.
  * @property {(arg: { grupp: unknown }) => unknown} [onSkapa] (0.155.0) Det som sker när personen väljer raden på `skapa.rad`, med den aktiva gruppen. Krävs där, och ingen annanstans. Plusmenyn är stängd när den anropas.
  */
 
@@ -580,6 +583,7 @@ function byggTillagg(varde, var_) {
       );
     }
     const etikett = Object.freeze({ sv, en });
+    const visarfalt = byggVisarfalt(t, plats, `tillagg[${i}]`, tid, var_);
     if (plats === "skapa.rad") {
       for (const falt of ["komponent", "spara", "maxSekunder", "skapa"]) {
         if (t[falt] !== undefined) {
@@ -642,9 +646,29 @@ function byggTillagg(varde, var_) {
     if (typeof t.komponent !== "function" && (typeof t.komponent !== "object" || Array.isArray(t.komponent))) {
       throw var_(`tillagg[${i}].komponent för "${tid}"`, `måste vara en React-komponent, alltså en funktion eller ett objekt från memo eller forwardRef, och ${typeof t.komponent === "object" ? "en lista" : `en ${typeof t.komponent === "string" ? "sträng" : typeof t.komponent}`} går inte att rita.`);
     }
-    ut.push(Object.freeze({ plats, id: tid, etikett, komponent: t.komponent, ...(skapa ? { skapa } : {}) }));
+    ut.push(Object.freeze({ plats, id: tid, etikett, komponent: t.komponent, ...(skapa ? { skapa } : {}), ...visarfalt }));
   });
   return Object.freeze(ut);
+}
+
+/**
+ * Fälten på ett tillägg på `bibliotek.visare` (cllp/lifehub.app#1842), prövade vid uppstart. Tomt på en annan plats, där de inte får stå.
+ * Om filtyperna tas emot av Biblioteket prövas i `visareFor`, som ligger där listan ligger och inte i en apps startfiler.
+ *
+ * @param {Record<string, any>} t @param {string} plats @param {string} falt @param {string} tid @param {(falt: string, skal: string) => Error} var_
+ */
+function byggVisarfalt(t, plats, falt, tid, var_) {
+  const { filtyper, tolkar, exportera } = t;
+  const fel = (/** @type {string} */ namn, /** @type {string} */ skal) => var_(`${falt}.${namn} för "${tid}"`, skal);
+  if (plats !== "bibliotek.visare") {
+    for (const namn of ["filtyper", "tolkar", "exportera"]) if (t[namn] !== undefined) throw fel(namn, "hör bara hemma på platsen bibliotek.visare.");
+    return {};
+  }
+  const lista = (/** @type {unknown} */ v) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && x.includes("/"));
+  if (!lista(filtyper)) throw fel("filtyper", "krävs på bibliotek.visare, en lista med MIME-typer.");
+  if (tolkar !== undefined && !(lista(tolkar?.filtyper) && typeof tolkar.ar === "function")) throw fel("tolkar", "måste vara { filtyper, ar }, en lista och en funktion.");
+  if (exportera !== undefined && typeof exportera !== "function") throw fel("exportera", "måste vara en funktion.");
+  return { filtyper: Object.freeze([...filtyper]), ...(tolkar ? { tolkar: Object.freeze({ filtyper: Object.freeze([...tolkar.filtyper]), ar: tolkar.ar }) } : {}), ...(exportera ? { exportera } : {}) };
 }
 
 /**
