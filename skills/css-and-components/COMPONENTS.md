@@ -1,5 +1,8 @@
 # Komponentkontraktet: listor, kort, piller, vyer
 
+> **Vilken del du ska använda står i [`KOMPONENTER.md`](../../KOMPONENTER.md)** (`node_modules/ops-framework/KOMPONENTER.md` i en app), och bara där.
+> Den här filen säger varför delarna ser ut som de gör. Lägg ingen lista över delar här.
+
 > Det här är svaret på frågan "kan vi få med alla CSS-ramar för listor, pills,
 > boxar och vyer". Svaret är ja, men **inte som CSS**, och skälet är värt att
 > läsa innan du bygger något.

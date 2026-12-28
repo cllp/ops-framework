@@ -1,0 +1,1 @@
+- `KOMPONENTER.md` i paketet: ett behov, vilken del, hur man hämtar den, och vad som inte finns än. Ny vakt `check:komponenter` som är röd när en del som lämnas ut saknas i listan (cllp/lifehub.app#1840).
