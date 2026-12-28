@@ -35,6 +35,15 @@ export const RITNING_ANDELSE = ".skiss.json";
 export const RITNING_MIME = "application/vnd.skiss+json";
 
 /**
+ * En karta från verktyget Kartor (cllp/lifehub.app#1842): kartans beskrivning som JSON, utan motorn. Verktyget ritar den på platsen `bibliotek.visare` (`tillagg.js`), med den motor som finns just då.
+ * En egen typ, av samma skäl som ritningen: typen är det som gör filen till ett dokument med versioner (`VERSIONERADMIME`) och säger vem som ritar den. Ramverket tolkar aldrig innehållet.
+ */
+export const KARTA_MIME = "application/vnd.lifehub.karta+json";
+
+/** Ändelsen på en sådan fil. */
+export const KARTA_ANDELSE = ".karta";
+
+/**
  * Office-dokumentens typer (0.180.0 i `FILMIME`, och sedan 0.277.0 med ett hem här, cllp/lifehub.app#884). Word, Excel och PowerPoint i sina nuvarande format.
  * `bibliotek.js` läser dem i `FILMIME` och `mimeUrFilnamn`, och `lib/officefil.js` säger vilken som är vilken.
  */

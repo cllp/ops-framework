@@ -27,9 +27,9 @@ import { lankKalla } from "./lankkalla.js";
 import { ordet } from "./ord.js";
 // ⛔ UR `geojson.js`, INTE UR `karta.js` (cllp/ops-framework#596): den här filen ligger i appens startfil, och `karta.js` drog med sig hela kartan dit.
 import { lasGeojson } from "./geojson.js";
-import { DOCX_MIME, KALENDERFIL_MIME, KEYNOTE_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, NUMBERS_MIME, PAGES_MIME, PPTX_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME, XLSX_MIME, XML_MIME } from "./filtyper.js";
+import { DOCX_MIME, KALENDERFIL_MIME, KARTA_ANDELSE, KARTA_MIME, KEYNOTE_MIME, KONTAKTFIL_MIME, MEJLFIL_MIME, NUMBERS_MIME, PAGES_MIME, PPTX_MIME, RITNING_ANDELSE, RITNING_MIME, SIE_ANDELSER, SIE_MIME, XLSX_MIME, XML_MIME } from "./filtyper.js";
 
-export { RITNING_MIME };
+export { KARTA_ANDELSE, KARTA_MIME, RITNING_MIME };
 
 /**
  * Anteckning, länk, fil och lista. En fil är en post, och MIME avgör hur den visas.
@@ -504,6 +504,9 @@ export const FILMIME = /** @type {const} */ ([
   PAGES_MIME,
   NUMBERS_MIME,
   KEYNOTE_MIME,
+  // EN KARTA FRÅN VERKTYGET KARTOR (cllp/lifehub.app#1842): beskrivningen som data, utan motorn, ritad av verktyget på platsen `bibliotek.visare`. Samma tak som text.
+  // Listan är regelns och Storage-regelns, så typen nås först när reglerna är deployade.
+  KARTA_MIME,
 ]);
 
 /**
@@ -662,7 +665,7 @@ export const HTML_MIME = "text/html";
  * ETT HEM (regel 2): Firestore-regeln (`opsBibliotekArHtml`), Storage-regeln, versionstjänsten (`createHtmlDokumentService`), datalagret och versionsvyn läser den här listan. En tredje sort
  * som ska ha versioner läggs till här och ingen annanstans.
  */
-export const VERSIONERADMIME = /** @type {const} */ ([HTML_MIME, RITNING_MIME]);
+export const VERSIONERADMIME = /** @type {const} */ ([HTML_MIME, RITNING_MIME, KARTA_MIME]);
 
 /**
  * Är MIME:n en av dem som har versioner (`VERSIONERADMIME`)? Efter `normaliseraMime`.
@@ -758,7 +761,7 @@ export function lagringsContentDisposition(mime, namn) {
 export function htmlVersionFel(d) {
   if (!("version" in d) || d.version == null) return null;
   const fil = /** @type {{ mime?: unknown } | undefined} */ (d.fil && typeof d.fil === "object" ? d.fil : undefined);
-  if (!arVersioneratMime(fil?.mime)) return "Bara ett HTML-dokument eller en ritning har versioner.";
+  if (!arVersioneratMime(fil?.mime)) return "Bara ett HTML-dokument, en ritning eller en karta har versioner.";
   const v = d.version;
   if (typeof v !== "object" || Array.isArray(v)) return "version ska vara ett objekt med nr, av och tid.";
   const okanda = Object.keys(v).filter((k) => !(/** @type {readonly string[]} */ (HTMLVERSIONSFALT).includes(k)));
@@ -1117,6 +1120,7 @@ export function filTak(mime) {
 export function mimeUrFilnamn(namn) {
   // RITNINGEN (cllp/lifehub.app#989, steg 3) har en dubbel ändelse, och bara den sista hade sagt JSON.
   if (str(namn).toLowerCase().endsWith(RITNING_ANDELSE)) return RITNING_MIME;
+  if (str(namn).toLowerCase().endsWith(KARTA_ANDELSE)) return KARTA_MIME;
   const m = /\.([a-z0-9]+)$/i.exec(str(namn));
   const andelse = m ? m[1].toLowerCase() : "";
   // (0.133.0) m4a, mp3, aac och ogg: Safari och Android ger ofta tom typ för dem, och utan namnet blev en vald ljudfil "Formatet (tom) går inte att lägga in".
@@ -1163,6 +1167,8 @@ export function mimeForFil(namn, typ) {
   // EN RITNING FÅR SIN TYP, VAD WEBBLÄSAREN ÄN SÄGER (cllp/lifehub.app#989, steg 3). En `.skiss.json` kallas `application/json`, `text/plain` eller ingenting, och inget av dem
   // säger att den är en ritning. Typen är det som gör den till ett dokument med versioner, så namnet avgör här.
   if (urNamn === RITNING_MIME) return RITNING_MIME;
+  // KARTANS ÄNDELSE FINNS INTE FÖR NÅGON ANNAN FIL (cllp/lifehub.app#1842), och telefonen och datorn vet inte vad den är.
+  if (urNamn === KARTA_MIME) return KARTA_MIME;
   const okand = angiven === "" || angiven === "application/octet-stream";
   if (urNamn === GEOJSON_MIME && (okand || angiven === "application/json")) return GEOJSON_MIME;
   if (okand) return urNamn || angiven;

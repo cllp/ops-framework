@@ -6,7 +6,7 @@ import { OpsBibliotek } from "../components/OpsBibliotek.jsx";
 import { createMemorySource } from "../data/adapters.js";
 import { createBibliotekskalla } from "../data/bibliotekkalla.js";
 import { createHtmlDokumentService } from "../node/htmldokument.js";
-import { BILAGAMIME, FILMIME, RITNING_MIME, VERSIONERADMIME, arVersioneratMime, byggPost, filContentTypeMonster, filInmatningsfel, filMimeMonster, lagringsContentDisposition, lagringsContentType, mimeForFil, mimeUrFilnamn, postFel, versioneradContentTypeMonster } from "../lib/bibliotek.js";
+import { BILAGAMIME, FILMIME, KARTA_MIME, RITNING_MIME, VERSIONERADMIME, arVersioneratMime, byggPost, filContentTypeMonster, filInmatningsfel, filMimeMonster, lagringsContentDisposition, lagringsContentType, mimeForFil, mimeUrFilnamn, postFel, versioneradContentTypeMonster } from "../lib/bibliotek.js";
 import { arHtmlDokument, arVersioneratDokument, byggAterstallning, byggNyVersion, htmlVyAdress, nuvarandeVersion, versionFel } from "../lib/htmldokument.js";
 import { arRitning } from "../lib/ritning.js";
 import { bibliotekregelfragment, lagringsregelfragment } from "../lib/regler.js";
@@ -57,7 +57,7 @@ describe("Typen: en .skiss.json är en ritning, vad webbläsaren än säger", ()
     expect(lagringsContentDisposition(RITNING_MIME, "a.skiss.json")).toBeUndefined();
   });
   it("versionerade typer: HTML och ritningen, och mönstret för lagringen känner båda men inte JSON", () => {
-    expect([...VERSIONERADMIME]).toEqual(["text/html", RITNING_MIME]);
+    expect([...VERSIONERADMIME]).toEqual(["text/html", RITNING_MIME, KARTA_MIME]);
     expect(arVersioneratMime(RITNING_MIME)).toBe(true);
     expect(arVersioneratMime("text/html; charset=utf-8")).toBe(true);
     expect(arVersioneratMime("application/json")).toBe(false);
@@ -188,7 +188,7 @@ describe("Reglerna som genereras", () => {
   it("posten: en ritning är ett dokument med versioner, och typen står still i ett versionssteg", () => {
     const r = bibliotekregelfragment("bibliotek", { versioner: "bibliotekversioner" });
     // matches och inte in [...]: versionssteget ligger på Firestores tak på 1000 uttryck, och in kostade så mycket att skaparens eget steg nekades (mätt 2026-11-30).
-    expect(r).toContain("d.fil.mime.matches('^(text/html|application/vnd[.]skiss[+]json)$')");
+    expect(r).toContain("d.fil.mime.matches('^(text/html|application/vnd[.]skiss[+]json|application/vnd[.]lifehub[.]karta[+]json)$')");
     expect(r).not.toContain("d.fil.mime in [");
     // Typen står still: efter prövas mot före, inte en gång till mot listan.
     expect(r).toContain("(opsBibliotekArHtml(fore)\n          && efter.fil.mime == fore.fil.mime\n          && efter.get('version', null) != null");
@@ -196,7 +196,7 @@ describe("Reglerna som genereras", () => {
   });
   it("lagringen: ett ritningsobjekt skrivs aldrig över, och ritningen kräver ingen bilaga", () => {
     const r = lagringsregelfragment({ bibliotek: { gruppPrefix: "grupper", postPrefix: "bibliotek", samling: "bibliotek" } });
-    expect(r).toContain("!resource.contentType.matches('^(text/html|application/vnd[.]skiss[+]json).*')");
+    expect(r).toContain("!resource.contentType.matches('^(text/html|application/vnd[.]skiss[+]json|application/vnd[.]lifehub[.]karta[+]json).*')");
     expect(r).toContain("!request.resource.contentType.matches('^(text/html|application/zip|message/rfc822|application/xml).*')");
   });
   it("de genererade provreglerna bär samma rader (emulatorproven i rules/__tests__/ritningsversioner.test.mjs kör mot dem)", () => {
