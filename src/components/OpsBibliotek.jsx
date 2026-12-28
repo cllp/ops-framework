@@ -1,5 +1,6 @@
 import { Fragment, createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { sparaSomFil, sparaText } from "../lib/sparaFil.js";
+import { utanSvar } from "../lib/utanSvar.js";
 import { anteckningFilnamn, arMarkdownFilnamn } from "../lib/anteckningsnamn.js";
 // ⛔ LÄSES IN NÄR DE BEHÖVS (0.209.1): tolkningen av en .md och anteckningen som HTML-sida används bara när någon lägger in en .md eller laddar ned som HTML eller PDF.
 // Statiskt hade de legat i appens startpaket för varje användare (lifehub.app `check:jsstorlek`, +4 kB för 0.209.0).
@@ -1302,9 +1303,10 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   function korRadera() {
     if (!raderar) return undefined;
     // ⛔ (0.254.0) GÄSTENS RADERING GÅR TILL GÄSTENS TJÄNST (`gastAndring.onTaBort`), aldrig till `onRadera`: med `jag: null` är den här vägen den enda som kan ha öppnat dialogen.
-    if (gastAndring) return Promise.resolve().then(() => gastAndring.onTaBort({ id: raderar }));
+    // ⛔ APPENS SVAR TOLKAS INTE: `false` ur appens funktion får inte hålla frågan öppen (`OpsBekrafta` läser `false` som "stäng inte").
+    if (gastAndring) return Promise.resolve().then(() => utanSvar(gastAndring.onTaBort({ id: raderar })));
     if (typeof onRadera !== "function") throw new Error(listord("raderingEjKopplad", sprak));
-    return onRadera(raderar);
+    return utanSvar(onRadera(raderar));
   }
 
   /**

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { cx } from "../lib/cx.js";
+import { utanSvar } from "../lib/utanSvar.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { ChevronHogerIkon, KugghjulIkon } from "./icons.jsx";
@@ -441,7 +442,8 @@ function FarligaAtgarder({ farliga, sprak }) {
           cancelLabel={ORD_FARLIGA.avbryt[sprak]}
           closeLabel={ORD_FARLIGA.stang[sprak]}
           errorProps={{ "data-farlig-fel": "" }}
-          onConfirm={() => aktiv.onValj?.()}
+          // Appens svar tolkas inte: `false` ur appens funktion får inte hålla frågan öppen.
+          onConfirm={() => utanSvar(aktiv.onValj?.())}
         />
       ) : null}
     </div>
