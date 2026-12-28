@@ -70,21 +70,31 @@ const HUVUDTON = {
 };
 
 /**
+ * Från vilken bredd länkarna står i raden (cllp/lifehub.app#1837). Under den står de i mobilmenyn. Klassnamnen står utskrivna, aldrig sammansatta.
+ * Språket, Logga in, accentknappen och kontot står i raden från `md` oavsett, så med `lg` döljs de i menyn från `md`.
+ */
+const LANKAR_FRAN = {
+  md: { lankar: "md:flex", meny: "md:hidden", hoger: "", iMenyn: undefined },
+  lg: { lankar: "lg:flex", meny: "lg:hidden", hoger: "md:ml-auto lg:ml-0", iMenyn: "md:hidden" },
+};
+
+/**
  * Toppraden.
  *
  * @param {object} props
  * @param {PubliktLogga} props.logga Loggan: `alt`, dit den länkar (`href`, förval `/`) och en bild. Höjden är `--publik-logga-hojd`. Bilden är `src`, eller ETT PAR: `paMork` (loggan för en mörk botten) och `paLjus` (för en ljus). Toppraden väljer efter sin `ton` och inte efter ett fast värde, eftersom en logga i en ruta försvinner mot en botten i sin egen färg; ger instansen bara `src` används den på båda. Ramverket känner inga filnamn.
- * @param {ReadonlyArray<PubliktLank>} props.lankar Länkarna i mitten, från `md`. Fyra eller färre: raden är till för att leda vidare, inte för att visa allt.
+ * @param {ReadonlyArray<PubliktLank>} props.lankar Länkarna i mitten, från `lankarFran`. Fyra eller färre vid `md`: raden är till för att leda vidare, inte för att visa allt.
  * @param {ReadonlyArray<PubliktLank>} [props.mobilLankar] Länkarna i mobilmenyn. Förval `lankar`. SessionStudio visar där ALLA sidor och i raden bara fyra.
  * @param {PubliktSprak} [props.sprak] Språkval, kompakt (SV / EN). Utelämnat: inget språkval.
  * @param {{ href: string, label: string }} [props.loggaIn] "Logga in", en textlänk till höger.
  * @param {{ href: string, label: string }} [props.kom] Accentknappen, "Kom igång".
  * @param {import("react").ReactNode} [props.konto] (0.150.0, #352) Kontot: avataren och dess meny, ritad av appen. Står där Logga in och accentknappen annars står, och ERSÄTTER dem: den som är inloggad ska inte erbjudas att logga in eller komma igång. Under `md` står den bredvid hamburgaren och inte i menyn, och mobilmenyn har då inte heller Logga in eller accentknappen. Har menyn då inget innehåll alls (inga länkar och inget språkval) ritas ingen hamburgare: en dialog med bara stängknappen är ingen meny. Ritas EN gång (en hel meny finns inte i två exemplar, varav ett dolt). Ramverket vet inget om vad kontot är: raderna i menyn byggs med `radKlass` och fälten med `faltKlass`, som är exporterade.
+ * @param {"md"|"lg"} [props.lankarFran] (cllp/lifehub.app#1837) Från vilken bredd länkarna står i raden: `md` (768 px, förval) eller `lg` (1024 px, för fem länkar). Under den står de i mobilmenyn.
  * @param {boolean} [props.transparent] Genomskinlig med oskärpa över en hjälte (SessionStudios startsida); annars helt i tonens färg.
  * @param {"mork"|"ljus"} [props.ton] Toppradens ton: `mork` (förval, som SessionStudio) eller `ljus`. Loggan kommer från instansen och ska fungera på båda; en genomskinlig logga utan ram gör det.
  * @param {PubliktHuvudTexter} props.texter Orden som inte är innehåll: navigeringens namn och menyknapparnas. Ramverket har inga förval, eftersom en sida har ett språk och ramverket inte vet vilket.
  */
-export function OpsPublikHuvud({ logga, lankar, mobilLankar, sprak, loggaIn, kom, konto, transparent = false, ton = "mork", texter }) {
+export function OpsPublikHuvud({ logga, lankar, mobilLankar, sprak, loggaIn, kom, konto, transparent = false, ton = "mork", lankarFran = "md", texter }) {
   const [oppen, setOppen] = useState(false);
   if (!logga || !logga.alt || !(logga.src || logga.paMork || logga.paLjus)) {
     throw new Error("OpsPublikHuvud: logga kräver alt och en bild (src, eller paMork och paLjus). Loggan är märket, och en bild utan alt-text är ett märke ingen skärmläsare kan nämna.");
@@ -94,10 +104,12 @@ export function OpsPublikHuvud({ logga, lankar, mobilLankar, sprak, loggaIn, kom
   }
   const T = HUVUDTON[ton];
   if (!T) throw new Error(`OpsPublikHuvud: okänd ton "${ton}". Giltiga: ${Object.keys(HUVUDTON).join(", ")}.`);
+  const bryt = LANKAR_FRAN[lankarFran];
+  if (!bryt) throw new Error(`OpsPublikHuvud: okänt lankarFran "${lankarFran}". Giltiga: ${Object.keys(LANKAR_FRAN).join(", ")}.`);
   const loggaSrc = (ton === "mork" ? logga.paMork : logga.paLjus) ?? logga.src ?? logga.paMork ?? logga.paLjus;
   const mobil = mobilLankar ?? lankar;
   const hogerDesktop = (
-    <div className="hidden items-center gap-3 md:flex">
+    <div className={cx("hidden items-center gap-3 md:flex", bryt.hoger)}>
       {sprak ? <Sprakval sprak={sprak} ton={T} /> : null}
       {loggaIn ? (
         <a href={loggaIn.href} className={T.lank}>
@@ -120,7 +132,7 @@ export function OpsPublikHuvud({ logga, lankar, mobilLankar, sprak, loggaIn, kom
         <button
           type="button"
           aria-label={texter.oppnaMeny}
-          className={cx("inline-flex size-11 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden", T.ikon)}
+          className={cx("inline-flex size-11 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", mobil.length > 0 ? bryt.meny : "md:hidden", T.ikon)}
         >
           <MenuIcon size={24} />
         </button>
@@ -129,7 +141,7 @@ export function OpsPublikHuvud({ logga, lankar, mobilLankar, sprak, loggaIn, kom
         <Dialog.Content
           data-ops-publik="mobilmeny"
           aria-describedby={undefined}
-          className={cx("fixed inset-0 z-(--z-modal) flex flex-col items-center justify-center px-6 md:hidden", T.meny)}
+          className={cx("fixed inset-0 z-(--z-modal) flex flex-col items-center justify-center px-6", bryt.meny, T.meny)}
         >
           <Dialog.Title className="sr-only">{texter.mobilmeny}</Dialog.Title>
           <Dialog.Close
@@ -147,7 +159,7 @@ export function OpsPublikHuvud({ logga, lankar, mobilLankar, sprak, loggaIn, kom
               </li>
             ))}
             {loggaIn && !konto ? (
-              <li>
+              <li className={bryt.iMenyn}>
                 <a href={loggaIn.href} className={T.hover} onClick={() => setOppen(false)}>
                   {loggaIn.label}
                 </a>
@@ -155,12 +167,12 @@ export function OpsPublikHuvud({ logga, lankar, mobilLankar, sprak, loggaIn, kom
             ) : null}
           </ul>
           {kom && !konto ? (
-            <a href={kom.href} className={cx(PUBLIK_KNAPP.bas, PUBLIK_KNAPP.primar, "mt-8")} onClick={() => setOppen(false)}>
+            <a href={kom.href} className={cx(PUBLIK_KNAPP.bas, PUBLIK_KNAPP.primar, "mt-8", bryt.iMenyn)} onClick={() => setOppen(false)}>
               {kom.label}
             </a>
           ) : null}
           {sprak ? (
-            <div className="mt-8">
+            <div className={cx("mt-8", bryt.iMenyn)}>
               <Sprakval sprak={sprak} ton={T} stor />
             </div>
           ) : null}
@@ -179,7 +191,7 @@ export function OpsPublikHuvud({ logga, lankar, mobilLankar, sprak, loggaIn, kom
           <img src={loggaSrc} srcSet={logga.srcSet} alt={logga.alt} className="h-(--publik-logga-hojd) w-auto" decoding="async" />
         </a>
 
-        <ul className="m-0 hidden list-none items-center gap-6 p-0 md:flex">
+        <ul className={cx("m-0 hidden list-none items-center gap-6 p-0", bryt.lankar)}>
           {lankar.map((l) => (
             <li key={l.href}>
               <a href={l.href} aria-current={l.aktiv ? "page" : undefined} className={T.lank}>
