@@ -67,6 +67,9 @@ const MODULFALT = ["id", "namn", "beskrivning", "nav", "routes", "samlingar", "k
  */
 const TILLAGGSFALT = ["plats", "id", "etikett", "komponent", "spara", "maxSekunder", "skapa", "ikon", "onSkapa", "filtyper", "tolkar", "exportera"];
 
+/** Fälten som hör till en enda plats. ⛔ EN TABELL OCH ETT FEL: ett fält på fel plats avvisas vid uppstart, med platsen det hör till. En ny plats fält läggs här, inte i en egen gren. @type {Record<string, string>} */
+const FALTETS_PLATS = { ikon: "skapa.rad", onSkapa: "skapa.rad", spara: "inspelning.mal", maxSekunder: "inspelning.mal", skapa: "handelse.skapa", filtyper: "bibliotek.visare", tolkar: "bibliotek.visare", exportera: "bibliotek.visare" };
+
 /**
  * Fälten modulens kort i hubben får bära (0.37.0, #184).
  *
@@ -583,7 +586,6 @@ function byggTillagg(varde, var_) {
       );
     }
     const etikett = Object.freeze({ sv, en });
-    const visarfalt = byggVisarfalt(t, plats, `tillagg[${i}]`, tid, var_);
     if (plats === "skapa.rad") {
       for (const falt of ["komponent", "spara", "maxSekunder", "skapa"]) {
         if (t[falt] !== undefined) {
@@ -599,13 +601,10 @@ function byggTillagg(varde, var_) {
       ut.push(Object.freeze({ plats, id: tid, etikett, ikon: t.ikon, onSkapa: t.onSkapa }));
       return;
     }
-    if (t.ikon !== undefined || t.onSkapa !== undefined) {
-      throw var_(`tillagg[${i}].${t.ikon !== undefined ? "ikon" : "onSkapa"} för "${tid}"`, "hör bara hemma på platsen skapa.rad. Det är raden i plusmenyn, och en annan plats ritar sin egen yta.");
+    for (const falt in FALTETS_PLATS) {
+      if (t[falt] !== undefined && plats !== FALTETS_PLATS[falt]) throw var_(`tillagg[${i}].${falt} för "${tid}"`, `hör bara hemma på platsen ${FALTETS_PLATS[falt]}.`);
     }
     if (plats === "inspelning.mal") {
-      if (t.skapa !== undefined) {
-        throw var_(`tillagg[${i}].skapa för "${tid}"`, "hör bara hemma på platsen handelse.skapa. Inspelningsmålet tar emot spara.");
-      }
       if (t.komponent !== undefined) {
         throw var_(`tillagg[${i}].komponent för "${tid}"`, "hör inte hemma på inspelning.mal. Platsen tar emot spara, och ramverket ritar valet. En komponent här hade varit en andra yta för samma mål.");
       }
@@ -626,15 +625,6 @@ function byggTillagg(varde, var_) {
       ut.push(Object.freeze({ plats, id: tid, etikett, spara: t.spara, ...(t.maxSekunder !== undefined ? { maxSekunder: t.maxSekunder } : {}) }));
       return;
     }
-    if (t.spara !== undefined) {
-      throw var_(`tillagg[${i}].spara för "${tid}"`, "hör bara hemma på platsen inspelning.mal. En händelseplats ritar en komponent.");
-    }
-    if (t.maxSekunder !== undefined) {
-      throw var_(`tillagg[${i}].maxSekunder för "${tid}"`, "hör bara hemma på platsen inspelning.mal. Det är taket för en inspelning, och en händelseplats spelar inte in.");
-    }
-    if (plats !== "handelse.skapa" && t.skapa !== undefined) {
-      throw var_(`tillagg[${i}].skapa för "${tid}"`, "hör bara hemma på platsen handelse.skapa. Det är hur formuläret för en ny händelse frågar tillägget, och en annan plats ritas inte i det.");
-    }
     const skapa = plats === "handelse.skapa" ? byggSkapaFalt(t.skapa, `tillagg[${i}].skapa för "${tid}"`, var_) : undefined;
     if (t.komponent === undefined || t.komponent === null) {
       throw var_(`tillagg[${i}].komponent för "${tid}"`, "krävs. Ramverket äger platsen, modulen äger det som ritas i den, och ett tillägg utan komponent är en tom sektion.");
@@ -646,29 +636,23 @@ function byggTillagg(varde, var_) {
     if (typeof t.komponent !== "function" && (typeof t.komponent !== "object" || Array.isArray(t.komponent))) {
       throw var_(`tillagg[${i}].komponent för "${tid}"`, `måste vara en React-komponent, alltså en funktion eller ett objekt från memo eller forwardRef, och ${typeof t.komponent === "object" ? "en lista" : `en ${typeof t.komponent === "string" ? "sträng" : typeof t.komponent}`} går inte att rita.`);
     }
-    ut.push(Object.freeze({ plats, id: tid, etikett, komponent: t.komponent, ...(skapa ? { skapa } : {}), ...visarfalt }));
+    ut.push(Object.freeze({ plats, id: tid, etikett, komponent: t.komponent, ...(skapa ? { skapa } : {}), ...(plats === "bibliotek.visare" ? byggVisarfalt(t, `tillagg[${i}].`, var_) : {}) }));
   });
   return Object.freeze(ut);
 }
 
 /**
- * Fälten på ett tillägg på `bibliotek.visare` (cllp/lifehub.app#1842), prövade vid uppstart. Tomt på en annan plats, där de inte får stå.
+ * Fälten på ett tillägg på `bibliotek.visare` (cllp/lifehub.app#1842), prövade vid uppstart.
  * Om filtyperna tas emot av Biblioteket prövas i `visareFor`, som ligger där listan ligger och inte i en apps startfiler.
  *
- * @param {Record<string, any>} t @param {string} plats @param {string} falt @param {string} tid @param {(falt: string, skal: string) => Error} var_
+ * @param {Record<string, any>} t @param {string} falt @param {(falt: string, skal: string) => Error} var_
  */
-function byggVisarfalt(t, plats, falt, tid, var_) {
-  const { filtyper, tolkar, exportera } = t;
-  const fel = (/** @type {string} */ namn, /** @type {string} */ skal) => var_(`${falt}.${namn} för "${tid}"`, skal);
-  if (plats !== "bibliotek.visare") {
-    for (const namn of ["filtyper", "tolkar", "exportera"]) if (t[namn] !== undefined) throw fel(namn, "hör bara hemma på platsen bibliotek.visare.");
-    return {};
-  }
+function byggVisarfalt({ filtyper, tolkar, exportera }, falt, var_) {
   const lista = (/** @type {unknown} */ v) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string" && x.includes("/"));
-  if (!lista(filtyper)) throw fel("filtyper", "krävs på bibliotek.visare, en lista med MIME-typer.");
-  if (tolkar !== undefined && !(lista(tolkar?.filtyper) && typeof tolkar.ar === "function")) throw fel("tolkar", "måste vara { filtyper, ar }, en lista och en funktion.");
-  if (exportera !== undefined && typeof exportera !== "function") throw fel("exportera", "måste vara en funktion.");
-  return { filtyper: Object.freeze([...filtyper]), ...(tolkar ? { tolkar: Object.freeze({ filtyper: Object.freeze([...tolkar.filtyper]), ar: tolkar.ar }) } : {}), ...(exportera ? { exportera } : {}) };
+  if (!lista(filtyper)) throw var_(`${falt}filtyper`, "krävs på bibliotek.visare, en lista med MIME-typer.");
+  if (tolkar && !(lista(tolkar.filtyper) && typeof tolkar.ar === "function")) throw var_(`${falt}tolkar`, "måste vara { filtyper, ar }, en lista och en funktion.");
+  if (exportera && typeof exportera !== "function") throw var_(`${falt}exportera`, "måste vara en funktion.");
+  return { filtyper, tolkar, exportera };
 }
 
 /**
