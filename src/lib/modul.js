@@ -50,6 +50,14 @@ import { validateNav } from "./nav.js";
 import { byggNamn } from "./sprak.js";
 import { PLATSER } from "./tillagg.js";
 
+/*
+ * ⛔ FELEN SÄGER VAD SOM ÄR FEL OCH VAD SOM SKA STÅ, INTE VARFÖR (cllp/lifehub.app#1842). Texterna läses av den som skriver ett manifest, men filen hämtas av varje användare före första vyn. Skälen står i stället här:
+ *   - id utan punkt och versaler: en punkt blir en sökväg i en Firestore-regel, och versaler gör två id som ser lika ut till olika nycklar. Id är också nyckeln som ytan ritar med, så två lika hade ritats som ett.
+ *   - en adress börjar med snedstreck, för en relativ betyder olika saker beroende på var modulen monteras. Delar ligger under modulens adress, annars vet navigationen inte vilken modul som är aktiv.
+ *   - två moduler med samma id, adress, samling eller skapa-id: vem som vinner hade avgjorts av ordningen de registreras i, och ramverket kan inte medla mellan två som skriver samma data.
+ *   - en ikon, en komponent eller en funktion som saknas ger ett hål i en lista, en tom sektion eller en rad som inte gör något, och det syns först hos användaren.
+ */
+
 /**
  * Fälten ett manifest får bära. Allt annat avvisas.
  *
@@ -209,10 +217,10 @@ export function defineModule(manifest) {
   }
 
   const id = rensa(d.id);
-  if (!id) throw new Error("defineModule: id krävs. Det är nyckeln varje yta pekar tillbaka på när den frågar vem som bidrog med en rad.");
+  if (!id) throw new Error("defineModule: id krävs.");
   if (!ID_FORM.test(id)) {
     throw new Error(
-      `defineModule: id "${id}" får bara innehålla små bokstäver, siffror, bindestreck och understreck. En punkt blir en sökväg i en Firestore-regel, och versaler gör två id som ser lika ut till olika nycklar.`,
+      `defineModule: id "${id}" får bara innehålla små bokstäver, siffror, bindestreck och understreck.`,
     );
   }
 
@@ -226,7 +234,7 @@ export function defineModule(manifest) {
    */
   const okanda = Object.keys(d).filter((n) => !MODULFALT.includes(n));
   if (okanda.length > 0) {
-    throw var_(`fälten ${okanda.join(", ")}`, `känns inte igen. Ett manifest bär ${MODULFALT.join(", ")}. Beteende hör inte hemma i manifestet, det pekas ut av det.`);
+    throw var_(`fälten ${okanda.join(", ")}`, `känns inte igen. Ett manifest bär ${MODULFALT.join(", ")}.`);
   }
 
   if (typeof d.namn === "string") {
@@ -280,7 +288,7 @@ export function defineModule(manifest) {
     const path = rensa(r.path);
     if (!path) throw var_(`routes[${i}].path`, "krävs.");
     if (!path.startsWith("/")) {
-      throw var_(`routes[${i}].path "${path}"`, "måste börja med snedstreck. En relativ sökväg betyder olika saker beroende på var appen monterar modulen, och då kan nav-posten inte peka på den.");
+      throw var_(`routes[${i}].path "${path}"`, "måste börja med snedstreck.");
     }
     if (sedda.has(path)) {
       throw var_(`routes[${i}].path "${path}"`, "står två gånger. Vilken av vyerna som vinner avgörs då av ordningen i listan, alltså av en slump.");
@@ -299,7 +307,7 @@ export function defineModule(manifest) {
   });
 
   if (!Array.isArray(d.samlingar)) {
-    throw var_("samlingar", "krävs och måste vara en lista, även när den är tom. En modul utan egna samlingar är vanlig, och den ska säga det.");
+    throw var_("samlingar", "krävs och måste vara en lista, även när den är tom.");
   }
   /** @type {Samling[]} */
   const samlingar = [];
@@ -330,7 +338,7 @@ export function defineModule(manifest) {
     if (namnet.includes("/")) {
       throw var_(
         `samlingar[${i}] "${namnet}"`,
-        "är en sökväg och inte ett namn. Modulen namnger sina samlingar relativt och appen skickar in roten, se filhuvudet: det är den raden som gör att en kund kan bli ett eget projekt utan att datamodellen ändras.",
+        "är en sökväg och inte ett namn. Modulen namnger sina samlingar relativt och appen skickar in roten.",
       );
     }
     if (!ID_FORM.test(namnet)) {
@@ -443,7 +451,7 @@ export function defineModule(manifest) {
      * egen lista, och den kopian hade ruttnat vid nästa React-version.
      */
     if (rad.form === undefined || rad.form === null) {
-      throw var_(`skapar[${i}].form för "${sid}"`, "krävs. Ramverket äger panelen, modulen äger formuläret, och en registrering utan formulär är en flik som öppnar en tom yta.");
+      throw var_(`skapar[${i}].form för "${sid}"`, "krävs.");
     }
 
     skapar.push(Object.freeze({ id: sid, namn: snamn, ikon: sikon, katalog: skatalog, form: rad.form }));
@@ -485,7 +493,7 @@ export function defineModule(manifest) {
    * sett ut som ett påslag och varit ett tyst nej, och en kärnmodul som tyst inte är det kan avinstalleras igen (regel 5).
    */
   if (d.karna !== undefined && typeof d.karna !== "boolean") {
-    throw var_("karna", `är true, false eller utelämnat, inte ${JSON.stringify(d.karna)}. En kärnmodul finns alltid i varje grupp, se karna.js.`);
+    throw var_("karna", `är true, false eller utelämnat, inte ${JSON.stringify(d.karna)}.`);
   }
   const karna = d.karna === true;
 
@@ -562,27 +570,27 @@ function byggTillagg(varde, var_) {
     }
     const okanda = Object.keys(t).filter((n) => !TILLAGGSFALT.includes(n));
     if (okanda.length > 0) {
-      throw var_(`tillagg[${i}]`, `bär fälten ${okanda.join(", ")} som inte känns igen. Ett tillägg bär ${TILLAGGSFALT.join(", ")}, och komponenten får det ytan ger den: { handelse, grupp } på händelsens platser, { grupp } på installningar.sektion, { grupp } till onSkapa på skapa.rad.`);
+      throw var_(`tillagg[${i}]`, `bär fälten ${okanda.join(", ")} som inte känns igen. Ett tillägg bär ${TILLAGGSFALT.join(", ")}.`);
     }
     const plats = rensa(t.plats);
     if (!PLATSER.includes(plats)) {
       throw var_(
         `tillagg[${i}].plats ${JSON.stringify(t.plats)}`,
-        `finns inte. Platserna är ramverkets och namnges av ramverket: ${PLATSER.join(", ")}. Saknas platsen öppnar ramverket den, en gång, för alla appar (beslut 0003).`,
+        `finns inte. Platserna är ramverkets och namnges av ramverket: ${PLATSER.join(", ")}.`,
       );
     }
     const tid = rensa(t.id);
     if (!tid || !ID_FORM.test(tid)) {
-      throw var_(`tillagg[${i}].id ${JSON.stringify(t.id)}`, "måste vara ett id med små bokstäver, siffror, bindestreck och understreck. Ytan ritar tillägget med det som nyckel.");
+      throw var_(`tillagg[${i}].id ${JSON.stringify(t.id)}`, "måste vara ett id med små bokstäver, siffror, bindestreck och understreck.");
     }
-    if (ut.some((x) => x.id === tid)) throw var_(`tillagg[${i}].id "${tid}"`, "står två gånger i samma modul. Två tillägg med samma nyckel ritas som ett, och vilket avgörs av ordningen.");
+    if (ut.some((x) => x.id === tid)) throw var_(`tillagg[${i}].id "${tid}"`, "står två gånger i samma modul.");
     const e = t.etikett && typeof t.etikett === "object" && !Array.isArray(t.etikett) ? t.etikett : null;
     const sv = rensa(e?.sv);
     const en = rensa(e?.en);
     if (!sv || !en) {
       throw var_(
         `tillagg[${i}].etikett för "${tid}"`,
-        `måste vara { sv, en } med båda språken, och ${!sv && !en ? "båda saknas" : !sv ? "sv saknas" : "en saknas"}. Ett tillägg är nytt och har ingen gammal form att tåla.`,
+        `måste vara { sv, en } med båda språken, och ${!sv && !en ? "båda saknas" : !sv ? "sv saknas" : "en saknas"}.`,
       );
     }
     const etikett = Object.freeze({ sv, en });
@@ -593,10 +601,10 @@ function byggTillagg(varde, var_) {
         }
       }
       if (!arElement(t.ikon)) {
-        throw var_(`tillagg[${i}].ikon för "${tid}"`, "krävs på skapa.rad och måste vara ett React-element, till exempel <FolderPlus size={18} />. En rad utan ikon blir ett hål i en lista som har ikoner på varje rad.");
+        throw var_(`tillagg[${i}].ikon för "${tid}"`, "krävs på skapa.rad och måste vara ett React-element, till exempel <FolderPlus size={18} />.");
       }
       if (typeof t.onSkapa !== "function") {
-        throw var_(`tillagg[${i}].onSkapa för "${tid}"`, `krävs på skapa.rad och måste vara en funktion${typeof t.onSkapa === "undefined" ? "" : `, inte ${typeof t.onSkapa}`}. Den anropas med { grupp } när personen väljer raden, och en rad utan funktion är en rad som inte gör något.`);
+        throw var_(`tillagg[${i}].onSkapa för "${tid}"`, `krävs på skapa.rad och måste vara en funktion${typeof t.onSkapa === "undefined" ? "" : `, inte ${typeof t.onSkapa}`}. Den anropas med { grupp }.`);
       }
       ut.push(Object.freeze({ plats, id: tid, etikett, ikon: t.ikon, onSkapa: t.onSkapa }));
       return;
@@ -606,7 +614,7 @@ function byggTillagg(varde, var_) {
     }
     if (plats === "inspelning.mal") {
       if (t.komponent !== undefined) {
-        throw var_(`tillagg[${i}].komponent för "${tid}"`, "hör inte hemma på inspelning.mal. Platsen tar emot spara, och ramverket ritar valet. En komponent här hade varit en andra yta för samma mål.");
+        throw var_(`tillagg[${i}].komponent för "${tid}"`, "hör inte hemma på inspelning.mal.");
       }
       if (typeof t.spara !== "function") {
         throw var_(
@@ -620,14 +628,14 @@ function byggTillagg(varde, var_) {
        * positivt heltal avvisas här, vid uppstart: `useTalk` kastar annars samma fel först när någon trycker på mikrofonen.
        */
       if (t.maxSekunder !== undefined && (!Number.isInteger(t.maxSekunder) || t.maxSekunder < 1)) {
-        throw var_(`tillagg[${i}].maxSekunder för "${tid}"`, `måste vara ett positivt heltal, antal sekunder, och inte ${JSON.stringify(t.maxSekunder)}. Ett tyst tak hade antingen klippt direkt eller spelat in utan slut.`);
+        throw var_(`tillagg[${i}].maxSekunder för "${tid}"`, `måste vara ett positivt heltal, antal sekunder, och inte ${JSON.stringify(t.maxSekunder)}.`);
       }
       ut.push(Object.freeze({ plats, id: tid, etikett, spara: t.spara, ...(t.maxSekunder !== undefined ? { maxSekunder: t.maxSekunder } : {}) }));
       return;
     }
     const skapa = plats === "handelse.skapa" ? byggSkapaFalt(t.skapa, `tillagg[${i}].skapa för "${tid}"`, var_) : undefined;
     if (t.komponent === undefined || t.komponent === null) {
-      throw var_(`tillagg[${i}].komponent för "${tid}"`, "krävs. Ramverket äger platsen, modulen äger det som ritas i den, och ett tillägg utan komponent är en tom sektion.");
+      throw var_(`tillagg[${i}].komponent för "${tid}"`, "krävs.");
     }
     /*
      * ⛔ EN KOMPONENT ÄR EN FUNKTION ELLER ETT OBJEKT. React memo och forwardRef ger objekt, så objekt släpps in. En sträng eller ett tal
@@ -667,7 +675,7 @@ function byggVisarfalt({ filtyper, tolkar, exportera }, falt, var_) {
 function byggSkapaFalt(varde, falt, var_) {
   const FALT = ["datumEjSatt", "fel", "efterSkapa"];
   if (!varde || typeof varde !== "object" || Array.isArray(varde)) {
-    throw var_(falt, `krävs på handelse.skapa och måste vara ett objekt { ${FALT.join(", ")} } med funktioner. Platsen frågar tillägget genom det, och ett tillägg utan det går inte att fråga.`);
+    throw var_(falt, `krävs på handelse.skapa och måste vara ett objekt { ${FALT.join(", ")} } med funktioner.`);
   }
   const v = /** @type {Record<string, unknown>} */ (varde);
   const okanda = Object.keys(v).filter((k) => !FALT.includes(k));
@@ -676,7 +684,7 @@ function byggSkapaFalt(varde, falt, var_) {
     if (v[k] !== undefined && typeof v[k] !== "function") throw var_(`${falt}.${k}`, `måste vara en funktion, inte ${typeof v[k]}.`);
   }
   if (!FALT.some((k) => typeof v[k] === "function")) {
-    throw var_(falt, `måste bära minst en av ${FALT.join(", ")}. Utan någon fråga formuläret aldrig tillägget.`);
+    throw var_(falt, `måste bära minst en av ${FALT.join(", ")}.`);
   }
   return Object.freeze(Object.fromEntries(FALT.filter((k) => typeof v[k] === "function").map((k) => [k, v[k]])));
 }
@@ -739,14 +747,14 @@ function byggHubb(d, var_) {
     throw var_(`fälten ${okanda.join(", ")} i hubb`, `känns inte igen. Kortet bär ${HUBBFALT.join(", ")}.`);
   }
   if (!arElement(h.ikon)) {
-    throw var_("hubb.ikon", "måste vara ett React-element, till exempel <Wallet size={20} />. Ett namn eller en komponent går inte att rita som det är.");
+    throw var_("hubb.ikon", "måste vara ett React-element, till exempel <Wallet size={20} />.");
   }
   const rutt = rensa(h.rutt);
   if (!arRutt(rutt)) {
-    throw var_(`hubb.rutt ${JSON.stringify(h.rutt)}`, "måste vara en adress som börjar med snedstreck och inte slutar med ett, till exempel /ekonomi. Kortet leder dit.");
+    throw var_(`hubb.rutt ${JSON.stringify(h.rutt)}`, "måste vara en adress som börjar med snedstreck och inte slutar med ett, till exempel /ekonomi.");
   }
   if (!Array.isArray(h.delar) || h.delar.length === 0) {
-    throw var_("hubb.delar", "krävs och måste ha minst en del. Startsidan är en av delarna, och en modul utan delar har ingen insida att öppna.");
+    throw var_("hubb.delar", "krävs och måste ha minst en del.");
   }
   /** @type {Moduldel[]} */
   const delar = [];
@@ -760,7 +768,7 @@ function byggHubb(d, var_) {
     }
     const did = rensa(del.id);
     if (!did || !ID_FORM.test(did)) {
-      throw var_(`hubb.delar[${i}].id ${JSON.stringify(del.id)}`, "måste vara ett id med små bokstäver, siffror, bindestreck och understreck. Omdirigeringarna och startsidan pekar på det.");
+      throw var_(`hubb.delar[${i}].id ${JSON.stringify(del.id)}`, "måste vara ett id med små bokstäver, siffror, bindestreck och understreck.");
     }
     if (delar.some((x) => x.id === did)) throw var_(`hubb.delar[${i}].id "${did}"`, "står två gånger.");
     if (typeof del.namn === "string") {
@@ -773,13 +781,13 @@ function byggHubb(d, var_) {
       throw var_(`hubb.delar[${i}].namn för "${did}"`, fel instanceof Error ? fel.message.replace(/^byggNamn: /, "") : String(fel));
     }
     if (!arElement(del.ikon)) {
-      throw var_(`hubb.delar[${i}].ikon för "${did}"`, "måste vara ett React-element. Navigationen ritar en ikon per del, och ett hål i raden ser ut som en del som inte laddat.");
+      throw var_(`hubb.delar[${i}].ikon för "${did}"`, "måste vara ett React-element.");
     }
     const drutt = rensa(del.rutt);
     if (!arRutt(drutt) || !drutt.startsWith(`${rutt}/`)) {
       throw var_(
         `hubb.delar[${i}].rutt ${JSON.stringify(del.rutt)} för "${did}"`,
-        `måste ligga under modulens adress, alltså börja med ${rutt}/. En del som inte bär sin moduls adress går inte att härleda tillbaka till modulen. En gammal adress blir en omdirigering, inte en del.`,
+        `måste ligga under modulens adress, alltså börja med ${rutt}/. En gammal adress blir en omdirigering, inte en del.`,
       );
     }
     if (delar.some((x) => x.rutt === drutt)) throw var_(`hubb.delar[${i}].rutt "${drutt}"`, "står två gånger. Vilken flik som är aktiv avgjordes då av ordningen.");
@@ -787,7 +795,7 @@ function byggHubb(d, var_) {
   });
   const startsida = rensa(h.startsida);
   if (!delar.some((x) => x.id === startsida)) {
-    throw var_(`hubb.startsida ${JSON.stringify(h.startsida)}`, `måste vara en av delarna (${delar.map((x) => x.id).join(", ")}). Startsidan är den del modulen öppnas på, och en startsida utanför navigationen når man bara en gång.`);
+    throw var_(`hubb.startsida ${JSON.stringify(h.startsida)}`, `måste vara en av delarna (${delar.map((x) => x.id).join(", ")}).`);
   }
   return Object.freeze({ ikon: h.ikon, rutt, startsida, delar: Object.freeze(delar) });
 }
@@ -824,14 +832,14 @@ export function validateModuler(manifest) {
 
   for (const modul of moduler) {
     if (idn.has(modul.id)) {
-      throw new Error(`validateModuler: två moduler har id "${modul.id}". Ett id pekar ut vem som bidrog med en rad, så två med samma gör den frågan obesvarbar.`);
+      throw new Error(`validateModuler: två moduler har id "${modul.id}".`);
     }
     idn.add(modul.id);
 
     for (const route of modul.routes) {
       const agare = routeAgare.get(route.path);
       if (agare) {
-        throw new Error(`validateModuler: modulerna "${agare}" och "${modul.id}" gör båda anspråk på routen "${route.path}". Vilken vy som visas skulle avgöras av registreringsordningen.`);
+        throw new Error(`validateModuler: modulerna "${agare}" och "${modul.id}" gör båda anspråk på routen "${route.path}".`);
       }
       routeAgare.set(route.path, modul.id);
     }
@@ -847,7 +855,7 @@ export function validateModuler(manifest) {
       const agare = samlingsAgare.get(samling.namn);
       if (agare) {
         throw new Error(
-          `validateModuler: modulerna "${agare}" och "${modul.id}" gör båda anspråk på samlingen "${samling.namn}". Ramverket äger inte modulernas data, så det finns ingen som kan medla mellan två skrivare.`,
+          `validateModuler: modulerna "${agare}" och "${modul.id}" gör båda anspråk på samlingen "${samling.namn}".`,
         );
       }
       samlingsAgare.set(samling.namn, modul.id);
@@ -863,7 +871,7 @@ export function validateModuler(manifest) {
       const agare = skaparAgare.get(reg.id);
       if (agare) {
         throw new Error(
-          `validateModuler: modulerna "${agare}" och "${modul.id}" registrerar båda att de skapar "${reg.id}". Plusset ritar en flik per registrering, och två med samma id ger en flik vars innehåll avgörs av registreringsordningen.`,
+          `validateModuler: modulerna "${agare}" och "${modul.id}" registrerar båda att de skapar "${reg.id}".`,
         );
       }
       skaparAgare.set(reg.id, modul.id);
@@ -879,7 +887,7 @@ export function validateModuler(manifest) {
       for (const r of [modul.hubb.rutt, ...modul.hubb.delar.map((x) => x.rutt)]) {
         const agare = hubbAgare.get(r);
         if (agare) {
-          throw new Error(`validateModuler: modulerna "${agare}" och "${modul.id}" gör båda anspråk på adressen "${r}" i hubben. Vilken modul som är aktiv skulle avgöras av registreringsordningen.`);
+          throw new Error(`validateModuler: modulerna "${agare}" och "${modul.id}" gör båda anspråk på adressen "${r}" i hubben.`);
         }
         hubbAgare.set(r, modul.id);
       }
@@ -895,7 +903,7 @@ export function validateModuler(manifest) {
   for (const a of med) {
     for (const b of med) {
       if (a !== b && /** @type {Hubbkort} */ (b.hubb).rutt.startsWith(`${/** @type {Hubbkort} */ (a.hubb).rutt}/`)) {
-        throw new Error(`validateModuler: modulen "${b.id}" (${/** @type {Hubbkort} */ (b.hubb).rutt}) ligger inuti modulen "${a.id}" (${/** @type {Hubbkort} */ (a.hubb).rutt}). En sida under båda hade hört till två moduler.`);
+        throw new Error(`validateModuler: modulen "${b.id}" (${/** @type {Hubbkort} */ (b.hubb).rutt}) ligger inuti modulen "${a.id}" (${/** @type {Hubbkort} */ (a.hubb).rutt}).`);
       }
     }
   }
