@@ -191,22 +191,31 @@ describe("inställningsvyn", () => {
     expect(within(screen.getByRole("group", { name: /^(Färger|Colours)$/ })).getAllByRole("button").map((b) => b.textContent)).toEqual(["Green", "Ochre", "Blue"]);
   });
 
-  it("⛔ #367: med ikonRitare väljs ikonen i ett sökbart rutnät där man ser ikonen, och valet sparas", () => {
+  it("⛔ #367, lifehub.app#1840: med ikonRitare väljs ikonen i ramverkets ikonväljare, bland appens tillåtna, och valet sparas", () => {
     const onSpara = vi.fn();
     rita({ onSpara, ikonRitare: (/** @type {string} */ n) => <svg data-ikon={n} /> });
     fireEvent.click(screen.getByRole("button", { name: "Lägg till kategori" }));
-    const rutnat = /** @type {HTMLElement} */ (document.querySelector("[data-katalog-ikoner]"));
+    const rutnat = /** @type {HTMLElement} */ (document.querySelector("[data-katalog-ikoner] [data-ikonrad='vanliga']"));
+    expect([...rutnat.querySelectorAll("button")].map((b) => b.getAttribute("data-ikonnamn"))).toEqual(IKONER);
     expect(rutnat.querySelectorAll("svg[data-ikon]")).toHaveLength(IKONER.length);
-    fireEvent.change(within(rutnat).getByRole("searchbox", { name: "Sök ikon" }), { target: { value: IKONER[1].slice(0, 3) } });
-    const knapp = within(rutnat).getByRole("button", { name: IKONER[1] });
+    const knapp = /** @type {HTMLElement} */ (rutnat.querySelector(`[data-ikonnamn="${IKONER[1]}"]`));
     fireEvent.click(knapp);
-    expect(knapp).toHaveAttribute("aria-pressed", "true");
-    fireEvent.change(within(rutnat).getByRole("searchbox", { name: "Sök ikon" }), { target: { value: "finnsinte" } });
-    expect(within(rutnat).getByText("Ingen ikon matchar.")).toBeInTheDocument();
+    expect(document.querySelector(`[data-ikonrad='vanliga'] [data-ikonnamn="${IKONER[1]}"]`)).toHaveAttribute("aria-pressed", "true");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Sök ikon" }), { target: { value: "finnsinte" } });
+    expect(screen.getByText('Inga ikoner matchar "finnsinte".')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Namn på svenska/), { target: { value: "Resor" } });
     fireEvent.change(screen.getByLabelText(/Namn på engelska/), { target: { value: "Travel" } });
     fireEvent.click(screen.getByRole("button", { name: "Spara" }));
     expect(onSpara.mock.calls[0][0]).toEqual(expect.objectContaining({ ikon: IKONER[1] }));
+  });
+
+  it("lifehub.app#1840: en sparad ikon visas fortfarande, i listan och i väljaren, också utanför tillåtelselistan och utan bild i appen", () => {
+    rita({ kategorier: [{ ...KATEGORIER[0], ikon: "music" }], ikoner: ["bell"], ikonRitare: (/** @type {string} */ n) => (n === "bell" ? <svg data-ikon={n} /> : null) });
+    // Listans rader ritar katalogens ikon för ett namn appen inte har.
+    fireEvent.click(screen.getAllByRole("button", { name: /^Ändra/ })[0]);
+    expect(document.querySelector("svg.lucide-music")).not.toBeNull();
+    const sparad = "music";
+    expect(document.querySelector(`[data-ikonrad='vanliga'] [data-ikonnamn="${sparad}"]`)).toHaveAttribute("aria-pressed", "true");
   });
 
   it("⛔ ikonen väljs ur tillåtelselistan och går inte att skriva fritt", () => {
