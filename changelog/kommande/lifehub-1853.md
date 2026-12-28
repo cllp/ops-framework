@@ -1,3 +1,4 @@
 - `OpsSelect`: ett alternativ får ha `ikon`, som ritas före namnet både i listan och i den stängda väljaren. Skärmläsaren och bokstavshoppet får bara namnet. Utan `ikon` är väljaren som förut (cllp/lifehub.app#1853).
 - `OpsApparArk` och `OpsAppShell`: `utanInstallningar` (i `apparArk`) är id:n på appar som inte har några inställningar. De får inget Inställningar vid ett långtryck, samma lista som `rutmeny.utanInstallningar` i `OpsGruppHubb` (cllp/lifehub.app#1853).
-- TALK: ett val i `talk.agenter` får ha `ikon`, agentens bild, som ritas före namnet i listan under Agent (cllp/lifehub.app#1853).
+- TALK: ett val i `talk.agenter` får ha `ikon`, agentens bild, som ritas före namnet i listan under Agent och på knappen, i stället för den allmänna ikonen (cllp/lifehub.app#1853).
+- `OpsAtgardsblad`: `bred` ger rutan den bredare bredden, så att hela namnet går att läsa. TALK:s agentlista har den (cllp/lifehub.app#1853).

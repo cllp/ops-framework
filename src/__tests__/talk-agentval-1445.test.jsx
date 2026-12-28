@@ -110,6 +110,8 @@ describe("Agent med val (cllp/lifehub.app#1445)", () => {
   it("agentens ikon står före namnet i listan, och namnet är bara namnet (cllp/lifehub.app#1853)", async () => {
     Skal({ talk: { onAgent: vi.fn(), agenter: AGENTER.map((a) => ({ ...a, ikon: <svg data-bild={a.id} /> })) } });
     await prata();
+    const knapp = screen.getByRole("button", { name: AGENTER[0].namn });
+    expect(knapp.querySelector(`[data-talk-valikon] [data-bild="${AGENTER[0].id}"]`), "knappen bär den valda agentens bild").toBeTruthy();
     const chevron = screen.getByRole("button", { name: "Välj agent" });
     fireEvent.pointerDown(chevron);
     fireEvent.click(chevron);

@@ -53,6 +53,7 @@ export const ORD_OPSATGARDSBLAD = {
  * @param {import("react").ReactNode} [props.children] Raden som tar långtryck och högerklick. Utan barn ritas bara knappen.
  * @param {boolean} [props.baraKnapp] Bara ⋮, utan radomslag. För ett öppet dokument.
  * @param {boolean} [props.kort] (0.102.0) Raden är ett kort: ⋮ uppe till höger i stället för mitt på raden, och tätare kant.
+ * @param {boolean} [props.bred] (cllp/lifehub.app#1853) Rutan får den bredare bredden, som med `overst`, för en lista där hela namnet måste gå att läsa. Förval false.
  * @param {(stang: () => void) => import("react").ReactNode} [props.overst] (0.106.0, #386) Något som står överst i rutan, under namnet
  *   och före posterna: chattens reaktioner, som på telefonen bor i samma meny som meddelandets åtgärder. Får en funktion som stänger.
  * @param {{ x: number, y: number, rad?: Element | null } | null} [props.oppnadVid] (0.190.0) Med `baraKnapp`: menyn är öppnad utifrån, vid den här punkten i fönstret.
@@ -67,7 +68,7 @@ export const ORD_OPSATGARDSBLAD = {
  *   fingret. Med `slapp` gäller öppnarens tidsfönster också här, för posterna och för det som står överst.
  * @param {{ current: HTMLElement | null }} [props.aterFokus] (0.325.0) Med `oppnadVid`: dit fokus går när menyn stängs, i stället för till ⋮. Shift+F10 på en rad lämnar fokus på raden.
  */
-export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = false, kort = false, overst, oppnadVid = null, onOppnadVid, utanKnapp = false, slapp, aterFokus }) {
+export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = false, kort = false, bred = false, overst, oppnadVid = null, onOppnadVid, utanKnapp = false, slapp, aterFokus }) {
   const sprak = useOpsSprak();
   const portalMal = useContext(PortalMalKontext);
   const [inreOppen, setOppen] = useState(false);
@@ -315,7 +316,7 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
           // ⛔ BREDARE MED NÅGOT ÖVERST (0.106.0, #386 skiva 6). Chattens sex reaktioner om 44 px fick 34 px i en ruta på 224 px (mätt i
           // check-skalyta, chatt (3) vid 390 px). 288 px rymmer sex knappar om 44 px med mellanrum.
           // ⛔ (lh #569) ALDRIG HÖGRE ÄN UTRYMMET. I 1280x533 eller med zoom hamnade Arkivera och Radera under skärmkanten och gick inte att rulla fram. Radix ger höjden som finns, och resten rullar i rutan.
-          className={cx("z-(--z-dropdown) max-w-[calc(100vw-1rem)] max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain", overst ? "w-72" : "w-56", radBehallare())}
+          className={cx("z-(--z-dropdown) max-w-[calc(100vw-1rem)] max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain", overst || bred ? "w-72" : "w-56", radBehallare())}
           onOpenAutoFocus={fokusForsta}
           onKeyDown={tangenter}
           onClickCapture={(e) => {
