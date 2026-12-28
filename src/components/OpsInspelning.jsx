@@ -158,7 +158,7 @@ const NAGOT_ANNAT = "inline-flex min-h-11 shrink-0 cursor-pointer items-center r
  *   underlaget (`talkUnderlag`) till mottagaren och stänger fältet. Kastar mottagaren står felet i fältet och det sagda finns kvar.
  * @param {(agentId?: string) => void} [props.onAgent] (0.105.0) Agent i läget `hort` (`useTalk().agent`). Utan den ritas ingen Agent. (cllp/lifehub.app#1445) Med ett val i listan får den
  *   valets id, och ett tryck på själva knappen anropar den utan id (förvalet).
- * @param {ReadonlyArray<{ id: string, namn: string }>} [props.agenter] (cllp/lifehub.app#1445) Valen för Agent (`useTalk().agenter`). Knappen bär förvalets namn, och med fler än ett val
+ * @param {ReadonlyArray<{ id: string, namn: string, ikon?: import("react").ReactNode }>} [props.agenter] (cllp/lifehub.app#1445) Valen för Agent (`useTalk().agenter`). `ikon` (cllp/lifehub.app#1853) ritas före namnet i listan. Knappen bär förvalets namn, och med fler än ett val
  *   står en chevron i knappen som öppnar listan. Utan val heter knappen Agent.
  * @param {string} [props.agentForval] (cllp/lifehub.app#1445) `id` för förvalet bland `agenter` (`useTalk().agentForval`). Saknas det är det första valet förval.
  * @param {() => void} [props.onAnteckning] (0.114.0) Anteckning i läget `hort` (`useTalk().anteckning`). Utan den ritas ingen Anteckning.
@@ -741,7 +741,7 @@ export function OpsInspelning(props) {
                           namn={o("valjAgent")}
                           baraKnapp
                           utanKnapp
-                          poster={(agenter ?? []).map((a) => ({ id: a.id, etikett: a.namn, onValj: () => valjAgent(a.id) }))}
+                          poster={(agenter ?? []).map((a) => ({ id: a.id, etikett: a.namn, ikon: a.ikon, onValj: () => valjAgent(a.id) }))}
                           oppnadVid={agentLista}
                           onOppnadVid={(oppen) => {
                             if (!oppen) setAgentLista(null);

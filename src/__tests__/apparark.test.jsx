@@ -312,6 +312,20 @@ describe("OpsAppShell apparArk", () => {
     expect(onNavigate).toHaveBeenCalledWith("/ekonomi?lage=installningar", expect.anything());
   });
 
+  it("⛔ lifehub.app#1853: skalet skickar `utanInstallningar` vidare, och en annan form än en lista kastas", () => {
+    const { onNavigate } = skal({ ark: { utanInstallningar: ["ekonomi"] } });
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Snabbnavigering" })).getByRole("button", { name: "Verktyg" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.keyDown(within(dialog).getByRole("link", { name: "Ekonomi" }), { key: "Enter", shiftKey: true });
+    expect(onNavigate).not.toHaveBeenCalled();
+    const tyst = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(() => skal({ ark: { utanInstallningar: "ekonomi" } })).toThrow(/utanInstallningar måste vara en lista/);
+    } finally {
+      tyst.mockRestore();
+    }
+  });
+
   it("utan farAndra finns ingen Byt ordning, och utan farAndra alls kastas det", () => {
     const { unmount } = render(
       <OpsAppShell

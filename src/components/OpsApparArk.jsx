@@ -103,9 +103,11 @@ export const ORD_OPSAPPARARK = {
  *   sidan bakom lite. Raden syns hela tiden och går att trycka på. Förval false: arket som förut.
  * @param {boolean} [props.rutmeny] (lifehub.app#1340) Långtrycket på en ruta öppnar en meny (Öppna, Inställningar, Visa i huvudmenyn, Flytta) i stället för att gå rakt till
  *   inställningarna. ⛔ Förval false: allt som förut. En ruta med ett eget långtryck ("Ny …" hos personens verktyg) behåller det alltid.
+ * @param {ReadonlyArray<string>} [props.utanInstallningar] (lifehub.app#1853) Id:n på appar som inte har några inställningar, samma lista som
+ *   `rutmeny.utanInstallningar` i `OpsGruppHubb`. De får inget Inställningar i menyn, och utan `rutmeny` leder långtrycket ingenstans.
  * @param {(huvudmeny: string[]) => void | Promise<unknown>} [props.onSparaHuvudmeny] Med `rutmeny`: "Visa i huvudmenyn" i menyn, för den som får ändra (`farAndra`).
  */
-export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate, personligaVerktyg, flytande = false, rutmeny = false, onSparaHuvudmeny }) {
+export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate, personligaVerktyg, flytande = false, rutmeny = false, onSparaHuvudmeny, utanInstallningar }) {
   validatePersonligaVerktyg(personligaVerktyg);
   if (typeof farAndra !== "boolean") {
     throw new Error("OpsApparArk: farAndra krävs som true eller false. Utan propen syns Byt ordning för den som inte får ordna, eller tvärtom.");
@@ -138,6 +140,8 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
       return { ...rad, fast: personligaVerktyg.valda.includes(href), post };
     }).filter((rad) => rad != null)
     : gruppRader;
+  /** Appens rad i gruppens lista, om den har inställningar. @param {{ href: string }} rad */
+  const harInstallningar = (rad) => gruppRader.some((r) => r.href === rad.href && !utanInstallningar?.includes(r.id));
   const propIds = rader.map((r) => r.id);
   const propNyckel = propIds.join("\0");
   const hallenNyckel = hallen ? hallen.join("\0") : null;
@@ -263,7 +267,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
     const flyttaRad = personligaVerktyg ? () => setAnpassar(true) : farAndra && typeof onOrdning === "function" ? oppnaOrdning : null;
     return verktygsmenyPoster({
       oppna: () => ga(rad.href, null),
-      installningar: modul ? () => ga(medInstallningslage(rad.href), null) : null,
+      installningar: harInstallningar(rad) ? () => ga(medInstallningslage(rad.href), null) : null,
       huvudmeny: modul && farAndra && typeof onSparaHuvudmeny === "function" ? { lista: grupp?.huvudmeny, modulId: modul.id, onSpara: onSparaHuvudmeny, max: personligaVerktyg ? PERSONLIGA_VERKTYG_TAK.dator : undefined } : null,
       flytta: flyttaRad,
       sprak,
@@ -457,7 +461,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
                       installningarEtikett={t("installningar")}
                       poster={rutansPoster(rad)}
                       onOppna={(e) => ga(rad.href, e)}
-                      onInstallningar={gruppRader.some((r) => r.href === rad.href) ? (e) => ga(medInstallningslage(rad.href), e) : undefined}
+                      onInstallningar={harInstallningar(rad) ? (e) => ga(medInstallningslage(rad.href), e) : undefined}
                     />
                     )}
                   </li>
