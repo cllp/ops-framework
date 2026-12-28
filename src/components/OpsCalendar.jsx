@@ -186,15 +186,14 @@ const datumEjSattOrd = (locale) => (String(locale).toLowerCase().startsWith("en"
  * går att rulla fram ovanför den. 0.36.0:s montage jämförde mot en SS-sida renderad ur webbkällan och missade detta;
  * förebilden är nu en skärmbild av SS-appen.
  *
- * ⛔ DAGPANELENS BUBBLOR FÖLJER TEMATS YTOR (cllp/lifehub.app#1548). Till den rättelsen
- * var de inverterade med `ops-contrast-panel`: mörka kort i ljust läge och vita kort
- * i mörkt. Hover på listraden (`bg-hover`) följde sidans mörka hover medan texten
- * redan var ompekad till mörkt bläck, så den markerade raden blev oläsbar. Ytan är
- * nu `bg-raised` med `text-ink`, samma som övriga kort, i båda lägena.
+ * ⛔ DAGPANELENS BUBBLOR ÄR INVERTERADE: ljusa i mörkt läge och mörka i ljust (CP 2026-12-29, SessionStudio: "Kalender visar inte ljus färg
+ * inverterade bubblor"). De var det från början och blev temats egen yta i cllp/lifehub.app#1548, eftersom den markerade raden inte gick att läsa.
+ * Då smälte de ihop med rutnätet bakom. Det oläsbara är rättat för sig: `--color-hover` pekas om i `ops-contrast-panel` (`tokens.css`), så raden
+ * under pekaren har rätt yta. Kryssen i pillren sitter kvar inne i pillret, som i #1548.
  */
 
-/** Dagpanelens kort, piller och stängknapp: temats upphöjda yta, inte den inverterade. */
-const DAGPANEL_YTA = "bg-raised text-ink shadow-md";
+/** Dagpanelens kort, piller och stängknapp: den inverterade ytan, samma som "Idag" och den valda dagen. */
+const DAGPANEL_YTA = "ops-contrast-panel bg-contrast-panel text-ink shadow-md";
 
 /*
  * ⛔ VECKODAGARNA STOD HÄR SOM SJU STRÄNGAR. Nu kommer de ur `Intl`, som kan dem
@@ -651,7 +650,7 @@ function ArsDagRuta({ dayKey, poster, ramar, lager, onStang, onVisa, aterFokus, 
  * sidomarginal, och drar man 300 px till en kolumn återstår 62 px per dagsruta. Vid 1024 px blir samma räkning 99 px.
  * Och det är förebildens egen regel: en stående surfplatta får telefonens krom (`compactTouchChrome`).
  *
- * ⛔ ANTALET OCH SKAPA-RUTAN ÄR SS `CalendarView.jsx:302-321`: två kvadrater på temats upphöjda yta, "N poster" och
+ * ⛔ ANTALET OCH SKAPA-RUTAN ÄR SS `CalendarView.jsx:302-321`: två kvadrater i den inverterade ytan, "N poster" och
  * "+ Skapa". Skapa-rutan finns bara när appen skickat `onSkapa`: en ruta som inte gör något är värre än ingen.
  *
  * ⛔ TOMT ÄR ETT SVAR (punkt 5). En vald dag utan poster säger "Inga poster", och antalet står som noll.
@@ -737,7 +736,7 @@ function DayPanel({ days, statusWords, onClose, onTaBort, onSkapa, locale, arMin
       <div className="flex gap-2">
         <div data-postbubbla="" className={cx("flex min-h-30 min-w-0 flex-3 flex-col justify-center rounded-xl p-3", DAGPANEL_YTA)}>
           {antal === 0 ? (
-            <p className="m-0 py-2 text-meta text-ink-muted">{flera ? o.ingaValda : o.ingaDagen}</p>
+            <p className="m-0 py-2 text-meta text-ink-secondary">{flera ? o.ingaValda : o.ingaDagen}</p>
           ) : (
             // ⛔ TAKET ÄR SS-APPENS 140 PX (`abEventsScroll`), och bubblan rullar invändigt, inte kalendern bakom.
             // ⛔ BUBBLANS KANT ÄR KVAR (`p-3`) OCH LISTAN GÅR UT 6 PX I DEN (`-m-1.5`). En smalare kant på bubblan ändrade dess bredd: med
