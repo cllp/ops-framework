@@ -1,1 +1,0 @@
-- `OpsBildfalt`: välj en bild ur Biblioteket eller ladda upp en, en eller flera i ordning. Gruppens bild använder den, och profilbilden och bilden i en anteckning delar dess knapp (cllp/lifehub.app#1840).

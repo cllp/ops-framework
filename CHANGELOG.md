@@ -9,6 +9,37 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.361.0
+
+- `OpsToast`: `atgard.utanRam` ger den kompakta rutans knapp utan egen ram, så att det blir en ruta och inte två (cllp/lifehub.app#1837).
+- `OpsPublikHuvud`: `lankarFran="lg"` visar länkarna från 1024 px i stället för 768, så att fem länkar får plats. Till dess står de i mobilmenyn, och språket, Logga in, accentknappen och kontot står kvar i raden (cllp/lifehub.app#1837).
+- `OpsMeddelanden`, `OpsSamtal`, `OpsTrad` och `Meddelanderader`: `underMeddelande` ritar appens eget innehåll under ett meddelande, och `lankarSomText` låter adresserna i ett meddelande stå som text, utan länkar, kort eller rader i chattinfo (cllp/lifehub.app#1837).
+- `OpsMeddelanden`, `OpsSamtal` och `OpsTrad`: `gomdaMenyval` gömmer "Gör till ärende" (`arende`) och "Lyft till minnet" (`minne`) för ett enskilt meddelande (cllp/lifehub.app#1837).
+- `minnesregelfragment(namn, { nekaUrMejl })` nekar en minnesrad vars källmeddelande bär `urMejl`. Utan nyckeln är reglerna oförändrade (cllp/lifehub.app#1837).
+- Dokumentvisaren: ett dokument som själv tar hjulet med Ctrl eller Cmd, eller en nypning på styrplattan (en karta), behåller det. Förut zoomade dokumentet och kartan samtidigt (cllp/lifehub.app#1790).
+- Vakten `check-statusord` läser inte längre "lägenhet" som "läge" (cllp/lifehub.app#1834).
+
+- `OpsBildfalt`: välj en bild ur Biblioteket eller ladda upp en, en eller flera i ordning. Gruppens bild använder den, och profilbilden och bilden i en anteckning delar dess knapp (cllp/lifehub.app#1840).
+
+- `OpsBekrafta`: en fråga före det som tar bort, arkiverar eller inte går att ångra, med rubrik, en mening, valfri lista, röd eller vanlig knapp, väntläge och fel i `OpsBanner` (cllp/lifehub.app#1840).
+- Biblioteket (radera, ta bort och skriv ut igen), arkivera plats, de farliga åtgärderna i Inställningar, radera i beskrivna appar och gästlistans bekräftelser använder `OpsBekrafta`. Avbryt har samma tysta kant som i andra paneler, och ett fel står i en banderoll (cllp/lifehub.app#1840).
+
+- Typer och kategorier väljer ikon med `OpsIkonValjare`, samma som grupper och kalendrar, i stället för ett eget rutnät. Appens tillåtelselista gäller fortfarande: skicka hela katalogens namn i `ikoner` så går alla att välja. En sparad ikon som appen inte har en bild för ritas ur katalogen (cllp/lifehub.app#1840).
+- `OpsIkonValjare`: `tillatna` begränsar valet, `ritare` ger appens egen bild (cllp/lifehub.app#1840).
+
+- `KOMPONENTER.md` i paketet: ett behov, vilken del, hur man hämtar den, och vad som inte finns än. Ny vakt `check:komponenter` som är röd när en del som lämnas ut saknas i listan (cllp/lifehub.app#1840).
+
+- `FASTA_ORD`: orden Lägg till, Ta bort, Spara, Klar, Ändra, Avbryt, Stäng, Tillbaka och Kopierat på två språk, så att en app kan hämta dem i stället för att skriva egna (cllp/lifehub.app#1840).
+- `formatNar`, `formatNarHandelse` och `formatOmDagar`, `formatTime` med `tidszon` och `formatCurrency` med `decimals: "auto"`, så att appens egna klockslag och "när" kan bytas mot ramverkets. Klockslaget skrivs med kolon (cllp/lifehub.app#1840).
+
+- Tre vakter med sjunkande tak mot att samma sak byggs igen: `check-hopsatta-delar`, `check-fasta-ord` och `check-server-provning`. En app kan köra dem på sina källor med egna tak (cllp/lifehub.app#1840).
+
+- `OpsVemValjare`: välj vem, människor och agenter med ansikten, som rad eller blad, ett val eller flera i ordning. Samma rader som `OpsMottagare` (cllp/lifehub.app#1840).
+
+- Platsen `bibliotek.visare`: ett verktyg ritar sin egen filtyp i Biblioteket, i versionsraden, i `OpsHtmlVy` och på sidan för en delad länk, med den kod som finns just då. Ladda ned gör filen i stunden. Är verktyget borttaget ur gruppen står det, och filen ligger kvar. `visareFor` och `valjVisare`, `OpsBibliotek`, `OpsHtmlVy` och `OpsDelad` tar `visare` (cllp/lifehub.app#1842).
+- Filtypen `KARTA_MIME` (`.karta`): en karta som data, med versioner. ⛔ Den står i `FILMIME` och `VERSIONERADMIME`, så reglerna ska genereras om och deployas innan en app sparar en sådan fil (cllp/lifehub.app#1842).
+- `createDelningService` tar `verktygPa({ groupId, mime })` och svarar `verktygBorttaget: true` när gruppen har tagit bort verktyget som ritar filen (`DELNINGSSVARSFALT_VALFRIA`) (cllp/lifehub.app#1842).
+
 ## 0.360.0
 
 - `OpsCalendar` har propen `visaDag={{ datum, begaran }}`: en länk till en händelse kan välja dagen. Dagen väljs som efter ett tryck, dess månad rullas fram och dagens poster visas. Begäran utförs en gång, så det personen väljer sedan står kvar (cllp/lifehub.app#1792).

@@ -1,2 +1,0 @@
-- Typer och kategorier väljer ikon med `OpsIkonValjare`, samma som grupper och kalendrar, i stället för ett eget rutnät. Appens tillåtelselista gäller fortfarande: skicka hela katalogens namn i `ikoner` så går alla att välja. En sparad ikon som appen inte har en bild för ritas ur katalogen (cllp/lifehub.app#1840).
-- `OpsIkonValjare`: `tillatna` begränsar valet, `ritare` ger appens egen bild (cllp/lifehub.app#1840).
