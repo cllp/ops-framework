@@ -157,3 +157,46 @@ describe("minnets modell och regeln säger samma sak om agenten", () => {
     await assertFails(skapa(MEDLEM, data));
   });
 });
+
+/**
+ * ⛔ TEXT UR ETT MEJL GÅR INTE TILL MINNET (cllp/lifehub.app#1837). Källmeddelandet bär `urMejl`, satt av servern. `gruppmine` är byggd med `nekaUrMejl`.
+ */
+describe("minnets regler: källmeddelandet ur ett mejl", () => {
+  const SID = `${CPS}|grupp`;
+  before(async () => {
+    await miljo.withSecurityRulesDisabled(async (ctx) => {
+      const d = ctx.firestore();
+      const m = (extra = {}) => ({ av: MEDLEM, text: "Hej.", tid: T0, ...extra });
+      const ur = { urMejl: { uid: MEDLEM, trad: ["t"] } };
+      await setDoc(doc(d, `samtal/${SID}/meddelanden/mejl`), m(ur));
+      await setDoc(doc(d, `samtal/${SID}/meddelanden/vanlig`), m());
+      await setDoc(doc(d, `samtal/${SID}/tradar/rot1/meddelanden/mejlsvar`), m(ur));
+      await setDoc(doc(d, `samtal/${SID}/tradar/rot1/meddelanden/svar1`), m());
+    });
+  });
+  const kalla = (slag, meddelande, trad = "") => ({ slag, samtal: SID, trad, meddelande });
+
+  it("en rad vars källa bär urMejl nekas, i samtalet, i tråden och roten lyft ur tråden", async () => {
+    await assertFails(skapa(MEDLEM, ny({ kalla: kalla("meddelande", "mejl") })));
+    await assertFails(skapa(MEDLEM, ny({ kalla: kalla("samtal", "mejl") })));
+    await assertFails(skapa(MEDLEM, ny({ kalla: kalla("trad", "mejlsvar", "rot1") })));
+    await assertFails(skapa(MEDLEM, ny({ kalla: kalla("trad", "mejl", "mejl") })));
+    await assertFails(skapa(AGARE, ny({ lyftAv: person(AGARE), kalla: kalla("meddelande", "mejl") })));
+  });
+
+  it("en källa utan urMejl går som förut", async () => {
+    await assertSucceeds(skapa(MEDLEM, ny({ kalla: kalla("meddelande", "vanlig") })));
+    await assertSucceeds(skapa(MEDLEM, ny({ kalla: kalla("trad", "svar1", "rot1") })));
+  });
+
+  it("en källa som saknas går som förut", async () => {
+    await assertSucceeds(skapa(MEDLEM, ny({ kalla: kalla("meddelande", "borttagen") })));
+    await assertSucceeds(skapa(MEDLEM, ny({ kalla: kalla("trad", "borttagen", "rot1") })));
+  });
+
+  it("det som redan var stängt är stängt: en annan grupp, någon annans namn och en agent", async () => {
+    await assertFails(skapa(MEDLEM, ny({ groupId: MIRANDA, kalla: kalla("meddelande", "vanlig") })));
+    await assertFails(skapa(MEDLEM, ny({ lyftAv: person(ANNAN), kalla: kalla("meddelande", "vanlig") })));
+    await assertFails(skapa(AGENT, ny({ lyftAv: person(AGENT), kalla: kalla("meddelande", "vanlig") })));
+  });
+});

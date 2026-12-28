@@ -111,7 +111,7 @@ ${versionsregelfragment("bibliotekversioner", { bibliotek: "bibliotek" })}
 ${platsregelfragment("bibliotekplatser")}
 ${delningsregelfragment("delningar", { gruppdelar: true })}
 ${gastregelfragment("gastinbjudningar")}
-${minnesregelfragment("gruppmine")}
+${minnesregelfragment("gruppmine", { nekaUrMejl: SAMTALSVAL })}
 ${modulinstallningsregelfragment("modulinstallningar")}
 ${beskrivenappdataregelfragment("appdata")}
 ${beskrivningsregelfragment("appbeskrivningar")}
