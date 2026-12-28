@@ -85,7 +85,8 @@ import { radBehallare, radKlass, radRubrikKlass } from "../lib/radKlass.js";
  * @property {string} [allLabel] Texten för "inget valt" i gruppen. Standard "Alla".
  * @property {import("react").ReactNode} [icon] Gruppens egen ikon i `layout="ikoner"`.
  *   ⛔ Saknas den faller gruppen tillbaka på reglageikonen.
- * @property {{ value: string, label: string, icon?: import("react").ReactNode, badge?: number }[]} options
+ * @property {{ value: string, label: string, icon?: import("react").ReactNode, bild?: import("react").ReactNode, badge?: number }[]} options `bild` (cllp/lifehub.app#1853):
+ *   en persons eller agents bild (`OpsIdentity`), som ritas före namnet i varje utförande, också i bladet. `icon` ritas som förut bara i raderna. Namnet är bara `label`.
  * @property {number} [allBadge] Antalet på "Alla"-raden. ⛔ Räknas gruppen, räknas varje rad, se `kravAntal`.
  */
 
@@ -205,7 +206,7 @@ export function OpsFilterPanel({
     <>
       <Row chosen={!choice[g.id]} onClick={() => vlj(g.id, null)} text={g.allLabel || alla} antal={g.allBadge} />
       {g.options.map((o) => (
-        <Row key={o.value} chosen={choice[g.id] === o.value} onClick={() => vlj(g.id, o.value)} text={o.label} ikon={o.icon} antal={o.badge} />
+        <Row key={o.value} chosen={choice[g.id] === o.value} onClick={() => vlj(g.id, o.value)} text={o.label} ikon={o.bild ?? o.icon} antal={o.badge} />
       ))}
     </>
   );
@@ -238,8 +239,8 @@ export function OpsFilterPanel({
     }
     const sortRord = Boolean(sorting && sorting.value !== sorting.fallback);
     const tand = aktiva.length > 0 || sortRord || extraAktiv;
-    /** @param {boolean} vald @param {() => void} onClick @param {import("react").ReactNode} text @param {string} nyckel */
-    const chip = (vald, onClick, text, nyckel) => (
+    /** @param {boolean} vald @param {() => void} onClick @param {import("react").ReactNode} text @param {string} nyckel @param {import("react").ReactNode} [bild] */
+    const chip = (vald, onClick, text, nyckel, bild) => (
       <button
         key={nyckel}
         type="button"
@@ -249,8 +250,10 @@ export function OpsFilterPanel({
           "inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3 text-etikett transition-colors duration-(--duration-fast) ease-standard",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
           vald ? "border-accent bg-accent-faint font-medium text-ink" : "border-line text-ink-secondary hover:bg-surface",
+          bild ? "gap-1.5" : null,
         )}
       >
+        {bild ? <span aria-hidden="true" className="flex shrink-0">{bild}</span> : null}
         {text}
       </button>
     );
@@ -290,7 +293,7 @@ export function OpsFilterPanel({
                 <h3 className="m-0 text-meta font-medium text-ink-muted">{g.label}</h3>
                 <div className="flex flex-wrap gap-2">
                   {chip(!choice[g.id], () => vlj(g.id, null), g.allLabel || alla, "__alla")}
-                  {g.options.map((o) => chip(choice[g.id] === o.value, () => vlj(g.id, o.value), o.label, o.value))}
+                  {g.options.map((o) => chip(choice[g.id] === o.value, () => vlj(g.id, o.value), o.label, o.value, o.bild))}
                 </div>
               </section>
             ))}

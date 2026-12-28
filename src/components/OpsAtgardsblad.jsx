@@ -53,7 +53,7 @@ export const ORD_OPSATGARDSBLAD = {
  * @param {import("react").ReactNode} [props.children] Raden som tar långtryck och högerklick. Utan barn ritas bara knappen.
  * @param {boolean} [props.baraKnapp] Bara ⋮, utan radomslag. För ett öppet dokument.
  * @param {boolean} [props.kort] (0.102.0) Raden är ett kort: ⋮ uppe till höger i stället för mitt på raden, och tätare kant.
- * @param {boolean} [props.bred] (cllp/lifehub.app#1853) Rutan får den bredare bredden, som med `overst`, för en lista där hela namnet måste gå att läsa. Förval false.
+ * @param {boolean} [props.bred] (cllp/lifehub.app#1853) Rutan får den bredare bredden, som med `overst`, för en lista där hela namnet måste gå att läsa: ett längre namn bryts i stället för att kapas. Förval false.
  * @param {(stang: () => void) => import("react").ReactNode} [props.overst] (0.106.0, #386) Något som står överst i rutan, under namnet
  *   och före posterna: chattens reaktioner, som på telefonen bor i samma meny som meddelandets åtgärder. Får en funktion som stänger.
  * @param {{ x: number, y: number, rad?: Element | null } | null} [props.oppnadVid] (0.190.0) Med `baraKnapp`: menyn är öppnad utifrån, vid den här punkten i fönstret.
@@ -247,7 +247,7 @@ export function OpsAtgardsblad({ namn, poster, children = null, baraKnapp = fals
                 <span id={`${forklaringsId}-${p.id}`} data-ops-atgard-beskrivning="" className="text-meta text-ink-muted">{p.beskrivning}</span>
               </span>
             ) : (
-              <span className={cx("min-w-0 flex-1 truncate", p.fara && "text-danger")}>{p.etikett}</span>
+              <span className={cx("min-w-0 flex-1", bred ? "break-words" : "truncate", p.fara && "text-danger")}>{p.etikett}</span>
             )}
           </button>
         ),
