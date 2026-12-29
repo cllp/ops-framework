@@ -34,6 +34,8 @@ function Form(p) {
       <div data-eget-falt="">Projekt</div>
       {p.kalenderOchTyp}
       <input aria-label="Datum" />
+      {p.brytare}
+      <div data-mer="">Mer inställningar</div>
     </form>
   );
 }
@@ -139,5 +141,38 @@ describe("valjKalender", () => {
     const forsta = senast().valjKalender;
     await valj("ekonomi");
     expect(senast().valjKalender).toBe(forsta);
+  });
+});
+
+/** cllp/lifehub.app#1856: "Kräv svar" stod sist, under raden Mer inställningar, och lästes som en del av den. */
+describe("egnaBrytare: formuläret placerar Kräv svar och Blockerar tillgänglighet", () => {
+  const krav = (/** @type {HTMLElement} */ panel) => [...panel.querySelectorAll("[data-krav-svar]")];
+
+  it("Kräv svar står där formuläret ritar den, en gång, och slår om värdet", async () => {
+    const panel = await oppnaPanelen({ extra: { egetFalt: true, egnaBrytare: true } });
+    const [rad, ...fler] = krav(panel);
+    expect(fler).toEqual([]);
+    expect(within(panel).getByRole("form").contains(rad)).toBe(true);
+    expect(fore(rad, /** @type {Element} */ (panel.querySelector("[data-mer]")))).toBe(true);
+    const fore1 = senast().kravSvar;
+    await userEvent.setup().click(within(/** @type {HTMLElement} */ (rad)).getByRole("switch"));
+    expect(senast().kravSvar).toBe(!fore1);
+  });
+
+  it("utan den står brytaren efter formuläret, som förut", async () => {
+    const panel = await oppnaPanelen({ extra: { egetFalt: true } });
+    const [rad] = krav(panel);
+    expect(within(panel).getByRole("form").contains(rad)).toBe(false);
+    expect(fore(within(panel).getByRole("form"), rad)).toBe(true);
+    expect("brytare" in senast()).toBe(false);
+  });
+
+  it("i en av mina kalendrar är det Blockerar tillgänglighet som formuläret får", async () => {
+    const panel = await oppnaPanelen({ extra: { egetFalt: true, egnaBrytare: true } });
+    const { act } = await import("react");
+    act(() => senast().valjKalender("privat"));
+    await waitFor(() => expect(panel.querySelector("[data-blockerar]")).toBeTruthy());
+    expect(within(panel).getByRole("form").contains(panel.querySelector("[data-blockerar]"))).toBe(true);
+    expect(krav(panel)).toEqual([]);
   });
 });
