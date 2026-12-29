@@ -49,10 +49,10 @@ try {
       const ctx = await browser.newContext({ viewport: { width: bredd, height: 844 }, colorScheme: tema, hasTouch: telefon, isMobile: telefon });
       const p = await ctx.newPage();
       p.setDefaultTimeout(8000);
-      const oppna = async (/** @type {boolean} */ andra) => {
+      const oppna = async (/** @type {boolean | "utan"} */ andra) => {
         await p.goto("about:blank");
         await p.evaluate((a) => { /** @type {any} */ (window).__andra = a; }, andra);
-        await p.setContent(yta.sida.replace('<div id="root">', `<script>window.__andra=${andra}</script><div id="root">`), { waitUntil: "load" });
+        await p.setContent(yta.sida.replace('<div id="root">', `<script>window.__andra=${JSON.stringify(andra)}</script><div id="root">`), { waitUntil: "load" });
         await p.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema);
         if (bevisa) await p.addStyleTag({ content: ".\\@container{container-type:normal!important}" });
         await p.locator("[data-ops-process]").waitFor();
@@ -82,6 +82,16 @@ try {
           return document.elementFromPoint(r.left + 4, r.top + 4)?.id === "eget";
         }), `${namn}: stegets knapp täcker innehållet under det`);
         if (bilder) await p.screenshot({ path: path.join(bilder, `visa-${bredd}-${tema}.png`) });
+
+        // cllp/lifehub.app#1856: utan plus mellan stegen når linjen fortfarande nästa steg, och bara den sista knappen lägger till.
+        await oppna("utan");
+        const u = (await p.evaluate(mat)).steg;
+        krav((await p.locator("[data-process-lagg-till]").count()) === 1, `${namn}: utanMellanplus lämnar ett plus mellan stegen`);
+        u.slice(0, -1).forEach((s, i) => {
+          const [l, r, nasta] = /** @type {any[]} */ ([s.linje, s.marke, u[i + 1].marke]);
+          krav(l.b - l.t >= 20 && l.t - r.b <= 1 && nasta.t - l.b <= 9, `${namn}: utan plus syns inte linjen efter ${s.id} (${JSON.stringify([r, l, nasta])})`);
+        });
+        if (bilder) await p.screenshot({ path: path.join(bilder, `utan-plus-${bredd}-${tema}.png`) });
 
         await oppna(true);
         const a = (await p.evaluate(mat)).steg.map((s) => /** @type {any} */ (s.marke));

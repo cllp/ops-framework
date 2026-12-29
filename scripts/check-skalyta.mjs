@@ -53,6 +53,7 @@
  *       node scripts/check-skalyta.mjs --bara-gruppanelen  bara avsnitt 68, gruppanelen vid 390 px och huset vid 390 och 1280 px, ljust och mörkt: formen, trycket på gruppikonen, långtryck på Meny, trycket utanför och inget svep (cllp/ops-framework#727), i scripts/lib/skalytaGruppanelen.mjs
  *       node scripts/check-skalyta.mjs --bara-hubbar     bara avsnitt 69, hubbarna i profilen och inte i Byt grupp eller vid märket, två hubbar vid 390 och 1280 px och en hubb vid 390 px (0.289.0, cllp/lifehub.native#30), i scripts/lib/skalytaHubbar.mjs
  *       node scripts/check-skalyta.mjs --bara-mer        bara avsnitt 70, Sök och ⋮ Mer i gruppchatten, ett samtal med en person och tråden vid 390 px, ljust och mörkt, och rubrikraden vid 768 och 1280 px (cllp/lifehub.app#1742), i scripts/lib/skalytaMer.mjs
+ *       node scripts/check-skalyta.mjs --bara-menyhojd  bara avsnitt 19d, menyns höjd följer raderna och Aktivitet hoppar inte, vid 1280 och 390 px (cllp/lifehub.app#1856)
  *       node scripts/check-skalyta.mjs --bara-hem        bara avsnitt 71, Hem som första fliken: fyra flikar och mikrofonen vid 320 till 430 px i varje textstorlek, på svenska och engelska, och toppraden vid 768 till 1280 px (cllp/lifehub.app#1743), i scripts/lib/skalytaHem.mjs
  *       node scripts/check-skalyta.mjs --bara-skapanavigering  bara avsnitt 33, skapa-panelen låser inte navigeringen (krysset vid 390 px, #1348)
  *       node scripts/check-skalyta.mjs --bara-handelseredigering  bara avsnitt 36, ändra händelse vid 390 och 1280 px (#1348)
@@ -1251,6 +1252,14 @@ if (argv.includes("--bara-mer")) {
 // `--bara-hem`: bara avsnitt 71, Hem som första fliken (cllp/lifehub.app#1743). Hela körningen kör det också.
 if (argv.includes("--bara-hem")) {
   await hemSomFlik(verktyg0106);
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
+// `--bara-menyhojd`: bara avsnitt 19d, menyns höjd i roten och i Aktivitet (cllp/lifehub.app#1856). Hela körningen kör det också.
+if (argv.includes("--bara-menyhojd")) {
+  await menyhojd();
   await browser.close();
   avsluta();
   process.exit(0);
@@ -3851,22 +3860,32 @@ for (const [scen, bredd] of /** @type {const} */ ([["hubmodul", 1280], ["hubbarn
   await context.close();
 }
 // 19d
-for (const [bredd, hojd] of /** @type {const} */ ([[1280, 800], [390, 844]])) {
-  const { page, context } = await oppna("meny", { width: bredd, height: hojd });
-  await (bredd < 800 ? page.getByRole("button", { name: "Meny" }).last() : page.getByRole("button", { name: /Meny, fler/ })).click();
-  await page.waitForSelector('[role="dialog"]');
-  const h = () => page.evaluate(() => { const r = document.querySelector('[role="dialog"]').getBoundingClientRect(); return { h: r.height, y: r.top, bottom: r.bottom }; });
-  const rot = await h();
-  if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `meny-rot-hojd-${bredd}.png`) });
-  await page.getByRole("button", { name: /Aktivitet/ }).click();
-  await page.waitForTimeout(200);
-  const akt = await h();
-  krav(rot.h > 200, `menyn ${bredd} px: rutan är bara ${rot.h.toFixed(1)} px hög, väntat en standardhöjd (över 200).`);
-  matt.push(`menyn ${bredd} px: höjd ${rot.h.toFixed(1)} i roten och ${akt.h.toFixed(1)} i Aktivitet, överkant ${rot.y.toFixed(1)}/${akt.y.toFixed(1)}`);
-  krav(Math.abs(rot.h - akt.h) <= 1, `menyn ${bredd} px: höjden är ${rot.h.toFixed(1)} i roten och ${akt.h.toFixed(1)} i Aktivitet. CP: "Se till att aktivitetspanelen blir lika hög som menyn så den inte hoppar."`);
-  krav(akt.bottom <= hojd + 0.5 && akt.y >= 0, `menyn ${bredd} px: rutan ligger utanför fönstret (${akt.y.toFixed(1)}..${akt.bottom.toFixed(1)} av ${hojd}).`);
-  if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `meny-aktivitet-hojd-${bredd}.png`) });
-  await context.close();
+await menyhojd();
+async function menyhojd() {
+  for (const [bredd, hojd] of /** @type {const} */ ([[1280, 800], [390, 844]])) {
+    const { page, context } = await oppna("meny", { width: bredd, height: hojd });
+    await (bredd < 800 ? page.getByRole("button", { name: "Meny" }).last() : page.getByRole("button", { name: /Meny, fler/ })).click();
+    await page.waitForSelector('[role="dialog"]');
+    const h = () => page.evaluate(() => { const r = document.querySelector('[role="dialog"]').getBoundingClientRect(); return { h: r.height, y: r.top, bottom: r.bottom }; });
+    const rot = await h();
+    // ⛔ cllp/lifehub.app#1856: rotens höjd följer raderna. Luften under sista raden är panelens egen, och bara när raderna inte ryms är panelen full.
+    const luft = await page.evaluate(() => {
+      const d = document.querySelector('[role="dialog"]');
+      const sist = [...d.querySelectorAll("[data-meny-avdelning]")].at(-1);
+      return { under: d.getBoundingClientRect().bottom - sist.getBoundingClientRect().bottom, rullar: [...d.querySelectorAll("*")].some((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY === "auto") };
+    });
+    krav(luft.rullar || luft.under <= 24, `menyn ${bredd} px: ${luft.under.toFixed(1)} px tomt under sista raden, väntat högst 24. Panelens höjd ska följa raderna.`);
+    if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `meny-rot-hojd-${bredd}.png`) });
+    await page.getByRole("button", { name: /Aktivitet/ }).click();
+    await page.waitForTimeout(200);
+    const akt = await h();
+    krav(rot.h > 200, `menyn ${bredd} px: rutan är bara ${rot.h.toFixed(1)} px hög, väntat minst 200 med fixturens rader.`);
+    matt.push(`menyn ${bredd} px: ${luft.rullar ? "raderna rullar" : `${luft.under.toFixed(1)} px under sista raden`}, höjd ${rot.h.toFixed(1)} i roten och ${akt.h.toFixed(1)} i Aktivitet, överkant ${rot.y.toFixed(1)}/${akt.y.toFixed(1)}`);
+    krav(Math.abs(rot.h - akt.h) <= 1, `menyn ${bredd} px: höjden är ${rot.h.toFixed(1)} i roten och ${akt.h.toFixed(1)} i Aktivitet. CP: "Se till att aktivitetspanelen blir lika hög som menyn så den inte hoppar."`);
+    krav(akt.bottom <= hojd + 0.5 && akt.y >= 0, `menyn ${bredd} px: rutan ligger utanför fönstret (${akt.y.toFixed(1)}..${akt.bottom.toFixed(1)} av ${hojd}).`);
+    if (bildmapp) await page.screenshot({ path: path.join(bildmapp, `meny-aktivitet-hojd-${bredd}.png`) });
+    await context.close();
+  }
 }
 
 // ══ 20. TEXTSTORLEK: EN SKALA, HÄMTAD FRÅN ROLLERNA (0.31.2, uppgift 5) ═══════

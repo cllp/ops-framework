@@ -5,6 +5,7 @@ import { cx } from "../lib/cx.js";
 import { validateLangtryck, validateNav, validateSkapaNyckel } from "../lib/nav.js";
 import { useHelaNamn } from "./useHelaNamn.js";
 import { OpsCountBadge } from "./counter.jsx";
+import { OpsDisclosure } from "./OpsDisclosure.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsSpinner } from "./OpsSpinner.jsx";
 import { ValbarPanelLat, VerktygPanelLat } from "./VerktygPanelerLat.jsx";
@@ -301,8 +302,9 @@ const INFO_HORN = "absolute top-0.5 right-0.5 flex size-11 items-center justify-
  * @param {(nyckel: string | null) => void} props.setOppen
  * @param {Readonly<Record<string, Verktygsgenvag>>} [props.genvagar] Långtrycket per modul-id (0.329.0).
  * @param {((post: { id: string, href: string }) => import("./OpsAtgardsblad.jsx").Atgard[]) | null} [props.rutansPoster] Menyn vid långtryck (lifehub.app#1340).
+ * @param {boolean} [props.utanInfo] Se `OpsGruppHubb`.
  */
-function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sprak, t, oppen, setOppen, genvagar, rutansPoster }) {
+function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sprak, t, oppen, setOppen, genvagar, rutansPoster, utanInfo = false }) {
   const helaNamn = useHelaNamn();
   const basId = useId();
   /** @type {import("react").MutableRefObject<Record<string, HTMLButtonElement | null>>} */
@@ -344,7 +346,7 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
                 </span>
               ) : null}
             </VerktygKortLank>
-            <button
+            {utanInfo ? null : <button
               type="button"
               ref={(el) => {
                 knappar.current[m.href] = el;
@@ -363,7 +365,7 @@ function VerktygRutor({ poster, activeHref, onNavigate, ariaLabel, badgeText, sp
               className={cx(INFO_HORN, KORT_FOKUS, ar ? "text-accent" : "text-ink-muted hover:text-ink")}
             >
               <InfoIkon size={16} />
-            </button>
+            </button>}
           </li>
         );
         if (!ar) return [ruta];
@@ -455,13 +457,14 @@ function VerktygKortLank({ post, genvag, meny: menyPoster = [], onNavigate, clas
  * @param {string | null} props.oppen Nyckeln för den öppna panelen, delad med de installerade (en panel åt gången på sidan).
  * @param {(nyckel: string | null) => void} props.setOppen
  * @param {Readonly<Record<string, import("react").ReactNode>>} [props.ikoner] Se `OpsGruppHubb`.
+ * @param {boolean} [props.hopfalld] Sant: rutorna ligger bakom en rad (`OpsDisclosure`), hopfälld från början. Se `valbaraHopfallda` på `OpsGruppHubb`.
+ * @param {boolean} [props.oppenFranStart] Med `hopfalld`: raden är utfälld när sidan ritas.
  */
-function ValbaraRutor({ moduler, sprak, t, installera, onNavigate, visaAgarRad = false, oppen, setOppen, ikoner }) {
+function ValbaraRutor({ moduler, sprak, t, installera, onNavigate, visaAgarRad = false, oppen, setOppen, ikoner, hopfalld = false, oppenFranStart = false }) {
   const helaNamn = useHelaNamn();
   const medVag = Boolean(installera && (installera.href || installera.onClick || installera.onInstallera));
-  return (
-    <section className="flex w-full flex-col gap-2 text-left">
-      <h2 className="m-0 text-etikett font-medium text-ink">{t.valbara}</h2>
+  const rutor = (
+    <>
       <ul ref={helaNamn} aria-label={t.valbara} data-hubb-valbara="" className={KORTPAR}>
         {moduler.map((m) => (
           <ValbarPost
@@ -479,6 +482,20 @@ function ValbaraRutor({ moduler, sprak, t, installera, onNavigate, visaAgarRad =
         ))}
       </ul>
       {!medVag && visaAgarRad ? <p className="m-0 text-hjalp text-ink-secondary">{t.agarenInstallerar}</p> : null}
+    </>
+  );
+  // ⛔ Raden är ramverkets egen (`OpsDisclosure`, `variant="rad"`), och rubriken är radens text: den står en gång. `lat`: `useHelaNamn` mäter rutorna när de ritas.
+  if (hopfalld) {
+    return (
+      <OpsDisclosure variant="rad" lat defaultOpen={oppenFranStart} summary={<h2 className="m-0 text-etikett font-medium">{t.valbara}</h2>}>
+        <div className="flex w-full flex-col gap-2 text-left">{rutor}</div>
+      </OpsDisclosure>
+    );
+  }
+  return (
+    <section className="flex w-full flex-col gap-2 text-left">
+      <h2 className="m-0 text-etikett font-medium text-ink">{t.valbara}</h2>
+      {rutor}
     </section>
   );
 }
@@ -661,8 +678,13 @@ function ValbarPost({ modul: m, sprak, t, installera, onNavigate, visaAgarRad, a
  *   (lifehub.app#1340) Långtrycket på en ruta utan egen genväg öppnar Öppna, Inställningar, Visa i huvudmenyn och Flytta. Utan propen är rutorna som förut. Skicka
  *   `onSparaHuvudmeny` bara till den som får ändra huvudmenyn. `onFlytta` saknas: Flytta öppnar Anpassa när `anpassa` finns, annars visas det inte.
  *   `utanInstallningar`: id:n på verktyg som inte har några inställningar. Med `anpassa` gäller personens tak för huvudmenyn, inte gruppens.
+ * @param {boolean} [props.utanLangtryckstips] (lifehub.app#1856) Sant: meningen om att ett verktyg går att hålla in ritas inte. Långtrycket finns kvar. Förval false.
+ * @param {boolean} [props.utanInfo] (lifehub.app#1856) Sant: verktygen som gruppen har får ingen (i). Läget (`info`) står kvar på kortet. De som kan läggas
+ *   till har alltid sin (i): där väljer man. Förval false.
+ * @param {boolean} [props.valbaraHopfallda] (lifehub.app#1856) Sant: verktygen som kan läggas till ligger bakom en rad med deras rubrik (`OpsDisclosure`),
+ *   hopfälld från början. En grupp utan verktyg får den utfälld: där är listan det enda sidan har att visa. Förval false, alltid öppen.
  */
-export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, sprak: sprakProp, info, badge, badgeText, ram = true, installera, atgard, ikoner, genvagar, anpassa, rutmeny }) {
+export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, sprak: sprakProp, info, badge, badgeText, ram = true, installera, atgard, ikoner, genvagar, anpassa, rutmeny, utanLangtryckstips = false, utanInfo = false, valbaraHopfallda = false }) {
   validatePersonligaVerktyg(anpassa?.val);
   if (anpassa && (typeof anpassa.oppen !== "boolean" || typeof anpassa.onOppen !== "function")) {
     throw new Error("OpsGruppHubb: anpassa kräver val, oppen (true eller false) och onOppen. En knapp som inte öppnar något är en tyst nedsläppsväg.");
@@ -693,7 +715,7 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
   // ⛔ 0.239.0: rutorna som kan läggas till står UNDER tomläget, inte i det. Tomlägets yta centrerar sitt innehåll och krymper det till
   // sin bredd, och ett rutnät med tre kolumner i en krympt ruta blev en kolumn av avkortade namn. Samma sektion som i en grupp med verktyg.
   const valbarSektion = tillaggningsbara.length > 0 ? (
-    <ValbaraRutor moduler={tillaggningsbara} sprak={sprak} t={t} installera={installera} onNavigate={onNavigate} visaAgarRad={harInnehall} oppen={oppen} setOppen={setOppen} ikoner={ikoner} />
+    <ValbaraRutor moduler={tillaggningsbara} sprak={sprak} t={t} installera={installera} onNavigate={onNavigate} visaAgarRad={harInnehall} oppen={oppen} setOppen={setOppen} ikoner={ikoner} hopfalld={valbaraHopfallda} oppenFranStart={!harInnehall} key={grupp.id} />
   ) : null;
   /** @param {{ id: string, href: string }} post */
   const rutansPoster = (post) => {
@@ -729,7 +751,7 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
         </section>
       ) : null}
       {poster.length > 0 ? (
-        <VerktygRutor poster={poster} activeHref={activeHref} onNavigate={onNavigate} ariaLabel={t.moduler(gruppnamn)} badgeText={badgeText ?? (sprak === "en" ? "new" : "nya")} sprak={sprak === "en" ? "en" : "sv"} t={t} oppen={oppen} setOppen={setOppen} genvagar={genvagar} rutansPoster={rutansPoster} />
+        <VerktygRutor poster={poster} activeHref={activeHref} onNavigate={onNavigate} ariaLabel={t.moduler(gruppnamn)} badgeText={badgeText ?? (sprak === "en" ? "new" : "nya")} sprak={sprak === "en" ? "en" : "sv"} t={t} oppen={oppen} setOppen={setOppen} genvagar={genvagar} rutansPoster={rutansPoster} utanInfo={utanInfo} />
       ) : tillaggsmoduler.length > 0 ? null : saknade.length > 0 ? (
         <OpsEmpty title={t.ingaRitbara} description={t.ingaRitbaraText} />
       ) : (
@@ -739,7 +761,7 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
           action={tillaggningsbara.length > 0 ? undefined : <p className="m-0 text-etikett text-ink-secondary">{t.ingaValbara}</p>}
         />
       )}
-      {poster.length > 0 && (rutmeny || poster.some((p) => genvagar?.[p.id]?.skapa || genvagar?.[p.id]?.langtryck)) ? (
+      {!utanLangtryckstips && poster.length > 0 && (rutmeny || poster.some((p) => genvagar?.[p.id]?.skapa || genvagar?.[p.id]?.langtryck)) ? (
         <p data-grupphubb-langtryck="" className="m-0 text-hjalp text-ink-secondary">{rutmeny ? t.langtryckTipsMeny : t.langtryckTips}</p>
       ) : null}
       {tillaggsmoduler.length > 0 ? (

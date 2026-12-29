@@ -49,6 +49,8 @@ import { useKortdragning } from "./useKortdragning.js";
  * @property {(index: number) => void} onLaggTill Lägg in ett steg på platsen (0 är först).
  * @property {(id: string) => void} onTaBort Personen valde Ta bort. Appen får ta bort direkt eller fråga först. Steget räknas som borttaget när det
  *   inte längre finns i `steg`.
+ * @property {boolean} [utanMellanplus] (cllp/lifehub.app#1856) Sant: inget plus mellan stegen, bara "Lägg till ett steg" sist. Ett nytt steg flyttas sedan
+ *   till sin plats med greppet eller menyn. Förval false.
  */
 
 /** @type {import("../lib/ord.js").Ordbok} */
@@ -277,8 +279,9 @@ function Andra({ steg, ariaLabel, onOppna, andra }) {
                   <IKON_FOR.grepp size={20} aria-hidden="true" />
                 </span>
               </div>
-              {malEfter === i ? mark(sist ? "-bottom-1" : "bottom-3.5") : null}
-              {sist ? null : (
+              {malEfter === i ? mark(sist ? "-bottom-1" : andra.utanMellanplus ? "bottom-1.5" : "bottom-3.5") : null}
+              {/* Utan plus står luften kvar, så att linjen mellan stegen syns. */}
+              {sist ? null : andra.utanMellanplus ? <span aria-hidden="true" className="h-4" /> : (
                 <button
                   type="button"
                   data-process-lagg-till={i + 1}

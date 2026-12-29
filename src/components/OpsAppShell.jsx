@@ -55,7 +55,7 @@ import { kalenderIkonKomponent } from "../lib/kalenderikoner.js";
 import { text } from "../lib/sprak.js";
 import { skapalaget, typerAttValja } from "../lib/skapa.js";
 import { malForInspelning, tillaggFor } from "../lib/tillagg.js";
-import { kordarePafunktion, MenyAvdelningar, menyAppAvdelning, menyFot, MenyRubrikRad, menySektioner, validateMeny } from "./OpsMeny.jsx";
+import { kordarePafunktion, MenyAvdelningar, menyAppAvdelning, menyFot, MenyRubrikRad, menySektioner, undervyansHojd, validateMeny } from "./OpsMeny.jsx";
 import { OpsSkapaGenvagar, useSkapaGenvag } from "./OpsSkapaGenvag.jsx";
 import { OpsFlytandeSkapa } from "./OpsFlytandeSkapa.jsx";
 import { flytandeSkapaPa } from "../lib/flytandeSkapa.js";
@@ -1242,8 +1242,9 @@ function GenvagRam({ nyckel, ikon, tips = true, hogerklick = false, className, c
  *   två hubbar eller fler. ⛔ 0.289.0: ingen chevron vid märket och inga hubbar i Byt grupp längre (CP 2026-12-04, cllp/lifehub.native#30:
  *   "Byta grupp gör man ofta. Byta hubb sällan"). Samma form som förut. Utelämnad: skalet som förut. Se `OpsHubbar.jsx`.
  * @param {string} [props.hubbEtikett] (0.52.0) Utan verkan sedan 0.289.0: chevronen den namngav finns inte. Tas emot så att en app som skickar den inte går sönder.
- * @param {{ moduler: ReadonlyArray<import("../lib/modul.js").Modul>, grupp: { moduler: ReadonlyArray<string>, huvudmeny?: ReadonlyArray<string> | null } | null, farAndra: boolean, onOrdning?: (moduler: string[]) => void | Promise<void>, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<void>, rutmeny?: boolean, utanInstallningar?: ReadonlyArray<string>, href?: string }} [props.apparArk] (0.89.0) Gör fliken Appar till ett ark i stället för en navigering. `href` är flikens adress, förval `fasta.hub.href`. Utelämnad: Appar navigerar som förut.
+ * @param {{ moduler: ReadonlyArray<import("../lib/modul.js").Modul>, grupp: { moduler: ReadonlyArray<string>, huvudmeny?: ReadonlyArray<string> | null } | null, farAndra: boolean, onOrdning?: (moduler: string[]) => void | Promise<void>, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<void>, rutmeny?: boolean, utanInstallningar?: ReadonlyArray<string>, utanLankar?: ReadonlyArray<string>, href?: string }} [props.apparArk] (0.89.0) Gör fliken Appar till ett ark i stället för en navigering. `href` är flikens adress, förval `fasta.hub.href`. Utelämnad: Appar navigerar som förut.
  *   `rutmeny` (lifehub.app#1340): långtrycket på en ruta i arket öppnar Öppna, Inställningar, Visa i huvudmenyn och Flytta. Förval false. En ruta med eget långtryck behåller det.
+ *   `utanLankar` (lifehub.app#1856): adresser som inte ritas i arket men står kvar i Anpassa, se `OpsApparArk`.
  *   `onSparaHuvudmeny` (0.177.0) är SAMMA callback som `ModulRam.onSparaHuvudmeny` (reglaget "Visa i huvudmenyn"). Med den, och när `farAndra` är sant, går en appikon i toppraden att hålla in: "Ta bort från huvudmenyn" skriver `groups.huvudmeny` utan appen. Utan den ritas inget långtryck på ikonerna. Ikonen hör ihop med appen genom adressen: `hubb.rutt` i `moduler`.
  * @param {string} [props.nyttMeddelandeEtikett] (0.34.0) Ramverkets rad för `skapa.nyttMeddelande`. Förval "Nytt meddelande".
  * @param {string} [props.skapaTypEtikett] Etikett på typväljaren i en modul-registrerings modal.
@@ -1433,6 +1434,9 @@ function OpsAppShellRitad({
     if (apparArk.utanInstallningar !== undefined && !Array.isArray(apparArk.utanInstallningar)) {
       throw new Error("OpsAppShell: apparArk.utanInstallningar måste vara en lista med appars id, eller utelämnas. De apparna får inget Inställningar vid ett långtryck.");
     }
+    if (apparArk.utanLankar !== undefined && !Array.isArray(apparArk.utanLankar)) {
+      throw new Error("OpsAppShell: apparArk.utanLankar måste vara en lista med adresser, eller utelämnas. De ritas inte i bladet Verktyg, men står kvar i Anpassa.");
+    }
     if (apparArk.onSparaHuvudmeny !== undefined && typeof apparArk.onSparaHuvudmeny !== "function") {
       throw new Error("OpsAppShell: apparArk.onSparaHuvudmeny måste vara en funktion (huvudmeny: string[]) => void | Promise<void>, eller utelämnas. Det är den som tar en app ur toppraden vid ett långtryck.");
     }
@@ -1460,7 +1464,12 @@ function OpsAppShellRitad({
   const aktivUndervy = aktivUndervyKey
     ? ((meny?.sektioner ?? []).flat().find((rad) => rad.key === aktivUndervyKey && rad.undervy) ?? null)
     : null;
-  const setAktivUndervy = (/** @type {import("./OpsMeny.jsx").MenyRad | null} */ rad) => setAktivUndervyKey(rad ? rad.key : null);
+  const menyYta = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [menyHojd, setMenyHojd] = useState(/** @type {number | undefined} */ (undefined));
+  const setAktivUndervy = (/** @type {import("./OpsMeny.jsx").MenyRad | null} */ rad) => {
+    setMenyHojd(undervyansHojd(rad, menyYta.current));
+    setAktivUndervyKey(rad ? rad.key : null);
+  };
   // ⛔ MENYN STÄNGS: UNDERVYN NOLLSTÄLLS MED (#166). Annars visar nästa
   // öppning listan man råkade lämna i stället för menyns rot, se filhuvudets
   // "stängs menyn nollställs undervyn".
@@ -2951,7 +2960,7 @@ function OpsAppShellRitad({
     });
   }
   if (menuExtras) rotAvdelningar.push({ key: "extras", innehall: <div className="flex items-center gap-0.5 px-1 py-0.5">{menuExtras}</div> });
-  if (meny) rotAvdelningar.push(...menyFot({ onLoggaUt: meny.onLoggaUt, loggaUtEtikett: meny.loggaUtEtikett, loggarUtEtikett: meny.loggarUtEtikett, appVersion: meny.appVersion, kor }));
+  if (meny) rotAvdelningar.push(...menyFot({ onLoggaUt: meny.onLoggaUt, loggaUtEtikett: meny.loggaUtEtikett, loggarUtEtikett: meny.loggarUtEtikett, appVersion: meny.appVersion, utanRamverksversion: meny.utanRamverksversion, kor }));
 
   // ⛔ BOTTENRADENS FASTA POSTER, med Hubs barn PLATTA. `OpsBottomNav` validerar
   // `nav` med EN nivå barn, och Hub bär moduler som själva har barn. Raden ritar
@@ -3382,6 +3391,8 @@ function OpsAppShellRitad({
                 </Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Content
+                    ref={menyYta}
+                    style={aktivUndervy ? { height: menyHojd } : undefined}
                     align="end"
                     sideOffset={4}
                     // ⛔ cllp/lifehub.app#1343: i flytande läge står profilraden där rubriken "Meny" stod, så panelen får sitt namn här i stället.
@@ -3393,16 +3404,11 @@ function OpsAppShellRitad({
                       // SS `AppHeader.jsx:514` är `w-80` (320 px), och undervyn ritas i samma ruta. Utan `meny` är det
                       // fortfarande den rena överflödsmenyn, som är innehållsstyrd.
                       "z-(--z-dropdown) max-w-[calc(100vw-1.5rem)] overflow-hidden",
-                      // ⛔ 0.31.2 (CP 2026-09-29 20:57: "Se till att aktivitetspanelen blir lika hög som menyn så den inte
-                      // hoppar. Kanske att meny skall vara en standardhöjd."): MED `meny` HAR RULLGARDINEN EN HÖJD, INTE
-                      // EN INNEHÅLLSHÖJD. Roten var innehållsstyrd (ingen höjdgräns alls) och undervyn Aktivitet hade eget
-                      // tak, så ytan hoppade i höjd när man växlade. Nu är höjden densamma i båda lägena
-                      // (fönstrets höjd minus toppraden, tak 32 rem) och innehållet rullar inuti.
-                      // ⛔ cllp/lifehub.app#1343 (CP 2026-12-15, "Och vad är detta för meny?"): EN KORT UNDERVY FÅR SIN INNEHÅLLSHÖJD, MED SAMMA TAK.
-                      // Undervyn Utseende är tre rader, och med rotens fasta höjd stod de överst i en hög tom panel. Men beslutet ovan står kvar för
-                      // listor: Aktivitet ska vara lika hög som menyn (mätt i check-skalyta). Därför väljer raden själv (`undervyHojd: "innehall"`),
-                      // och förvalet är menyns höjd.
-                      meny ? cx("flex w-80 flex-col", aktivUndervy?.undervyHojd === "innehall" ? "max-h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))]" : "h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))]") : "min-w-52",
+                      // ⛔ HÖJDEN FÖLJER RADERNA (cllp/lifehub.app#1856), med taket: fönstret minus toppraden, högst 32 rem. Menyn hade en fast höjd
+                      // (0.31.2), så fem rader stod överst i en halvtom panel. Skälet till den fasta höjden står kvar (CP 2026-09-29: "Se till att
+                      // aktivitetspanelen blir lika hög som menyn så den inte hoppar"): en undervy får den höjd menyn just hade (`menyHojd`).
+                      // En undervy med `undervyHojd: "innehall"` får sin egen höjd (cllp/lifehub.app#1343).
+                      meny ? "flex max-h-[min(32rem,calc(100dvh-var(--safe-top)-var(--topbar-height)-1.5rem))] w-80 flex-col" : "min-w-52",
                       radBehallare(),
                     )}
                   >
@@ -3653,6 +3659,7 @@ function OpsAppShellRitad({
           onOrdning={apparArk.onOrdning}
           rutmeny={apparArk.rutmeny}
           utanInstallningar={apparArk.utanInstallningar}
+          utanLankar={apparArk.utanLankar}
           onSparaHuvudmeny={apparArk.onSparaHuvudmeny}
           personligaVerktyg={personligaVerktyg}
           allaHref={apparHref}
