@@ -1,6 +1,0 @@
-- Menyn (`OpsAppShell` och `OpsBottomNav` `meny`): panelens höjd följer raderna, med samma tak som förut, i stället för en fast höjd som lämnade halva panelen tom. En undervy får den höjd menyn just hade, så att Aktivitet inte hoppar. En undervy som behöver mer plats, till exempel ett formulär, sätter `undervyHojd: "innehall"`, som nu gäller också i menyarket på telefonen (cllp/lifehub.app#1856).
-- `meny.utanRamverksversion`: raden "ops-framework v…" sist i menyn ritas inte. Förval: som förut (cllp/lifehub.app#1856).
-- `OpsEventList`: `utanTidsrubrik` tar bort valda tidsrubriker, till exempel `["idag"]` under fliken Idag. Raderna och skärmläsarens namn på listan står kvar (cllp/lifehub.app#1856).
-- `OpsGruppHubb`: `utanLangtryckstips`, `utanInfo` och `valbaraHopfallda` tar bort meningen om att hålla in, (i) på gruppens egna verktyg och lägger listan över verktyg att lägga till bakom en rad. Förval: som förut (cllp/lifehub.app#1856).
-- `OpsApparArk` och `apparArk`: `utanLankar` är adresser som inte ritas i bladet Verktyg men står kvar i Anpassa (cllp/lifehub.app#1856).
-- `OpsProcess`: `andra.utanMellanplus` tar bort plustecknen mellan stegen, så att bara "Lägg till ett steg" sist står kvar (cllp/lifehub.app#1856).
