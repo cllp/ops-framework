@@ -70,6 +70,14 @@ describe("OpsFilterPanel layout blad", () => {
     expect(onChange).toHaveBeenCalledWith({ vem: "du" });
   });
 
+  it("ett alternativs `bild` ritas före namnet i bladet, `icon` ritas inte, och namnet är bara namnet (cllp/lifehub.app#1853)", () => {
+    const medBild = [{ id: "vem", label: "Vem", options: [{ value: "du", label: "Du", bild: <svg data-bild="du" /> }, { value: "ann", label: "Ann", icon: <svg data-bild="ann" /> }] }];
+    render(<OpsFilterPanel layout="blad" ariaLabel="F" groups={medBild} value={{ vem: null }} onChange={() => {}} sorting={sortering()} />);
+    fireEvent.click(screen.getByRole("button", { name: "F" }));
+    expect(screen.getByRole("button", { name: "Du" }).querySelector('[aria-hidden="true"] [data-bild="du"]')).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ann" }).querySelector("[data-bild]")).toBeNull();
+  });
+
   it("tänds av ett filter, av ändrad sortering och av extraAktiv", () => {
     const { rerender } = render(<OpsFilterPanel layout="blad" ariaLabel="F" groups={grupper} value={{ vem: "du" }} onChange={() => {}} sorting={sortering()} />);
     expect(screen.getByRole("button", { name: "F: Du" }).getAttribute("aria-pressed")).toBe("true");

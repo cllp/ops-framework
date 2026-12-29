@@ -19,7 +19,7 @@ Det som står som "appen" nås genom kärnan (`karnan`) i ett verktyg, inte geno
 | Person eller agent | `import { OpsVemValjare } from "ops-framework";`. För ärenden och meddelanden: `OpsMottagare` | En rullista med namn, eller egna rader med ansikten |
 | Grupp | `import { OpsGruppvaljare } from "ops-framework";` | |
 | Dag och klockslag | `import { OpsDatePicker, OpsTimePicker } from "ops-framework";` | Råa `date`- och `time`-fält |
-| Ett av flera, på och av | `import { OpsSelect, OpsRadioGroup, OpsSegmented, OpsSwitch, OpsCheckbox } from "ops-framework";` (`OpsToggleRow`, `OpsChip`) | Råa `select`, egna radioprickar |
+| Ett av flera, på och av | `import { OpsSelect, OpsRadioGroup, OpsSegmented, OpsSwitch, OpsCheckbox } from "ops-framework";` (`OpsToggleRow`, `OpsChip`). `OpsSelect` tar `ikon` per alternativ | Råa `select`, egna radioprickar. En väljare med agenter eller medlemmar utan deras bild |
 | Tal med reglage | `import { OpsSlider, OpsKnob } from "ops-framework";` | |
 | Taggar | `import { OpsTaggFilter, OpsTaggRad, OpsTaggPiller } from "ops-framework";` | |
 | Vem som gör en ändring | appen: `karnan.useVemGor` och `karnan.VemGorFalt` | |

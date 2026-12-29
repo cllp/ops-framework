@@ -1197,7 +1197,7 @@ function GenvagRam({ nyckel, ikon, tips = true, hogerklick = false, className, c
  *   Appar i bottenraden öppnar en snabbmeny rakt ovanför fliken, och ett långtryck på Appar går till Appar-sidan. Valen i Skapa är
  *   Ny händelse, Nytt ärende, Nytt meddelande och Ny grupp, bara de appen gett, och efter dem modulernas `skapa.rad` (0.234.0) i modulordning. Registreringar (Skapa app) ritas inte där.
  *   Apparna är `arkRader` ur `apparArk`: gruppens installerade kort, samma urval som Appar-vyn. Utan propen är skalet som förut.
- * @param {Omit<import("./OpsTalk.jsx").TalkVal, "onTalk"> & { mal?: ReadonlyArray<{ id: string, etikett: string }>, agenter?: ReadonlyArray<{ id: string, namn: string }>, agentForval?: string, onMeddelande?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onPaminnelse?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onAgent?: (text: string, agentId?: string) => void | import("../lib/talkrost.js").Talkrost | Promise<void | import("../lib/talkrost.js").Talkrost>, onAnteckning?: (text: string) => void | import("../lib/talk.js").Talkanteckningslank | Promise<void | import("../lib/talk.js").Talkanteckningslank>, tillText?: (blob: Blob, meta: { mimeType: string, sekunder: number }) => Promise<string>, onTalk: (blob: Blob, meta: { mimeType: string, sekunder: number, rapportera: (andel: number) => void, mal?: { id: string }, text?: string }) => Promise<void | import("../lib/talk.js").Talkkvitto> | void | import("../lib/talk.js").Talkkvitto }} [props.talk] TALK (0.57.0, cllp/lifehub.app#2). ⛔ (0.103.0) Bottenradens mittknapp
+ * @param {Omit<import("./OpsTalk.jsx").TalkVal, "onTalk"> & { mal?: ReadonlyArray<{ id: string, etikett: string }>, agenter?: ReadonlyArray<{ id: string, namn: string, ikon?: import("react").ReactNode }>, agentForval?: string, onMeddelande?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onPaminnelse?: (underlag: import("../lib/talk.js").Talkunderlag) => void, onAgent?: (text: string, agentId?: string) => void | import("../lib/talkrost.js").Talkrost | Promise<void | import("../lib/talkrost.js").Talkrost>, onAnteckning?: (text: string) => void | import("../lib/talk.js").Talkanteckningslank | Promise<void | import("../lib/talk.js").Talkanteckningslank>, tillText?: (blob: Blob, meta: { mimeType: string, sekunder: number }) => Promise<string>, onTalk: (blob: Blob, meta: { mimeType: string, sekunder: number, rapportera: (andel: number) => void, mal?: { id: string }, text?: string }) => Promise<void | import("../lib/talk.js").Talkkvitto> | void | import("../lib/talk.js").Talkkvitto }} [props.talk] TALK (0.57.0, cllp/lifehub.app#2). ⛔ (0.103.0) Bottenradens mittknapp
  *   är då en mikrofon: ett vanligt tryck spelar in, och ett långtryck öppnar skapa-listan (utan TALK-raden) när den har något.
  *   Före 0.103.0 spelade ett långtryck på plusset in och ett tryck öppnade Skapa. Huvudets plus (bred skärm, och den gamla
  *   modellen på telefon) får raden "TALK, prata in" först där ingen mikrofon står bredvid. Ljudet lämnas till `talk.onTalk`. När ett mål är valt
@@ -1242,7 +1242,7 @@ function GenvagRam({ nyckel, ikon, tips = true, hogerklick = false, className, c
  *   två hubbar eller fler. ⛔ 0.289.0: ingen chevron vid märket och inga hubbar i Byt grupp längre (CP 2026-12-04, cllp/lifehub.native#30:
  *   "Byta grupp gör man ofta. Byta hubb sällan"). Samma form som förut. Utelämnad: skalet som förut. Se `OpsHubbar.jsx`.
  * @param {string} [props.hubbEtikett] (0.52.0) Utan verkan sedan 0.289.0: chevronen den namngav finns inte. Tas emot så att en app som skickar den inte går sönder.
- * @param {{ moduler: ReadonlyArray<import("../lib/modul.js").Modul>, grupp: { moduler: ReadonlyArray<string>, huvudmeny?: ReadonlyArray<string> | null } | null, farAndra: boolean, onOrdning?: (moduler: string[]) => void | Promise<void>, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<void>, rutmeny?: boolean, href?: string }} [props.apparArk] (0.89.0) Gör fliken Appar till ett ark i stället för en navigering. `href` är flikens adress, förval `fasta.hub.href`. Utelämnad: Appar navigerar som förut.
+ * @param {{ moduler: ReadonlyArray<import("../lib/modul.js").Modul>, grupp: { moduler: ReadonlyArray<string>, huvudmeny?: ReadonlyArray<string> | null } | null, farAndra: boolean, onOrdning?: (moduler: string[]) => void | Promise<void>, onSparaHuvudmeny?: (huvudmeny: string[]) => void | Promise<void>, rutmeny?: boolean, utanInstallningar?: ReadonlyArray<string>, href?: string }} [props.apparArk] (0.89.0) Gör fliken Appar till ett ark i stället för en navigering. `href` är flikens adress, förval `fasta.hub.href`. Utelämnad: Appar navigerar som förut.
  *   `rutmeny` (lifehub.app#1340): långtrycket på en ruta i arket öppnar Öppna, Inställningar, Visa i huvudmenyn och Flytta. Förval false. En ruta med eget långtryck behåller det.
  *   `onSparaHuvudmeny` (0.177.0) är SAMMA callback som `ModulRam.onSparaHuvudmeny` (reglaget "Visa i huvudmenyn"). Med den, och när `farAndra` är sant, går en appikon i toppraden att hålla in: "Ta bort från huvudmenyn" skriver `groups.huvudmeny` utan appen. Utan den ritas inget långtryck på ikonerna. Ikonen hör ihop med appen genom adressen: `hubb.rutt` i `moduler`.
  * @param {string} [props.nyttMeddelandeEtikett] (0.34.0) Ramverkets rad för `skapa.nyttMeddelande`. Förval "Nytt meddelande".
@@ -1429,6 +1429,9 @@ function OpsAppShellRitad({
     }
     if (apparArk.rutmeny !== undefined && typeof apparArk.rutmeny !== "boolean") {
       throw new Error("OpsAppShell: apparArk.rutmeny måste vara true eller false, eller utelämnas.");
+    }
+    if (apparArk.utanInstallningar !== undefined && !Array.isArray(apparArk.utanInstallningar)) {
+      throw new Error("OpsAppShell: apparArk.utanInstallningar måste vara en lista med appars id, eller utelämnas. De apparna får inget Inställningar vid ett långtryck.");
     }
     if (apparArk.onSparaHuvudmeny !== undefined && typeof apparArk.onSparaHuvudmeny !== "function") {
       throw new Error("OpsAppShell: apparArk.onSparaHuvudmeny måste vara en funktion (huvudmeny: string[]) => void | Promise<void>, eller utelämnas. Det är den som tar en app ur toppraden vid ett långtryck.");
@@ -3649,6 +3652,7 @@ function OpsAppShellRitad({
           farAndra={apparArk.farAndra}
           onOrdning={apparArk.onOrdning}
           rutmeny={apparArk.rutmeny}
+          utanInstallningar={apparArk.utanInstallningar}
           onSparaHuvudmeny={apparArk.onSparaHuvudmeny}
           personligaVerktyg={personligaVerktyg}
           allaHref={apparHref}

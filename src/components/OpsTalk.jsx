@@ -66,7 +66,7 @@ import { OpsButton } from "./OpsButton.jsx";
  *   texten går till `onAgent`, `onTalk` eller något annat val av sig självt. Avvisas löftet (eller löser det till en tom text) står felet
  *   i fältet och valen kvar, och ett tryck på ett val försöker skriva ut igen. Utan `tillText` står valen ändå, med ett besked om att ingen
  *   text kom fram. Gäller bara med `onAgent` (utan den är beteendet som förut: ljudet går till `onTalk`).
- * @property {ReadonlyArray<{ id: string, namn: string }>} [agenter] (cllp/lifehub.app#1445) Valen för Agent, i ordning. Appen ger den inbyggda som ett av valen. Med minst ett val heter knappen
+ * @property {ReadonlyArray<{ id: string, namn: string, ikon?: import("react").ReactNode }>} [agenter] (cllp/lifehub.app#1445) Valen för Agent, i ordning. `ikon` (cllp/lifehub.app#1853) är agentens bild, före namnet i listan. Appen ger den inbyggda som ett av valen. Med minst ett val heter knappen
  *   förvalets `namn` i stället för Agent, och `onAgent` får valets `id` som andra argument. Med fler än ett får knappen en chevron (en egen tryckyta i samma knapp) som öppnar listan,
  *   och ett val i listan skickar det sagda dit direkt, bara den här gången. Med ett eller inget val ritas ingen chevron. Utan `agenter` är det som förut: knappen heter Agent och
  *   `onAgent` anropas med bara texten. Vågikonen går till förvalet, och Försök igen till agenten som valdes sist.
@@ -2129,7 +2129,7 @@ const FELKNAPP = "inline-flex min-h-12 min-w-12 flex-1 cursor-pointer items-cent
  *   onValj?: (id: string) => void,
  *   vidare?: TalkVidare,
  *   onAgent?: (agentId?: string) => void,
- *   agenter?: ReadonlyArray<{ id: string, namn: string }>,
+ *   agenter?: ReadonlyArray<{ id: string, namn: string, ikon?: import("react").ReactNode }>,
  *   agentForval?: string,
  *   onAnteckning?: () => void,
  *   samtalet?: TalkSamtalVy,
