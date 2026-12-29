@@ -53,12 +53,16 @@ describe("menyns undervy får sin innehållshöjd, cllp/lifehub.app#1343", () =>
   const rita = (extra) => render(<OpsAppShell flytandeNavigering profilInnehall={<span>CP</span>} profilNamn="Claes Philip" onProfil={vi.fn()} fasta={{ idag: { href: "/idag" }, kalender: { href: "/kalender" }, hub: { href: "/verktyg" } }} moduler={[]} activeHref="/idag" meny={{ sektioner: [[{ key: "utseende", etikett: "Utseende", undervy: <OpsThemeToggle variant="rader" />, ...extra }]], onLoggaUt: vi.fn() }}><p>Innehåll</p></OpsAppShell>);
 
   it("förvalet är menyns höjd också i undervyn, så att en lista som Aktivitet inte hoppar (CP 2026-09-29)", async () => {
+    // Rotens höjd följer raderna sedan cllp/lifehub.app#1856, så undervyn får den höjd menyn har när raden trycks. jsdom har ingen layout: höjden ges här.
+    const hojd = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(306);
     rita({});
     fireEvent.click(screen.getByRole("button", { name: "Meny", exact: true }));
     const meny = await screen.findByRole("dialog", { name: "Meny" });
     fireEvent.click(within(meny).getByText("Utseende"));
     await waitFor(() => expect(within(meny).getByRole("group", { name: "Utseende" })).toBeInTheDocument());
-    expect(meny.className).toMatch(/(^|\s)h-\[min\(32rem/);
+    expect(meny.style.height).toBe("306px");
+    expect(meny.className).toMatch(/(^|\s)max-h-\[min\(32rem/);
+    hojd.mockRestore();
   });
 
   it("en ogiltig undervyHojd kastar", () => {
@@ -67,15 +71,17 @@ describe("menyns undervy får sin innehållshöjd, cllp/lifehub.app#1343", () =>
     fel.mockRestore();
   });
 
-  it("med undervyHojd innehall: roten har menyns höjd, undervyn Utseende bara ett tak, och valen står direkt i den", async () => {
+  it("med undervyHojd innehall: undervyn Utseende låses inte vid menyns höjd, bara vid taket, och valen står direkt i den", async () => {
+    const hojd = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(306);
     rita({ undervyHojd: "innehall" });
     fireEvent.click(screen.getByRole("button", { name: "Meny", exact: true }));
     const meny = await screen.findByRole("dialog", { name: "Meny" });
-    expect(meny.className).toMatch(/(^|\s)h-\[min\(32rem/);
     fireEvent.click(within(meny).getByText("Utseende"));
     await waitFor(() => expect(within(meny).getByRole("group", { name: "Utseende" })).toBeInTheDocument());
-    expect(meny.className).not.toMatch(/(^|\s)h-\[min\(32rem/);
+    expect(meny.style.height).toBe("");
+    expect(meny.className).not.toMatch(/(^|\s)h-\[/);
     expect(meny.className).toMatch(/(^|\s)max-h-\[min\(32rem/);
     expect(within(meny).getAllByRole("button", { name: /^(Ljust|Mörkt|Följ systemet)$/ })).toHaveLength(3);
+    hojd.mockRestore();
   });
 });
