@@ -30,6 +30,7 @@ function Yta() {
                 onOrdning: (ids) => setSteg(ids.map((id) => steg.find((s) => s.id === id))),
                 onLaggTill: (i) => setSteg([...steg.slice(0, i), { id: `ny${steg.length}`, namn: "Nytt steg" }, ...steg.slice(i)]),
                 onTaBort: (id) => setSteg(steg.filter((s) => s.id !== id)),
+                utanMellanplus: andra === "utan" || undefined,
               }
             : undefined
         }

@@ -59,9 +59,10 @@ import { OPS_FRAMEWORK_VERSION } from "../lib/frameworkVersion.generated.js";
  *   panel (#166): huvudet byts till en tillbakapil + radens `etikett` som rubrik,
  *   och det här innehållet ritas under. Ingen ny Popover/Dialog öppnas. Kan inte
  *   kombineras med `href`.
- * @property {"meny" | "innehall"} [undervyHojd] (0.329.0, cllp/lifehub.app#1343) Undervyns höjd i huvudets meny. `"meny"` (förval): samma höjd som
- *   menyns rot, så att en lista som Aktivitet inte hoppar (CP 2026-09-29). `"innehall"`: undervyn får sin innehållshöjd med samma tak, för ett kort val
- *   som Utseende (tre rader), som annars står överst i en hög tom panel (CP 2026-12-15: "Och vad är detta för meny?"). Kräver `undervy`.
+ * @property {"meny" | "innehall"} [undervyHojd] (0.329.0, cllp/lifehub.app#1343) Undervyns höjd i menyn. `"meny"` (förval): samma höjd som
+ *   menyns rot, så att en lista som Aktivitet inte hoppar (CP 2026-09-29). `"innehall"`: undervyn får sin egen innehållshöjd med samma tak, för ett val
+ *   som är kortare än menyn (Utseende, tre rader) eller ett formulär som är högre. Kräver `undervy`.
+ *   ⛔ (cllp/lifehub.app#1856) Rotens höjd följer raderna. En undervy som behöver mer plats än menyn väljer därför `"innehall"`, i huvudet och i arket.
  * @property {import("react").ReactNode} [undervyAction] Ritas i undervyns huvud,
  *   till höger om rubriken (#166, samma plats som `OpsPanel`s `action`). T.ex.
  *   filter- och mer-knapparna till en `OpsActivityList`.
@@ -82,6 +83,8 @@ import { OPS_FRAMEWORK_VERSION } from "../lib/frameworkVersion.generated.js";
  * @property {string} [sprak] Språket för `appRubrik` ("sv" eller "en"). Förval "sv".
  * @property {() => void | Promise<unknown>} onLoggaUt ⛔ 0.141.0: får ge ett löfte. Raden visar då "Loggar ut…" med en snurra och menyn står öppen tills löftet är klart (utloggningen kan ta flera steg innan sidan byts), i stället för att stängas och lämna ingenting synligt.
  * @property {string} [appVersion]
+ * @property {boolean} [utanRamverksversion] (cllp/lifehub.app#1856) Sant: raden "ops-framework v…" sist i menyn ritas inte, och utan `appVersion` försvinner
+ *   hela avdelningen. För en app som visar versionen någon annanstans. Förval false.
  * @property {string} [rubrik]
  * @property {string} [loggaUtEtikett]
  * @property {string} [loggarUtEtikett] (0.141.0) Raden medan utloggningen väntar. Förval "Loggar ut…" / "Signing out…" på appens språk.
@@ -136,8 +139,22 @@ export function validateMeny(meny, vem) {
   if (typeof meny.onLoggaUt !== "function") {
     throw new Error(`${vem}: meny.onLoggaUt krävs (en funktion) när "meny" skickas in. Utan den kan ingen logga ut från menyn.`);
   }
+  if (meny.utanRamverksversion !== undefined && typeof meny.utanRamverksversion !== "boolean") {
+    throw new Error(`${vem}: meny.utanRamverksversion måste vara true eller false, eller utelämnas.`);
+  }
   validateMenySektioner(meny.sektioner ?? [], `${vem}: meny.sektioner`);
   if (meny.app !== undefined) validateNav(meny.app, `${vem}: meny.app`);
+}
+
+/**
+ * Höjden en undervy ska ha: den menyn har just när raden trycks, så att panelen inte hoppar (CP 2026-09-29). Rotens höjd följer raderna, så den mäts.
+ * `undefined` är innehållets höjd: i roten, för en rad med `undervyHojd: "innehall"`, och där inget går att mäta.
+ * @param {MenyRad | null} rad Raden som öppnas, eller `null` för roten. @param {HTMLElement | null} yta Menyns panel.
+ * @returns {number | undefined}
+ */
+export function undervyansHojd(rad, yta) {
+  if (!rad || rad.undervyHojd === "innehall") return undefined;
+  return yta?.offsetHeight || undefined;
 }
 
 /**
@@ -463,14 +480,15 @@ function LoggaUtRad({ onLoggaUt, etikett, vantarEtikett, kor, ark = false }) {
  * @param {string} [props.appVersion] Appens egen versionstext, t.ex. "bolag-ops v1.4.2".
  *   ⛔ SAKNAS DEN skrivs raden ändå, med ramverkets ensam: tomhet är ett svar,
  *   inte en utelämnad rad (arbetsreglernas punkt 5).
+ * @param {boolean} [props.utanRamverksversion] Se `MenyKonfiguration`. Appen har då valt bort raden, och utan `appVersion` finns inget att rita.
  * @param {(fn?: () => void) => () => void} props.kor
  * @param {boolean} [props.ark] (0.218.0) Raderna står i menyarket på telefonen (`OpsBottomNav`): större text och ikon. Inte huvudets meny.
  * @returns {MenyAvdelning[]}
  */
-export function menyFot({ onLoggaUt, loggaUtEtikett, loggarUtEtikett, appVersion, kor, ark = false }) {
+export function menyFot({ onLoggaUt, loggaUtEtikett, loggarUtEtikett, appVersion, utanRamverksversion = false, kor, ark = false }) {
   return [
     { key: "loggaut", innehall: <LoggaUtRad onLoggaUt={onLoggaUt} etikett={/** @type {string} */ (loggaUtEtikett)} vantarEtikett={loggarUtEtikett} kor={kor} ark={ark} /> },
-    {
+    ...(utanRamverksversion && !appVersion ? [] : [{
       // ⛔ TVÅ RADER, INTE EN. Ramverkets rad kommer ur en konstant som
       // skrivs vid bygget ur package.json, ALDRIG en handskriven kopia här:
       // se `scripts/generate-framework-version.mjs` och provet i
@@ -479,9 +497,9 @@ export function menyFot({ onLoggaUt, loggaUtEtikett, loggarUtEtikett, appVersion
       innehall: (
         <div className="flex flex-col gap-0.5 px-3 py-1.5">
           {appVersion ? <span className="text-meta text-ink-muted">{appVersion}</span> : null}
-          <span className="text-meta text-ink-muted">{`ops-framework v${OPS_FRAMEWORK_VERSION}`}</span>
+          {utanRamverksversion ? null : <span className="text-meta text-ink-muted">{`ops-framework v${OPS_FRAMEWORK_VERSION}`}</span>}
         </div>
       ),
-    },
+    }]),
   ];
 }

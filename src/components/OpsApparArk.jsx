@@ -105,9 +105,11 @@ export const ORD_OPSAPPARARK = {
  *   inställningarna. ⛔ Förval false: allt som förut. En ruta med ett eget långtryck ("Ny …" hos personens verktyg) behåller det alltid.
  * @param {ReadonlyArray<string>} [props.utanInstallningar] (lifehub.app#1853) Id:n på appar som inte har några inställningar, samma lista som
  *   `rutmeny.utanInstallningar` i `OpsGruppHubb`. De får inget Inställningar i menyn, och utan `rutmeny` leder långtrycket ingenstans.
+ * @param {ReadonlyArray<string>} [props.utanLankar] (lifehub.app#1856) Adresser som inte ritas i arket, till exempel Inkorg och Sök när de redan står i
+ *   toppen. Bara arket: de står kvar i Anpassa, i personens val och i gruppens ordning. Utelämnad: alla ritas.
  * @param {(huvudmeny: string[]) => void | Promise<unknown>} [props.onSparaHuvudmeny] Med `rutmeny`: "Visa i huvudmenyn" i menyn, för den som får ändra (`farAndra`).
  */
-export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate, personligaVerktyg, flytande = false, rutmeny = false, onSparaHuvudmeny, utanInstallningar }) {
+export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdning, allaHref, onNavigate, personligaVerktyg, flytande = false, rutmeny = false, onSparaHuvudmeny, utanInstallningar, utanLankar }) {
   validatePersonligaVerktyg(personligaVerktyg);
   if (typeof farAndra !== "boolean") {
     throw new Error("OpsApparArk: farAndra krävs som true eller false. Utan propen syns Byt ordning för den som inte får ordna, eller tvärtom.");
@@ -132,7 +134,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
   const [dragY, setDragY] = useState(0);
   const smal = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches;
   const gruppRader = arkRader(grupp, moduler ?? []);
-  const rader = personligaVerktyg
+  const allaRader = personligaVerktyg
     ? [...new Set([...personligaVerktyg.ordning, ...personligaVerktyg.poster.map((p) => p.href)])].map((href) => {
       const post = personligaVerktyg.poster.find((p) => p.href === href);
       if (!post) return null;
@@ -140,6 +142,8 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
       return { ...rad, fast: personligaVerktyg.valda.includes(href), post };
     }).filter((rad) => rad != null)
     : gruppRader;
+  // ⛔ Bara det som ritas. Anpassa läser `personligaVerktyg`, och `ordningMedSynliga` håller kvar det utelämnade på sin plats när gruppen byter ordning.
+  const rader = utanLankar ? allaRader.filter((r) => !utanLankar.includes(r.href)) : allaRader;
   /** Appens rad i gruppens lista, om den har inställningar. @param {{ href: string }} rad */
   const harInstallningar = (rad) => gruppRader.some((r) => r.href === rad.href && !utanInstallningar?.includes(r.id));
   const propIds = rader.map((r) => r.id);
@@ -424,7 +428,7 @@ export function OpsApparArk({ oppen, onOppen, moduler, grupp, farAndra, onOrdnin
             {fel ? <p role="alert" data-appar-ark-fel="" className="m-0 pb-2 text-etikett text-danger">{fel}</p> : null}
             {anpassar && personligaVerktyg ? <PersonligaVerktygForm key={personligaVerktyg.omfattning} val={personligaVerktyg} sprak={sprak} onKlar={() => setAnpassar(false)} /> : <>
             {!grupp ? <OpsVantar text={t("hamtar")} /> : null}
-            {grupp && visade.length === 0 ? <p data-appar-ark-tom="">{t("inga")}</p> : null}
+            {grupp && allaRader.length === 0 ? <p data-appar-ark-tom="">{t("inga")}</p> : null}
             <ul
               ref={helaNamn}
               aria-label={ordnar ? t("ordning") : t("lista")}

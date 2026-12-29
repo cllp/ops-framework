@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
-import { tidsgrupper, urgency } from "../lib/events.js";
+import { TIDSGRUPPER, tidsgrupper, urgency } from "../lib/events.js";
 import { useHandelseOppnare } from "../lib/handelsekontext.js";
 import { HandelseLank } from "./HandelseLank.jsx";
 import { OpsListrad, OpsListradLista, listradnamn } from "./OpsListrad.jsx";
@@ -112,6 +112,9 @@ const ORD_EVENTFORVAL = {
  * @param {boolean} [props.tidsrubriker] (0.321.0, lifehub.app#1240, Idag 2.4) Delar listan under rubrikerna Försenat, Idag, I morgon, Denna vecka,
  *   Senare och Utan datum, ur `daysLeft`. Ordningen inom varje rubrik är listans egen. Appen sätter den bara när listan är sorterad närmast först:
  *   med en annan sortering hade rubrikerna brutit sorteringen. Utan propen ritas listan precis som förut.
+ * @param {ReadonlyArray<import("../lib/events.js").Tidsgrupp>} [props.utanTidsrubrik] (cllp/lifehub.app#1856) Rubrikerna som inte ska stå, till exempel
+ *   `["idag"]` under en flik som redan heter Idag. Raderna och ordningen står kvar. Skärmläsaren hör listans namn i stället, och inget namn alls när
+ *   `ariaLabel` redan är samma ord. Utelämnad: alla rubriker.
  * @param {{ oppet?: string, pagar?: string, vantar?: string, klart?: string, akut?: string }} [props.statusWords]
  *   Orden för de fem statuslägena. ⛔ KRÄVS för varje status som faktiskt förekommer: en prick
  *   utan ord är en färg som bär betydelsen ensam, och det är osynligt för skärmläsaren och för
@@ -122,6 +125,7 @@ function OpsEventListRitad({
   events,
   rader = false,
   tidsrubriker = false,
+  utanTidsrubrik,
   onNavigate,
   ariaLabel,
   labels = {},
@@ -433,15 +437,19 @@ function OpsEventListRitad({
    * rader får ingen rubrik. Varje del är en egen lista med rubriken som namn, så skärmläsaren hör var den är.
    */
   const ordTid = ORD_TIDSRUBRIKER;
+  if (utanTidsrubrik !== undefined && (!Array.isArray(utanTidsrubrik) || utanTidsrubrik.some((n) => !TIDSGRUPPER.includes(n)))) {
+    throw new Error(`OpsEventList: utanTidsrubrik ska vara en lista med ${TIDSGRUPPER.join(", ")}, fick ${JSON.stringify(utanTidsrubrik)}. En rubrik som inte finns hade stått kvar utan att någon såg varför.`);
+  }
   const list = tidsrubriker ? (
     <div className="flex flex-col gap-6" aria-label={ariaLabel} role="group" data-tidsrubriker="">
       {tidsgrupper(events).map((g) => {
         const rubrik = ordTid[g.nyckel][sprak === "en" ? "en" : "sv"];
+        const utan = utanTidsrubrik?.includes(g.nyckel);
         return (
           <section key={g.nyckel} className="flex flex-col gap-2" data-tidsgrupp={g.nyckel}>
             {/* ⛔ FÖRSENAT I RÖTT (lifehub.app#1346, skissen), de andra rubrikerna dämpade. Ordet står där, så färgen bär inte betydelsen ensam. */}
-            <h2 className={cx("m-0 ml-3 text-meta font-medium", g.nyckel === "forsenat" ? "text-danger" : "text-ink-muted")}>{rubrik}</h2>
-            {ritaLista(g.poster, rubrik)}
+            {utan ? null : <h2 className={cx("m-0 ml-3 text-meta font-medium", g.nyckel === "forsenat" ? "text-danger" : "text-ink-muted")}>{rubrik}</h2>}
+            {ritaLista(g.poster, utan && rubrik === ariaLabel ? undefined : rubrik)}
           </section>
         );
       })}

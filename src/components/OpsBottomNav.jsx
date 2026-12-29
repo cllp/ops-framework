@@ -9,7 +9,7 @@ import { avdelningsBreddklass, entryActive, validateNav } from "../lib/nav.js";
 import { OpsCountBadge } from "./counter.jsx";
 import { ARKRAD_IKON, radBehallare, radKlass } from "../lib/radKlass.js";
 import { validateLangtryck } from "../lib/nav.js";
-import { kordarePafunktion, MenyAvdelningar, menyAppAvdelning, menyFot, menySektioner, MenyTillbakaKnapp, validateMeny } from "./OpsMeny.jsx";
+import { kordarePafunktion, MenyAvdelningar, menyAppAvdelning, menyFot, menySektioner, MenyTillbakaKnapp, undervyansHojd, validateMeny } from "./OpsMeny.jsx";
 import { useSkapaGenvag } from "./OpsSkapaGenvag.jsx";
 import { LANGTRYCK_KLASS, LANGTRYCK_SYNS, useLangtryck } from "./useLangtryck.js";
 import { useTangentbordUppe } from "../lib/tangentbord.js";
@@ -154,7 +154,13 @@ function OpsBottomNavRitad({
   // ⛔ #166: SAMMA UNDERVY-VÄXLING SOM `OpsAppShell`s header-popover, se dess
   // filhuvud. Sheeten är den SMALA skärmens yta för samma meny, och den ska
   // byta innehåll på plats precis som popovern, inte öppna en egen dialog.
-  const [aktivUndervy, setAktivUndervy] = useState(/** @type {import("./OpsMeny.jsx").MenyRad | null} */ (null));
+  const [aktivUndervy, setAktivUndervyRad] = useState(/** @type {import("./OpsMeny.jsx").MenyRad | null} */ (null));
+  const menyYta = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [menyHojd, setMenyHojd] = useState(/** @type {number | undefined} */ (undefined));
+  const setAktivUndervy = (/** @type {import("./OpsMeny.jsx").MenyRad | null} */ rad) => {
+    setMenyHojd(undervyansHojd(rad, menyYta.current));
+    setAktivUndervyRad(rad);
+  };
   const stangArket = (/** @type {boolean} */ nasta) => {
     setOppen(nasta);
     if (!nasta) setAktivUndervy(null);
@@ -220,7 +226,7 @@ function OpsBottomNavRitad({
     });
   }
   if (menuExtras) avdelningar.push({ key: "extras", innehall: <div className="flex items-center gap-0.5 px-1 py-0.5">{menuExtras}</div> });
-  if (meny) avdelningar.push(...menyFot({ onLoggaUt: meny.onLoggaUt, loggaUtEtikett: meny.loggaUtEtikett, loggarUtEtikett: meny.loggarUtEtikett, appVersion: meny.appVersion, kor, ark: true }));
+  if (meny) avdelningar.push(...menyFot({ onLoggaUt: meny.onLoggaUt, loggaUtEtikett: meny.loggaUtEtikett, loggarUtEtikett: meny.loggarUtEtikett, appVersion: meny.appVersion, utanRamverksversion: meny.utanRamverksversion, kor, ark: true }));
 
   // ⛔ #685: LÅNGTRYCKEN SOM EGNA KNAPPAR FÖR SKÄRMLÄSAREN. Se `LangtryckKnappar`.
   /** @type {import("../lib/nav.js").Langtrycket[]} */
@@ -352,11 +358,12 @@ function OpsBottomNavRitad({
             {/* `max-h` i `dvh` och inte `vh`: Safaris verktygsrad ändrar höjd, och
                 100vh räknar med den största så innehållet hamnar under kanten. */}
             <Dialog.Content
+              ref={menyYta}
+              style={aktivUndervy ? { height: menyHojd } : undefined}
               className={cx(
                 "fixed inset-x-0 bottom-0 z-(--z-modal) flex flex-col pb-(--safe-bottom) md:hidden",
-                // ⛔ 0.31.2: ARKET HAR EN HÖJD, INTE EN INNEHÅLLSHÖJD (CP: "Se till att aktivitetspanelen blir lika hög som
-                // menyn så den inte hoppar"). Roten och undervyn (Aktivitet) ritas i samma ruta med samma höjd: `min(85dvh, 36rem)`.
-                meny ? "h-[min(85dvh,36rem)]" : "max-h-[85dvh]",
+                // ⛔ HÖJDEN FÖLJER RADERNA (cllp/lifehub.app#1856), och undervyn får den höjd menyn just hade: samma val som i huvudets meny.
+                meny ? "max-h-[min(85dvh,36rem)]" : "max-h-[85dvh]",
                 radBehallare({ ark: true }),
               )}
               aria-describedby={undefined}
