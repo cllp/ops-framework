@@ -9,6 +9,19 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.362.0
+
+- `OpsPersonDetalj` och `OpsAgentDetalj`: `onSkrivTill` ger kortet knappen "Skriv till {namn}" direkt under namnet (cllp/lifehub.app#1856).
+
+- Kalenderns dagpanel är inverterad igen: ljusa bubblor i mörkt läge och mörka i ljust, så att de står ut från rutnätet (cllp/lifehub.app#1857).
+- Ett långt tryck med fingret markerar ingen text på sidan. Förut kunde iPhone markera texten bakom och lägga sin meny ovanpå plusmenyn (cllp/lifehub.app#1857).
+
+- `OpsSelect`: ett alternativ får ha `ikon`, som ritas före namnet både i listan och i den stängda väljaren. Skärmläsaren och bokstavshoppet får bara namnet. Utan `ikon` är väljaren som förut (cllp/lifehub.app#1853).
+- `OpsApparArk` och `OpsAppShell`: `utanInstallningar` (i `apparArk`) är id:n på appar som inte har några inställningar. De får inget Inställningar vid ett långtryck, samma lista som `rutmeny.utanInstallningar` i `OpsGruppHubb` (cllp/lifehub.app#1853).
+- TALK: ett val i `talk.agenter` får ha `ikon`, agentens bild, som ritas före namnet i listan under Agent och på knappen, i stället för den allmänna ikonen (cllp/lifehub.app#1853).
+- `OpsAtgardsblad`: `bred` ger rutan den bredare bredden, och ett längre namn bryts i stället för att kapas. TALK:s agentlista har den (cllp/lifehub.app#1853).
+- `OpsFilterPanel`: ett alternativ får ha `bild`, en persons eller agents bild, som ritas före namnet också i bladet. `icon` är som förut (cllp/lifehub.app#1853).
+
 ## 0.361.0
 
 - `OpsToast`: `atgard.utanRam` ger den kompakta rutans knapp utan egen ram, så att det blir en ruta och inte två (cllp/lifehub.app#1837).
