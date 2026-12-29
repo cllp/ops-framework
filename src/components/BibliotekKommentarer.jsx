@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { formatDateTime } from "../lib/format.js";
+import { formatNar } from "../lib/format.js";
 import { MAX_MEDDELANDE } from "../lib/samtal.js";
 import { ordet } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
@@ -53,7 +53,6 @@ export function BibliotekKommentarer({ post: postProp, kalla, fokus = false, spr
   // ⛔ POSTEN SOM NYCKEL, INTE SOM OBJEKT: biblioteket ger ett nytt objekt för samma post vid varje ritning, och tråden ska läsas och följas en gång per post, inte en gång per ritning.
   const post = useMemo(() => ({ id: postProp.id, groupId: postProp.groupId }), [postProp.id, postProp.groupId]);
   const o = (/** @type {keyof typeof ORD_BIBLIOTEKKOMMENTARER} */ k) => ordet(ORD_BIBLIOTEKKOMMENTARER, k, sprak);
-  const locale = sprak === "en" ? "en-GB" : "sv-SE";
   const [rader, setRader] = useState(/** @type {import("../data/postkommentarer.js").Postkommentar[] | null} */ (null));
   const [fel, setFel] = useState(false);
   const [text, setText] = useState("");
@@ -126,7 +125,7 @@ export function BibliotekKommentarer({ post: postProp, kalla, fokus = false, spr
               <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-liten text-ink-muted">
                 <span className="font-medium text-ink-secondary">{k.egen ? o("du") : k.namn}</span>
                 {k.gast ? <span data-gast-markning="" className="rounded-full bg-surface px-1.5 py-px text-mikro font-medium text-ink-secondary">{o("gast")}</span> : null}
-                <span>{formatDateTime(k.tid, { locale })}</span>
+                <span>{formatNar(k.tid, { sprak, stampel: true })}</span>
               </span>
               <span className="whitespace-pre-wrap text-etikett text-ink wrap-anywhere">{k.text}</span>
             </li>

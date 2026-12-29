@@ -60,7 +60,7 @@ describe("OpsHtmlVy: dokumentet i hela fönstret", () => {
     expect(ruta.className.split(/\s+/).filter((k) => k.startsWith("bg-"))).toEqual(["bg-papper"]);
     expect(screen.getByRole("heading", { name: "Årsrapport.html" })).toBeTruthy();
     expect(document.querySelector("[data-html-vy-av]")?.textContent).toBe("Uppladdat av Kim via Byggagent");
-    expect(document.querySelector("[data-html-vy-skydd]")?.textContent).toMatch(/avskilt från appen/);
+    expect(document.querySelector("[data-html-vy-skydd]")?.textContent).toBe("Det här är en fil, inte en sida i appen. Skriv aldrig in ditt lösenord här.");
     expect(document.querySelector("[data-html-vy-skydd]")?.textContent).toMatch(/lösenord/);
     expect(screen.getByRole("button", { name: "Spara som PDF" })).not.toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Stäng" }));

@@ -70,7 +70,7 @@ describe("med githubLasare", () => {
     const post = lank(urlFor("README.md"));
     const { container } = visa(post, async () => ({ lage: "last", text: "text", ...ANDRAD }));
     await waitFor(() => expect(container.querySelector("[data-github-andrad]")).not.toBeNull());
-    expect(container.querySelector("[data-github-andrad]")?.textContent).toMatch(/^Ändrad .*2026.* av Kim$/);
+    expect(container.querySelector("[data-github-andrad]")?.textContent).toMatch(/^Ändrad 3 nov( 2026)? 11:00 av Kim$/);
     const a = container.querySelector("[data-github-oppna]");
     expect(a?.getAttribute("href")).toBe(post.url);
     expect(a?.getAttribute("target")).toBe("_blank");
@@ -84,7 +84,7 @@ describe("med githubLasare", () => {
       </OpsSprakProvider>,
     );
     await waitFor(() => expect(container.querySelector("[data-github-andrad]")).not.toBeNull());
-    expect(container.querySelector("[data-github-andrad]")?.textContent).toMatch(/^Changed .* by Kim$/);
+    expect(container.querySelector("[data-github-andrad]")?.textContent).toMatch(/^Changed 3 Nov( 2026)? 11:00 by Kim$/);
     expect(container.querySelector("[data-github-oppna]")?.textContent).toContain("Open in GitHub");
   });
 

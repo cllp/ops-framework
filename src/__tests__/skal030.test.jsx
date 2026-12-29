@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within, act } from "@testing-library/react";
 import * as Ops from "../index.js";
 import { OpsAppShell } from "../components/OpsAppShell.jsx";
@@ -144,7 +144,7 @@ describe("A: fasta poster och moduler i Hub (#173)", () => {
     expect(within(botten).queryByRole("button", { name: "Skapa" })).toBeNull();
   });
 
-  // ⛔ ÄNDRAT I 0.83.0 (CP 2026-10-08 17:54: "Varje app/modul borde kunna expanderas med chevron"). Kortet med barn är en länk,
+  // ⛔ ÄNDRAT I 0.83.0 (CP 8 okt 17:54: "Varje app/modul borde kunna expanderas med chevron"). Kortet med barn är en länk,
   // och chevronen bredvid den är knappen. Provet hette "... ett med barn en utfällbar knapp" och läste kortet som knappens förälder.
   it("OpsHub: ett kort per modul, ett kort utan barn en länk och ett med barn en länk med en chevron bredvid, och det aktiva markerat (0.30.1, 0.83.0)", () => {
     render(<OpsHub moduler={moduler} activeHref="/inkomster" />);
@@ -301,6 +301,9 @@ describe("C: hover och rundning (#173)", () => {
 });
 
 describe("F: skapa händelse med typ och vem som skapade (#173)", () => {
+  // Klockan är ställd: årtalet och "i går" i en tid i ord beror på dagen (cllp/lifehub.app#1840), och ett prov med riktig klocka blir rött vid årsskiftet.
+  beforeEach(() => void vi.useFakeTimers({ now: Date.UTC(2026, 11, 29, 11, 0), toFake: ["Date"] }));
+  afterEach(() => void vi.useRealTimers());
   const kataloger = [{ id: "handelsetyper", kategorier: [{ id: "moete", namn: { sv: "Möte" }, ikon: "x", ordning: 0 }, { id: "frist", namn: { sv: "Frist" }, ikon: "x", ordning: 1 }] }];
   const Form = (/** @type {any} */ p) => (
     <div>
@@ -354,20 +357,20 @@ describe("F: skapa händelse med typ och vem som skapade (#173)", () => {
   // ⛔ 0.194.0: tidsstämpeln visas i svensk tid (`STANDARD_TIDSZON`), inte i maskinens. 07:12 UTC är 09:12 i svensk sommartid.
   const skapad = new Date(Date.UTC(2026, 8, 29, 7, 12)).toISOString();
 
-  it("OpsEventList: 'Skapad av Namn, 2026-09-29 09:12' när både skapadAv och skapad finns", () => {
+  it("OpsEventList: 'Skapad av Namn, 29 sep 09:12' när både skapadAv och skapad finns", () => {
     render(<OpsEventList events={[{ ...rad, skapadAv: { namn: "Claes Philip" }, skapad }]} />);
-    expect(screen.getByText("Skapad av Claes Philip, 2026-09-29 09:12")).toBeTruthy();
+    expect(screen.getByText("Skapad av Claes Philip, 29 sep 09:12")).toBeTruthy();
   });
 
   // ⛔ 0.194.0: tidsstämpeln har ingen månad i ord längre, så bara orden skiljer språken åt. Datumet är ISO på båda.
   it("språket styr orden", () => {
     render(<OpsEventList sprak="en" skapadAvEtikett="Created by" events={[{ ...rad, skapadAv: { namn: "Claes Philip" }, skapad }]} />);
-    expect(screen.getByText("Created by Claes Philip, 2026-09-29 09:12")).toBeTruthy();
+    expect(screen.getByText("Created by Claes Philip, 29 Sept 09:12")).toBeTruthy();
   });
 
   it("en människa och en agent går inte att förväxla: OpsProvenance skriver ut ordet", () => {
     render(<OpsEventList events={[{ ...rad, id: "a", skapadAv: { namn: "Agenten", typ: "agent" }, skapad }]} />);
-    const rad1 = screen.getByText("Skapad av Agenten, 2026-09-29 09:12");
+    const rad1 = screen.getByText("Skapad av Agenten, 29 sep 09:12");
     expect(rad1.className).toContain("bg-agent-bg");
   });
 

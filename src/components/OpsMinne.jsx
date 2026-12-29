@@ -8,7 +8,7 @@ import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsList, OpsListRow } from "./OpsList.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { OpsView } from "./OpsView.jsx";
-import { formatDateTime } from "../lib/format.js";
+import { formatNar } from "../lib/format.js";
 import { ordet } from "../lib/ord.js";
 
 /**
@@ -210,5 +210,5 @@ function kallanamn(slag, sprak) {
 function nar(ms, sprak) {
   if (!Number.isInteger(ms)) return ordet(ORD_OPSMINNE, "tidSaknas", sprak);
   // ⛔ Ramverkets tidsstämpel (0.194.0), inte `toLocaleString`, som gav sekunder och enhetens zon.
-  return formatDateTime(ms, { locale: sprak });
+  return formatNar(ms, { sprak, stampel: true });
 }

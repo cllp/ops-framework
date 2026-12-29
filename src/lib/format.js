@@ -189,8 +189,10 @@ function tidsstampelformat(tidszon) {
 }
 
 /**
- * Tidsstämpeln för något som HAR HÄNT: "2026-11-06 13:42". Ramverkets enda form för skapad, ändrad, uppladdad,
- * kommenterad och loggad, och den appen ska använda för samma sak.
+ * Tidsstämpeln för något som HAR HÄNT, exakt och i samma form på båda språken: "2026-11-06 13:42".
+ *
+ * ⛔ INTE PÅ EN RAD SOM EN MÄNNISKA LÄSER (cllp/lifehub.app#1840). Där skriver ramverket `formatNar` med `stampel`: "i går 13:42", "6 nov 13:42". Den här
+ * formen är för det exakta: `title` på en tid i ord, en export, en logg att jämföra mot.
  *
  * CP 2026-11-06: "Alla uppdateringar av projektinformation i modulen projekt behöver datum/tidsstämpel. Även dokument
  * finns bara datum på. Det räcker inte. Jag vill ha tidsstämpel på allt." Biblioteket visade "31 okt." på kortet och
@@ -291,14 +293,32 @@ const ORD_NAR = {
 /** @param {string} sprak */
 const lokalAv = (sprak) => (sprak === "en" ? "en-GB" : LANGUAGE);
 
+/** @type {Map<string, Intl.DateTimeFormat>} */
+const STAMPELDAG = new Map();
+
+/** Dag, kort månad och årtal i en bestämd zon. @param {string} locale @param {string} timeZone */
+function stampeldag(locale, timeZone) {
+  const nyckel = `${locale} ${timeZone}`;
+  let f = STAMPELDAG.get(nyckel);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, { timeZone, day: "numeric", month: "short", year: "numeric" });
+    STAMPELDAG.set(nyckel, f);
+  }
+  return f;
+}
+
 /**
  * När något hände, i en rad: "i dag 14:05", "i går 21:30", annars "8 nov 09:10" (cllp/lifehub.app#1840).
  *
  * ⛔ APPEN HADE FYRA EGNA KLOCKSLAG, med punkt på en skärm och kolon på nästa. Klockslaget är `formatTime`s, med kolon, på båda språken.
  * `utanIdag` skriver bara klockslaget för i dag ("03:17"), som raden bredvid en hämtaknapp. Kalenderdagar räknas på enhetens klocka.
  *
+ * ⛔ `stampel` ÄR FORMEN FÖR SKAPAD, ÄNDRAD, KOMMENTERAD OCH LOGGAD, på alla ramverkets rader. Den håller det CP bestämde om tidsstämplar 2026-11-06 ("Jag vill ha
+ * tidsstämpel på allt"): klockslaget står alltid med, i svensk tid (`tidszon`, förval `STANDARD_TIDSZON`) och inte enhetens, årtalet står när det inte är i år
+ * ("6 nov 2025 13:42"), och ett rent datum får inget klockslag ("6 nov"). Utan `stampel` är formen som förut.
+ *
  * @param {Date | number | string | { toMillis: () => number } | null | undefined} value
- * @param {{ sprak?: string, nu?: Date | number | string, utanIdag?: boolean }} [choice]
+ * @param {{ sprak?: string, nu?: Date | number | string, utanIdag?: boolean, stampel?: boolean, tidszon?: string }} [choice] `tidszon` gäller med `stampel`.
  * @returns {string}
  */
 export function formatNar(value, choice = {}) {
@@ -306,8 +326,23 @@ export function formatNar(value, choice = {}) {
   if (!d) return MISSING;
   const sprak = choice.sprak === "en" ? "en" : "sv";
   const nu = toDate(choice.nu ?? Date.now()) ?? new Date();
-  const dagar = Math.round((midnight(d) - midnight(nu)) / 86400000);
   const locale = lokalAv(sprak);
+  if (choice.stampel) {
+    const zon = choice.tidszon ?? STANDARD_TIDSZON;
+    const rent = typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const [datum, klocka] = formatDateTime(/** @type {any} */ (value), { tidszon: zon }).split(" ");
+    const idag = formatDateTime(nu, { tidszon: zon }).slice(0, 10);
+    const bort = Math.round((Date.parse(datum) - Date.parse(idag)) / 86400000);
+    let dag = bort === 0 ? ORD_NAR.idag[sprak] : ORD_NAR.igar[sprak];
+    if (bort !== 0 && bort !== -1) {
+      const delar = stampeldag(locale, rent ? "UTC" : zon).formatToParts(d);
+      const del = (/** @type {string} */ typ) => (delar.find((p) => p.type === typ)?.value ?? "").replace(/\.$/, "");
+      dag = `${del("day")} ${del("month")}${datum.slice(0, 4) === idag.slice(0, 4) ? "" : ` ${del("year")}`}`;
+    }
+    if (!klocka) return dag;
+    return bort === 0 && choice.utanIdag ? klocka : `${dag} ${klocka}`;
+  }
+  const dagar = Math.round((midnight(d) - midnight(nu)) / 86400000);
   if (dagar !== 0 && dagar !== -1) return formatDagOchKlockslag(d, { locale });
   const klocka = formatTime(d, { locale });
   if (dagar === 0) return choice.utanIdag ? klocka : `${ORD_NAR.idag[sprak]} ${klocka}`;

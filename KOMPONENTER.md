@@ -54,7 +54,7 @@ Det som står som "appen" nås genom kärnan (`karnan`) i ett verktyg, inte geno
 
 | Behov | Importrad | Gör inte så här |
 |---|---|---|
-| Lista | `import { OpsListrad, OpsListradLista } from "ops-framework";` (`OpsRadGester`, `OpsSvepRad`, `OpsRadPanel`) | En egen `<ul>` med egna rader. `OpsList` och `OpsListRow` är den äldre formen |
+| Lista | `import { OpsListrad, OpsListradLista } from "ops-framework";` (`OpsRadGester`, `OpsSvepRad`, `OpsRadPanel`) | En egen `<ul>` med egna rader, heller inte för ett belopp eller en knapp till höger: `varde` och `hoger`. `OpsList` och `OpsListRow` är den äldre formen |
 | Tomt läge | `import { OpsEmpty } from "ops-framework";` | En grå textrad |
 | Vänta | `import { OpsVantar } from "ops-framework";` (`OpsSpinner` bara i knappar och liknande) | Texten "Laddar" |
 | Fel | `import { OpsBanner } from "ops-framework";` | En röd textrad |
@@ -136,7 +136,7 @@ tillagg: [{ id: "bokning", plats: "installningar.sektion", etikett: { sv: "Bokni
 
 | Behov | Importrad | Gör inte så här |
 |---|---|---|
-| Dag och klockslag | `import { formatDate, formatDateTime, formatTime, formatNar, formatNarHandelse, formatOmDagar, formatRelativeDate, formatDagOchKlockslag } from "ops-framework";` | Egna `narText` och `klockslag`, eller `toLocaleTimeString` |
+| Dag och klockslag | `import { formatDate, formatDateTime, formatTime, formatNar, formatNarHandelse, formatOmDagar, formatRelativeDate, formatDagOchKlockslag } from "ops-framework";` | Egna `narText` och `klockslag`, eller `toLocaleTimeString`. `formatDateTime` ("2026-11-06 13:42") på en rad som en människa läser |
 | Belopp och tal | `import { formatCurrency, formatNumber, formatPercent } from "ops-framework";` (`decimals: "auto"` för ören) | |
 | Ord på två språk | `import { ordet, useOpsSprak, OpsSprakProvider } from "ops-framework";` | Text direkt i JSX |
 | Fasta ord | `import { FASTA_ORD, ordet } from "ops-framework";` | Skriva "Ta bort", "Spara", "Avbryt" eller "Tillbaka" en gång till |
@@ -145,6 +145,7 @@ tillagg: [{ id: "bokning", plats: "installningar.sektion", etikett: { sv: "Bokni
 ```js
 ordet(FASTA_ORD, "taBort", sprak); // "Ta bort" eller "Remove": laggTill, taBort, spara, klar, andra, avbryt, stang, tillbaka, kopierat
 formatNar(tid, { sprak }); // "i dag 14:05", "i går 21:30", "8 nov 09:10"
+formatNar(skapad, { sprak, stampel: true }); // skapad, ändrad, kommenterad: samma, i svensk tid och med årtalet när det inte är i år
 formatNarHandelse(handelse, { sprak }); // "Måndag 12 oktober, 18:00-21:00"
 ```
 

@@ -62,10 +62,11 @@ export const CHATTINFO_TEXTER = /** @type {Record<keyof typeof ORD_CHATTINFO, st
  * @param {() => void} props.onStang
  * @param {typeof CHATTINFO_TEXTER} props.texter
  * @param {{ dok?: unknown, alla?: ReadonlyArray<{ id?: string }> | null } | null} [props.agentStatus] Statusdokumenten, samma källa som chattens statusrad.
+ * @param {ReadonlySet<string> | ReadonlyArray<string> | null} [props.agentVantar] (cllp/lifehub.app#1863) De av `agentVackta` som fått meddelandet men inte hörts.
  * @param {ReadonlySet<string> | ReadonlyArray<string> | null} [props.agentVackta] Agenter som är väckta. Utelämnad: ingen svag punkt.
  * @param {string} [props.groupId]
  */
-export function OpsChattinfo({ medlemmar = [], bilagor = null, bilagorFler = false, bilagorFel = null, meddelanden = [], aldreFinns = false, namnFor, onStang, texter: t, agentStatus = null, agentVackta = null, groupId }) {
+export function OpsChattinfo({ medlemmar = [], bilagor = null, bilagorFler = false, bilagorFel = null, meddelanden = [], aldreFinns = false, namnFor, onStang, texter: t, agentStatus = null, agentVackta = null, agentVantar = null, groupId }) {
   const [flik, setFlik] = useState("medlemmar");
   const personer = medlemmar ?? [];
   const filer = bilagor ?? [];
@@ -118,6 +119,7 @@ export function OpsChattinfo({ medlemmar = [], bilagor = null, bilagorFler = fal
                         namn={namnFor(p.userId)}
                         dok={statusDokForAgent(p.userId, { dok: agentStatus?.dok, alla: agentStatus?.alla, groupId })}
                         vackt={agentenArVackt(agentVackta, p.userId)}
+                        vantar={agentenArVackt(agentVantar, p.userId)}
                       />
                     </span>
                   ) : (

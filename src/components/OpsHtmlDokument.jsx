@@ -24,7 +24,8 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * Därför är rutan en `iframe` med `sandbox="allow-scripts allow-modals"` och inget annat (`HTML_SANDBOX`): utan `allow-same-origin` får den ett eget, anonymt ursprung och når varken appens inloggning, lagring eller fönster.
  * Innehållet ges som `srcdoc` ur texten som redan hämtats, aldrig som en adress. Hela resonemanget står i `lib/htmldokument.js`.
  *
- * ⛔ RUTAN ÄR MÄRKT med filens namn och vem som laddade upp den, och med en rad som säger att innehållet kommer från filen och inte från appen. Det är skyddet mot ett ritat inloggningsformulär som ser ut som appens eget.
+ * ⛔ RUTAN ÄR MÄRKT med filens namn och vem som laddade upp den, och med att man aldrig skriver sitt lösenord där. Det är skyddet mot ett ritat inloggningsformulär som ser ut som appens eget, och det står kvar synligt.
+ * Raden är en kort rad på vanlig svenska (cllp/lifehub.app#1840). Förut började den med "HTML-dokument" och hur rutan är byggd, vilket inte säger läsaren något.
  *
  * ⛔ SPARA SOM PDF ÄR WEBBLÄSARENS UTSKRIFT. Knappen skickar ett meddelande till rutan, vars skript (först i `srcdoc`) anropar `window.print()` bara för ett meddelande från fönstret som ritar rutan. PDF väljs i utskriftsrutan.
  * Hypotes, inte mätt på en iPhone: iOS Safari kan skriva ut hela sidan i stället för rutan.
@@ -232,10 +233,10 @@ export function useHamtatHtml(hamta, sokvag) {
   return lage;
 }
 
-/** Meningen som säger var dokumentet kommer ifrån. En sanning: märkningen i detaljen och raden i helfönstervyn bygger på samma ord. */
+/** ⛔ SKYDDET, och det tas aldrig bort ur någon av vyerna. En sanning: märkningen i detaljen och raden i helfönstervyn bygger på samma ord. */
 const SKYDD = {
-  sv: "Innehållet kommer från filen och körs i den här rutan, avskilt från appen. Skriv aldrig in ditt lösenord här.",
-  en: "The content comes from the file and runs in this box, separate from the app. Never enter your password here.",
+  sv: "Skriv aldrig in ditt lösenord här.",
+  en: "Never enter your password here.",
 };
 
 /** @type {import("../lib/ord.js").Ordbok} */
@@ -245,14 +246,15 @@ export const ORD_HTMLDOKUMENT = {
   etikett: { sv: "HTML-dokument: {namn}", en: "HTML document: {namn}" },
   vyEtikett: { sv: "HTML-dokument i helt fönster: {namn}", en: "HTML document, full window: {namn}" },
   markningMed: {
-    sv: `HTML-dokument: {namn}. Uppladdat av {vem}. ${SKYDD.sv}`,
-    en: `HTML document: {namn}. Uploaded by {vem}. ${SKYDD.en}`,
+    sv: `Du läser filen {namn} från {vem}. ${SKYDD.sv}`,
+    en: `You are viewing the file {namn} from {vem}. ${SKYDD.en}`,
   },
   markningUtan: {
-    sv: `HTML-dokument: {namn}. ${SKYDD.sv}`,
-    en: `HTML document: {namn}. ${SKYDD.en}`,
+    sv: `Du läser filen {namn}. ${SKYDD.sv}`,
+    en: `You are viewing the file {namn}. ${SKYDD.en}`,
   },
-  skydd: SKYDD,
+  // I helfönstervyn står filens namn redan i rubriken ovanför.
+  vySkydd: { sv: `Det här är en fil, inte en sida i appen. ${SKYDD.sv}`, en: `This is a file, not a page in the app. ${SKYDD.en}` },
   uppladdatAv: { sv: "Uppladdat av {vem}", en: "Uploaded by {vem}" },
   stang: { sv: "Stäng", en: "Close" },
   pdf: { sv: "Spara som PDF", en: "Save as PDF" },

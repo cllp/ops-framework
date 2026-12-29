@@ -65,6 +65,8 @@ function Metarad({ delar }) {
  *      skärmläsaren (`akut`).
  *   4. META-RADEN i grått under titeln: "27 dagar sen · Uppgift · Agent · #635". Hur sent något är står i rött I raden (`fara`), aldrig som en etikett.
  *   5. TILL HÖGER: en tid, högst EN etikett (Ny, Klar, Stängd) och pilen som visar att raden fälls ut. Två etiketter är ett klistermärkesalbum igen.
+ *      Ett kort värde (`varde`, ett belopp) och en liten knapp eller ⋮ (`hoger`) står före pilen (cllp/lifehub.app#1840). Formen är den ramverkets rader med
+ *      belopp redan har (`OpsBreakdown`, `OpsToggleRow`: `value` och `trailing`). ⛔ Namnet kortas före värdet: ett kapat belopp är ett annat belopp.
  *
  * ══ ⛔ UTFÄLLD PÅ PLATS ═══════════════════════════════════════════════════════════════════════════════════════════════
  *
@@ -80,8 +82,9 @@ function Metarad({ delar }) {
  * @typedef {{ id: string, innehall: import("react").ReactNode, fara?: boolean, fast?: boolean }} Metadel
  *   `fast`: delen kortas aldrig (en länk som måste gå att se och trycka på), texten före kortas i stället. En fast del per rad, den första.
  *   En del av meta-raden. `fara`: delen står i rött (hur sent något är). ⛔ Färgen bär inte betydelsen ensam: skicka ordet för skärmläsaren i `innehall`.
- * @typedef {{ id: string, etikett: string, onClick?: (event: any) => void | Promise<unknown>, href?: string, nyFlik?: boolean, pagarEtikett?: string }} Listradsknapp
- *   En knapp för nästa steg. Ger `onClick` ett löfte väntar knappen synligt (`OpsButton`).
+ * @typedef {{ id: string, etikett: string, ariaLabel?: string, onClick?: (event: any) => void | Promise<unknown>, href?: string, nyFlik?: boolean, pagarEtikett?: string }} Listradsknapp
+ *   En knapp för nästa steg. Ger `onClick` ett löfte väntar knappen synligt (`OpsButton`). `ariaLabel` (cllp/lifehub.app#1840) säger vilken rad knappen
+ *   gäller för den som lyssnar ("Bekräfta Netflix"). Börja med ordet som syns, så att den som styr med rösten kan säga det.
  *
  * @param {object} props
  * @param {import("react").ReactNode} props.titel Titeln, ofta en länk eller knapp vars `::after` täcker raden.
@@ -98,6 +101,11 @@ function Metarad({ delar }) {
  * @param {ReadonlyArray<Metadel>} [props.meta]
  * @param {string} [props.tid] Klockslaget till höger ("09.00").
  * @param {string} [props.etikett] Högst en etikett till höger ("Ny", "Klar", "Stängd").
+ * @param {import("react").ReactNode} [props.varde] (cllp/lifehub.app#1840) Ett kort värde till höger ("249 kr"), med siffror i samma bredd. Kortas och bryts aldrig: namnet
+ *   och meta-raden kortas i stället. Värdet tar inget eget tryck, ett tryck på det är ett tryck på raden. Med ett värde hör tiden hemma i `meta`: tid, etikett
+ *   och belopp på samma rad lämnar två bokstäver av namnet på en liten telefon.
+ * @param {import("react").ReactNode} [props.hoger] (cllp/lifehub.app#1840) En liten knapp (`OpsButton size="sm"`) eller `OpsAtgardsblad baraKnapp`, efter värdet och före pilen.
+ *   Ett tryck på den, eller i menyn den öppnar, fäller inte ut raden och startar inget långtryck (`RadGester`). Knappen säger själv vilken rad den gäller (`ariaLabel`, `namn`).
  * @param {boolean} [props.sedd] Redan sedd: titeln står i normal vikt.
  * @param {import("react").ReactNode} [props.utfallning] Den korta texten i den utfällda raden.
  * @param {import("react").ReactNode} [props.bilagor] Bilagorna i den utfällda raden.
@@ -130,6 +138,8 @@ function OpsListradRitad({
   meta = [],
   tid,
   etikett,
+  varde,
+  hoger,
   sedd = false,
   utfallning,
   bilagor,
@@ -166,6 +176,7 @@ function OpsListradRitad({
   const idBas = useId();
   const panelId = `${idBas}-utfallning`;
   const harUtfallning = Boolean(utfallning || bilagor || knappar.length > 0 || efterUtfallning);
+  const harVarde = varde !== undefined && varde !== null && varde !== "" && typeof varde !== "boolean";
   const synligMeta = meta.filter((m) => m && m.innehall !== null && m.innehall !== undefined && m.innehall !== "");
   const vaxla = () => {
     const nasta = !oppen;
@@ -181,6 +192,8 @@ function OpsListradRitad({
    */
   const tryckPaRaden = (e) => {
     const mal = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
+    // ⛔ MENYN BAKOM ⋮ LIGGER I EN PORTAL, men React bubblar dess tryck hit genom trädet: ett tryck utanför radens egna element är inget tryck på raden.
+    if (mal && (!e.currentTarget.contains(mal) || mal.closest("[data-listrad-hoger]"))) return;
     if (mal && mal.closest("a, button, input, select, textarea, label, summary, [role='button'], [role='link']")) return;
     vaxla();
   };
@@ -214,7 +227,7 @@ function OpsListradRitad({
               klippte "Till gruppen" till "Till grup" utan ellips när en del efter den fanns). */}
           {synligMeta.length > 0 ? <Metarad delar={synligMeta} /> : null}
         </div>
-        {tid || etikett || harUtfallning ? (
+        {tid || etikett || harVarde || hoger || harUtfallning ? (
           // ⛔ Tiden och etiketten tar inga tryck (`pointer-events-none`): ett tryck på dem är ett tryck på raden och öppnar den. Bara pilen är en egen kontroll.
           <div className="pointer-events-none relative z-10 flex shrink-0 items-center gap-2.5 text-ink-muted">
             {tid ? <span data-listrad-tid="" className="text-meta tabular-nums">{tid}</span> : null}
@@ -222,6 +235,11 @@ function OpsListradRitad({
               // ⛔ EN TYST ETIKETT: en tunn ring och dämpad text, som skissen. En fylld etikett tävlar med titeln, och i ljust läge syntes den knappt.
               <span data-listrad-etikett="" className="rounded-full px-2 py-0.5 text-liten whitespace-nowrap text-ink-secondary ring-1 ring-line ring-inset">
                 {etikett}
+              </span>
+            ) : null}
+            {harVarde ? (
+              <span data-listrad-varde="" className="text-right text-etikett whitespace-nowrap text-ink-secondary tabular-nums">
+                {varde}
               </span>
             ) : null}
             {harUtfallning && oppen && oppna ? (
@@ -238,6 +256,12 @@ function OpsListradRitad({
               >
                 <IKON_FOR.oppna size={16} aria-hidden="true" />
               </button>
+            ) : null}
+            {hoger ? (
+              // Kant i kant med pilen, eller vid radens kant när ⋮ står sist: båda har sin luft inuti sin tryckyta på 44 px.
+              <span data-listrad-hoger="" className={cx("pointer-events-auto -my-2.5 flex shrink-0 items-center", "has-data-ops-atgard-knapp:-ml-2.5", harUtfallning ? "-mr-2.5" : "has-data-ops-atgard-knapp:-mr-2.5")}>
+                {hoger}
+              </span>
             ) : null}
             {harUtfallning ? (
               <button
@@ -282,7 +306,7 @@ function OpsListradRitad({
           {knappar.length > 0 ? (
             <div role="group" aria-label={knapparEtikett} data-listrad-knappar="" className="flex flex-wrap gap-2">
               {knappar.map((k, i) => (
-                <OpsButton key={k.id} variant={i === 0 ? "primary" : "secondary"} size="sm" href={k.href} newTab={k.nyFlik === true} busyLabel={k.pagarEtikett} onClick={k.onClick}>
+                <OpsButton key={k.id} variant={i === 0 ? "primary" : "secondary"} size="sm" href={k.href} newTab={k.nyFlik === true} busyLabel={k.pagarEtikett} ariaLabel={k.ariaLabel} onClick={k.onClick}>
                   {k.etikett}
                 </OpsButton>
               ))}

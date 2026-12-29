@@ -1,5 +1,5 @@
 import { cx } from "../lib/cx.js";
-import { formatDateTime } from "../lib/format.js";
+import { formatNar } from "../lib/format.js";
 import { laesSkapare, skaparensNamn } from "../lib/skapare.js";
 import { OpsProvenance } from "./OpsProvenance.jsx";
 
@@ -70,7 +70,7 @@ export function Ursprungsrad({ skapadAv, skapad, ursprung, skapadAvEtikett, iMod
   // ⛔ NAMNET GÅR GENOM `skaparensNamn` (0.135.0, lifehub.app#409): en rad som en personlig API-nyckel skrev ritas "Miranda via Byggagent".
   const skapare = skapadAv && skapad ? laesSkapare(skapadAv) : null;
   const skapareNamn = skapare ? skaparensNamn(skapadAv, sprak) : "";
-  const vem = skapareNamn ? `${skapadAvEtikett} ${skapareNamn}, ${formatDateTime(/** @type {string} */ (skapad), { locale: sprak })}` : null;
+  const vem = skapareNamn ? `${skapadAvEtikett} ${skapareNamn}, ${formatNar(/** @type {string} */ (skapad), { sprak, stampel: true })}` : null;
   if (!vem && !u) return null;
 
   const modul = u ? (

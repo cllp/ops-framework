@@ -2,7 +2,7 @@ import { usePersonligHuvudmeny } from "./OpsHuvudmeny.jsx";
 import { useEffect, useId, useRef, useState } from "react";
 import { arInstallningslage, medInstallningslage, sattModul, utanInstallningslage } from "../lib/apparark.js";
 import { cx } from "../lib/cx.js";
-import { formatDateTime } from "../lib/format.js";
+import { formatNar } from "../lib/format.js";
 import { lasKopplingslage } from "../lib/kopplingar.js";
 import { hjalpAdress } from "../lib/modilhjalp.js";
 import { HUVUDMENY_MAX, huvudmenyInom, installningsVarden, ORD_HUVUDMENY_FULL, ORD_VISA_I_HUVUDMENYN, sattHuvudmeny } from "../lib/modulinstallningar.js";
@@ -415,7 +415,7 @@ export function InstallningsInnehall({ modul, ram, sprak }) {
                   )}
                 </div>
                 <p className="m-0 text-etikett text-ink">
-                  {t("senasteSynk")}: {lage.senasteSynk == null ? t("ingenSynk") : formatDateTime(lage.senasteSynk, { locale: sprak === "en" ? "en" : "sv" })}
+                  {t("senasteSynk")}: {lage.senasteSynk == null ? t("ingenSynk") : formatNar(lage.senasteSynk, { sprak, stampel: true })}
                 </p>
                 {lage.fel ? <OpsBanner tone="danger" title={lage.fel} /> : null}
                 {ram.kopplingar?.kontroll && Object.prototype.hasOwnProperty.call(ram.kopplingar.kontroll, k.id) ? (

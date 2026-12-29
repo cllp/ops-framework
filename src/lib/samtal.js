@@ -999,9 +999,10 @@ export const AGENTSTATUS_ID = "agent";
 
 /**
  * Serverns skäl när en väckning inte gick (cllp/lifehub.app#1543). En fast mängd: dokumentet bär aldrig fri text och aldrig något hemligt.
- * Utfallet står i `<samtal>/{sid}/<vackutfall>/{agentens uid}` (och under en tråd), `{ utfall: "vackt" | "ej", orsak?, mid, tid }`.
+ * Utfallet står i `<samtal>/{sid}/<vackutfall>/{agentens uid}` (och under en tråd), `{ utfall: "vackt" | "ej", orsak?, vantar?, mid, tid }`.
+ * (cllp/lifehub.app#1863) `vantar: true` på `vackt`: väckningen är framme men agenten har inte hörts. Hörs den aldrig blir utfallet `ej` med `inte-borjat`.
  */
-export const VACKUTFALL_ORSAKER = /** @type {const} */ (["pausad", "andra", "tak", "upptagen", "ingen-vackning", "far-inte-skriva", "fel"]);
+export const VACKUTFALL_ORSAKER = /** @type {const} */ (["pausad", "andra", "tak", "upptagen", "ingen-vackning", "far-inte-skriva", "inte-borjat", "fel"]);
 
 /** Agentens lägen, i den ordning de kommer. */
 export const AGENTLAGEN = /** @type {const} */ (["tanker", "skriver"]);

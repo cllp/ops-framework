@@ -1,0 +1,7 @@
+- `OpsListrad`: `varde` är ett kort värde till höger, till exempel ett belopp, med siffror i samma bredd. Namnet kortas före värdet, värdet aldrig (cllp/lifehub.app#1840).
+- `OpsListrad`: `hoger` är en liten knapp eller ett `OpsAtgardsblad` före pilen. Ett tryck på den fäller inte ut raden. Utan `varde` och `hoger` ritas raden som förut (cllp/lifehub.app#1840).
+- `OpsListrad`: en knapp i `knappar` tar `ariaLabel`, så att skärmläsaren hör vilken rad den gäller (cllp/lifehub.app#1840).
+- Meddelandelistan säger "I går" och "För 3 månader sedan", som inne i samtalet, i stället för "2026-09-30 11:02". I dag är det klockslaget som förut (cllp/lifehub.app#1840).
+- Biblioteket, kommentarer, vem som skapade något, aktivitet, minnen, hämtade dokument och logg: tiden står som "i går 13:42" och "6 nov 13:42", med årtalet när det inte är i år. Klockslaget står kvar, i svensk tid (cllp/lifehub.app#1840).
+- `formatNar`: `stampel` ger den formen, och `tidszon` byter zon. Utan `stampel` är den som förut. `formatDateTime` är oförändrad (cllp/lifehub.app#1840).
+- Raden ovanför ett öppnat HTML-dokument är kort: "Du läser filen karta.html från Kim. Skriv aldrig in ditt lösenord här." Avskärmningen är oförändrad (cllp/lifehub.app#1840).

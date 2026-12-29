@@ -1,0 +1,3 @@
+- Chatten säger "Agenten har fått meddelandet" när väckningen är framme men agenten inte har hörts (`vantar: true` på utfallet), i stället för "Agenten vaknar". Utan `vantar` är allt som förut (cllp/lifehub.app#1863).
+- `VACKUTFALL_ORSAKER`: `inte-borjat`, som chatten skriver som "Agenten har inte börjat" (`agentEjInteBorjat`) (cllp/lifehub.app#1863).
+- `OpsAgentVaken` och `OpsChattinfo`: `vantar` respektive `agentVantar` ger samma ord vid vakenpunkten (cllp/lifehub.app#1863).

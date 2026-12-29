@@ -4,13 +4,17 @@
 // Provet mäter formen exakt ("2026-11-06 13:42"), inte att den "innehåller 2026": det gamla provet för `formatDateTime` var grönt
 // för varje form med årtalet i, också den som visade fel klockslag. Alla tider skrivs med `Date.UTC` så att provet säger samma sak
 // oavsett vilken zon maskinen kör i (CI kör `TZ=UTC`, en Mac i Stockholm gör det inte).
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 import { OpsBibliotek } from "../components/OpsBibliotek.jsx";
 import { OpsKatalogInstallning } from "../components/OpsKatalogInstallning.jsx";
 import { byggPost } from "../lib/bibliotek.js";
 import { formatDateTime, MISSING, STANDARD_TIDSZON } from "../lib/format.js";
 import { STANDARD_TIDSZON as KALENDERNS_TIDSZON } from "../lib/kalendrar.js";
+
+// Klockan är ställd: årtalet och "i går" i en tid i ord beror på dagen (cllp/lifehub.app#1840), och ett prov med riktig klocka blir rött vid årsskiftet.
+beforeEach(() => void vi.useFakeTimers({ now: Date.UTC(2026, 11, 29, 11, 0), toFake: ["Date"] }));
+afterEach(() => void vi.useRealTimers());
 
 describe("formatDateTime: ramverkets enda tidsstämpel", () => {
   it("ÅÅÅÅ-MM-DD och klockslaget i svensk tid, vintertid och sommartid", () => {
@@ -71,19 +75,19 @@ describe("Biblioteket visar tidsstämpeln", () => {
     render(<OpsBibliotek poster={[post(andrad)]} jag={{ uid: "uid-kim", roll: "admin" }} onOppna={() => {}} onStang={() => {}} onSpara={() => {}} hubHref="/" />);
     const rad = document.querySelector("[data-bibliotek-kort] [data-bibliotek-metarad]");
     expect(rad).not.toBeNull();
-    expect(rad?.textContent).toContain("2026-11-07 09:10");
+    expect(rad?.textContent).toContain("7 nov 09:10");
   });
 
   it("detaljen: vem och när den skrevs, och när den ändrades", () => {
     const p = post(andrad);
     render(<OpsBibliotek poster={[p]} vald={p} jag={{ uid: "uid-kim", roll: "admin" }} onOppna={() => {}} onStang={() => {}} onSkapa={() => {}} onSpara={() => {}} hubHref="/" />);
-    expect(document.querySelector("[data-bibliotek-meta]")?.textContent).toBe("Skriven av Kim, 2026-11-06 13:42. Ändrad 2026-11-07 09:10.");
+    expect(document.querySelector("[data-bibliotek-meta]")?.textContent).toBe("Skriven av Kim, 6 nov 13:42. Ändrad 7 nov 09:10.");
   });
 
   it("detaljen säger inte Ändrad när posten aldrig ändrats", () => {
     const p = post(skapad);
     render(<OpsBibliotek poster={[p]} vald={p} jag={{ uid: "uid-kim", roll: "admin" }} onOppna={() => {}} onStang={() => {}} onSkapa={() => {}} onSpara={() => {}} hubHref="/" />);
-    expect(document.querySelector("[data-bibliotek-meta]")?.textContent).toBe("Skriven av Kim, 2026-11-06 13:42.");
+    expect(document.querySelector("[data-bibliotek-meta]")?.textContent).toBe("Skriven av Kim, 6 nov 13:42.");
   });
 });
 
@@ -100,6 +104,6 @@ describe("Kategoriloggen visar svensk tid och inte UTC", () => {
       />,
     );
     const rad = [...document.querySelectorAll("li")].find((li) => li.textContent?.includes("Hög") && /\d{2}:\d{2}/.test(li.textContent ?? ""));
-    expect(rad?.textContent).toContain("2026-10-06 22:00");
+    expect(rad?.textContent).toContain("6 okt 22:00");
   });
 });

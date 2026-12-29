@@ -111,7 +111,7 @@ function Dokumentvy({ hamta, sokvag, namn, skapadAv, onStang, stangEtikett }) {
             </OpsButton>
           ) : null}
         </div>
-        <p data-html-vy-skydd="" className="m-0 basis-full text-meta text-ink-muted">{o("skydd")}</p>
+        <p data-html-vy-skydd="" className="m-0 basis-full text-meta text-ink-muted">{o("vySkydd")}</p>
       </header>
       {lage.lage === "hamtar" ? (
         <div data-html-vy-lage="hamtar" className="m-0 px-4 py-4 text-etikett text-ink-muted"><OpsVantar text={o("hamtar")} /></div>

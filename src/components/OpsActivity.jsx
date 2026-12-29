@@ -3,7 +3,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import * as Popover from "@radix-ui/react-popover";
 import { cx } from "../lib/cx.js";
 import { activityId, activityWindow, groupByDay, unread, unreadRows } from "../lib/aktivitet.js";
-import { formatDateTime, formatRelativeDate, formatTime } from "../lib/format.js";
+import { formatDateTime, formatNar, formatRelativeDate, formatTime } from "../lib/format.js";
 import { text, lokalFor } from "../lib/sprak.js";
 import { radBehallare, radKlass } from "../lib/radKlass.js";
 import { slagKant } from "../lib/slag.js";
@@ -284,7 +284,7 @@ export function OpsActivityDetail({ handelse, slagord, marke, nu, sprak: sprakPr
   const trasig = h.resultat === "fel";
 
   const fakta = [
-    [o.nar, formatDateTime(h.nar, { locale: lokalFor(sprak) })],
+    [o.nar, formatNar(h.nar, { sprak, stampel: true, ...(nu ? { nu } : {}) })],
     [o.sedanDess, formatRelativeDate(h.nar, { locale: lokalFor(sprak), ...(nu ? { now: nu } : {}) })],
     [o.slag, [slagord || h.slag || "", marke || ""].filter(Boolean).join(", ")],
     [o.jobb, h.kalla || ""],

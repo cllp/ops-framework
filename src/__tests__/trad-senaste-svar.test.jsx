@@ -6,7 +6,7 @@ import { OpsGastGrupp } from "../components/OpsGastGrupp.jsx";
 import { createMemorySource } from "../data/adapters.js";
 import { createFirestoreSource } from "../data/firestore.js";
 import { createSamtalskalla } from "../data/samtalskalla.js";
-import { formatDateTime, formatTime } from "../lib/format.js";
+import { formatRelativeDate, formatTime } from "../lib/format.js";
 import { GASTGRUPPATGARDER } from "../lib/gast.js";
 import { synligText } from "../lib/samtal.js";
 
@@ -34,8 +34,8 @@ const MEDLEMMAR = [
   { userId: "ops", namn: "Ops-agenten", typ: "agent", status: "aktiv" },
 ];
 
-/** Tiden som märket och inkorgen skriver den: klockslaget i dag, annars datum och tid. @param {number} tid */
-const sagdTid = (tid) => (new Date(tid).toDateString() === new Date().toDateString() ? formatTime(tid, { locale: "sv-SE" }) : formatDateTime(tid, { locale: "sv-SE" }));
+/** Tiden som märket och inkorgen skriver den: klockslaget i dag, annars i ord. @param {number} tid */
+const sagdTid = (tid) => (new Date(tid).toDateString() === new Date().toDateString() ? formatTime(tid, { locale: "sv-SE" }) : formatRelativeDate(tid, { locale: "sv-SE" }));
 
 /** @param {{ kalla?: any }} [val] */
 async function underlag(val = {}) {

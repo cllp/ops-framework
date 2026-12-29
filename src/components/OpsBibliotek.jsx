@@ -46,7 +46,7 @@ import { OpsTaggFilter, OpsTaggRad, menyPilar } from "./OpsTaggar.jsx";
 export { menyPilar, OpsTaggFilter as TaggFilter };
 import { formateraTid } from "../lib/ljudspelare.js";
 import { spelaBegard, utanSpela } from "../lib/spelalank.js";
-import { formatDateTime } from "../lib/format.js";
+import { formatNar } from "../lib/format.js";
 import { lankKalla, lankKallnamn, lankRubrik } from "../lib/lankkalla.js";
 import { ORD_LISTRAD, listorAttLaggaI } from "../lib/biblioteklista.js";
 import { UTSKRIFT_VANTETID_MS, uppskattadUtskriftstid, utskriftLage, utskriftPagatText } from "../lib/utskrift.js";
@@ -2827,19 +2827,19 @@ function kortMeta(post, sprak = "sv") {
   }
   const ms = post.durationMs;
   if (arLjudpost(post) && Number.isInteger(ms) && /** @type {number} */ (ms) > 0) delar.push(formateraTid(/** @type {number} */ (ms) / 1000));
-  const datum = kortTidpunkt(arLjudpost(post) ? post.skapad : post.andrad ?? post.skapad);
+  const datum = kortTidpunkt(arLjudpost(post) ? post.skapad : post.andrad ?? post.skapad, sprak);
   if (datum) delar.push(datum);
   return delar;
 }
 
 /**
- * Tidsstämpeln på kortet: "2026-11-06 13:42" (0.194.0, `formatDateTime`). Tom sträng när tiden inte är ett heltal: då är den oställd, inte "noll".
+ * Tidsstämpeln på kortet: "i går 13:42", "6 nov 13:42" (`formatNar` med `stampel`, cllp/lifehub.app#1840). Tom sträng när tiden inte är ett heltal: då är den oställd, inte "noll".
  *
  * ⛔ FÖRUT "31 okt." (0.165.0), utan klockslag fast posten bär millisekunden. CP 2026-11-06: "Även dokument finns bara datum på. Det räcker inte."
- * @param {unknown} ms
+ * @param {unknown} ms @param {string} [sprak]
  */
-export function kortTidpunkt(ms) {
-  return Number.isInteger(ms) ? formatDateTime(/** @type {number} */ (ms)) : "";
+export function kortTidpunkt(ms, sprak = "sv") {
+  return Number.isInteger(ms) ? formatNar(/** @type {number} */ (ms), { sprak, stampel: true }) : "";
 }
 
 /**
@@ -4346,11 +4346,11 @@ function Detalj({ post, skapar, startLage, onStang, onSpara, aktuellPost, onLadd
  */
 function detaljMeta(post, skaparNamn, sprak) {
   const o = (/** @type {keyof typeof ORD_BIBLIOTEKLISTA} */ k) => ordet(ORD_BIBLIOTEKLISTA, k, sprak);
-  const skapad = kortTidpunkt(post.skapad);
+  const skapad = kortTidpunkt(post.skapad, sprak);
   const vem = skaparNamn
     ? (skapad ? o("skrivenAvNar").replace("{tid}", skapad) : o("skrivenAv")).replace("{namn}", skaparNamn)
     : skapad ? `${o("skapadNar").replace("{tid}", skapad)} ${o("utanNamn")}` : o("utanNamn");
-  const andrad = Number.isInteger(post.andrad) && Number.isInteger(post.skapad) && /** @type {number} */ (post.andrad) > /** @type {number} */ (post.skapad) ? kortTidpunkt(post.andrad) : "";
+  const andrad = Number.isInteger(post.andrad) && Number.isInteger(post.skapad) && /** @type {number} */ (post.andrad) > /** @type {number} */ (post.skapad) ? kortTidpunkt(post.andrad, sprak) : "";
   return andrad && andrad !== skapad ? `${vem} ${o("andradNar").replace("{tid}", andrad)}` : vem;
 }
 

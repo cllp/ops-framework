@@ -8,7 +8,7 @@ import { useOpsSprak } from "./OpsSprak.jsx";
 import { arHtmlMime, filInmatningsfel, mimeForFil, normaliseraMime } from "../lib/bibliotek.js";
 import { ordet } from "../lib/ord.js";
 import { skaparensNamn } from "../lib/skapare.js";
-import { formatDateTime } from "../lib/format.js";
+import { formatNar } from "../lib/format.js";
 import { OpsVantar } from "./OpsVantar.jsx";
 
 /**
@@ -349,17 +349,17 @@ export function arKonflikt(e) {
 }
 
 /**
- * Versionens tid, i ramverkets enda form för en tidsstämpel (0.194.0, `formatDateTime`): "2026-11-06 13:42". Förut "6 nov. 2026 13:42" med en egen `Intl`.
- * @param {number} ms
+ * Versionens tid, i ramverkets form för något som hänt (`formatNar` med `stampel`): "i går 13:42", "6 nov 13:42".
+ * @param {number} ms @param {string} sprak
  */
-function versionstid(ms) {
-  return Number.isFinite(ms) ? formatDateTime(ms) : "";
+function versionstid(ms, sprak) {
+  return Number.isFinite(ms) ? formatNar(ms, { sprak, stampel: true }) : "";
 }
 
 /** @param {Versionsrad} r @param {string} sprak @param {(k: keyof typeof ORD_HTMLVERSIONER, v?: Record<string, string | number>) => string} o */
 function versionsrad(r, sprak, o) {
   const vem = r.av ? skaparensNamn(r.av, sprak) : "";
-  const tid = r.tid === null ? "" : versionstid(r.tid);
+  const tid = r.tid === null ? "" : versionstid(r.tid, sprak);
   if (vem && tid) return o("avTid", { vem, tid });
   return vem || tid || o("okand");
 }

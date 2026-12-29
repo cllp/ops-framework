@@ -20,8 +20,9 @@ import { cx } from "../lib/cx.js";
  */
 export function RadGester({ namn, poster, bockaAv, bockaAvEtikett, children }) {
   if (bockaAv && !bockaAvEtikett) throw new Error(`RadGester: svepet på raden "${namn}" saknar sitt ord (bockaAvEtikett). Ett svep utan ord är en gest ingen kan läsa upp.`);
-  // Ett tryck på en rads egen öppna-knapp (`OpsListrad`, `oppna`) är inget tryck på raden (cllp/lifehub.app#1489).
-  const radMeny = useRadMeny({ namn, poster, hoppaOver: (mal) => mal instanceof Element && Boolean(mal.closest("[data-listrad-oppna]")) });
+  // Ett tryck på en rads egen öppna-knapp (`OpsListrad`, `oppna`) är inget tryck på raden (cllp/lifehub.app#1489), och inte på knappen till höger
+  // (`hoger`) eller i menyn den öppnar, som ligger i en portal utanför raden (#1840).
+  const radMeny = useRadMeny({ namn, poster, hoppaOver: (mal) => mal instanceof Element && (Boolean(mal.closest("[data-listrad-oppna], [data-listrad-hoger]")) || !mal.closest("[data-ops-radgester]")) });
   const inre = (
     <div data-ops-radgester="" className={cx(radMeny.klass)} {...radMeny.props}>
       {children}

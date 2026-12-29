@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FILMIME, filInmatningsfel, filadressFel } from "../lib/bibliotek.js";
 import { bilagaSomFil, ledigtNamn } from "../lib/bilagefil.js";
 import { blobBytes } from "../lib/blobbytes.js";
-import { formatDateTime } from "../lib/format.js";
+import { formatNar } from "../lib/format.js";
 import { tolkaEml } from "../lib/mejlfil.js";
 import { ordet } from "../lib/ord.js";
 import { OpsButton } from "./OpsButton.jsx";
@@ -66,7 +66,7 @@ export function MejlfilForhandsvisning({ hamta, sokvag, namn, sparaFil, befintli
     [o("fran"), mejl.fran],
     [o("till"), mejl.till],
     [o("kopia"), mejl.kopia],
-    [o("datum"), mejl.datum ? formatDateTime(mejl.datum) : ""],
+    [o("datum"), mejl.datum ? formatNar(mejl.datum, { sprak, stampel: true }) : ""],
     [o("amne"), mejl.amne],
   ].filter(([, v]) => v);
   return (

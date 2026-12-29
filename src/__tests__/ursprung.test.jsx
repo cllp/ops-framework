@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { defineModule } from "../lib/modul.js";
 import { byggKategori } from "../lib/katalog.js";
@@ -38,6 +38,10 @@ const ekonomi = () =>
 const BAS = [byggKategori({ id: "mote", namn: { sv: "Möte" }, farg: 1, ikon: "inbox", ordning: 0, groupId: "cps-ab" }, { faser: false, ikoner: ["inbox"] })];
 const ctx = (over = {}) => ({ bas: BAS, moduler: [ekonomi()], modulerPa: ["ekonomi"], avvikelser: [], ...over });
 
+// Klockan är ställd: årtalet och "i går" i en tid i ord beror på dagen (cllp/lifehub.app#1840), och ett prov med riktig klocka blir rött vid årsskiftet.
+beforeEach(() => void vi.useFakeTimers({ now: Date.UTC(2026, 11, 29, 11, 0), toFake: ["Date"] }));
+afterEach(() => void vi.useRealTimers());
+
 describe("typensUrsprung: modulen ur typen, inget eget fält", () => {
   it("en typ ur gruppens egna kategorier har inget ursprung", () => {
     expect(typensUrsprung(typenForRad("mote", "handelser", ctx()))).toBeNull();
@@ -75,7 +79,7 @@ describe("ursprunget i listan", () => {
     // ⛔ 0.327.0 (lifehub.app#1346): raden är en `OpsListrad`, och ursprunget står i den utfällda raden. Pilen fäller ut den.
     fireEvent.click(screen.getByRole("button", { name: /^Visa detaljer för/ }));
     const rad1 = /** @type {HTMLElement} */ (document.querySelector("[data-ursprungsrad]"));
-    expect(rad1.textContent).toBe("Människa: Skapad av Claes Philip, 2026-09-29 09:12i Ekonomi");
+    expect(rad1.textContent).toBe("Människa: Skapad av Claes Philip, 29 sep 09:12i Ekonomi");
     const lank = screen.getByRole("link", { name: "Öppna kvittot i Ekonomi" });
     expect(lank.getAttribute("href")).toBe("/ekonomi/kvitto/k1");
     expect(lank.textContent).toBe("Ekonomi");
@@ -91,7 +95,7 @@ describe("ursprunget i listan", () => {
 
   it("en okänd sorts skapare får ursprunget i samma text: 'Skapad av ..., i Ekonomi'", () => {
     render(<OpsEventList events={[{ ...rad, skapadAv: "gammal@example.se", skapad, ursprung: { modul: "Ekonomi" } }]} />);
-    expect(/** @type {HTMLElement} */ (document.querySelector("[data-ursprungsrad]")).textContent).toBe("Skapad av gammal@example.se, 2026-09-29 09:12, i Ekonomi");
+    expect(/** @type {HTMLElement} */ (document.querySelector("[data-ursprungsrad]")).textContent).toBe("Skapad av gammal@example.se, 29 sep 09:12, i Ekonomi");
   });
 
   it("orden går att byta (engelska)", () => {
@@ -147,7 +151,7 @@ describe("ursprunget i händelsepanelen", () => {
       />,
     );
     const r = /** @type {HTMLElement} */ (document.querySelector("[data-handelsepanel] [data-ursprungsrad]"));
-    expect(r.textContent).toBe("Agent: Skapad av ops-agent, 2026-09-29 09:12i Ekonomi");
+    expect(r.textContent).toBe("Agent: Skapad av ops-agent, 29 sep 09:12i Ekonomi");
     expect(r.querySelector("svg")).not.toBeNull();
     expect(screen.getByRole("link", { name: "Ekonomi" }).getAttribute("href")).toBe("/ekonomi/k1");
   });

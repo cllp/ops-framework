@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { OpsEventList } from "../components/OpsEventList.jsx";
+
+// Klockan är ställd: årtalet och "i går" i en tid i ord beror på dagen (cllp/lifehub.app#1840), och ett prov med riktig klocka blir rött vid årsskiftet.
+beforeEach(() => void vi.useFakeTimers({ now: Date.UTC(2026, 11, 29, 11, 0), toFake: ["Date"] }));
+afterEach(() => void vi.useRealTimers());
 
 it("ritar raden som en OpsListrad, och titeln öppnar detaljerna i samma postpanel medan pilen fäller ut på plats (lifehub.app#1346)", async () => {
   render(<OpsEventList rader events={[{ id: "prov", title: "Betala fakturan", daysLeft: -1, when: "I går", slag: 1, slagLabel: "Uppgift", kind: "Uppgift", details: <p>Underlaget finns här</p>, skapadAv: { namn: "Prov Person", typ: "manniska" }, skapad: "2026-12-13T10:00:00Z" }]} />);
@@ -27,7 +31,7 @@ it("behåller skapare, tid och ursprung i panelen även för en rad med registre
   fireEvent.click(screen.getByRole("button", { name: "Kvitto taxi", exact: true }));
   const panel = await screen.findByRole("dialog");
   expect(panel).toHaveTextContent("Skapad av ops-agent");
-  expect(panel).toHaveTextContent("2026-09-30 10:00");
+  expect(panel).toHaveTextContent("30 sep 10:00");
   expect(panel).toHaveTextContent("i Ekonomi");
   expect(within(panel).getByRole("link", { name: "Öppna inkorgen" })).toHaveAttribute("href", "/inkorg");
 });

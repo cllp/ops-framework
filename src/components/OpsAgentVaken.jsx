@@ -15,6 +15,8 @@ export const ORD_OPSAGENTVAKEN = {
   tanker: { sv: "Agenten tänker", en: "The agent is thinking" },
   skriver: { sv: "Agenten skriver", en: "The agent is writing" },
   vaknar: { sv: "Agenten vaknar", en: "The agent is waking up" },
+  framme: { sv: "Agenten har fått meddelandet", en: "The agent has received the message" },
+  vantar: { sv: "har fått meddelandet", en: "has received the message" },
 };
 
 /**
@@ -29,13 +31,14 @@ export const ORD_OPSAGENTVAKEN = {
  * @param {string} [props.namn] Agentens namn. Ritas när `visaNamn` är sant.
  * @param {unknown} [props.dok] Statusdokumentet, samma form som `agentstatus` läser.
  * @param {boolean} [props.vackt] Sant bara när väckningen är känd. Utelämnad: ingen svag punkt.
+ * @param {boolean} [props.vantar] (cllp/lifehub.app#1863) Med `vackt`: väckningen är framme men agenten har inte hörts. Orden säger då att den har fått meddelandet, inte att den vaknar.
  * @param {number} [props.nu] Bara för prov. Utelämnad: väggklockan, med timer när statusen blir två minuter gammal.
  * @param {boolean} [props.visaNamn] Förval sant. Falskt: bara punkten och statusraden, när namnet redan står bredvid.
  * @param {boolean} [props.visaRad] Förval sant. Statusraden under namnet.
  * @param {string} [props.sprak]
- * @param {{ arbetar?: string, vackt?: string, tanker?: string, skriver?: string, vaknar?: string }} [props.texter]
+ * @param {{ arbetar?: string, vackt?: string, tanker?: string, skriver?: string, vaknar?: string, framme?: string, vantar?: string }} [props.texter]
  */
-export function OpsAgentVaken({ namn = "", dok = null, vackt = false, nu: nuProp, visaNamn = true, visaRad = true, sprak, texter }) {
+export function OpsAgentVaken({ namn = "", dok = null, vackt = false, vantar = false, nu: nuProp, visaNamn = true, visaRad = true, sprak, texter }) {
   const sprakKontext = useOpsSprak();
   const t = { ...forvalda(ORD_OPSAGENTVAKEN, sprak ?? sprakKontext), ...(texter ?? {}) };
   const [nu, setNu] = useState(() => (typeof nuProp === "number" ? nuProp : Date.now()));
@@ -62,8 +65,8 @@ export function OpsAgentVaken({ namn = "", dok = null, vackt = false, nu: nuProp
 
   const arbetar = lage.lage === "arbetar";
   const lagen = dok && typeof dok === "object" ? /** @type {{ lage?: unknown }} */ (dok).lage : null;
-  const rad = arbetar ? lage.text || (lagen === "skriver" ? t.skriver : t.tanker) : t.vaknar;
-  const ord = arbetar ? t.arbetar : t.vackt;
+  const rad = arbetar ? lage.text || (lagen === "skriver" ? t.skriver : t.tanker) : vantar ? t.framme : t.vaknar;
+  const ord = arbetar ? t.arbetar : vantar ? t.vantar : t.vackt;
 
   return (
     <span className={cx("flex min-w-0 flex-col", visaNamn ? "flex-1" : "")} data-agent-vaken={lage.lage}>

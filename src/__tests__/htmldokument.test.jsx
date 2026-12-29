@@ -150,7 +150,8 @@ describe("Rutan", () => {
     const markning = document.querySelector("[data-html-dokument-markning]")?.textContent ?? "";
     expect(markning).toContain("Årsrapport.html");
     expect(markning).toContain("Kim via Byggagent");
-    expect(markning).toMatch(/avskilt från appen/);
+    // ⛔ Exakt: filens namn, vem den kommer från och varningen, och ingenting annat (cllp/lifehub.app#1840).
+    expect(markning).toBe("Du läser filen Årsrapport.html från Kim via Byggagent. Skriv aldrig in ditt lösenord här.");
     expect(markning).toMatch(/lösenord/);
     expect(document.querySelector("iframe")?.getAttribute("title")).toBe("HTML-dokument: Årsrapport.html");
   });
