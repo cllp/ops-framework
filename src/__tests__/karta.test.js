@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contrast } from "../../scripts/vendor/validate_palette.js";
 import { exempelkarta } from "../../examples/karta/dahab.js";
-import { KARTA_PALETT, ORTNAMN_LAGER, TERRANG_RESERV, TERRANG_UNDERLAG, basPensel, berika, byggStil, granser, grundensSynlighet, kartansLager, lagerFilter, lasGeojson, lasHuvud, objektFarg, objektId, objektPensel, popupElement, popupTexter, terrangKalla, terrangSkugga } from "../lib/karta.js";
+import { KARTA_PALETT, MARKESSKYDD, ORTNAMN_LAGER, TERRANG_RESERV, TERRANG_UNDERLAG, basPensel, blanda, berika, byggStil, granser, grundensSynlighet, kartansLager, lagerFilter, lasGeojson, lasHuvud, objektFarg, objektId, objektPensel, popupElement, popupTexter, terrangKalla, terrangSkugga } from "../lib/karta.js";
 
 const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -315,8 +315,10 @@ describe("⛔ kartgrunder och ortnamn", () => {
   const stil = byggStil(SENTINEL, tom);
   const lagret = (id) => stil.layers.find((l) => l.id === id);
 
-  it("terrängens källa finns inte i stilen: ingen adress skickas till höjddatan förrän någon väljer Terräng", () => {
-    expect(Object.keys(stil.sources)).toEqual(["openmaptiles", "objekt"]);
+  it("terrängens källa finns inte i stilen: ingen adress skickas till höjddatan när grunden är Karta", () => {
+    // `markesskydd` är ramverkets egen osynliga källa (#1842): den hämtar ingenting.
+    expect(Object.keys(stil.sources)).toEqual(["openmaptiles", "objekt", MARKESSKYDD]);
+    expect(stil.sources[MARKESSKYDD]).toEqual({ type: "geojson", data: { type: "FeatureCollection", features: [] } });
     expect(JSON.stringify(stil)).not.toContain("mapterhorn");
     expect(lagret("mark-skog").layout.visibility).toBe("none");
     expect(lagret("mark-gras").layout.visibility).toBe("none");
@@ -326,7 +328,9 @@ describe("⛔ kartgrunder och ortnamn", () => {
     expect(terrangKalla()).toMatchObject({ type: "raster-dem", url: TERRANG_UNDERLAG, encoding: "terrarium" });
     expect(terrangKalla(true)).toMatchObject({ type: "raster-dem", tiles: [TERRANG_RESERV], encoding: "terrarium", tileSize: 256 });
     expect(terrangSkugga(SENTINEL)).toMatchObject({ id: "terrang-skugga", type: "hillshade", source: "terrang" });
-    expect(terrangSkugga(SENTINEL).paint["hillshade-shadow-color"]).toBe(SENTINEL.text);
+    // (#1842) Skuggan är varm: ockra och lera mot textens mörker, alla tre ur temat, och det ljusa är kartans papper.
+    expect(terrangSkugga(SENTINEL).paint["hillshade-shadow-color"]).toBe(blanda(blanda(SENTINEL.ockra, SENTINEL.lera, 0.55), SENTINEL.text, 0.3));
+    expect(terrangSkugga(SENTINEL).paint["hillshade-highlight-color"]).toBe(SENTINEL.papper);
   });
 
   /**

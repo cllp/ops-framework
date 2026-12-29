@@ -1,0 +1,165 @@
+{
+ "titel": "Koh Yao Noi",
+ "underrubrik": "Boenden, bryggor och byar för resan i januari",
+ "sprak": "sv",
+ "platser": [
+  {
+   "id": "island-yoga",
+   "namn": "Island Yoga Thailand",
+   "slag": "boende",
+   "lon": 98.62244,
+   "lat": 8.12751,
+   "text": "Bokat för retreaten sista veckan i januari.",
+   "status": "klar"
+  },
+  {
+   "id": "koyao-island-resort",
+   "namn": "Koyao Island Resort",
+   "slag": "boende",
+   "lon": 98.62313,
+   "lat": 8.11192,
+   "text": "Lediga nätter finns. Inget pris ännu.",
+   "status": "oppen"
+  },
+  {
+   "id": "awana",
+   "namn": "Awana Villa Resort Yaonoi",
+   "slag": "boende",
+   "lon": 98.5872,
+   "lat": 8.10425,
+   "text": "Alternativ för de första nätterna. Bara tält med AC är lediga.",
+   "status": "oppen"
+  },
+  {
+   "id": "treehouses",
+   "namn": "Treehouses Yao Noi",
+   "slag": "boende",
+   "lon": 98.61235,
+   "lat": 8.08551,
+   "text": "Alternativ för 25 till 27 januari.",
+   "status": "oppen"
+  },
+  {
+   "id": "sunrise-house",
+   "namn": "Sunrise House",
+   "slag": "boende",
+   "lon": 98.62216,
+   "lat": 8.12943,
+   "text": "Fullbokat de datumen.",
+   "status": "stangd"
+  },
+  {
+   "id": "lok-moon",
+   "namn": "Lok Moon",
+   "slag": "boende",
+   "lon": 98.61967,
+   "lat": 8.12437,
+   "text": "Fullbokat de datumen.",
+   "status": "stangd"
+  },
+  {
+   "id": "hideout",
+   "namn": "The Hideout",
+   "slag": "boende",
+   "lon": 98.57089,
+   "lat": 8.11274,
+   "text": "Inget svar.",
+   "status": "stangd"
+  },
+  {
+   "id": "samsam",
+   "namn": "SAMSAM REGGAY Villa",
+   "slag": "boende",
+   "lon": 98.61539,
+   "lat": 8.09837,
+   "text": "Fullbokat de datumen.",
+   "status": "stangd"
+  },
+  {
+   "id": "touch",
+   "namn": "TOUCH Koh Yao Noi",
+   "slag": "boende",
+   "lon": 98.6187,
+   "lat": 8.09167,
+   "text": "Fullbokat de datumen.",
+   "status": "stangd"
+  },
+  {
+   "id": "bay-pavilions",
+   "namn": "Koyao Bay Pavilions",
+   "slag": "boende",
+   "lon": 98.61815,
+   "lat": 8.09112,
+   "text": "Över budget.",
+   "status": "stangd"
+  },
+  {
+   "id": "tha-kao",
+   "namn": "Tha Kao-piren",
+   "slag": "brygga",
+   "lon": 98.62769,
+   "lat": 8.13476,
+   "text": "Båtarna mot Krabi går härifrån."
+  },
+  {
+   "id": "manoh",
+   "namn": "Manoh Pier",
+   "slag": "brygga",
+   "lon": 98.58734,
+   "lat": 8.09372,
+   "text": "Båtarna mot Phuket går härifrån."
+  },
+  {
+   "id": "chong-lad",
+   "namn": "Chong Lad Pier",
+   "slag": "brygga",
+   "lon": 98.58665,
+   "lat": 8.08182,
+   "text": "Piren på Koh Yao Yai."
+  },
+  {
+   "id": "ban-tha-khao",
+   "namn": "Ban Tha Khao",
+   "slag": "by",
+   "lon": 98.62409,
+   "lat": 8.1375
+  },
+  {
+   "id": "ban-nam-chuet",
+   "namn": "Ban Nam Chuet",
+   "slag": "by",
+   "lon": 98.60433,
+   "lat": 8.13285
+  },
+  {
+   "id": "koh-yao",
+   "namn": "Koh Yao",
+   "slag": "by",
+   "lon": 98.59162,
+   "lat": 8.11616,
+   "text": "Byn med marknad, bank och vårdcentral."
+  },
+  {
+   "id": "pasai",
+   "namn": "Pasai",
+   "slag": "by",
+   "lon": 98.6187,
+   "lat": 8.1007,
+   "text": "Stranden med flest restauranger."
+  },
+  {
+   "id": "chong-lat",
+   "namn": "Baan Chong Lat",
+   "slag": "by",
+   "lon": 98.58388,
+   "lat": 8.07402
+  }
+ ],
+ "egnaslag": {
+  "brygga": {
+   "namn": "Bryggor",
+   "farg": "#1f4e5f",
+   "ikon": "farja"
+  }
+ }
+}

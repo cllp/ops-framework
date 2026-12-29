@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { exempelkarta } from "../../examples/karta/dahab.js";
 import { KARTLANK_MAX_PUNKTER, arAppleEnhet, glesaRutt, kartlankar } from "../lib/karta.js";
@@ -85,6 +85,10 @@ vi.mock("maplibre-gl", () => {
     }
     removeSource(id) {
       delete (this.kallor ?? {})[id];
+    }
+    // (#1842) Märkena är knappar i sidan, och frågar kartan var på ytan en koordinat ligger.
+    project([lng, lat]) {
+      return { x: lng * 1000, y: -lat * 1000 };
     }
     queryRenderedFeatures() {
       return this.traff;
@@ -189,7 +193,14 @@ async function rita() {
 /** @param {any} karta @param {string} typ */
 async function oppna(karta, typ) {
   const f = exempelkarta.features.find((x) => x.geometry.type === typ);
-  karta.traff = [{ ...f, layer: { id: typ === "Point" ? "objekt-punkt" : "objekt-linje" } }];
+  if (typ === "Point") {
+    // (#1842) En punkt är ett märke i sidan, en knapp med platsens namn.
+    await act(async () => {
+      fireEvent.click(/** @type {HTMLElement} */ (document.querySelector(`[data-karta-marke="${f.id}"]`)));
+    });
+    return f;
+  }
+  karta.traff = [{ ...f, layer: { id: "objekt-linje" } }];
   await act(async () => {
     karta._on.click({ point: { x: 10, y: 10 }, lngLat: { lng: 34.5, lat: 28.5 } });
   });

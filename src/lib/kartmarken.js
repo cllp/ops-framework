@@ -9,7 +9,7 @@
  */
 
 import { egenskaperAv, text } from "./geojson.js";
-import { objektId, popupTexter } from "./karta.js";
+import { blanda, objektId, popupTexter, rgb } from "./karta.js";
 
 /** @typedef {"klar" | "oppen" | "stangd"} KartStatus */
 /** @typedef {[number, number, number, number]} Ruta vänster, topp, höger, botten i pixlar */
@@ -48,22 +48,6 @@ export const LAPP_LUFT = 5;
 export function statusAv(feature) {
   const s = text(egenskaperAv(feature).status);
   return s === "klar" || s === "oppen" || s === "stangd" ? s : "";
-}
-
-/** @param {string} hex @returns {[number, number, number] | null} */
-function rgb(hex) {
-  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(hex);
-  if (!m) return null;
-  const h = m[1].length === 3 ? [...m[1]].map((t) => t + t).join("") : m[1];
-  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-}
-
-/** Två färger blandade: `andel` 0 är den första, 1 den andra. En färg som inte går att läsa ger den första. @param {string} a @param {string} b @param {number} andel */
-export function blanda(a, b, andel) {
-  const x = rgb(a);
-  const y = rgb(b);
-  if (!x || !y) return a;
-  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * andel).toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** Kontrasten mellan två färger enligt WCAG, eller 0 när någon inte går att läsa. @param {string} a @param {string} b */

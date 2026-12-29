@@ -8,7 +8,6 @@ import { OpsButton } from "./OpsButton.jsx";
 import { OpsChip } from "./OpsChip.jsx";
 import { OpsInput } from "./OpsField.jsx";
 import { cx } from "../lib/cx.js";
-import { langtDatum } from "../lib/handelsepanel.js";
 import { popupTexter } from "../lib/karta.js";
 import { httpsLank } from "../lib/kartbeskrivning.js";
 import { sokform } from "../lib/kartmarken.js";
@@ -164,7 +163,11 @@ export function KartaInfo({ titel, beskrivning, vald, lage, onLage, bred, helska
               <KartaKort plats={vald} texter={texter} {...resten} />
               <button
                 type="button"
-                onClick={resten.onOversikt}
+                onClick={() => {
+                  // Krysset lämnar panelen som den stod före kortet. Den här raden visar listan, så panelen står kvar uppe.
+                  resten.onOversikt();
+                  onLage(lage);
+                }}
                 data-karta-info-oversikt=""
                 className="inline-flex min-h-11 cursor-pointer items-center self-start text-etikett font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
@@ -275,7 +278,7 @@ function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, v
 
 const RAD = "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-base px-2 py-1.5 text-left hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
 /** Brickorna står på en rad och sveps i sidled, så att listan under får platsen. */
-const BRICKRAD = "-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] *:shrink-0";
+const BRICKRAD = "-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] [scrollbar-width:none] *:shrink-0";
 
 /** Lagrets nål i brickan: samma färg och ikon som platserna har på kartan. @param {{ lager: import("../lib/karta.js").KartaLager, objekt: Kartobjekt[] }} props */
 function LagerNal({ lager, objekt }) {
@@ -309,7 +312,7 @@ export function KartaKort({ plats, slagnamn, varden, sprak, andra = false, onPla
   const lank = typeof p.lank === "string" ? httpsLank(p.lank) : null;
   const kalla = typeof p.kalla === "string" ? p.kalla.trim() : "";
   const hamtad = typeof p.hamtad === "string" ? p.hamtad : "";
-  const kalltext = kalla ? (hamtad ? texter.kallaHamtad.replace("{datum}", () => langtDatum(hamtad, sprak)) : texter.kalla).replace("{kalla}", () => kalla.replace(/^(källa|source):\s*/i, "")) : "";
+  const kalltext = kalla ? kallrad(kalla, hamtad, sprak, texter) : "";
   const ny = p._ny;
   const [lon, lat] = plats.lngLat ?? [0, 0];
   const id = typeof p.id === "string" || typeof p.id === "number" ? String(p.id) : "";
@@ -356,6 +359,19 @@ export function KartaKort({ plats, slagnamn, varden, sprak, andra = false, onPla
       {kalltext ? <p className="m-0 text-meta text-ink-muted wrap-anywhere" data-karta-kalla="">{kalltext}</p> : kallkrav && !ny ? <p className="m-0 text-meta text-ink-muted" data-karta-kalla="saknas">{texter.kallaSaknas}</p> : null}
     </div>
   );
+}
+
+/**
+ * "Källa: Region Gotland, hämtad 27 december 2026". En källa som redan säger vad den gäller ("Läget: OpenStreetMap") får inte "Källa:" framför sig också.
+ * @param {string} kalla @param {string} hamtad @param {string} sprak @param {Record<string, string>} texter
+ */
+function kallrad(kalla, hamtad, sprak, texter) {
+  const ren = kalla.replace(/^(källa|source):\s*/i, "");
+  const forst = /^[^:]{1,20}: /.test(ren) ? ren : texter.kalla.replace("{kalla}", () => ren);
+  const dag = /^\d{4}-\d{2}-\d{2}$/.test(hamtad) ? Date.parse(hamtad) : NaN;
+  if (Number.isNaN(dag)) return forst;
+  // Kalenderdagen läses och skrivs i UTC, annars blir det dagen före i en annan tidszon.
+  return `${forst}, ${texter.hamtad.replace("{datum}", () => new Intl.DateTimeFormat(sprak === "en" ? "en-GB" : "sv-SE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(dag))}`;
 }
 
 /** Adressen utan `https://` när den är kort nog att läsa. @param {string} url */

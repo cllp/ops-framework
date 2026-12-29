@@ -87,6 +87,10 @@ vi.mock("maplibre-gl", () => {
     removeSource(id) {
       delete (this.kallor ?? {})[id];
     }
+    // (#1842) Märkena är knappar i sidan, och frågar kartan var på ytan en koordinat ligger.
+    project([lng, lat]) {
+      return { x: lng * 1000, y: -lat * 1000 };
+    }
     queryRenderedFeatures() {
       return this.traff;
     }
@@ -325,12 +329,9 @@ describe("⛔ kartans helskärm", () => {
 describe("⛔ popupen i appens token", () => {
   async function oppnaPopup() {
     globalThis.__opsPopuper = [];
-    const { karta } = await rita();
+    await rita();
     const punkt = exempelkarta.features.find((f) => f.geometry.type === "Point");
-    karta.traff = [{ ...punkt, layer: { id: "objekt-punkt" } }];
-    await act(async () => {
-      karta._on.click({ point: { x: 10, y: 10 }, lngLat: { lng: 34.5, lat: 28.5 } });
-    });
+    await tryckMarke(punkt.id);
     return { popup: globalThis.__opsPopuper.at(-1), namn: punkt.properties.namn };
   }
 
@@ -342,7 +343,7 @@ describe("⛔ popupen i appens token", () => {
     expect(stil).toMatch(/\.ops-karta-popup \.maplibregl-popup-content\{[^}]*color:var\(--color-ink\)/);
     expect(stil).toMatch(/maplibregl-popup-anchor-bottom \.maplibregl-popup-tip[^{]*\{border-top-color:var\(--color-raised\)/);
     expect(stil).not.toMatch(/#fff|white/i);
-    const rubrik = screen.getByText(namn);
+    const rubrik = screen.getByText(namn, { selector: "[class*=font-karta-ort]" });
     expect(rubrik.className).toContain("text-ink");
     expect(rubrik.className).not.toContain("text-karta-text");
   });
@@ -360,6 +361,13 @@ describe("⛔ popupen i appens token", () => {
 /** Sätter skärmbredden som `useBredKarta` läser: dator från 768 px, annars telefon. */
 function bredd(dator) {
   window.matchMedia = /** @type {any} */ ((q) => ({ matches: dator && q.includes("768"), media: q, addEventListener() {}, removeEventListener() {} }));
+}
+
+/** (#1842) En punkt är ett märke i sidan, en knapp. @param {string} id */
+async function tryckMarke(id) {
+  await act(async () => {
+    fireEvent.click(/** @type {HTMLElement} */ (document.querySelector(`[data-karta-marke="${id}"]`)));
+  });
 }
 
 async function oppnaHelskarm() {
@@ -453,26 +461,29 @@ describe("⛔ kartans paneler", () => {
     });
     const reglage = screen.getAllByRole("switch");
     expect(reglage.length).toBeGreaterThan(0);
+    const antal = document.querySelectorAll("[data-karta-marke]").length;
+    expect(antal).toBe(3);
     await act(async () => {
       fireEvent.click(reglage[0]);
     });
-    expect(JSON.stringify(karta.filter["objekt-punkt"])).toContain("_lager");
+    expect(JSON.stringify(karta.filter["objekt-linje"])).toContain("_lager");
+    // (#1842) Punkterna är märken i sidan och följer samma val.
+    expect(document.querySelectorAll("[data-karta-marke]").length).toBeLessThan(antal);
     await act(async () => {
       fireEvent.click(screen.getAllByRole("switch")[0]);
     });
-    expect(JSON.stringify(karta.filter["objekt-punkt"])).not.toContain("_lager");
+    expect(JSON.stringify(karta.filter["objekt-linje"])).not.toContain("_lager");
+    expect(document.querySelectorAll("[data-karta-marke]").length).toBe(antal);
   });
 
-  it("Terräng lägger till höjddatan först när den väljs, och faller den byts källan till reserven och sedan sägs det", async () => {
+  it("Terräng är förvalet, Karta tar bort skuggningen, och faller höjddatan byts källan till reserven och sedan sägs det", async () => {
     bredd(false);
     const { karta } = await oppnaHelskarm();
-    expect(karta.kallor?.terrang).toBeUndefined();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Inställningar" }));
     });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("tab", { name: "Terräng" }));
-    });
+    // (#1842) Kartan öppnas med terrängen, utan att någon valt den.
+    expect(screen.getByRole("tab", { name: "Terräng" }).getAttribute("aria-selected")).toBe("true");
     expect(karta.kallor.terrang.url).toContain("mapterhorn");
     expect(karta.tillagda).toContain("terrang-skugga");
     expect(karta.getLayoutProperty("mark-skog", "visibility")).toBe("visible");
@@ -702,7 +713,8 @@ describe("⛔ infofältet i helskärm", () => {
     expect(handtag().getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByText("Tre dagar vid Röda havet.")).toBeTruthy();
     const rader = [...document.querySelectorAll("[data-karta-info-lager] li")].map((li) => li.textContent);
-    expect(rader[0]).toBe("Hamnar1 plats");
+    // (#1842) Slagen är brickor man filtrerar med: ikon, namn och antal.
+    expect(rader[0]).toBe("Hamnar 1");
     expect(rader.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -734,16 +746,13 @@ describe("⛔ infofältet i helskärm", () => {
   it("ett tryck på en punkt visar namn, beskrivning och länkar i fältet, utan popup, och stänger arket på telefon", async () => {
     bredd(false);
     globalThis.__opsPopuper = [];
-    const karta = await oppnaMedHuvud();
+    await oppnaMedHuvud();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Lager" }));
     });
     expect(document.querySelector("[data-karta-ark]")).toBeTruthy();
     const punkt = exempelkarta.features.find((f) => f.geometry.type === "Point");
-    karta.traff = [{ ...punkt, layer: { id: "objekt-punkt" } }];
-    await act(async () => {
-      karta._on.click({ point: { x: 10, y: 10 }, lngLat: { lng: 34.5, lat: 28.5 } });
-    });
+    await tryckMarke(punkt.id);
     expect(globalThis.__opsPopuper.length).toBe(0);
     expect(document.querySelector("[data-karta-ark]")).toBeNull();
     expect(lage()).toBe("uppe");

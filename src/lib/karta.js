@@ -96,16 +96,19 @@ export function terrangSkugga(farger) {
     id: TERRANG_SKUGGA,
     type: "hillshade",
     source: "terrang",
-    paint: { "hillshade-shadow-color": farger.text, "hillshade-highlight-color": farger.papper, "hillshade-accent-color": farger.text, "hillshade-exaggeration": 0.35 },
+    paint: { ...Object.fromEntries(skuggPensel(farger).map((/** @type {string[]} */ [, prop, farg]) => [prop, farg])), "hillshade-exaggeration": 0.42 },
   };
 }
 
-/** @param {Record<string, string>} farger */
+/**
+ * ⛔ SKUGGAN ÄR VARM (#1842): kartans oliv och lera mot textfärgen, inte textfärgen ensam. Den blev grå och kall, och kartan CP pekade på 2026-12-29 har berg i samma papperston som landet.
+ * @param {Record<string, string>} farger
+ */
 export function skuggPensel(farger) {
   return [
-    [TERRANG_SKUGGA, "hillshade-shadow-color", farger.text],
+    [TERRANG_SKUGGA, "hillshade-shadow-color", blanda(blanda(farger.ockra, farger.lera, 0.55), farger.text, 0.3)],
     [TERRANG_SKUGGA, "hillshade-highlight-color", farger.papper],
-    [TERRANG_SKUGGA, "hillshade-accent-color", farger.text],
+    [TERRANG_SKUGGA, "hillshade-accent-color", farger.lera],
   ];
 }
 
@@ -121,6 +124,38 @@ export const ORTNAMN_LAGER = Object.freeze(["ort-land", "ort-stad", "ort-tator",
  * (`KartaMarken`), inte cirklar i kartan. Förut var de cirkellager, utan ikon och utan namn.
  */
 export const OBJEKT_LAGER = ["objekt-linje", "objekt-yta"];
+
+/**
+ * Platsen nålarna och lapparna tar, som osynliga namn överst i kartan (#1842). ⛔ KARTANS EGNA ORTNAMN VIKER UNDAN: MapLibre lägger aldrig två namn på varandra, men den ser inte
+ * märkena, som ligger i sidan. Utan det här stod "Visby" halvt bakom Ringmurens nål. Översta lagret får plats först.
+ */
+export const MARKESSKYDD = "markesskydd";
+
+/** Lappens skydd är en rad M i den här storleken, och ett M är så här brett. Nålens skydd är ett enda M, lika stort som nålen. */
+const SKYDD_STORLEK = 12;
+const SKYDD_BREDD = 10.6;
+
+/**
+ * @param {{ lngLat: [number, number], sida: string, bredd: number, storlek: number }[]} skydd `storlek` är nålens bredd med antalet i hörnet.
+ */
+export function skyddData(skydd) {
+  const ankare = /** @type {Record<string, [string, number, number]>} */ ({ hoger: ["left", 1, 0], vanster: ["right", -1, 0], under: ["top", 0, 1], over: ["bottom", 0, -1], "hoger-upp": ["bottom-left", 1, 0], "hoger-ned": ["top-left", 1, 0], "vanster-upp": ["bottom-right", -1, 0], "vanster-ned": ["top-right", -1, 0] });
+  const rad = (/** @type {[number, number]} */ c, /** @type {number} */ bredd, /** @type {string} */ ankaret, /** @type {[number, number]} */ flytt, storlek = SKYDD_STORLEK) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: c },
+    properties: { t: "M".repeat(Math.max(1, Math.round(bredd / SKYDD_BREDD))), a: ankaret, o: flytt, s: storlek },
+  });
+  return {
+    type: "FeatureCollection",
+    features: skydd.flatMap((s) => {
+      const nal = rad(s.lngLat, 1, "center", [0, 0], s.storlek);
+      const a = ankare[s.sida];
+      if (!a) return [nal];
+      const r = s.storlek / 2 / SKYDD_STORLEK;
+      return [nal, rad(s.lngLat, s.bredd, a[0], [a[1] * r, a[2] * r])];
+    }),
+  };
+}
 
 /**
  * Hur kartan hämtar sina rutor, namn och höjder (#1842): utan kakor och utan att säga vilken sida som frågar. Kartan ritas i appens eget ursprung, och kartleverantören
@@ -320,6 +355,25 @@ function hex(varde) {
   return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s) ? s : "";
 }
 
+/**
+ * Två färger blandade: `andel` 0 är den första, 1 den andra. Så får kartan sina mellantoner ur temats token, utan en egen färg. En färg som inte går att läsa ger den första.
+ * @param {string} a @param {string} b @param {number} andel
+ */
+export function blanda(a, b, andel) {
+  const x = rgb(a);
+  const y = rgb(b);
+  if (!x || !y) return a;
+  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * andel).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** @param {string} farg @returns {[number, number, number] | null} */
+export function rgb(farg) {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(farg);
+  if (!m) return null;
+  const h = m[1].length === 3 ? [...m[1]].map((t) => t + t).join("") : m[1];
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
 /** @param {unknown} varde */
 function opacitet(varde) {
   const n = tal(varde);
@@ -430,7 +484,11 @@ const GLYF_ORT_STOR = ["Noto Sans Bold"];
 const GLYF_ETIKETT = ["Noto Sans Regular"];
 const GLYF_VATTEN = ["Noto Sans Italic"];
 
-const ortText = ["coalesce", ["get", "name:sv"], ["get", "name"], ["get", "name_en"]];
+/**
+ * Ortens namn: det svenska, annars det med latinska bokstäver, annars ortens eget. ⛔ LATINSKA BOKSTÄVER FÖRE ORTENS EGNA (#1842): på en karta över Thailand stod bara thailändsk
+ * skrift, som den som reser dit inte kan läsa. Där namnet redan är latinskt är `name:latin` samma namn.
+ */
+const ortText = ["coalesce", ["get", "name:sv"], ["get", "name:latin"], ["get", "name"], ["get", "name_en"]];
 
 /**
  * Baslagrens färger, samma värden som `byggStil` skriver. Temabytet sätter om dem utan att bygga om kartan.
@@ -441,7 +499,7 @@ const ortText = ["coalesce", ["get", "name:sv"], ["get", "name"], ["get", "name_
 export function basPensel(farger) {
   const ort = [farger.text, farger.papper];
   return [
-    ["bakgrund", "background-color", farger.papper],
+    ["bakgrund", "background-color", blanda(farger.papper, farger.ockra, 0.09)],
     ["vatten", "fill-color", farger.vatten],
     ["vattendrag", "line-color", farger.vatten],
     ["kust", "line-color", farger.lera],
@@ -463,11 +521,12 @@ export function basPensel(farger) {
     ["ort-smaort", "text-halo-color", ort[1]],
     ["ort-o", "text-color", ort[0]],
     ["ort-o", "text-halo-color", ort[1]],
-    ["mark-skog", "fill-color", farger.salvia],
-    ["mark-gras", "fill-color", farger.salvia],
+    ["mark-skog", "fill-color", farger.oliv],
+    ["mark-gras", "fill-color", farger.oliv],
+    ["farja", "line-color", farger.djuphav],
     ["vag-namn", "text-color", farger.lera],
     ["vag-namn", "text-halo-color", farger.papper],
-    ["vatten-namn", "text-color", farger.text],
+    ["vatten-namn", "text-color", farger.djuphav],
     ["vatten-namn", "text-halo-color", farger.papper],
   ];
 }
@@ -541,7 +600,7 @@ export function byggStil(farger, samling) {
     minzoom: min,
     maxzoom: max,
     filter: ["match", ["get", "class"], klasser, true, false],
-    layout: { "text-field": ortText, "text-font": font, "text-size": min >= 8 ? 13 : 15, "text-max-width": 8, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] },
+    layout: { "text-field": ortText, "text-font": font, "text-size": min >= 8 ? 13 : 15, "text-max-width": 8, /* Står ett märke på orten flyttar namnet sig till en ledig sida i stället för att försvinna (`MARKESSKYDD`). */ "text-variable-anchor": ["center", "right", "bottom", "top", "left"], "text-radial-offset": 1.4, "symbol-sort-key": ["coalesce", ["get", "rank"], 99] },
     paint: { "text-color": p(id, "text-color"), "text-halo-color": p(id, "text-halo-color"), "text-halo-width": 1.5 },
   });
   /** @param {string} id @param {string[]} klasser @param {number} tathet */
@@ -561,16 +620,26 @@ export function byggStil(farger, samling) {
     sources: {
       openmaptiles: { type: "vector", url: KARTA_UNDERLAG, attribution: KARTA_TILLHORIGHET },
       objekt: { type: "geojson", data: berika(samling, farger) },
+      [MARKESSKYDD]: { type: "geojson", data: skyddData([]) },
     },
     layers: [
       { id: "bakgrund", type: "background", paint: { "background-color": p("bakgrund", "background-color") } },
-      mark("mark-skog", ["wood", "forest"], 0.16),
-      mark("mark-gras", ["grass", "scrub", "farmland"], 0.08),
+      mark("mark-skog", ["wood", "forest"], 0.2),
+      mark("mark-gras", ["grass", "scrub", "farmland"], 0.1),
       { id: "vatten", type: "fill", source: "openmaptiles", "source-layer": "water", filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "fill-color": p("vatten", "fill-color") } },
       { id: "vattendrag", type: "line", source: "openmaptiles", "source-layer": "waterway", filter: ["!=", ["get", "brunnel"], "tunnel"], paint: { "line-color": p("vattendrag", "line-color"), "line-width": ["interpolate", ["linear"], ["zoom"], 8, 0.5, 16, 3] } },
       // ⛔ KUSTEN ÄR ETT STRECK (0.263.0, cllp/lifehub.app#967). Sardinienkartan ritar landet med en kant i drivved (`weight: 1.2`), och det är den som gör
       // ön till en tydlig form mot det ljusa havet. Strecket är vattenytornas kant i lera, tunt på avstånd och tydligare nära.
       { id: "kust", type: "line", source: "openmaptiles", "source-layer": "water", filter: ["!=", ["get", "brunnel"], "tunnel"], layout: { "line-join": "round" }, paint: { "line-color": p("kust", "line-color"), "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.6, 10, 1, 16, 1.6] } },
+      // Färjelinjerna (#1842): på en karta över öar är de vägen dit. Streckade och svaga, under vägarna.
+      {
+        id: "farja",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        filter: ["==", ["get", "class"], "ferry"],
+        paint: { "line-color": p("farja", "line-color"), "line-opacity": 0.35, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.7, 14, 1.4], "line-dasharray": [4, 3] },
+      },
       vag("vag-stor", ["motorway", "trunk", "primary"], 0.6, 5),
       vag("vag-mellan", ["secondary", "tertiary"], 0.4, 3.5),
       vag("vag-liten", ["minor", "service", "street", "street_limited", "track", "path", "pedestrian"], 0.2, 2),
@@ -630,6 +699,13 @@ export function byggStil(farger, samling) {
         layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": ["coalesce", ["get", "_streck"], farger.accent], "line-opacity": ["coalesce", ["get", "_streckOpacitet"], 1], "line-width": ["coalesce", ["get", "_streckBredd"], 2] },
       },
+      {
+        id: MARKESSKYDD,
+        type: "symbol",
+        source: MARKESSKYDD,
+        layout: { "text-field": ["get", "t"], "text-font": GLYF_ORT, "text-size": ["get", "s"], "text-anchor": ["get", "a"], "text-offset": ["array", "number", 2, ["get", "o"]], "text-max-width": 99, "text-padding": 3, "text-allow-overlap": true },
+        paint: { "text-opacity": 0 },
+      },
     ],
   };
 }
@@ -669,6 +745,8 @@ export const KARTPOPUP_CSS = [
  */
 export const KARTVY_CSS = [
   "[data-karta-yta] .maplibregl-ctrl-group:has(.maplibregl-ctrl-geolocate){display:none}",
+  // ⛔ KREDITEN PÅ EN RAD, också på en telefon: samma storlek som ramverkets minsta text. I två rader täckte den nålarna närmast panelen (#1842).
+  "[data-karta-yta] .maplibregl-ctrl-attrib{font:var(--text-liten,.625rem)/1.6 var(--font-sans,sans-serif);letter-spacing:-.01em;padding:0 4px}",
   "[data-karta-oppen] .maplibregl-ctrl-bottom-right{right:var(--safe-right,0px);bottom:calc(var(--safe-bottom,0px) + 0.25rem)}",
   "[data-karta-oppen][data-karta-bred='nej'] .maplibregl-ctrl-bottom-right{bottom:calc(var(--karta-ark,0px) + 0.25rem)}",
 ].join("\n");

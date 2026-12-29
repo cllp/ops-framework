@@ -35,17 +35,18 @@ const MARGINAL = 40;
  * @param {Map<string, import("../lib/kartbeskrivning.js").Kartvarde>} props.varden
  * @param {() => import("../lib/kartmarken.js").Ruta[]} props.upptaget Rutorna lapparna håller sig borta från, i kartans pixlar.
  * @param {string} props.fleraHar Ordet för en nål med flera platser, med `{n}` och `{namn}`.
+ * @param {(skydd: { lngLat: [number, number], sida: string, bredd: number, storlek: number }[]) => void} props.onPlacerat Var nålarna och lapparna står, så att kartans egna ortnamn viker undan.
  * @param {unknown} props.nyckel Ändras den räknas lapparna om (en panel öppnades, kartan bytte storlek).
  */
-export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett, varden, upptaget, fleraHar, nyckel }) {
+export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett, varden, upptaget, fleraHar, onPlacerat, nyckel }) {
   const [placerade, setPlacerade] = useState(/** @type {Placering[]} */ ([]));
   const element = useRef(/** @type {Map<string, HTMLElement>} */ (new Map()));
   const matare = useRef(/** @type {HTMLSpanElement | null} */ (null));
   const bredder = useRef(/** @type {Map<string, number>} */ (new Map()));
   const sidor = useRef(/** @type {Map<string, import("../lib/kartmarken.js").Sida | null>} */ (new Map()));
   const perNyckel = useMemo(() => new Map(marken.map((m) => [m.nyckel, m])), [marken]);
-  const nu = useRef({ marken, perNyckel, vald, namn, varden, upptaget });
-  nu.current = { marken, perNyckel, vald, namn, varden, upptaget };
+  const nu = useRef({ marken, perNyckel, vald, namn, varden, upptaget, onPlacerat });
+  nu.current = { marken, perNyckel, vald, namn, varden, upptaget, onPlacerat };
 
   /** Lappens bredd, mätt en gång per text i samma typsnitt som den ritas med. */
   const matBredd = useCallback((/** @type {string} */ text) => {
@@ -56,7 +57,7 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
     if (!el) return 0;
     el.textContent = text;
     // jsdom mäter ingen bredd: ett rimligt mått per tecken, så att proven prövar samma väg.
-    const b = el.getBoundingClientRect().width || Math.min(176, 14 + text.length * 6.4);
+    const b = el.getBoundingClientRect().width || Math.min(208, 14 + text.length * 6.4);
     el.textContent = "";
     bredder.current.set(text, b);
     return b;
@@ -130,12 +131,23 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
     rakna();
   }, [marken, vald, namn, varden, nyckel, rakna]);
 
+  useEffect(() => {
+    if (!karta) return;
+    const n = nu.current;
+    n.onPlacerat(
+      placerade.flatMap((p) => {
+        const m = n.perNyckel.get(p.nyckel);
+        return m ? [{ lngLat: m.lngLat, sida: p.sida ?? "", bredd: p.sida ? matBredd(lappText(m, n.varden)) : 0, storlek: m.storlek + (p.grupp.length > 1 ? 14 : 0) }] : [];
+      }),
+    );
+  }, [karta, placerade, matBredd]);
+
   // ⛔ FÖRE MÅLNINGEN: en nål som just kommit in i sidan får sitt läge innan den syns, annars blinkar den till uppe till vänster.
   useLayoutEffect(flytta, [placerade, marken, flytta]);
 
   if (!karta) return null;
   const lager = (
-    <div data-karta-marken="" className="pointer-events-none absolute inset-0 z-[1] overflow-hidden">
+    <div data-karta-marken="" className="pointer-events-none absolute inset-0 z-[1] overflow-hidden font-sans">
       <span ref={matare} aria-hidden="true" className={cx(LAPP, "invisible absolute top-0 left-0")} />
       {placerade.map((p) => {
         const m = perNyckel.get(p.nyckel);
@@ -150,7 +162,7 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
               if (el) element.current.set(p.nyckel, el);
               else element.current.delete(p.nyckel);
             }}
-            className={cx("absolute top-0 left-0", arVald ? "z-[2]" : "z-[1] has-[:focus-visible]:z-[3]")}
+            className={cx("absolute top-0 left-0 size-0", arVald ? "z-[2]" : "z-[1] has-[:focus-visible]:z-[3]")}
           >
             <button
               type="button"
@@ -186,7 +198,7 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
 }
 
 /** Lappens utseende: kartans papper, text och linje, så att den är ljus också i mörkt läge som kartan själv. */
-const LAPP = "pointer-events-none max-w-44 truncate rounded-sm border border-karta-linje bg-karta-papper px-1.5 text-meta/5 font-medium whitespace-nowrap text-karta-text shadow-sm";
+const LAPP = "pointer-events-none max-w-52 truncate rounded-sm border border-karta-linje bg-karta-papper px-1.5 text-meta/5 font-medium whitespace-nowrap text-karta-text shadow-sm";
 
 /** @param {Marke} m @param {Map<string, import("../lib/kartbeskrivning.js").Kartvarde>} varden */
 function lappText(m, varden) {

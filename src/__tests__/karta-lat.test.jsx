@@ -22,7 +22,7 @@ describe("OpsKarta är lat", () => {
     const utvarderad = vi.fn();
     vi.doMock("../components/OpsKartaVy.jsx", () => {
       utvarderad();
-      return { OpsKartaVy: () => <p>Kartan är här</p> };
+      return { OpsKartaInnehall: () => <p>Kartan är här</p> };
     });
     const { OpsKarta } = await import("../components/OpsKarta.jsx");
     expect(utvarderad).not.toHaveBeenCalled();
@@ -35,7 +35,7 @@ describe("OpsKarta är lat", () => {
     const utvarderad = vi.fn();
     vi.doMock("../components/OpsKartaVy.jsx", () => {
       utvarderad();
-      return { OpsKartaVy: () => null };
+      return { OpsKartaInnehall: () => null };
     });
     const { OpsKarta } = await import("../components/OpsKarta.jsx");
     render(<OpsKarta data={{ type: "FeatureCollection", features: [] }} />);

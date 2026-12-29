@@ -1,0 +1,165 @@
+{
+ "type": "FeatureCollection",
+ "karta": {
+  "titel": "Visby till Fårö fyr",
+  "beskrivning": "Cykelrutt längs kusten, med färjan i Fårösund.",
+  "lager": [
+   {
+    "typ": "rutt",
+    "etikett": "Rutt"
+   },
+   {
+    "typ": "plats",
+    "etikett": "Platser"
+   }
+  ]
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "typ": "rutt",
+    "namn": "Visby till Fårö fyr",
+    "beskrivning": "Sju mil på mindre vägar.",
+    "stroke-width": 4
+   },
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      18.2948,
+      57.6409
+     ],
+     [
+      18.3305,
+      57.6655
+     ],
+     [
+      18.372,
+      57.699
+     ],
+     [
+      18.4049,
+      57.7386
+     ],
+     [
+      18.4702,
+      57.7702
+     ],
+     [
+      18.553,
+      57.7905
+     ],
+     [
+      18.6315,
+      57.824
+     ],
+     [
+      18.744,
+      57.8385
+     ],
+     [
+      18.862,
+      57.8462
+     ],
+     [
+      18.9705,
+      57.85
+     ],
+     [
+      19.0286,
+      57.8539
+     ],
+     [
+      19.058,
+      57.8655
+     ],
+     [
+      19.0905,
+      57.885
+     ],
+     [
+      19.1389,
+      57.9192
+     ],
+     [
+      19.179,
+      57.939
+     ],
+     [
+      19.245,
+      57.946
+     ],
+     [
+      19.301,
+      57.9535
+     ],
+     [
+      19.348,
+      57.9598
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "typ": "plats",
+    "namn": "Start: Visby",
+    "beskrivning": "Från Almedalen norrut längs strandpromenaden."
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     18.2948,
+     57.6409
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "typ": "plats",
+    "namn": "Via 1: Lummelunda",
+    "beskrivning": "Grottan och ett fik vid kvarnen."
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     18.4049,
+     57.7386
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "typ": "plats",
+    "namn": "Via 2: Fårösund",
+    "beskrivning": "Färjan går var halvtimme och är gratis."
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     19.058,
+     57.8655
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "typ": "plats",
+    "namn": "Mål: Fårö fyr",
+    "beskrivning": "Fyren på Holmudden."
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     19.348,
+     57.9598
+    ]
+   }
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import { useHelskarm } from "./useHelskarm.js";
 import { GeolocateControl, Map as Maplibrekarta, Popup, getWorkerUrl, setWorkerUrl } from "maplibre-gl";
 // @ts-expect-error CSS-importen löses av appens bundler. tsc har ingen deklaration för den.
 import "maplibre-gl/dist/maplibre-gl.css";
-import { basPensel, berika, byggStil, granser, grundensSynlighet, kartansLager, KARTPOPUP_CSS, KARTPOPUP_KLASS, KARTPOPUP_STIL_ID, KARTVY_CSS, lagerFilter, lasKartFarger, objektPensel, OBJEKT_LAGER, ORTNAMN_LAGER, popupElement, skuggPensel, terrangKalla, terrangSkugga, TERRANG_SKUGGA, utanUppgifter } from "../lib/karta.js";
+import { basPensel, berika, byggStil, granser, grundensSynlighet, kartansLager, KARTPOPUP_CSS, KARTPOPUP_KLASS, KARTPOPUP_STIL_ID, KARTVY_CSS, lagerFilter, lasKartFarger, objektPensel, OBJEKT_LAGER, ORTNAMN_LAGER, popupElement, MARKESSKYDD, skuggPensel, skyddData, terrangKalla, terrangSkugga, TERRANG_SKUGGA, utanUppgifter } from "../lib/karta.js";
 import { beskrivningTillSamling, provaKarta, provaVarden } from "../lib/kartbeskrivning.js";
 import { markenUr, nalFarg, objektUr, visas } from "../lib/kartmarken.js";
 import { ORD_KARTVY } from "../lib/kartord.js";
@@ -278,6 +278,18 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
     }
     k.easeTo?.({ center: o.lngLat, zoom: Math.max(k.getZoom?.() ?? 0, 13), offset: [(l.left - l.right) / 2, (l.top - l.bottom) / 2], duration: 700 });
   };
+
+  // Ett märke som hamnat bakom kortet flyttas fram i den fria ytan, med samma zoom. Panelen har fått sin nya höjd när effekten körs.
+  useEffect(() => {
+    const k = karta.current;
+    const r = ram.current;
+    if (!oppen || !vald?.lngLat || !k?.project || !r?.clientWidth || k.isMoving?.()) return;
+    const q = k.project(vald.lngLat);
+    const l = luft();
+    if (q.x >= l.left - 20 && q.x <= r.clientWidth - l.right + 20 && q.y >= l.top - 10 && q.y <= r.clientHeight - l.bottom + 10) return;
+    rort.current = true;
+    k.easeTo?.({ center: vald.lngLat, offset: [(l.left - l.right) / 2, (l.top - l.bottom) / 2], duration: 400 });
+  }, [vald?.nyckel, oppen]);
 
   /** Öppnar kortet för ett objekt i panelen. @param {Kartobjekt} o */
   const oppnaKort = (o) => {
@@ -682,6 +694,7 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
         varden={varden}
         upptaget={upptaget}
         fleraHar={texter.fleraHar}
+        onPlacerat={(skydd) => karta.current?.getSource?.(MARKESSKYDD)?.setData?.(skyddData(skydd))}
         nyckel={`${helskarm}${lage}${bred}`}
       />
       {/* ⛔ KNAPPEN STÅR UPPE TILL VÄNSTER: zoomen och Min position står uppe till höger. I helskärm är den Stäng, den enda vägen ut med ett tryck. Fyller kartan redan
@@ -761,6 +774,8 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
         {oppen ? (
           <>
             <KartaPanelKnappar paneler={paneler} texter={texter} dolda={dold} onTaFram={() => bytLage("nere")} />
+            {/* På dator har panelen sin egen Dölj i rubriken, så knappen här behövs bara när den är dold. */}
+            {bred && !dold ? null : (
             <button
               type="button"
               data-karta-dolj-paneler=""
@@ -773,6 +788,7 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
             >
               <VisaIkon size={20} aria-hidden="true" />
             </button>
+            )}
           </>
         ) : null}
       </div>

@@ -23,7 +23,7 @@ export const ORD_KARTVY = {
   statusStangd: { sv: "Stängt", en: "Closed" },
   oppnaLank: { sv: "Öppna länken", en: "Open the link" },
   kalla: { sv: "Källa: {kalla}", en: "Source: {kalla}" },
-  kallaHamtad: { sv: "Källa: {kalla}, hämtad {datum}", en: "Source: {kalla}, retrieved {datum}" },
+  hamtad: { sv: "hämtad {datum}", en: "retrieved {datum}" },
   kallaSaknas: { sv: "Källan är inte angiven.", en: "The source is not given." },
   matvarden: { sv: "Mätvärden", en: "Readings" },
   fleraHar: { sv: "{n} platser här: {namn}", en: "{n} places here: {namn}" },

@@ -1,4 +1,4 @@
-import { Amphora, BatteryCharging, BedDouble, Bike, Binoculars, BookMarked, Bus, Church, CircleDot, CircleParking, CloudRain, CloudSun, FerrisWheel, FireExtinguisher, Footprints, Fuel, GraduationCap, HeartHandshake, Hospital, Landmark, Mountain, PanelLeft, Pill, Plane, Recycle, Route, Scale, Scan, Shapes, Ship, ShipWheel, Siren, Tent, Toilet, TowerControl, ToyBrick, TrainFront, Type, Umbrella, Utensils, Volleyball, Warehouse, Waves, Wind } from "lucide-react";
+import { Amphora, BatteryCharging, BedDouble, Bike, Binoculars, BookMarked, Building, Bus, Church, CircleDot, CircleParking, CloudRain, CloudSun, FerrisWheel, FireExtinguisher, Footprints, Fuel, GraduationCap, HeartHandshake, Hospital, Landmark, Mountain, PanelLeft, Pill, Plane, Recycle, Route, Scale, Scan, Shapes, Ship, ShipWheel, Siren, Tent, Toilet, TowerControl, ToyBrick, TrainFront, Type, Umbrella, Utensils, Volleyball, Waves, Wind } from "lucide-react";
 
 /**
  * Kartans ikoner (cllp/lifehub.app#1842): ett namn ur kartbeskrivningen (`IKONER` i `kartbeskrivning.js`) till en bild. En karta väljer med namn, aldrig med en egen
@@ -18,7 +18,7 @@ export const KARTIKON_FOR = Object.freeze({
   historia: Landmark,
   natur: Mountain,
   strand: Umbrella,
-  by: Warehouse,
+  by: Building,
   museum: Amphora,
   fyr: TowerControl,
   hamn: ShipWheel,

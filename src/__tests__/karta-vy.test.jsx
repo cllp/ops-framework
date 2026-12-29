@@ -1,7 +1,8 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OpsSprakProvider } from "../components/OpsSprak.jsx";
 import { exempelkarta } from "../../examples/karta/dahab.js";
+import { blanda } from "../lib/karta.js";
 
 const FALGER = {
   "--color-karta-papper": "#faf7f1",
@@ -79,6 +80,10 @@ vi.mock("maplibre-gl", () => {
     }
     removeSource(id) {
       delete (this.kallor ?? {})[id];
+    }
+    // (#1842) Märkena är knappar i sidan, och frågar kartan var på ytan en koordinat ligger.
+    project([lng, lat]) {
+      return { x: lng * 1000, y: -lat * 1000 };
     }
     queryRenderedFeatures() {
       return this.traff;
@@ -161,25 +166,27 @@ describe("OpsKarta ritar exemplet", () => {
     render(<OpsKarta data={exempelkarta} />);
     expect(await screen.findByRole("region", { name: "Karta" })).toBeTruthy();
     const karta = await kartan();
-    expect(karta.opts.style.layers.map((l) => l.id)).toEqual(expect.arrayContaining(["objekt-punkt", "objekt-linje", "objekt-yta"]));
+    expect(karta.opts.style.layers.map((l) => l.id)).toEqual(expect.arrayContaining(["objekt-linje", "objekt-yta"]));
     expect(karta.opts.attributionControl).toEqual({ compact: false });
     expect(karta.opts.cooperativeGestures).toBe(true);
     expect(karta.passning.ruta[0][1]).toBeCloseTo(28.4387);
-    karta.traff = [{ layer: { id: "objekt-punkt" }, properties: { namn: "Blue Hole", beskrivning: "Dykplatsen norr om fyren." }, geometry: { type: "Point" } }];
-    karta._on.click({ point: {}, lngLat: { lng: 34.5384, lat: 28.5721 } });
-    expect(screen.getByText("Blue Hole").className).toContain("font-karta-ort");
-    expect(screen.getByText("Dykplatsen norr om fyren.").className).toContain("font-karta-etikett");
+    // (#1842) Punkten är ett märke i sidan, en knapp med platsens namn. Cirkellagret finns inte längre.
+    await waitFor(() => expect(document.querySelectorAll("[data-karta-marke]").length).toBe(3));
+    fireEvent.click(screen.getByRole("button", { name: "Blue Hole" }));
+    expect(screen.getByText("Blue Hole", { selector: "[class*=font-karta-ort]" })).toBeTruthy();
+    expect(screen.getByText(/^Dykplatsen norr om fyren\./).className).toContain("font-karta-etikett");
   });
 
   it("ett namn som ser ut som HTML ritas som text", async () => {
     const { OpsKarta } = await import("../components/OpsKarta.jsx");
-    render(<OpsKarta data={{ type: "FeatureCollection", features: [{ type: "Feature", properties: { namn: "Ren" }, geometry: { type: "Point", coordinates: [1, 2] } }] }} />);
+    render(<OpsKarta data={{ type: "FeatureCollection", features: [{ type: "Feature", properties: { namn: "<img src=x>", beskrivning: "<img src=y>" }, geometry: { type: "Point", coordinates: [1, 2] } }] }} />);
     await screen.findByRole("region", { name: "Karta" });
-    const karta = await kartan();
-    karta.traff = [{ layer: { id: "objekt-punkt" }, properties: { namn: "<img src=x>", beskrivning: "ok" }, geometry: { type: "Point" } }];
-    karta._on.click({ point: {}, lngLat: { lng: 1, lat: 2 } });
+    await kartan();
+    // Både lappen vid nålen och popupen.
+    expect(document.querySelector("[data-karta-lapp]")?.textContent).toBe("<img src=x>");
+    fireEvent.click(screen.getByRole("button", { name: "<img src=x>" }));
     expect(document.querySelector("img")).toBeNull();
-    expect(screen.getByText("<img src=x>")).toBeTruthy();
+    expect(screen.getByText("<img src=y>")).toBeTruthy();
   });
 
   it("byter färg när temat byter, utan att flytta kartan", async () => {
@@ -191,7 +198,7 @@ describe("OpsKarta ritar exemplet", () => {
     karta.paints = [];
     document.documentElement.style.setProperty("--color-karta-papper", "#010101");
     document.documentElement.setAttribute("data-theme", "dark");
-    await waitFor(() => expect(karta.paints.some((p) => p[0] === "bakgrund" && p[2] === "#010101")).toBe(true));
+    await waitFor(() => expect(karta.paints.some((p) => p[0] === "bakgrund" && p[2] === blanda("#010101", FALGER["--color-karta-ockra"], 0.09))).toBe(true));
     expect(karta.passning).toBe(fore);
     document.documentElement.removeAttribute("data-theme");
   });
