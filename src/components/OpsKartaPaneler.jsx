@@ -248,20 +248,21 @@ export function useDrag(vid, vagrat = false) {
   /** @param {import("react").PointerEvent<HTMLElement>} e */
   const lage = (e) => (vagrat ? e.clientX : e.clientY);
   const start = useRef(/** @type {number | null} */ (null));
-  const draget = useRef(false);
+  /** När draget slutade. ⛔ EN TID OCH INTE BARA JA (#1842): byts handtaget ut av draget kommer inget klick, och då hade nästa tryck från tangentbordet svalts. */
+  const draget = useRef(0);
   const [forskjutning, setForskjutning] = useState(0);
   return {
     forskjutning,
     slukaKlick: () => {
-      const var_ = draget.current;
-      draget.current = false;
-      return var_;
+      const nyss = Date.now() - draget.current < 400;
+      draget.current = 0;
+      return nyss;
     },
     pekare: {
       /** @param {import("react").PointerEvent<HTMLElement>} e */
       onPointerDown: (e) => {
         start.current = lage(e);
-        draget.current = false;
+        draget.current = 0;
         e.currentTarget.setPointerCapture?.(e.pointerId);
       },
       /** @param {import("react").PointerEvent<HTMLElement>} e */
@@ -277,7 +278,7 @@ export function useDrag(vid, vagrat = false) {
         if (s === null) return;
         const dy = lage(e) - s;
         if (Math.abs(dy) < TROSKEL) return;
-        draget.current = true;
+        draget.current = Date.now();
         vid(dy);
       },
       onPointerCancel: () => {
