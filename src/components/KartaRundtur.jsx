@@ -33,13 +33,17 @@ export function KartaRundtur({ karta, stopp, luft, tre, vader, onStopp, onSlut, 
   const [gatt, setGatt] = useState(0);
   const s = stopp[Math.min(nr, stopp.length - 1)];
   const sek = s.sekunder ?? STANNA;
+  /** ⛔ LÄGET BÖRJAR OM I SAMMA STEG SOM STOPPET BYTS, annars räknas nästa plats som redan sedd. @param {number} n */
+  const till = (n) => {
+    setFramme(false);
+    setGatt(0);
+    setNr(n);
+  };
   const nu = useRef({ onStopp, onSlut, luft, gatt });
   nu.current = { onStopp, onSlut, luft, gatt };
 
   // Åker till stoppet.
   useEffect(() => {
-    setFramme(false);
-    setGatt(0);
     nu.current.onStopp(s);
     const c = karta.getCenter();
     const mal = /** @type {[number, number]} */ (s.center);
@@ -62,14 +66,15 @@ export function KartaRundtur({ karta, stopp, luft, tre, vader, onStopp, onSlut, 
     let f = Date.now();
     const id = setInterval(() => {
       const t = Date.now();
-      if (!document.hidden) setGatt((g) => g + Math.min(1, (t - f) / 1000));
+      const d = Math.min(1, (t - f) / 1000);
       f = t;
+      if (!document.hidden) setGatt((g) => g + d);
     }, 100);
     return () => clearInterval(id);
   }, [framme, paus, sek, tre, lugn, karta]);
   useEffect(() => {
     if (!framme || gatt < sek) return;
-    if (nr + 1 < stopp.length) setNr(nr + 1);
+    if (nr + 1 < stopp.length) till(nr + 1);
     else nu.current.onSlut(true);
   }, [gatt, framme, sek, nr, stopp.length]);
 
@@ -103,9 +108,9 @@ export function KartaRundtur({ karta, stopp, luft, tre, vader, onStopp, onSlut, 
         {s.text ? <p className="m-0 line-clamp-3 text-etikett text-ink-secondary">{s.text}</p> : null}
       </div>
       <div className="-mx-2 flex items-center">
-        {knapp(texter.turForra, "forra", () => setNr(nr - 1), <HoppaBakatIkon size={18} />, nr === 0)}
+        {knapp(texter.turForra, "forra", () => till(nr - 1), <HoppaBakatIkon size={18} />, nr === 0)}
         {knapp(paus ? texter.turFortsatt : texter.turPausa, "paus", () => { if (!paus) karta.stop?.(); setPaus(!paus); }, paus ? <SpelaIkon size={18} /> : <PausaIkon size={18} />)}
-        {knapp(texter.turNasta, "nasta", () => (nr + 1 < stopp.length ? setNr(nr + 1) : onSlut(true)), <HoppaFramatIkon size={18} />)}
+        {knapp(texter.turNasta, "nasta", () => (nr + 1 < stopp.length ? till(nr + 1) : onSlut(true)), <HoppaFramatIkon size={18} />)}
         <div role="img" aria-label={texter.turSteg.replace("{nr}", String(nr + 1)).replace("{n}", String(stopp.length))} data-karta-tur-steg={nr + 1} className="flex min-w-0 flex-1 gap-1 px-2">
           {stopp.map((_, i) => (
             <span key={i} className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-line">
