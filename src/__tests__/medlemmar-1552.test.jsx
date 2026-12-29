@@ -176,3 +176,24 @@ describe("agentens detalj", () => {
     expect(screen.queryByText(/webhook/i)).toBeNull();
   });
 });
+
+describe("Skriv till på kortet (cllp/lifehub.app#1856)", () => {
+  it("⛔ knappen bär namnet, står före fakta och öppnar samtalet, för en person och för en agent", () => {
+    for (const Kort of [OpsPersonDetalj, OpsAgentDetalj]) {
+      const onSkrivTill = vi.fn();
+      const { unmount } = render(<Kort namn="Anna Ek" id="anna" roll="medlem" onTillbaka={() => {}} onSkrivTill={onSkrivTill} />);
+      const knapp = screen.getByRole("button", { name: "Skriv till Anna Ek" });
+      expect(knapp.compareDocumentPosition(/** @type {Element} */ (document.querySelector("[data-medlemsdetalj-falt]"))) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      fireEvent.click(knapp);
+      expect(onSkrivTill).toHaveBeenCalledTimes(1);
+      unmount();
+    }
+  });
+
+  it("utan onSkrivTill finns ingen knapp, och på engelska heter den Write to", () => {
+    const { rerender } = render(<OpsPersonDetalj namn="Anna" id="anna" onTillbaka={() => {}} />);
+    expect(screen.queryByRole("button", { name: /Skriv till/ })).toBeNull();
+    rerender(<OpsPersonDetalj namn="Anna" id="anna" sprak="en" onTillbaka={() => {}} onSkrivTill={() => {}} />);
+    expect(screen.getByRole("button", { name: "Write to Anna" })).toBeTruthy();
+  });
+});

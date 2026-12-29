@@ -2,6 +2,7 @@ import { medlemsTidText } from "../lib/gruppmedlemmar.js";
 import { definierade, forvalda } from "../lib/ord.js";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
 import { useOpsDetaljlage } from "./detaljlage.js";
+import { OpsButton } from "./OpsButton.jsx";
 import { OpsHelp } from "./OpsHelp.jsx";
 import { OpsIdentity } from "./OpsIdentity.jsx";
 import { OpsPill } from "./OpsPill.jsx";
@@ -21,6 +22,7 @@ export const ORD_OPSMEDLEMSDETALJ = {
   senastAktiv: { sv: "Senast aktiv", en: "Last active" },
   ingenAktivitet: { sv: "Ingen aktivitet sparad", en: "No activity saved" },
   ingenEpost: { sv: "Ingen e-postadress sparad", en: "No email address saved" },
+  skrivTill: { sv: "Skriv till {namn}", en: "Write to {namn}" },
   taBort: { sv: "Ta bort ur gruppen", en: "Remove from the group" },
   typ: { sv: "Typ", en: "Type" },
   inbjudenAgent: { sv: "Inbjuden agent", en: "Invited agent" },
@@ -72,6 +74,20 @@ function DetaljRam({ namn, onTillbaka, tillbakaEtikett, children, data }) {
 }
 
 /**
+ * Skriv till, direkt under namnet (cllp/lifehub.app#1856). Kortet visade vem någon är men gick inte att skriva från, så vägen till ett samtal gick
+ * genom listans meny med tre punkter.
+ * @param {{ namn: string, onSkrivTill?: () => void | Promise<unknown>, text: string }} p
+ */
+function SkrivTill({ namn, onSkrivTill, text }) {
+  if (typeof onSkrivTill !== "function") return null;
+  return (
+    <div className="flex min-w-0" data-medlemsdetalj-skriv="">
+      <OpsButton onClick={onSkrivTill}>{text.replace("{namn}", namn)}</OpsButton>
+    </div>
+  );
+}
+
+/**
  * Personens detaljvy i gruppens medlemmar (cllp/lifehub.app#1552).
  *
  * Alla i gruppen ser e-post och senast aktiv. "Gick med" ritas bara när tiden finns. Saknad aktivitet: "Ingen aktivitet sparad".
@@ -89,12 +105,13 @@ function DetaljRam({ namn, onTillbaka, tillbakaEtikett, children, data }) {
  * @param {true} [props.ritasSomAgent]
  * @param {import("../lib/agentutseende.js").Agentutseende} [props.utseende]
  * @param {() => void} props.onTillbaka
+ * @param {() => void | Promise<unknown>} [props.onSkrivTill] (cllp/lifehub.app#1856) Öppnar samtalet med personen. Utelämnad: ingen knapp, till exempel på en själv.
  * @param {() => void} [props.onTaBort] Bara för den som får. Utelämnad: ingen knapp.
  * @param {number} [props.nu] Bara för prov.
  * @param {string} [props.sprak]
  * @param {Partial<Record<keyof typeof ORD_OPSMEDLEMSDETALJ, string>>} [props.etiketter]
  */
-export function OpsPersonDetalj({ namn, id, bild, epost, roll, gickMed, senastAktiv, undertext, ritasSomAgent, utseende, onTillbaka, onTaBort, nu, sprak, etiketter }) {
+export function OpsPersonDetalj({ namn, id, bild, epost, roll, gickMed, senastAktiv, undertext, ritasSomAgent, utseende, onTillbaka, onSkrivTill, onTaBort, nu, sprak, etiketter }) {
   if (typeof onTillbaka !== "function") throw new Error("OpsPersonDetalj: onTillbaka krävs.");
   const sprakKontext = useOpsSprak();
   const t = /** @type {Record<string, string>} */ ({ ...forvalda(ORD_OPSMEDLEMSDETALJ, sprak ?? sprakKontext), ...definierade(etiketter ?? {}) });
@@ -110,6 +127,7 @@ export function OpsPersonDetalj({ namn, id, bild, epost, roll, gickMed, senastAk
           <span className="text-liten text-ink-muted">{undertext || rollord(roll, t)}</span>
         </div>
       </div>
+      <SkrivTill namn={namn} onSkrivTill={onSkrivTill} text={t.skrivTill} />
       <div className="flex min-w-0 flex-col gap-4">
         <Falt etikett={t.epost} varde={adress || t.ingenEpost} data="epost" />
         <Falt etikett={t.roll} varde={rollord(roll, t)} data="roll" />
@@ -154,6 +172,7 @@ export function OpsPersonDetalj({ namn, id, bild, epost, roll, gickMed, senastAk
  * @param {boolean} [props.arAgare] Ägaren ser "Hantera i Identity".
  * @param {() => void} [props.onHanteraIIdentity]
  * @param {() => void} props.onTillbaka
+ * @param {() => void | Promise<unknown>} [props.onSkrivTill] (cllp/lifehub.app#1856) Öppnar samtalet med agenten. Utelämnad: ingen knapp, till exempel för en pausad.
  * @param {() => void} [props.onTaBort]
  * @param {number} [props.nu]
  * @param {string} [props.sprak]
@@ -177,6 +196,7 @@ export function OpsAgentDetalj({
   arAgare = false,
   onHanteraIIdentity,
   onTillbaka,
+  onSkrivTill,
   onTaBort,
   nu,
   sprak,
@@ -203,6 +223,7 @@ export function OpsAgentDetalj({
           </span>
         </div>
       </div>
+      <SkrivTill namn={namn} onSkrivTill={onSkrivTill} text={t.skrivTill} />
       <div className="flex min-w-0 flex-col gap-4">
         <Falt etikett={t.typ} varde={typ || t.inbjudenAgent} data="typ" />
         {agareNamn ? <Falt etikett={t.agare} varde={agareNamn} data="agare" /> : null}

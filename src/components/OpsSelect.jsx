@@ -28,7 +28,9 @@ const ORD_OPSSELECT = {
 
 /**
  * @param {object} props
- * @param {{ value: string, label: string, disabled?: boolean }[]} props.options
+ * @param {{ value: string, label: string, disabled?: boolean, ikon?: import("react").ReactNode }[]} props.options `ikon` (cllp/lifehub.app#1853):
+ *   en bild före namnet, i listan och i den stängda väljaren. Den är dekor: namnet för den som lyssnar, och det man skriver för att hoppa i
+ *   listan, är bara `label`. Utan `ikon` ritas alternativet som förut. För en agent eller medlem: `<OpsIdentity size="sm" />`.
  * @param {string} [props.value]
  * @param {(value: string) => void | Promise<unknown>} props.onChange (0.142.0, #440) Ett löfte gör väljaren upptagen: snurra i stället för pilen,
  *   `aria-busy`, och ett andra val släpps inte fram förrän löftet är klart.
@@ -44,6 +46,7 @@ export function OpsSelect({ options, value, onChange, placeholder: placeholderVa
   }
   const f = useFieldBinding();
   const { upptagen, anropa } = useLofteVantan(onChange);
+  const valdIkon = options.find((v) => v.value === value)?.ikon;
 
   return (
     <Select.Root value={value} onValueChange={anropa} disabled={disabled} required={f.required || undefined}>
@@ -55,7 +58,18 @@ export function OpsSelect({ options, value, onChange, placeholder: placeholderVa
         aria-describedby={f.describedBy}
         aria-busy={upptagen || undefined}
       >
-        <Select.Value placeholder={placeholder} />
+        {/* ⛔ IKONEN STÅR UTANFÖR `Select.Value` OCH `Select.ItemText` (cllp/lifehub.app#1853): Radix läser alternativets namn och bokstavshoppet ur
+            texten där, och ett ansikte utan bild är initialer, alltså text. Inuti hade "Claude" hetat "CL Claude". */}
+        {valdIkon ? (
+          <span data-vald-ikon="" className="flex min-w-0 items-center gap-2">
+            <Alternativikon>{valdIkon}</Alternativikon>
+            <span className="min-w-0 truncate">
+              <Select.Value placeholder={placeholder} />
+            </span>
+          </span>
+        ) : (
+          <Select.Value placeholder={placeholder} />
+        )}
         <Select.Icon className="text-ink-muted">
           {upptagen ? <OpsSpinner size="sm" tone="current" decorative /> : <ChevronNedIkon />}
         </Select.Icon>
@@ -72,6 +86,7 @@ export function OpsSelect({ options, value, onChange, placeholder: placeholderVa
           <Select.Viewport className="max-h-72 p-1">
             {options.map((o) => (
               <Select.Item key={o.value} value={o.value} disabled={o.disabled} className={valjAlternativKlass()}>
+                {o.ikon ? <Alternativikon>{o.ikon}</Alternativikon> : null}
                 <Select.ItemText>{o.label}</Select.ItemText>
                 <Select.ItemIndicator className="ml-auto shrink-0 text-accent">
                   <BockIkon size={14} />
@@ -82,5 +97,14 @@ export function OpsSelect({ options, value, onChange, placeholder: placeholderVa
         </Select.Content>
       </Select.Portal>
     </Select.Root>
+  );
+}
+
+/** @param {{ children: import("react").ReactNode }} props */
+function Alternativikon({ children }) {
+  return (
+    <span aria-hidden="true" data-alternativ-ikon="" className="flex shrink-0 items-center">
+      {children}
+    </span>
   );
 }

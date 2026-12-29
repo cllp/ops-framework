@@ -69,6 +69,22 @@ export const LANGTRYCK_HALLNING = "data-[haller]:scale-[0.97] data-[haller]:opac
 export const HALLER_ATTRIBUT = "data-haller";
 
 /**
+ * ⛔ MEDAN ETT FINGER HÅLLER MARKERAR SIDAN INGENTING (CP 2026-12-29, SessionStudio på iPhone: "Långpress på mikrofon markerar i web"). Mikrofonen själv
+ * gick inte att markera, men då letar iOS upp närmaste text som går, markerade den och lade Kopiera och Slå upp ovanpå plusmenyn. En klass på
+ * knappen räcker därför inte: hela sidan är omarkerbar från att fingret läggs ned tills det lyfts. Attributet står på `<html>` och ritas i `tokens.css`.
+ */
+export const HALLER_SIDAN = "data-ops-haller";
+
+/** Tar bort en markering som webbläsaren hunnit göra. */
+function slappMarkering() {
+  try {
+    window.getSelection?.()?.removeAllRanges();
+  } catch {
+    // En webbläsare utan markering att ta bort har inget att släppa.
+  }
+}
+
+/**
  * En kort vibration när genvägen öppnas, där webbläsaren har den (Android). Safari har ingen `navigator.vibrate`, och då händer
  * inget: att den saknas är ingen felväg, och ett kast hade stoppat genvägen den bara skulle bekräfta.
  */
@@ -115,7 +131,10 @@ export function useLangtryck({ onLangtryck, hogerklick = false, hoppaOver, hapti
    */
   const hallTimer = useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
   const hallYta = useRef(/** @type {Element | null} */ (null));
+  const sidanHalls = useRef(false);
   const slappHallning = () => {
+    if (sidanHalls.current) document.documentElement.removeAttribute(HALLER_SIDAN);
+    sidanHalls.current = false;
     if (hallTimer.current) clearTimeout(hallTimer.current);
     hallTimer.current = null;
     hallYta.current?.removeAttribute(HALLER_ATTRIBUT);
@@ -156,6 +175,7 @@ export function useLangtryck({ onLangtryck, hogerklick = false, hoppaOver, hapti
     langt.current = true;
     slappSkydd.current = { oppnad: Date.now(), slappt: null };
     if (haptik) vibrera();
+    if (sidanHalls.current) slappMarkering();
     senaste.current?.();
   };
 
@@ -172,6 +192,11 @@ export function useLangtryck({ onLangtryck, hogerklick = false, hoppaOver, hapti
     const startY = e.clientY;
     timer.current = setTimeout(utlos, LANGTRYCK_MS);
     slappHallning();
+    // Musen markerar bara när den dras, så det gäller fingret och pennan.
+    if (e.pointerType !== "mouse") {
+      sidanHalls.current = true;
+      document.documentElement.setAttribute(HALLER_SIDAN, "");
+    }
     const yta = e.currentTarget instanceof Element ? e.currentTarget : null;
     if (yta) {
       hallYta.current = yta;

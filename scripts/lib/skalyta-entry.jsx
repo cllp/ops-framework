@@ -2386,6 +2386,7 @@ function Galleri() {
   const [dat, setDat] = useState("2026-10-12");
   const [tid, setTid] = useState("09:30");
   const [typ, setTyp] = useState("moete");
+  const [vem, setVem] = useState("claude");
   const [cb, setCb] = useState(true);
   const [sw, setSw] = useState(true);
   const rubrik = (t) => <p className="m-0 mt-4 mb-1 text-sektion font-semibold uppercase text-accent">{t}</p>;
@@ -2402,6 +2403,7 @@ function Galleri() {
       <div className="flex flex-col gap-2">
         <div data-p="falt"><OpsField label="Rubrik"><OpsInput value="" onChange={() => {}} placeholder="Vad gäller det?" /></OpsField></div>
         <div data-p="select"><OpsField label="Typ"><OpsSelect value={typ} onChange={setTyp} options={[{ value: "moete", label: "Möte" }, { value: "resa", label: "Resa" }]} /></OpsField></div>
+        <div data-p="select-ikon"><OpsField label="Ansvarig"><OpsSelect value={vem} onChange={setVem} options={[{ value: "cp", label: "Claes Philip" }, { value: "claude", label: "Claude", agent: true }].map((v) => ({ ...v, ikon: <OpsIdentity name={v.label} seed={v.value} size="sm" rund={!v.agent} agent={v.agent === true} /> }))} /></OpsField></div>
         <div data-p="datum"><OpsField label="Datum"><OpsDatePicker value={dat} onChange={setDat} /></OpsField></div>
         <div data-p="tid"><OpsField label="Tid"><OpsTimePicker value={tid} onChange={setTid} /></OpsField></div>
       </div>

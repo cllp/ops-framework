@@ -115,6 +115,31 @@ describe("verktygsarkets rutor", () => {
     expect(spara).not.toHaveBeenCalled();
   });
 
+  it("⛔ #1853: en app utan inställningar får inget Inställningar, de andra har det kvar", async () => {
+    rita({ rutmeny: true, onSparaHuvudmeny: vi.fn(), utanInstallningar: ["ekonomi"] });
+    hall(ruta());
+    expect(await val()).toEqual(["Öppna", "Visa i huvudmenyn", "Flytta"]);
+    cleanup();
+    rita({ rutmeny: true, onSparaHuvudmeny: vi.fn(), utanInstallningar: ["tavling"] });
+    hall(ruta());
+    expect(await val()).toEqual(["Öppna", "Inställningar", "Visa i huvudmenyn", "Flytta"]);
+  });
+
+  it("⛔ #1853: utan rutmeny leder långtrycket på en app utan inställningar ingenstans", () => {
+    const gaTill = vi.fn();
+    rita({ onNavigate: gaTill, utanInstallningar: ["ekonomi"] });
+    hall(ruta());
+    fireEvent.keyDown(ruta(), { key: "Enter", shiftKey: true });
+    expect(gaTill).not.toHaveBeenCalled();
+  });
+
+  it("⛔ #1853: samma sak för personens egna verktyg i arket", async () => {
+    const personligaVerktyg = { omfattning: "u:g1", poster: [{ href: "/ekonomi", label: "Ekonomi", icon: <svg /> }], valda: [], ordning: ["/ekonomi"], onSpara: () => {} };
+    rita({ rutmeny: true, personligaVerktyg, utanInstallningar: ["ekonomi"] });
+    hall(ruta());
+    expect(await val()).not.toContain("Inställningar");
+  });
+
   it("⛔ ett verktyg med sitt eget långtryck (Ny …) behåller det", () => {
     const nytt = vi.fn();
     rita({

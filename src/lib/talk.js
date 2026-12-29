@@ -252,7 +252,8 @@ export function kontrolleraAgenter(agenter, agentForval, vem) {
 
 /**
  * Agenten som Agent-knappen skickar till när inget annat valts: `agentForval` om den finns bland valen, annars den första. `undefined` utan val.
- * @param {ReadonlyArray<{ id: string, namn: string }> | undefined} agenter
+ * @template {{ id: string, namn: string }} T
+ * @param {ReadonlyArray<T> | undefined} agenter
  * @param {string | undefined} agentForval
  */
 export function agentensForval(agenter, agentForval) {

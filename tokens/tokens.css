@@ -1809,6 +1809,16 @@
     -webkit-touch-callout: none;
   }
 
+  /*
+   * ⛔ MEDAN ETT LÅNGTRYCK HÅLLS MARKERAS INGENTING PÅ SIDAN (CP 2026-12-29). iOS markerar annars närmaste text som går att markera när knappen
+   * under fingret inte gör det. Attributet sätts av `useLangtryck` och försvinner när fingret lyfts. Fälten är undantagna: man ska kunna skriva.
+   */
+  [data-ops-haller] :where(body, body *:not(input, textarea, [contenteditable="true"])) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   /* Ramverket ritar sina egna fokusringar. Den här raden gör att den som
      glömmer ändå får en, i stället för att tangentbordsläget blir osynligt. */
   :focus-visible {
