@@ -800,7 +800,7 @@ export const KARTVY_CSS = [
   // ⛔ KREDITEN PÅ EN RAD, också på en telefon: samma storlek som ramverkets minsta text. I två rader täckte den nålarna närmast panelen (#1842).
   "[data-karta-yta] .maplibregl-ctrl-attrib{font:var(--text-liten,.625rem)/1.6 var(--font-sans,sans-serif);letter-spacing:-.01em;padding:0 4px}",
   // I en ruta på en telefon skiljer åtta pixlar: orden står tätare, och ordens text och länkar är desamma.
-  "@media(max-width:400px){[data-karta-yta] .maplibregl-ctrl-attrib{letter-spacing:-.025em;word-spacing:-.08em;padding:0 2px}[data-karta-yta] .maplibregl-ctrl-attrib-inner{text-wrap:nowrap}}",
+  "@media(max-width:400px){[data-karta-yta] .maplibregl-ctrl-attrib{letter-spacing:-.045em;word-spacing:.02em;padding:0 2px}[data-karta-yta] .maplibregl-ctrl-attrib-inner{text-wrap:nowrap}}",
   "[data-karta-oppen] .maplibregl-ctrl-bottom-right{right:var(--safe-right,0px);bottom:calc(var(--safe-bottom,0px) + 0.25rem)}",
   "[data-karta-oppen][data-karta-bred='nej'] .maplibregl-ctrl-bottom-right{bottom:calc(var(--karta-ark,0px) + 0.25rem)}",
 ].join("\n");

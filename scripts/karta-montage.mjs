@@ -48,7 +48,7 @@ const SCENER = /** @type {[string, any, null | ((p: any, mobil: boolean) => Prom
   ["rutt", { lage: "fyll", data: rutt }, null],
   ["paneler-dolda", { lage: "fyll", data: gotland }, async (p, mobil) => tryck(mobil ? "[data-karta-dolj-paneler]" : "[data-karta-info-dolj] button")(p)],
   ["listan", { lage: "fyll", data: thailand, props: { fraga: true } }, async (p, mobil) => { if (mobil) await tryck("[data-karta-info-handtag]")(p); }],
-  ["filter-oppet", { lage: "fyll", data: thailand }, async (p, mobil) => { if (mobil) await tryck("[data-karta-info-handtag]")(p); await tryck('[data-karta-brickor="status"] button:nth-child(2)')(p); }],
+  ["filter-oppet", { lage: "fyll", data: thailand }, async (p, mobil) => { if (mobil) await tryck("[data-karta-info-handtag]")(p); await tryck('role=tab[name="Platser"]')(p); await tryck('[data-karta-brickor="status"] button:nth-child(2)')(p); }],
   ["kort", { lage: "fyll", data: gotland, props: { varden, andra: true } }, tryck('[data-karta-marke="roma"]')],
   ["ruta", { lage: "ruta", data: thailand }, null],
   ["helskarm", { lage: "ruta", data: gotland }, async (p) => { await tryck('[data-karta-helskarm-knapp="oppna"]')(p); await p.waitForTimeout(2500); }],
