@@ -109,6 +109,8 @@ const SKALEN = [
   // (0.223.0, #570) MapLibre ritas bara när en karta visas. Startfilen importerar `OpsKarta`, inte vyn och inte paketet.
   // (cllp/lifehub.app#1842) Märkena, panelen, utglesningen och prövningen av en beskrivning ligger med vyn: de är 30 kB källkod som första vyn aldrig visar.
   { skal: "OpsKarta", lata: ["OpsKartaVy", "KartaMarken", "KartaInfo", "glesa", "provaKarta", "beskrivningTillSamling"], via: "OpsKarta", paket: ["maplibre-gl"] },
+  // (cllp/lifehub.app#1842, steg 2 och 3) Landmärkena, vädret, rundturen och 3D: inget av det når startfilen, och de tre sista hämtas först när någon slår på dem.
+  { skal: "OpsKarta", lata: ["KartaLager", "landmarkeslager", "KartaVader", "startaVind", "vindfalt", "KartaRundtur", "pa3d"], via: "useDel i OpsKartaVy.jsx" },
   // 0.237.1: årsvyn (cllp/lifehub.app#874) hamnade i appens startfil i 0.237.0, 3 119 byte gzip över lifehub.app:s tak. Den hämtas när den öppnas.
   { skal: "OpsCalendar", lata: ["OpsKalenderAr", "arsband"], via: "OpsCalendar" },
   // 0.257.0 (cllp/lifehub.app#890): gästens Månad och Vecka är ramverkets `OpsCalendar`. Gästsidan öppnar på Översikt, och Lista är förvald i mobil, så kalendern hämtas när Månad eller Vecka väljs.

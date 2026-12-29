@@ -1968,6 +1968,8 @@ const gruppmapp = fs.mkdtempSync(path.join(rot, ".ops-vaktprov-"));
   kravRott("en karta: en app med en egen OpsKartaVy.jsx är inget undantag", [vakt, app("OpsKartaVy.jsx", 'import { Map } from "maplibre-gl";\n')], "kartbibliotek utanför");
   kravRott("en karta: egna adresser till rutorna", [vakt, app("stil.js", '\nexport const K = "https://tiles.openfreemap.org/planet";\n')], "stil.js:2 en adress till kartrutor");
   kravRott("en karta: egna höjddata", [vakt, app("stil2.js", 'export const K = "https://tiles.mapterhorn.com/tilejson.json";\n')], "en adress till kartrutor");
+  kravRott("en karta: en egen väderkälla i en kartfil", [vakt, app("kartor/vader.mjs", "const S='https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point';\n")], "en vädertjänst utanför");
+  kravGront("en karta: vädret i en annan del av appen är inte kartans", [vakt, app("vaderagent.js", 'const S = "https://opendata-download-metfcst.smhi.se/api";\n')]);
   kravRott("en karta: HTML ur text i en kartfil", [vakt, app("kartor/lista.mjs", "rad.innerHTML='<b>'+p.namn+'</b>';\n")], "HTML ur text");
   kravRott("en karta: dangerouslySetInnerHTML i en kartfil", [vakt, app("KartVy.jsx", "export const A = ({ t }) => <p dangerouslySetInnerHTML={{ __html: t }} />;\n")], "HTML ur text");
   kravGront("en karta: en kommentar, en jämförelse och en fil som inte är en karta fälls inte", [vakt, app("mapp/lista.js", '// maplibre-gl och tiles.openfreemap.org\nif (a.innerHTML === b) x();\nel.innerHTML = rent;\nimport { OpsKarta } from "ops-framework";\n')]);

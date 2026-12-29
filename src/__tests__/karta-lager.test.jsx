@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OpsKarta } from "../components/OpsKarta.jsx";
 import { KARTLAGER } from "../lib/kartbeskrivning.js";
 import { LANDMARKESFARG, lagergrupper, landmarkeslager } from "../lib/kartlager.js";
-import { glomVadret } from "../lib/kartvaderkalla.js";
+import { glomVadret } from "../data/kartvader.js";
 import { startaKartmock } from "./hjalp/kartmock.js";
 
 /**

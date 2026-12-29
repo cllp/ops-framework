@@ -4,10 +4,11 @@ import { iKartan } from "./KartaMarken.jsx";
 import { KARTIKON_FOR } from "./kartikoner.js";
 import { startaNederbord, startaVind } from "./kartvaderdukar.js";
 import { OpsButton } from "./OpsButton.jsx";
+import { OpsVantar } from "./OpsVantar.jsx";
 import { useReduceradRorelse } from "./TalkPrickar.jsx";
 import { avstand, mercX, mercY } from "../lib/kartkamera.js";
 import { arMork, gradtext, klamp, klockan, ljuset, nattlager, solen, styrkan, tolka, vadertext, vidTid, vindfalt, VINDGRANS, vindfarger, vindnat, vindtext } from "../lib/kartvader.js";
-import { VADERKALLA } from "../lib/kartvaderkalla.js";
+import { VADERKALLA } from "../data/kartvader.js";
 
 /**
  * Kartans väder (cllp/lifehub.app#1842, steg 2): tidsraden längs nederkanten, vinden, regnet och snön, och ljuset efter klockan. En egen lat bit, som hämtas när ett
@@ -50,7 +51,7 @@ export function KartaVader({ karta, plats, granser, pa, farger, onLjus, onLage, 
   const [skjut, setSkjut] = useState(0);
   const [nu, setNu] = useState(Date.now);
   const [spelar, setSpelar] = useState(false);
-  const [punkt, setPunkt] = useState(/** @type {import("../lib/kartvaderkalla.js").Prognossteg[] | null} */ (null));
+  const [punkt, setPunkt] = useState(/** @type {import("../data/kartvader.js").Prognossteg[] | null} */ (null));
   const [falt, setFalt] = useState(/** @type {import("../lib/kartvader.js").Vindfalt | null} */ (null));
   const [matning, setMatning] = useState("");
   const [fel, setFel] = useState(false);
@@ -266,8 +267,8 @@ export function KartaVader({ karta, plats, granser, pa, farger, onLjus, onLage, 
                 {v && (v.grad || v.dimma > 0.25) ? `, ${effekttext.toLowerCase()}` : ""}
               </span>
             </>
-          ) : (
-            <span role="status" data-karta-vaderlage={laget} className="text-ink-secondary">{{ utanfor: bred ? texter.vaderUtanfor.replace("{kalla}", VADERKALLA.namn) : texter.vaderUtanforKort, fel: texter.vaderFel, hamtar: texter.vaderHamtar, klart: "" }[laget]}</span>
+          ) : laget === "hamtar" ? <OpsVantar storlek="sm" text={texter.vaderHamtar} /> : (
+            <span role="status" data-karta-vaderlage={laget} className="text-ink-secondary">{{ utanfor: bred ? texter.vaderUtanfor.replace("{kalla}", VADERKALLA.namn) : texter.vaderUtanforKort, fel: texter.vaderFel, klart: "" }[laget]}</span>
           )}
         </Tidsrad>
       )}
@@ -333,7 +334,7 @@ function Tidsrad({ skjut, onSkjut, nu, plats, farger, klocka, bred, spelar, onSp
 /** Prognosen i ett rutnät över platserna, sex frågor åt gången. Källan svarar ibland att det är fullt, och då frågas det som saknas en gång till. @param {[[number, number], [number, number]]} granser */
 async function hamtaFalt(granser) {
   const nat = vindnat(granser);
-  /** @type {(import("../lib/kartvaderkalla.js").Prognossteg[] | null)[]} */
+  /** @type {(import("../data/kartvader.js").Prognossteg[] | null)[]} */
   const svar = nat.noder.map(() => null);
   const ko = nat.noder.map((_, i) => i).filter((i) => VADERKALLA.tacker(nat.noder[i]));
   const arbeta = async () => {

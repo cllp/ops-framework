@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { basPensel } from "../lib/karta.js";
 import { kameran, djup, tillSkarm, mercX, mercY, avstand, vaderstreck } from "../lib/kartkamera.js";
 import { klockan, ljuset, solen, tolka, vadertext, vidTid, vindfalt, vindnat, vindtext, gradtext } from "../lib/kartvader.js";
-import { glomVadret, lasPrognos, VADERKALLA } from "../lib/kartvaderkalla.js";
+import { glomVadret, lasPrognos, VADERKALLA } from "../data/kartvader.js";
 import { ORD_KARTVY } from "../lib/kartord.js";
 import { forvalda } from "../lib/ord.js";
 

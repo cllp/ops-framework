@@ -11,6 +11,7 @@
  *   1. Ett kartbibliotek någon annanstans än i `OpsKartaVy.jsx`: import, dynamisk import, require eller en adress till ett CDN.
  *   2. En adress till kartrutor eller höjddata någon annanstans än i `lib/karta.js`.
  *   3. HTML ur text (`innerHTML`, `dangerouslySetInnerHTML` med flera) i en kartfil. Kartans text kommer från personer, API:t och assistenten.
+ *   4. En adress till en vädertjänst i en kartfil, någon annanstans än i `data/kartvader.js`. Källan byts på ett ställe, och CP beslutar vilken.
  * En kartfil är en fil som heter något på kart eller map, ligger i en sådan mapp, eller bryter mot punkt 1 eller 2.
  *
  * ⛔ KOMMENTARER RÄKNAS INTE, prov och `node_modules` läses inte. En rad som måste undantas finns inte: behövs en karta, ritas den med `OpsKarta`.
@@ -29,9 +30,11 @@ const rot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const givna = process.argv.slice(2);
 const vagar = givna.length ? givna.map((v) => path.resolve(v)) : ["src", "examples", "create-ops-app"].map((v) => path.join(rot, v));
 
-/** De enda två filerna som får det. ⛔ HELA SÖKVÄGEN, så att en app inte kan skapa en egen fil med samma namn. */
+/** De enda filerna som får det. ⛔ HELA SÖKVÄGEN, så att en app inte kan skapa en egen fil med samma namn. */
 const VYN = path.join(rot, "src", "components", "OpsKartaVy.jsx");
 const ADRESSERNA = path.join(rot, "src", "lib", "karta.js");
+
+const VADRET = path.join(rot, "src", "data", "kartvader.js");
 
 const PAKET = String.raw`(?:maplibre-gl|mapbox-gl|leaflet|react-leaflet|react-map-gl|ol|openlayers|cesium|pigeon-maps|google-map-react|@(?:maplibre|mapbox|deck\.gl|vis\.gl|react-google-maps|googlemaps|react-leaflet|arcgis)/[\w.-]+)`;
 const BIBLIOTEK = new RegExp(String.raw`(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|@import\s+)["'${"`"}](${PAKET})(?=["'${"`"}/])`, "g");
@@ -39,6 +42,7 @@ const BIBLIOTEK = new RegExp(String.raw`(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire
 const NAMN = "(?:maplibre|mapbox-gl|leaflet|openlayers|cesium)";
 const CDN = new RegExp(String.raw`https?://(?:cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|esm\.sh|cdn\.skypack\.dev|ga\.jspm\.io)/[^\s"'<>]*${NAMN}|https?://[^\s"'<>]*${NAMN}[^\s"'<>]*\.(?:m?js|css)\b|https?://maps\.googleapis\.com/maps/api/js|\bnew\s+(?:window\.)?(?:maplibregl|mapboxgl|google\.maps)\.`, "gi");
 const RUTOR = /tiles\.openfreemap\.org|tiles\.mapterhorn\.com|elevation-tiles-prod|tile\.openstreetmap\.org|basemaps\.cartocdn\.com|api\.(?:maptiler|mapbox)\.com|tiles\.stadiamaps\.com|tile\.opentopomap\.org/gi;
+const VADER = /opendata-download-met(?:fcst|obs)\.smhi\.se|api\.met\.no|api\.open-meteo\.com|api\.openweathermap\.org|api\.weatherapi\.com|tile\.openweathermap\.org/gi;
 const HTML = /\b(?:innerHTML|outerHTML)\s*\+?=(?!=)|\binsertAdjacentHTML\s*\(|\bdangerouslySetInnerHTML\b|\bdocument\.write(?:ln)?\s*\(|\bcreateContextualFragment\s*\(/g;
 const KARTFIL = /(?:^|[\\/])(?:Ops)?(?:kart|map(?!p))[^\\/]*(?:[\\/]|\.[a-z]+$)/i;
 const ANDELSE = /\.(?:m?js|cjs|jsx|tsx?|html|css)$/;
@@ -84,6 +88,7 @@ for (const [fil, namn] of alla) {
   ];
   if (egen.length || KARTFIL.test(namn)) {
     kartfiler += 1;
+    if (fil !== VADRET) egen.push(...traffar(kod, VADER).map((t) => ({ ...t, varfor: "en vädertjänst utanför data/kartvader.js" })));
     egen.push(...traffar(kod, HTML).map((t) => ({ ...t, varfor: "HTML ur text i en kartfil" })));
   }
   for (const t of egen) fel.push(`${visas}:${t.rad} ${t.varfor}: ${t.vad}`);
@@ -95,6 +100,7 @@ if (!givna.length) {
   const adresser = fs.readFileSync(ADRESSERNA, "utf8");
   if (!traffar(utanKommentarer(vyn), BIBLIOTEK).length) fel.push("GOLV: OpsKartaVy.jsx importerar inget kartbibliotek vakten känner igen.");
   if (!traffar(utanKommentarer(adresser), RUTOR).length) fel.push("GOLV: lib/karta.js har ingen adress vakten känner igen.");
+  if (!traffar(utanKommentarer(fs.readFileSync(VADRET, "utf8")), VADER).length) fel.push("GOLV: data/kartvader.js har ingen adress vakten känner igen.");
   if (kartfiler < 8) fel.push(`GOLV: bara ${kartfiler} kartfiler lästa, väntat minst 8.`);
 }
 

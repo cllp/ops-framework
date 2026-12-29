@@ -67,7 +67,7 @@ Det som står som "appen" nås genom kärnan (`karnan`) i ett verktyg, inte geno
 | Historik (vem gjorde vad) | Finns inte än: lägg den i ramverket först | Egna historiklistor |
 | Stegrad (1, 2, 3) | Finns inte än. Bara en behöver den: vänta | |
 | Kalender, händelselista | `import { OpsCalendar, OpsEventList, OpsKalenderLista } from "ops-framework";` | |
-| Karta | `import { OpsKarta } from "ops-framework";` En GeoJSON-fil, en rutt eller en beskrivning ur Kartor, i en ruta eller i hela ytan (`fyll`) | En egen karta. `check-en-karta` fäller den |
+| Karta | `import { OpsKarta } from "ops-framework";` En GeoJSON-fil, en rutt eller en beskrivning ur Kartor (med plan, väder, landmärken, rundtur och 3D), i en ruta eller i hela ytan (`fyll`) | En egen karta. `check-en-karta` fäller den |
 | Markdown, dokument, fil | `import { OpsMarkdown, OpsHtmlDokument, OpsHtmlDokumentHamtat, OpsHtmlVy, OpsPdfVy, OpsDokument } from "ops-framework";` | |
 | Ljud | `import { OpsLjudspelare, OpsSpelareProvider, OpsSpelaKnapp, OpsSpelarKontroller, useSpelare } from "ops-framework";` | |
 

@@ -1,12 +1,12 @@
 /**
  * Kartans väder, räknat (cllp/lifehub.app#1842, steg 2): solens höjd, ljuset på kartan, vad en prognos betyder och vinden mellan mätpunkterna. Ingen hämtning och ingen DOM.
- * Källan står i `kartvaderkalla.js` och det som ritas i `KartaVader.jsx`.
+ * Källan står i `data/kartvader.js` och det som ritas i `KartaVader.jsx`.
  */
 
 import { blanda, rgb } from "./karta.js";
 import { avstand, latAv, lonAv, mercX, mercY } from "./kartkamera.js";
 
-/** @typedef {import("./kartvaderkalla.js").Prognossteg} Prognossteg */
+/** @typedef {import("../data/kartvader.js").Prognossteg} Prognossteg */
 const RAD = Math.PI / 180;
 /** @param {number} v @param {number} a @param {number} b */
 export const klamp = (v, a, b) => Math.min(b, Math.max(a, v));

@@ -24,17 +24,16 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @param {import("../lib/kartbeskrivning.js").Kartvarde[]} [props.varden] Mätvärden som färdiga texter. De visas i platsens lapp, i listan och i kortet.
  * @param {boolean} [props.andra] Personen får ändra platserna: kortet får Ändra och Ta bort, och man kan hålla in på kartan för en ny plats.
  * @param {(besked: import("./KartaInfo.jsx").Platsbesked) => void} [props.onPlats] Vad personen vill göra med en plats. Appen visar formuläret och sparar.
- * @param {(text: string) => void} [props.onFraga] Finns den kan man fråga assistenten i sökfältet.
+ * @param {(text: string, sikt?: { utsnitt: [number, number, number, number], zoom: number }) => void} [props.onFraga] Finns den kan man fråga assistenten i sökfältet. `sikt` är det som syns: väst, syd, öst, nord och zoomen.
  * @param {() => void} [props.onDela] Finns den visas knappen Dela.
  * @param {(dold: boolean) => void} [props.onPanel] Panelerna doldes eller togs fram, så att appen kan gömma sina egna rader samtidigt.
- * @param {import("react").ReactNode} [props.tidsrad] Platsen för vädrets tidsrad längs kartans nederkant (steg 2 i #1842).
  */
-export function OpsKarta({ data, ord, fyll, varden, andra, onPlats, onFraga, onDela, onPanel, tidsrad }) {
+export function OpsKarta({ data, ord, fyll, varden, andra, onPlats, onFraga, onDela, onPanel }) {
   const sprak = useOpsSprak();
   if (data === undefined) throw new Error("OpsKarta kräver data: en GeoJSON FeatureCollection, en Feature eller en geometri.");
   const texter = { ...forvalda(ORD_OPSKARTA, sprak), ...rena(ord) };
   const last = useMemo(() => lasGeojson(data), [data]);
-  const mer = { texter, fyll, varden, andra, onPlats, onFraga, onDela, onPanel, tidsrad };
+  const mer = { texter, fyll, varden, andra, onPlats, onFraga, onDela, onPanel };
   if (!last.ok) {
     // ⛔ BESKRIVNINGEN PRÖVAS I DEN LATA BITEN: prövningen är 25 kB och hör inte hemma i appens startfil.
     if (arBeskrivning(data)) return <KartaLat beskrivning={data} {...mer} />;

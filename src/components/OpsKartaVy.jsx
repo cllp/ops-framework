@@ -12,7 +12,7 @@ import { ORD_KARTVY } from "../lib/kartord.js";
 import { forvalda } from "../lib/ord.js";
 import { avstand, vaderstreck } from "../lib/kartkamera.js";
 import { ANDRA_LAGER, kartnamn, lagergrupper, landmarkeAv, landmarkesnamn, slagAvKlass, sokIKartan } from "../lib/kartlager.js";
-import { VADERKALLA } from "../lib/kartvaderkalla.js";
+import { VADERKALLA } from "../data/kartvader.js";
 import { KartaInfo, KartaKort, statusOrd } from "./KartaInfo.jsx";
 import { KartaLager, Landmarkesikoner } from "./KartaLager.jsx";
 import { landmarkesikon, useLandmarken } from "./useLandmarken.js";
@@ -1042,8 +1042,8 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
         {riktning && !kort_ ? (
           <KartKnapp namn={texter.aterstall} data={{ "data-karta-norr": "" }} onClick={() => karta.current?.easeTo?.({ bearing: 0, duration: lugn ? 0 : 500 })}>
             <span aria-hidden="true" className="flex flex-col items-center text-etikett/4 font-medium" style={{ transform: `rotate(${-riktning}deg)` }}>
-              <span className="border-x-4 border-b-6 border-x-transparent border-b-accent" />
-              N
+              <span className="h-1.5 w-2 bg-accent [clip-path:polygon(50%_0,100%_100%,0_100%)]" />
+              {texter.norrKort}
             </span>
           </KartKnapp>
         ) : null}
@@ -1082,7 +1082,7 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
               setTre(!tre);
             }}
           >
-            <span aria-hidden="true" className="text-etikett font-medium">{tre ? "2D" : "3D"}</span>
+            <span aria-hidden="true" className="text-etikett font-medium">{tre ? texter.kort2d : texter.kort3d}</span>
           </KartKnapp>
         ) : null}
         {oppen && vaderplats ? (

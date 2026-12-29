@@ -89,6 +89,9 @@ export const ORD_KARTVY = {
   turSteg: { sv: "{nr} av {n}", en: "{nr} of {n}" },
   visa3d: { sv: "Visa i 3D", en: "Show in 3D" },
   visa2d: { sv: "Visa platt", en: "Show flat" },
+  norrKort: { sv: "N", en: "N" },
+  kort3d: { sv: "3D", en: "3D" },
+  kort2d: { sv: "2D", en: "2D" },
   hus: { sv: "Hus i 3D", en: "Buildings in 3D" },
   delFel: { sv: "Den delen av kartan gick inte att hämta. Försök igen.", en: "That part of the map could not be loaded. Try again." },
 };
