@@ -1,0 +1,1 @@
+- `HandelseSkapare.egnaBrytare`: formuläret för en händelse får "Kräv svar" och "Blockerar tillgänglighet" som `brytare` och placerar dem självt. Förval: efter fälten, som förut (cllp/lifehub.app#1856).
