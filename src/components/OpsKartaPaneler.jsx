@@ -39,8 +39,31 @@ export const KARTPANELER_NYCKEL = "ops-karta-paneler-v1";
  * Formen på kartans flytande knappar: zoom, Min position, Helskärm, Lager och Inställningar (0.263.0). Rund, 44 px, appens yta och bläck, så att de
  * följer temat ovanpå den ljusa kartan. ⛔ EN FORM FÖR ALLA: MapLibres vita fyrkanter var det CP kallade "90-tal buggigt".
  */
-export const KARTKNAPP =
+const KARTKNAPP =
   "pointer-events-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-raised text-ink shadow-md hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+const KNAPPTON = { vald: "border-accent text-accent", accent: "text-accent", dampad: "text-ink-muted opacity-60" };
+
+/**
+ * En rund knapp på kartan (#1842): alla utom zoomen, som är två i en.
+ *
+ * @param {object} props
+ * @param {string} props.namn Namnet för skärmläsare, och tipset vid hovring.
+ * @param {() => void} props.onClick
+ * @param {Record<`data-${string}`, string>} props.data Knappens märkning.
+ * @param {boolean} [props.tryckt] En knapp som är av eller på.
+ * @param {boolean} [props.utfalld] En knapp som öppnar en panel.
+ * @param {keyof typeof KNAPPTON} [props.ton]
+ * @param {boolean} [props.saknas] Går inte att använda här. Namnet säger varför.
+ * @param {import("react").ReactNode} props.children Ikonen.
+ */
+export function KartKnapp({ namn, onClick, data, tryckt, utfalld, ton, saknas = false, children }) {
+  return (
+    <button type="button" {...data} data-karta-undvik="" aria-label={namn} title={namn} aria-pressed={tryckt} aria-expanded={utfalld} aria-disabled={saknas || undefined} onClick={onClick} className={cx(KARTKNAPP, ton && KNAPPTON[ton])}>
+      {children}
+    </button>
+  );
+}
 
 /** @typedef {"lager" | "installningar"} KartPanel */
 /** @typedef {{ dator: Record<KartPanel, boolean>, telefon: { panel: KartPanel, lage: "halv" | "hel" } | null, arOppen: (p: KartPanel) => boolean, vaxla: (p: KartPanel) => void, stang: (p: KartPanel) => void, setTelefonLage: (lage: "halv" | "hel" | null) => void }} KartPanelLage */
@@ -112,14 +135,12 @@ export function KartaPanelKnappar({ paneler, texter, dolda = false, onTaFram }) 
       {ORDNING.map((panel) => {
         const oppen = !dolda && paneler.arOppen(panel);
         return (
-          <button
+          <KartKnapp
             key={panel}
-            type="button"
-            data-karta-panelknapp={panel}
-            data-karta-undvik=""
-            aria-label={texter[panel]}
-            title={texter[panel]}
-            aria-expanded={oppen}
+            namn={texter[panel]}
+            data={{ "data-karta-panelknapp": panel }}
+            utfalld={oppen}
+            ton={oppen ? "vald" : undefined}
             onClick={() => {
               if (dolda) {
                 onTaFram?.();
@@ -127,10 +148,9 @@ export function KartaPanelKnappar({ paneler, texter, dolda = false, onTaFram }) 
               }
               paneler.vaxla(panel);
             }}
-            className={cx(KARTKNAPP, oppen && "border-accent text-accent")}
           >
             <PanelIkon panel={panel} size={20} />
-          </button>
+          </KartKnapp>
         );
       })}
     </>

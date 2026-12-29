@@ -1,0 +1,6 @@
+- **En karta i Life Hub** (cllp/lifehub.app#1842). `OpsKarta` ritar en GeoJSON-fil, en rutt och en beskrivning ur verktyget Kartor med samma märken: en ikon i en rund nål och namnet i en papperslapp. Lapparna ligger aldrig på varandra.
+- En plats får ha `status`: klar, öppen eller stängd. Den syns i märket, och kartan går att filtrera på den.
+- Kartan har en panel med sök, filter och platslista, ett kort per plats med text, mätvärden, länk, källa och datum, och knappen Hela kartan. Panelen går att dölja med ett tryck eller ett drag, så att bara kartan syns.
+- Terräng med höjdskuggning är förval. Karta utan skuggning väljs i Inställningar.
+- Nya egenskaper på `OpsKarta`: `fyll`, `varden`, `andra`, `onPlats`, `onFraga`, `onDela`, `onPanel` och `tidsrad`. Nya funktioner i `ops-framework` och `ops-framework/node`: `provaKarta`, `beskrivningTillSamling`, `provaVarden`, `kartslagen`, `httpsLank` och tabellerna `KARTSLAG`, `KARTLAGER`, `VADERLAGER`, `KARTIKONER`, `KARTSTATUS` och `KARTTAK`.
+- Ny vakt, `check-en-karta`: ett kartbibliotek, en adress till kartrutor eller HTML ur text i en kartfil utanför ramverkets karta är ett fel. Körs också i apparna.

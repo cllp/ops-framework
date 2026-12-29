@@ -107,7 +107,8 @@ const SKALEN = [
   // med `readAttachment`, och den får inte dra in avkodaren eller paketet i startfilen.
   { skal: "OpsFilePicker", lata: ["avkodaHeicMedLibheif"], via: "import(\"./heicavkodare.js\") i lib/heic.js", paket: ["libheif-js"] },
   // (0.223.0, #570) MapLibre ritas bara när en karta visas. Startfilen importerar `OpsKarta`, inte vyn och inte paketet.
-  { skal: "OpsKarta", lata: ["OpsKartaVy"], via: "OpsKarta", paket: ["maplibre-gl"] },
+  // (cllp/lifehub.app#1842) Märkena, panelen, utglesningen och prövningen av en beskrivning ligger med vyn: de är 30 kB källkod som första vyn aldrig visar.
+  { skal: "OpsKarta", lata: ["OpsKartaVy", "KartaMarken", "KartaInfo", "glesa", "provaKarta", "beskrivningTillSamling"], via: "OpsKarta", paket: ["maplibre-gl"] },
   // 0.237.1: årsvyn (cllp/lifehub.app#874) hamnade i appens startfil i 0.237.0, 3 119 byte gzip över lifehub.app:s tak. Den hämtas när den öppnas.
   { skal: "OpsCalendar", lata: ["OpsKalenderAr", "arsband"], via: "OpsCalendar" },
   // 0.257.0 (cllp/lifehub.app#890): gästens Månad och Vecka är ramverkets `OpsCalendar`. Gästsidan öppnar på Översikt, och Lista är förvald i mobil, så kalendern hämtas när Månad eller Vecka väljs.
@@ -129,6 +130,8 @@ const SKALEN = [
  */
 const DELNINGAR = [
   { namn: "Bibliotekets kartfråga", start: ["arKartfil"], iStart: ["arKartfil", "lasGeojson"], sida: ["kartansLager", "objektId"], lata: ["kartansLager", "objektId"] },
+  // (cllp/lifehub.app#1842) Verktyget Kartor prövar en beskrivning i sin egen lata sida. Prövningen får inte följa med `OpsKarta` till startfilen.
+  { namn: "Kartans beskrivning", start: ["OpsKarta"], iStart: ["OpsKarta"], sida: ["provaKarta", "beskrivningTillSamling"], lata: ["provaKarta", "beskrivningTillSamling"] },
 ];
 
 /** En import av paketet (statisk eller dynamisk) i en bit. Ett namn i en kommentar eller en text räknas inte. @param {string} kod @param {string} paket */

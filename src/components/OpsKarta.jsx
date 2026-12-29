@@ -27,19 +27,21 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * @param {(text: string) => void} [props.onFraga] Finns den kan man fråga assistenten i sökfältet.
  * @param {() => void} [props.onDela] Finns den visas knappen Dela.
  * @param {(dold: boolean) => void} [props.onPanel] Panelerna doldes eller togs fram, så att appen kan gömma sina egna rader samtidigt.
+ * @param {import("react").ReactNode} [props.tidsrad] Platsen för vädrets tidsrad längs kartans nederkant (steg 2 i #1842).
  */
-export function OpsKarta({ data, ord, ...mer }) {
+export function OpsKarta({ data, ord, fyll, varden, andra, onPlats, onFraga, onDela, onPanel, tidsrad }) {
   const sprak = useOpsSprak();
   if (data === undefined) throw new Error("OpsKarta kräver data: en GeoJSON FeatureCollection, en Feature eller en geometri.");
   const texter = { ...forvalda(ORD_OPSKARTA, sprak), ...rena(ord) };
   const last = useMemo(() => lasGeojson(data), [data]);
+  const mer = { texter, fyll, varden, andra, onPlats, onFraga, onDela, onPanel, tidsrad };
   if (!last.ok) {
     // ⛔ BESKRIVNINGEN PRÖVAS I DEN LATA BITEN: prövningen är 25 kB och hör inte hemma i appens startfil.
-    if (arBeskrivning(data)) return <KartaLat beskrivning={data} texter={texter} {...mer} />;
+    if (arBeskrivning(data)) return <KartaLat beskrivning={data} {...mer} />;
     return <p role="alert" data-karta-fel={last.fel} className="m-0 text-etikett text-danger">{texter.ogiltig}</p>;
   }
   if (last.samling.features.length === 0) return <p role="status" data-karta-lage="tom" className="m-0 text-etikett text-ink-secondary">{texter.tom}</p>;
-  return <KartaLat samling={last.samling} texter={texter} {...mer} />;
+  return <KartaLat samling={last.samling} {...mer} />;
 }
 
 /** @param {unknown} data */

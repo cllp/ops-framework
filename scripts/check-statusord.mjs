@@ -83,6 +83,11 @@ if (!fs.existsSync(katalog)) {
  */
 const UNDANTAG = [
   {
+    fil: "src/lib/kartbeskrivning.js",
+    fras: "Kontrollera läget",
+    skal: "var en plats ligger på jorden (lon och lat, cllp/lifehub.app#1842). Platsen har också en `status`, så ordet Status hade pekat på fel fält.",
+  },
+  {
     fil: "src/lib/theme.js",
     fras: "okänt läge",
     skal: "temats tre lägen (ljust, mörkt, system). Ett tema är inte en status på en post.",

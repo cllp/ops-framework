@@ -7,9 +7,14 @@ import * as Ops from "OPS_SRC/index.js";
 import { OpsLaddaSkelett } from "OPS_SRC/components/OpsLaddaSkelett.jsx";
 import { GastVaxlare } from "OPS_SRC/components/GastVaxlare.jsx";
 import { KartaInfo } from "OPS_SRC/components/KartaInfo.jsx";
+import { ORD_OPSKARTA } from "OPS_SRC/components/OpsKarta.jsx";
+import { ORD_KARTVY } from "OPS_SRC/lib/kartord.js";
+import { forvalda } from "OPS_SRC/lib/ord.js";
 
 const s = window.__skal;
 const nix = () => {};
+const KARTLAGREN = [{ typ: "Scen", etikett: "Scener", antal: 4 }, { typ: "Replokal", etikett: "Replokaler", antal: 1 }, { typ: "Förråd", etikett: "Förråd", antal: 0 }];
+const KARTPLATSER = ["Stora scenen", "Lilla scenen", "Källaren", "Torget", "Replokalen"].map((namn, i) => ({ nr: i, nyckel: `p${i}`, namn, typ: i < 4 ? "Scen" : "Replokal", status: ["klar", "oppen", "", "", ""][i], farg: ["#416049", "#8f7223", "#4e7558", "#4e7558", "#1c4e63"][i], ikon: "plats", lngLat: [18, 57], feature: { type: "Feature", properties: { namn }, geometry: { type: "Point", coordinates: [18, 57] } } }));
 const Sida = ({ children }) => <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6">{children}</div>;
 const Rubrik = ({ children }) => <h2 className="m-0 text-etikett font-semibold text-ink-secondary">{children}</h2>;
 const MD = "> Ett citat ur ett beslut.\n\nText före linjen.\n\n---\n\nText efter linjen.\n\n| Post | Belopp |\n|---|---|\n| Intäkter | 412 000 |\n| Kostnader | 389 000 |\n| Resultat | 23 000 |";
@@ -118,7 +123,7 @@ function Scen() {
   if (s === "karta") {
     return (
       <div className="relative h-dvh bg-canvas">
-        <KartaInfo titel="Karta" beskrivning="Platser vi använder." lager={[{ typ: "scen", etikett: "Scener", antal: 4, farg: 1 }, { typ: "rep", etikett: "Replokaler", antal: 1, farg: 2 }, { typ: "lager", etikett: "Förråd", antal: 0 }]} vald={null} uppe onUppe={nix} onOversikt={nix} bred={window.innerWidth >= 768} texter={{ info: "Information", plats: "Plats", utanTyp: "Utan typ", enPlats: "1 plats", antalPlatser: "{n} platser", lagerTomt: "", infoOversikt: "Översikt" }} />
+        <KartaInfo titel="Karta" beskrivning="Platser vi använder." lager={KARTLAGREN} objekt={KARTPLATSER} syns={() => true} statusar={["klar", "oppen"]} valdaStatusar={[]} valdaLager={[]} onStatus={nix} onLager={nix} onVisaAlla={nix} vald={null} onValj={nix} onOversikt={nix} lage="uppe" onLage={nix} bred={window.innerWidth >= 768} helskarm={false} slagnamn={(o) => o.typ} varden={new Map()} sprak="sv" onFraga={nix} onDela={nix} texter={{ ...forvalda(ORD_OPSKARTA, "sv"), ...forvalda(ORD_KARTVY, "sv") }} />
       </div>
     );
   }

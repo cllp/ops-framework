@@ -184,7 +184,7 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
             {p.sida ? (
               <span aria-hidden="true" data-karta-lapp={p.sida} className={cx(LAPP, "absolute")} style={lappStil(p.sida, m.storlek)}>
                 {m.namn}
-                {varde?.varde ? <span className={cx("ml-1.5", varde.tyst ? "font-normal text-karta-lera" : "font-semibold")}>{vardeText(varde)}</span> : null}
+                {varde?.varde ? <span className={cx("ml-1.5 border-l border-karta-linje pl-1.5", varde.tyst && "font-normal text-karta-lera")}>{vardeText(varde)}</span> : null}
               </span>
             ) : null}
           </div>
@@ -194,8 +194,15 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
   );
   // ⛔ INUTI KARTANS EGEN YTA, så att man kan dra och zooma också med fingret på en nål. Kartan lyssnar där, och ett tryck på en nål är aldrig ett tryck på kartan.
   const hem = karta.getCanvasContainer?.();
-  return hem ? createPortal(lager, hem) : lager;
+  return hem ? iKartan(lager, hem) : lager;
 }
+
+/**
+ * Ritar i ett element som MapLibre äger: märkena i kartans yta, och kortet i popupen. ⛔ KARTANS ENDA PORTAL. Den är ingen dialog (`OpsModal`): innehållet måste ligga i
+ * MapLibres eget element för att följa med kartan och för att synas i webbläsarens helskärm.
+ * @param {import("react").ReactNode} innehall @param {Element} hem
+ */
+export const iKartan = (innehall, hem) => createPortal(innehall, hem);
 
 /** Lappens utseende: kartans papper, text och linje, så att den är ljus också i mörkt läge som kartan själv. */
 const LAPP = "pointer-events-none max-w-52 truncate rounded-sm border border-karta-linje bg-karta-papper px-1.5 text-meta/5 font-medium whitespace-nowrap text-karta-text shadow-sm";
@@ -203,7 +210,7 @@ const LAPP = "pointer-events-none max-w-52 truncate rounded-sm border border-kar
 /** @param {Marke} m @param {Map<string, import("../lib/kartbeskrivning.js").Kartvarde>} varden */
 function lappText(m, varden) {
   const v = varden.get(m.nyckel);
-  return v?.varde ? `${m.namn}  ${vardeText(v)}` : m.namn;
+  return v?.varde ? `${m.namn}   ${vardeText(v)}` : m.namn;
 }
 
 /** Värdet bredvid namnet: "4,2 °C", och hur länge källan varit tyst när den är det. @param {import("../lib/kartbeskrivning.js").Kartvarde} v */
@@ -255,7 +262,7 @@ export function KartaNal({ marke, tyst = false, vald = false, storlek = marke.st
         vald && "scale-125 outline-2 outline-karta-text",
       )}
     >
-      {marke.status === "klar" ? <BockIkon size={matt} /> : marke.status === "stangd" ? <KryssIkon size={matt} /> : marke.status === "oppen" ? <span className="text-etikett/none font-bold">?</span> : <Ikon size={matt} strokeWidth={2} aria-hidden="true" />}
+      {marke.status === "klar" ? <BockIkon size={matt} /> : marke.status === "stangd" ? <KryssIkon size={matt} /> : marke.status === "oppen" ? <span className={cx("font-medium", storlek < 24 ? "text-meta/none" : "text-brod/none")}>?</span> : <Ikon size={matt} strokeWidth={2} aria-hidden="true" />}
     </span>
   );
 }

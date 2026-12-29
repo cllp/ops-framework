@@ -101,6 +101,9 @@ export { OpsKarta, ORD_OPSKARTA } from "./components/OpsKarta.jsx";
 // (cllp/ops-framework#596) Läsningen bor i `geojson.js`, så att en app som läser en karta utan att rita den inte får med `karta.js`.
 export { KARTA_PALETT, lasGeojson, lasHuvud } from "./lib/geojson.js";
 export { kartansLager, objektId } from "./lib/karta.js";
+// ⛔ EN KARTA (cllp/lifehub.app#1842): kartans beskrivning och prövningen av den, samma kod i kartan, i Kartor, hos assistenten och i API:t. Bara den lata vyn och servern
+// läser filen, så en startfil ska inte importera de här namnen.
+export { IKONER as KARTIKONER, KARTLAGER, SLAG as KARTSLAG, STATUS as KARTSTATUS, TAK as KARTTAK, VADERLAGER, beskrivningTillSamling, httpsLank, provaKarta, provaVarden, slagen as kartslagen } from "./lib/kartbeskrivning.js";
 // ⛔ SIE (0.268.0, cllp/lifehub.app#884): samma tolkning i Biblioteket och i appens API, också genom `ops-framework/node`.
 export { SIE_ANDELSER, SIE_MIME, avkodaSie, sieDatum, sieFalt, sieOre, tolkaSie } from "./lib/sie.js";
 export { SIE_BYTE, SIE_VER_VISAS, SieForhandsvisning } from "./components/SieForhandsvisning.jsx";

@@ -7,6 +7,7 @@ import { PopupLankar, useDrag } from "./OpsKartaPaneler.jsx";
 import { OpsButton } from "./OpsButton.jsx";
 import { OpsChip } from "./OpsChip.jsx";
 import { OpsInput } from "./OpsField.jsx";
+import { OpsList, OpsListRow } from "./OpsList.jsx";
 import { cx } from "../lib/cx.js";
 import { popupTexter } from "../lib/karta.js";
 import { httpsLank } from "../lib/kartbeskrivning.js";
@@ -145,14 +146,18 @@ export function KartaInfo({ titel, beskrivning, vald, lage, onLage, bred, helska
         </button>
         <div className={cx("absolute right-1 flex", bred ? "top-1.5" : "bottom-1")}>
           {vald ? (
-            <button type="button" data-karta-kort-stang="" aria-label={texter.taBort} title={texter.taBort} onClick={resten.onOversikt} className={RUBRIKKNAPP}>
-              <StangIkon size={18} aria-hidden="true" />
-            </button>
+            <span data-karta-kort-stang="">
+              <OpsButton variant="ghost" iconOnly ariaLabel={texter.taBort} title={texter.taBort} onClick={resten.onOversikt}>
+                <StangIkon size={18} aria-hidden="true" />
+              </OpsButton>
+            </span>
           ) : null}
           {bred ? (
-            <button type="button" data-karta-info-dolj="" aria-label={texter.doljPaneler} title={texter.doljPaneler} onClick={() => onLage("dold")} className={RUBRIKKNAPP}>
-              <PanelIkon size={18} aria-hidden="true" />
-            </button>
+            <span data-karta-info-dolj="">
+              <OpsButton variant="ghost" iconOnly ariaLabel={texter.doljPaneler} title={texter.doljPaneler} onClick={() => onLage("dold")}>
+                <PanelIkon size={18} aria-hidden="true" />
+              </OpsButton>
+            </span>
           ) : null}
         </div>
       </div>
@@ -161,18 +166,19 @@ export function KartaInfo({ titel, beskrivning, vald, lage, onLage, bred, helska
           {vald ? (
             <div className="min-h-0 overflow-y-auto px-4 pb-3" data-karta-info-punkt="">
               <KartaKort plats={vald} texter={texter} {...resten} />
-              <button
-                type="button"
-                onClick={() => {
-                  // Krysset lämnar panelen som den stod före kortet. Den här raden visar listan, så panelen står kvar uppe.
-                  resten.onOversikt();
-                  onLage(lage);
-                }}
-                data-karta-info-oversikt=""
-                className="inline-flex min-h-11 cursor-pointer items-center self-start text-etikett font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {texter.infoOversikt}
-              </button>
+              <span data-karta-info-oversikt="" className="-ml-3 inline-flex">
+                <OpsButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    // Krysset lämnar panelen som den stod före kortet. Den här raden visar listan, så panelen står kvar uppe.
+                    resten.onOversikt();
+                    onLage(lage);
+                  }}
+                >
+                  {texter.infoOversikt}
+                </OpsButton>
+              </span>
             </div>
           ) : (
             <Oversikt beskrivning={beskrivning} texter={texter} {...resten} />
@@ -182,8 +188,6 @@ export function KartaInfo({ titel, beskrivning, vald, lage, onLage, bred, helska
     </section>
   );
 }
-
-const RUBRIKKNAPP = "flex size-11 cursor-pointer items-center justify-center rounded-base text-ink-secondary hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
 
 /** Statusens ord ur `texter`. @param {string} status @param {Record<string, string>} texter */
 export function statusOrd(status, texter) {
@@ -237,46 +241,45 @@ function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, v
           </ul>
         ) : null}
       </div>
-      <div className="min-h-0 overflow-y-auto overscroll-contain border-t border-line px-2 py-1">
-        {onFraga && sok.trim() ? (
-          <button type="button" data-karta-fraga="" onClick={() => onFraga(sok.trim().slice(0, 500))} className={RAD}>
-            <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center text-accent"><AgentIkon size={18} /></span>
-            <span className="min-w-0 flex-1 text-etikett font-medium text-accent wrap-anywhere">{texter.fraga.replace("{text}", () => sok.trim())}</span>
-          </button>
-        ) : null}
-        <ul aria-label={texter.platslista} data-karta-platslista="" className="m-0 flex list-none flex-col p-0">
+      <div className="min-h-0 overflow-y-auto overscroll-contain border-t border-line py-1" data-karta-platslista="">
+        <OpsList ariaLabel={texter.platslista} divided={false}>
+          {onFraga && sok.trim() ? (
+            <OpsListRow interactive onClick={() => onFraga(sok.trim().slice(0, 500))}>
+              <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center text-accent"><AgentIkon size={18} /></span>
+              <span data-karta-fraga="" className="min-w-0 flex-1 text-etikett font-medium text-accent wrap-anywhere">{texter.fraga.replace("{text}", () => sok.trim())}</span>
+            </OpsListRow>
+          ) : null}
           {traffar.slice(0, RADER).map((o) => {
             const under = [slagnamn(o), statusOrd(o.status, texter)].filter(Boolean).join(", ");
             const v = varden.get(o.nyckel);
             return (
-              <li key={o.nyckel}>
-                <button type="button" data-karta-rad={o.nyckel} onClick={() => onValj(o)} className={RAD}>
-                  <KartaNal marke={o} storlek={28} tyst={statusar.length > 0 && !o.status} />
+              <OpsListRow key={o.nyckel} interactive onClick={() => onValj(o)}>
+                <KartaNal marke={o} storlek={28} tyst={statusar.length > 0 && !o.status} />
+                <span data-karta-rad={o.nyckel} className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-etikett font-medium text-ink">{o.namn}</span>
                     {under ? <span className="truncate text-meta text-ink-secondary">{under}</span> : null}
                   </span>
                   {v?.varde || v?.tyst ? <span className={cx("shrink-0 text-etikett", v.tyst ? "text-ink-muted" : "font-medium text-ink")}>{vardeText(v)}</span> : null}
-                </button>
-              </li>
+                </span>
+              </OpsListRow>
             );
           })}
-        </ul>
-        {traffar.length > RADER ? <p className="m-0 px-2 py-2 text-meta text-ink-secondary">{texter.delAvAlla.replace("{n}", String(RADER)).replace("{alla}", String(traffar.length))}</p> : null}
-        {traffar.length === 0 && q ? <p role="status" className="m-0 px-2 py-3 text-etikett text-ink-secondary">{texter.ingaTraffar.replace("{text}", () => sok.trim())}</p> : null}
+        </OpsList>
+        {traffar.length > RADER ? <p className="m-0 px-4 py-2 text-meta text-ink-secondary">{texter.delAvAlla.replace("{n}", String(RADER)).replace("{alla}", String(traffar.length))}</p> : null}
+        {traffar.length === 0 && q ? <p role="status" className="m-0 px-4 py-3 text-etikett text-ink-secondary">{texter.ingaTraffar.replace("{text}", () => sok.trim())}</p> : null}
         {synliga.length === 0 && objekt.length > 0 ? (
-          <div role="status" data-karta-allt-dolt="" className="flex flex-col items-start gap-2 px-2 py-3 text-etikett text-ink-secondary">
+          <div role="status" data-karta-allt-dolt="" className="flex flex-col items-start gap-2 px-4 py-3 text-etikett text-ink-secondary">
             {texter.allaDolda}
             <OpsButton variant="secondary" size="sm" onClick={onVisaAlla}>{texter.visaAlla}</OpsButton>
           </div>
         ) : null}
-        {andra ? <p className="m-0 px-2 py-2 text-meta text-ink-secondary">{texter.nyPlatsHjalp}</p> : null}
+        {andra ? <p className="m-0 px-4 py-2 text-meta text-ink-secondary">{texter.nyPlatsHjalp}</p> : null}
       </div>
     </>
   );
 }
 
-const RAD = "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-base px-2 py-1.5 text-left hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
 /** Brickorna står på en rad och sveps i sidled, så att listan under får platsen. */
 const BRICKRAD = "-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] [scrollbar-width:none] *:shrink-0";
 

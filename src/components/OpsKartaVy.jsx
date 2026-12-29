@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { IKON_FOR } from "./ikonlexikon.js";
+import { OpsBanner } from "./OpsBanner.jsx";
 import { useHelskarm } from "./useHelskarm.js";
 import { GeolocateControl, Map as Maplibrekarta, Popup, getWorkerUrl, setWorkerUrl } from "maplibre-gl";
 // @ts-expect-error CSS-importen löses av appens bundler. tsc har ingen deklaration för den.
@@ -11,9 +11,9 @@ import { markenUr, nalFarg, objektUr, visas } from "../lib/kartmarken.js";
 import { ORD_KARTVY } from "../lib/kartord.js";
 import { forvalda } from "../lib/ord.js";
 import { KartaInfo, KartaKort, statusOrd } from "./KartaInfo.jsx";
-import { KartaMarken, vardeText } from "./KartaMarken.jsx";
+import { iKartan, KartaMarken, vardeText } from "./KartaMarken.jsx";
 import { KARTIKON_FOR, ikonNamn } from "./kartikoner.js";
-import { KARTKNAPP, KartaPanelKnappar, KartaPaneler, useBredKarta, useKartPaneler } from "./OpsKartaPaneler.jsx";
+import { KartKnapp, KartaPanelKnappar, KartaPaneler, useBredKarta, useKartPaneler } from "./OpsKartaPaneler.jsx";
 import { cx } from "../lib/cx.js";
 
 /** @typedef {import("../lib/kartmarken.js").Kartobjekt} Kartobjekt */
@@ -40,17 +40,16 @@ const NY_PLATS = "__ny";
  *
  * @param {Omit<Parameters<typeof OpsKartaVy>[0], "samling"> & { samling?: import("../lib/karta.js").KartaSamling, beskrivning?: object | string }} props
  */
-export function OpsKartaInnehall({ samling, beskrivning, ...resten }) {
-  const { texter, sprak = "sv", andra } = resten;
+export function OpsKartaInnehall({ samling, beskrivning, texter, sprak = "sv", fyll, varden, andra, onPlats, onFraga, onDela, onPanel, tidsrad }) {
   const last = useMemo(() => {
     if (samling) return { samling };
     const { karta, fel } = provaKarta(tolka(beskrivning));
     return karta && !fel.length ? { samling: /** @type {import("../lib/karta.js").KartaSamling} */ (beskrivningTillSamling(karta, sprak)) } : { fel };
   }, [samling, beskrivning, sprak]);
-  if (!last.samling) return <p role="alert" data-karta-fel="beskrivning" className="m-0 text-etikett text-danger">{texter.ogiltig}</p>;
+  if (!last.samling) return <div data-karta-fel="beskrivning"><OpsBanner tone="danger" title={texter.ogiltig} /></div>;
   // En tom karta går att öppna för den som får lägga till platser, eller när kartan själv säger vad den visar.
   if (!last.samling.features.length && !andra && !last.samling.vyer?.start && !last.samling.vyer?.oversikt) return <p role="status" data-karta-lage="tom" className="m-0 text-etikett text-ink-secondary">{texter.tom}</p>;
-  return <OpsKartaVy samling={last.samling} {...resten} />;
+  return <OpsKartaVy samling={last.samling} texter={texter} sprak={sprak} fyll={fyll} varden={varden} andra={andra} onPlats={onPlats} onFraga={onFraga} onDela={onDela} onPanel={onPanel} tidsrad={tidsrad} />;
 }
 
 /** @param {unknown} v */
@@ -700,18 +699,11 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
       {/* ⛔ KNAPPEN STÅR UPPE TILL VÄNSTER: zoomen och Min position står uppe till höger. I helskärm är den Stäng, den enda vägen ut med ett tryck. Fyller kartan redan
           sin yta (`fyll`) står panelen där, och Helskärm är en av knapparna i kolumnen. */}
       {helskarm || !fyll ? (
-        <button
-          type="button"
-          data-karta-helskarm-knapp={helskarm ? "stang" : "oppna"}
-          data-karta-undvik=""
-          aria-label={helskarm ? texter.avslutaHelskarm : texter.helskarm}
-          title={helskarm ? texter.avslutaHelskarm : texter.helskarm}
-          onClick={() => (helskarm ? stangHelskarm() : oppnaHelskarm())}
-          className={cx(KARTKNAPP, "absolute z-40", helskarm ? "" : "top-2 left-2")}
-          style={helskarm ? { ...kant, left: "calc(var(--safe-left, 0px) + 0.75rem)" } : undefined}
-        >
-          {helskarm ? <StangIkon size={20} aria-hidden="true" /> : <HelskarmIkon size={20} aria-hidden="true" />}
-        </button>
+        <div className={cx("absolute z-40", helskarm ? "" : "top-2 left-2")} style={helskarm ? { ...kant, left: "calc(var(--safe-left, 0px) + 0.75rem)" } : undefined}>
+          <KartKnapp namn={helskarm ? texter.avslutaHelskarm : texter.helskarm} data={{ "data-karta-helskarm-knapp": helskarm ? "stang" : "oppna" }} onClick={() => (helskarm ? stangHelskarm() : oppnaHelskarm())}>
+            {helskarm ? <StangIkon size={20} aria-hidden="true" /> : <HelskarmIkon size={20} aria-hidden="true" />}
+          </KartKnapp>
+        </div>
       ) : null}
       {/* (0.263.0) Knappkolumnen uppe till höger: zoom, Hela kartan, Min position och, i den öppnade kartan, Lager, Inställningar och Dölj panelerna (#1842).
           ⛔ RYMS DEN INTE på höjden blir den två kolumner, åt vänster (en liggande telefon, eller panelen uppe). Inget ligger under panelen eller tidsraden. */}
@@ -737,63 +729,47 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
             <ZoomaUtIkon size={20} aria-hidden="true" />
           </button>
         </div>
-        <button
-          type="button"
-          data-karta-hela=""
-          data-karta-undvik=""
-          aria-label={texter.helaKartan}
-          title={texter.helaKartan}
+        <KartKnapp
+          namn={texter.helaKartan}
+          data={{ "data-karta-hela": "" }}
           onClick={() => {
             rort.current = false;
             helaKartan("oversikt", true);
           }}
-          className={KARTKNAPP}
         >
           <HelaIkon size={20} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          data-karta-undvik=""
-          data-karta-plats-knapp={!platsFinns ? "saknas" : platsFel ? "fel" : platsLage}
-          aria-label={platsNamn}
-          title={platsNamn}
-          aria-pressed={platsLage !== "av"}
-          aria-disabled={!platsFinns || undefined}
+        </KartKnapp>
+        <KartKnapp
+          namn={platsNamn}
+          data={{ "data-karta-plats-knapp": !platsFinns ? "saknas" : platsFel ? "fel" : platsLage }}
+          tryckt={platsLage !== "av"}
+          ton={!platsFinns || platsFel ? "dampad" : platsLage === "foljer" ? "vald" : platsLage === "bakgrund" ? "accent" : undefined}
+          saknas={!platsFinns}
           onClick={() => {
             if (platsFinns) platsKontroll.current?.trigger?.();
           }}
-          className={cx(KARTKNAPP, platsLage === "foljer" && "border-accent text-accent", platsLage === "bakgrund" && "text-accent", (!platsFinns || platsFel) && "text-ink-muted opacity-60")}
         >
           <PositionIkon size={20} aria-hidden="true" />
-        </button>
+        </KartKnapp>
         {oppen && !helskarm ? (
-          <button type="button" data-karta-helskarm-knapp="oppna" data-karta-undvik="" aria-label={texter.helskarm} title={texter.helskarm} onClick={oppnaHelskarm} className={KARTKNAPP}>
+          <KartKnapp namn={texter.helskarm} data={{ "data-karta-helskarm-knapp": "oppna" }} onClick={oppnaHelskarm}>
             <HelskarmIkon size={20} aria-hidden="true" />
-          </button>
+          </KartKnapp>
         ) : null}
         {oppen ? (
           <>
             <KartaPanelKnappar paneler={paneler} texter={texter} dolda={dold} onTaFram={() => bytLage("nere")} />
             {/* På dator har panelen sin egen Dölj i rubriken, så knappen här behövs bara när den är dold. */}
             {bred && !dold ? null : (
-            <button
-              type="button"
-              data-karta-dolj-paneler=""
-              data-karta-undvik=""
-              aria-label={dold ? texter.visaPaneler : texter.doljPaneler}
-              title={dold ? texter.visaPaneler : texter.doljPaneler}
-              aria-pressed={dold}
-              onClick={() => bytLage(dold ? (bred ? "uppe" : "nere") : "dold")}
-              className={cx(KARTKNAPP, dold && "border-accent text-accent")}
-            >
-              <VisaIkon size={20} aria-hidden="true" />
-            </button>
+              <KartKnapp namn={dold ? texter.visaPaneler : texter.doljPaneler} data={{ "data-karta-dolj-paneler": "" }} tryckt={dold} ton={dold ? "vald" : undefined} onClick={() => bytLage(dold ? (bred ? "uppe" : "nere") : "dold")}>
+                <VisaIkon size={20} aria-hidden="true" />
+              </KartKnapp>
             )}
           </>
         ) : null}
       </div>
       {popupMal
-        ? createPortal(
+        ? iKartan(
             <>
             <button
               type="button"

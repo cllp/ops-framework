@@ -1939,6 +1939,41 @@ const gruppmapp = fs.mkdtempSync(path.join(rot, ".ops-vaktprov-"));
   fs.writeFileSync(path.join(tunnmapp, "Ensam.jsx"), "export function Ensam() { return null; }\n");
   kravRott("ikonlexikon golv: för få filer lästa", [vakt, tunnmapp], "väntat fler än");
   kravRott("ikonlexikon golv: fel sökväg", [vakt, path.join(mapp, "finns-inte")], "finns inte");
+
+  // (cllp/lifehub.app#1842) Kartans ikoner är samma lexikon: en importerad förbi `KARTIKON_FOR` är en andra bild för samma sak.
+  fs.writeFileSync(path.join(smutsig, "OpsProvvaljare.jsx"), 'import { ShipWheel } from "lucide-react";\nexport function OpsProvvaljare() {\n  return <ShipWheel size={18} />;\n}\n');
+  kravRott("ikonlexikon: en kartikon importerad förbi kartan", [vakt, smutsig], 'betyder "hamn"');
+}
+
+// ── Vakten mot en andra karta (cllp/lifehub.app#1842) ───────────────────────────
+//
+// ⛔ RADERNA ÄR MOTORNS EGNA, som `functions/verktyg/kartor/motor/motor.mjs` i lifehub.app såg ut 2026-12-29: biblioteket från ett CDN med adressen satt ihop av delar, egna
+// adresser till rutorna och HTML ur text. Vakten kördes röd mot den riktiga filen innan den lades in.
+{
+  const vakt = "scripts/check-en-karta.mjs";
+  const mapp = path.join(arbetsmapp, "en-karta");
+  /** @param {string} namn @param {string} kod */
+  const app = (namn, kod) => {
+    const dir = path.join(mapp, namn.replace(/\W+/g, "-"));
+    const fil = path.join(dir, namn);
+    fs.mkdirSync(path.dirname(fil), { recursive: true });
+    fs.writeFileSync(fil, kod);
+    return dir;
+  };
+  kravGront("en karta: ramverket är grönt", [vakt]);
+  kravRott("en karta: biblioteket från ett CDN, med adressen satt ihop", [vakt, app("motor/ritare.mjs", "const CDN=['https://cdn.jsdelivr.net/npm/maplibre-gl@'+VERSION+'/dist/maplibre-gl.js'];\n")], "kartbibliotek utanför");
+  kravRott("en karta: biblioteket som en global", [vakt, app("ritare.js", "const map = new maplibregl.Map({container:'yta'});\n")], "kartbibliotek utanför");
+  kravRott("en karta: import", [vakt, app("Vy.jsx", 'import { Map } from "maplibre-gl";\n')], "Vy.jsx:1 ett kartbibliotek utanför");
+  kravRott("en karta: dynamisk import av ett annat bibliotek", [vakt, app("Vy2.jsx", 'const l = () => import("leaflet");\n')], "kartbibliotek utanför");
+  kravRott("en karta: en app med en egen OpsKartaVy.jsx är inget undantag", [vakt, app("OpsKartaVy.jsx", 'import { Map } from "maplibre-gl";\n')], "kartbibliotek utanför");
+  kravRott("en karta: egna adresser till rutorna", [vakt, app("stil.js", '\nexport const K = "https://tiles.openfreemap.org/planet";\n')], "stil.js:2 en adress till kartrutor");
+  kravRott("en karta: egna höjddata", [vakt, app("stil2.js", 'export const K = "https://tiles.mapterhorn.com/tilejson.json";\n')], "en adress till kartrutor");
+  kravRott("en karta: HTML ur text i en kartfil", [vakt, app("kartor/lista.mjs", "rad.innerHTML='<b>'+p.namn+'</b>';\n")], "HTML ur text");
+  kravRott("en karta: dangerouslySetInnerHTML i en kartfil", [vakt, app("KartVy.jsx", "export const A = ({ t }) => <p dangerouslySetInnerHTML={{ __html: t }} />;\n")], "HTML ur text");
+  kravGront("en karta: en kommentar, en jämförelse och en fil som inte är en karta fälls inte", [vakt, app("mapp/lista.js", '// maplibre-gl och tiles.openfreemap.org\nif (a.innerHTML === b) x();\nel.innerHTML = rent;\nimport { OpsKarta } from "ops-framework";\n')]);
+  kravRott("en karta golv: fel sökväg", [vakt, path.join(mapp, "finns-inte")], "finns inte");
+  fs.mkdirSync(path.join(mapp, "tom"), { recursive: true });
+  kravRott("en karta golv: inga filer", [vakt, path.join(mapp, "tom")], "inga filer lästa");
 }
 
 // ── Vakten mot egna storlekar och typsnitt (#173) ───────────────────────────

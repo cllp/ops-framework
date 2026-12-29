@@ -236,7 +236,7 @@ describe("⛔ panelerna går att dölja, och bara kartan, knapparna och krediten
     const onPanel = vi.fn();
     await rita({ onPanel });
     expect(lage()).toBe("uppe");
-    await tryck("[data-karta-info-dolj]");
+    await tryck("[data-karta-info-dolj] button");
     expect(el("[data-karta-info]")).toBeNull();
     expect(el("[data-karta-info-flik]")).toBeNull();
     expect(el("[data-karta-paneler-dolda]")).toBeTruthy();
@@ -294,10 +294,10 @@ describe("⛔ panelerna går att dölja, och bara kartan, knapparna och krediten
     await rita();
     await tryck('[data-karta-marke="yoga"]');
     expect(lage()).toBe("uppe");
-    await tryck("[data-karta-kort-stang]");
+    await tryck("[data-karta-kort-stang] button");
     expect(lage()).toBe("nere");
     await tryck('[data-karta-marke="yoga"]');
-    await tryck("[data-karta-info-oversikt]");
+    await tryck("[data-karta-info-oversikt] button");
     expect(lage()).toBe("uppe");
     expect(rader().length).toBe(4);
   });
@@ -307,7 +307,7 @@ describe("⛔ panelerna går att dölja, och bara kartan, knapparna och krediten
     const plats = () => el("[data-karta-tidsrad]").getAttribute("style");
     const fore = plats();
     expect(fore).toContain("23.5rem");
-    await tryck("[data-karta-info-dolj]");
+    await tryck("[data-karta-info-dolj] button");
     expect(plats()).toBe(fore);
     cleanup();
     startaKartmock();

@@ -252,8 +252,8 @@ describe("⛔ kartans helskärm", () => {
     // (0.263.0, cllp/lifehub.app#967) Kartan fyller hela skärmen utan egen marginal. Stäng står innanför den säkra zonen.
     expect(region.className).not.toMatch(/\bp[trbl]?-\(--safe/);
     const stang = /** @type {HTMLElement} */ (screen.getByRole("button", { name: "Stäng helskärm" }));
-    expect(stang.style.top).toContain("--safe-top");
-    expect(stang.style.left).toContain("--safe-left");
+    expect(stang.parentElement?.style.top).toContain("--safe-top");
+    expect(stang.parentElement?.style.left).toContain("--safe-left");
     expect(karta.storlekar).toBeGreaterThan(fore);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Stäng helskärm" }));
