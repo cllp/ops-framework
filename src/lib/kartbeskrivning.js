@@ -20,7 +20,9 @@
  * @typedef {"klar" | "oppen" | "stangd"} KartStatus
  * @typedef {{ center?: [number, number], zoom?: number, pitch?: number, bearing?: number }} Kartvy
  * @typedef {{ id: string, namn: string, slag: string, lon: number, lat: number, text?: string, lank?: string, kalla?: string, hamtad?: string, matvarden?: { kalla: string, visa: string }, status?: KartStatus }} Kartplats
- * @typedef {{ titel: string, underrubrik?: string, platser: Kartplats[], rundtur: any[], lager: Record<string, boolean>, egnaslag: Record<string, { namn: string, farg: string, ikon: string }>, utseende: Record<string, string>, vy: "2d" | "3d", grupper: any[] | null, sprak?: "sv" | "en", tidszon?: string, vaderplats?: { namn: string, lon: number, lat: number }, start?: Kartvy, inflygning?: Kartvy, oversikt?: Kartvy }} Kartbeskrivning
+ * @typedef {{ rubrik: string, nar?: string, text?: string, plats?: string, status?: KartStatus }} Planrad En rad i planen: när, vad och var. `plats` är id på en av kartans platser.
+ * @typedef {{ center: [number, number] | null, plats?: string, zoom?: number, pitch?: number, bearing?: number, namn?: string, text?: string, klockan?: string, sekunder?: number }} Turstopp
+ * @typedef {{ titel: string, underrubrik?: string, platser: Kartplats[], rundtur: any[], plan: Planrad[], lager: Record<string, boolean>, egnaslag: Record<string, { namn: string, farg: string, ikon: string }>, utseende: Record<string, string>, vy: "2d" | "3d", grupper: any[] | null, sprak?: "sv" | "en", tidszon?: string, vaderplats?: { namn: string, lon: number, lat: number }, start?: Kartvy, inflygning?: Kartvy, oversikt?: Kartvy }} Kartbeskrivning
  */
 
 /** Ikonerna en karta kan välja bland, med namn. Bilderna står i `kartikoner.js`. */
@@ -47,7 +49,7 @@ export const SLAG = {
 };
 /**
  * Lager ur kartrutorna (OpenStreetMap, i OpenMapTiles form). `min` är den zoom där de finns i rutorna. punkt: [klasser, underklasser eller null], linje: [klasser,
- * underklasser], yta: [lager i rutan, klasser]. ⛔ Prövas i dag, ritas i steg 2 (landmärkena).
+ * underklasser], yta: [lager i rutan, klasser]. Ritas av `kartlager.js`.
  * @type {Record<string, any>}
  */
 export const KARTLAGER = {
@@ -77,20 +79,21 @@ export const KARTLAGER = {
   toaletter: { g: "samhalle", sv: ["Toalett", "Toaletter"], en: ["Toilet", "Toilets"], ikon: "toalett", farg: "#4f7480", min: 14, punkt: [["toilets"], null] },
   atervinning: { g: "samhalle", sv: ["Återvinning", "Återvinning"], en: ["Recycling", "Recycling"], ikon: "atervinning", farg: "#4f7f3a", min: 14, punkt: [["recycling"], null] }
 };
-/** Väderlagren (steg 2). @type {Record<string, any>} */
+/** Väderlagren. Ritas av `KartaVader.jsx`. @type {Record<string, any>} */
 export const VADERLAGER = { vind: { sv: "Vind", en: "Wind", ikon: "vind" }, effekter: { sv: "Regn, snö och dimma", en: "Rain, snow and fog", ikon: "regn" }, ljus: { sv: "Ljus efter klockan", en: "Light by the clock", ikon: "sol" } };
 /** Grupperna i panelen Lager: svenska, engelska. @type {Record<string, [string, string]>} */
 export const GRUPPER = { platser: ["Platser", "Places"], natur: ["Natur och fritid", "Nature and leisure"], infrastruktur: ["Infrastruktur", "Infrastructure"], samhalle: ["Samhälle och skydd", "Community and safety"], vader: ["Väder", "Weather"] };
 export const STANDARD = /* @__PURE__ */ Object.keys(GRUPPER);
 const GAMLA = ["platser", "ortnamn", "hus"];
-const FALT = ["titel", "underrubrik", "sprak", "tidszon", "vaderplats", "start", "inflygning", "oversikt", "vy", "platser", "rundtur", "lager", "grupper", "egnaslag", "utseende"];
+const FALT = ["titel", "underrubrik", "sprak", "tidszon", "vaderplats", "start", "inflygning", "oversikt", "vy", "platser", "plan", "rundtur", "lager", "grupper", "egnaslag", "utseende"];
+const PLANFALT = ["nar", "rubrik", "text", "plats", "status"];
 const PLATSFALT = ["id", "namn", "slag", "lon", "lat", "text", "lank", "kalla", "hamtad", "matvarden", "status"];
 
 /** En plats status (#1842): klar ritas som bock, oppen som frågetecken och stangd som kryss. Fältet är valfritt. */
 export const STATUS = /* @__PURE__ */ Object.freeze(["klar", "oppen", "stangd"]);
 
 /** Taken. En karta över dem prövas inte tyst kortare: det står i svaret. */
-export const TAK = { platser: 500, perBesked: 200, namn: 120, text: 600, kalla: 160, id: 80 };
+export const TAK = { platser: 500, perBesked: 200, namn: 120, text: 600, kalla: 160, id: 80, plan: 100, nar: 40 };
 /** @param {any} v @returns {boolean} */
 const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 /** @param {any} v @returns {any[]} */
@@ -251,7 +254,7 @@ export function provaKarta(j) {
   /** @type {string[]} */
   const tips = [];
   /** @type {any} */
-  const K = { titel: "", platser: [], rundtur: [], lager: {}, egnaslag: {}, utseende: {}, vy: "2d", grupper: null };
+  const K = { titel: "", platser: [], plan: [], rundtur: [], lager: {}, egnaslag: {}, utseende: {}, vy: "2d", grupper: null };
   if (!obj(j)) {
     fel.push("Innehållet ska vara ett objekt med titel och platser.");
     return { fel, tips, karta: K };
@@ -337,6 +340,36 @@ export function provaKarta(j) {
       if (c) K.vaderplats = { namn: str(j.vaderplats.namn).slice(0, 60), lon: c[0], lat: c[1] };
     }
   }
+  /* planen: raderna bredvid kartan. Valfri, så en gammal karta prövas som förut. */
+  if (j.plan !== undefined && !Array.isArray(j.plan)) fel.push("plan ska vara en lista.");
+  if (lista(j.plan).length > TAK.plan) fel.push(`Planen har ${j.plan.length} rader, högst ${TAK.plan} får plats.`);
+  lista(j.plan).slice(0, TAK.plan).forEach((r, i) => {
+    let vad = `Planens rad ${i + 1}`;
+    if (!obj(r)) return fel.push(`${vad}: är inte ett objekt.`);
+    const rubrik = str(r.rubrik);
+    if (rubrik) vad += ` (${kort(rubrik)})`;
+    for (const k of Object.keys(r)) if (!PLANFALT.includes(k)) tips.push(`${vad}: "${kort(k)}" är inget en rad i planen kan ha.`);
+    if (!rubrik) return fel.push(`${vad}: rubriken saknas.`);
+    if (rubrik.length > TAK.namn) fel.push(`${vad}: rubriken är längre än ${TAK.namn} tecken.`);
+    /** @type {Planrad} */
+    const v = { rubrik: rubrik.slice(0, TAK.namn) };
+    const nar = str(r.nar);
+    if (nar.length > TAK.nar) fel.push(`${vad}: nar är längre än ${TAK.nar} tecken. Skriv till exempel "23 till 25 jan".`);
+    if (nar) v.nar = nar.slice(0, TAK.nar);
+    const text = str(r.text);
+    if (text.length > TAK.text) fel.push(`${vad}: texten är ${text.length} tecken, högst ${TAK.text} får plats.`);
+    if (text) v.text = text.slice(0, TAK.text);
+    if (/[\u2013\u2014]/.test(nar + rubrik + text)) tips.push(`${vad}: har ett långt tankstreck. Skriv om med komma, punkt eller "till".`);
+    if (str(r.plats)) {
+      if (id.has(str(r.plats))) v.plats = str(r.plats);
+      else fel.push(`${vad}: platsen "${kort(r.plats)}" finns inte.`);
+    }
+    if (str(r.status)) {
+      if (STATUS.includes(str(r.status))) v.status = /** @type {KartStatus} */ (str(r.status));
+      else fel.push(`${vad}: status ska vara klar, oppen eller stangd.`);
+    }
+    K.plan.push(v);
+  });
   if (j.rundtur !== undefined && !Array.isArray(j.rundtur)) fel.push("rundtur ska vara en lista.");
   lista(j.rundtur).slice(0, 60).forEach((s, i) => {
     const vad = `Rundturens stopp ${i + 1}`;
@@ -483,7 +516,21 @@ export function beskrivningTillSamling(karta, sprak = "sv") {
     },
     // Kartans egna vyer (`oversikt`, `start`). Finns de inte räknas vyn ut ur platserna.
     vyer: { ...(karta.oversikt ? { oversikt: karta.oversikt } : {}), ...(karta.start ? { start: karta.start } : {}) },
+    // Det som inte är platser: planen, rundturen, vädrets plats och vad som är på från början. Prövat här, ritat av vyn.
+    mer: { plan: karta.plan, rundtur: rundturen(karta), lager: karta.lager, grupper: karta.grupper, vy: karta.vy, tidszon: karta.tidszon, vaderplats: karta.vaderplats, tak: karta.utseende.tak, vagg: karta.utseende.vagg },
   };
+}
+
+/**
+ * Rundturens stopp med platsens läge, namn och text ifyllda. Ett stopp utan läge finns inte.
+ * @param {Kartbeskrivning} karta @returns {Turstopp[]}
+ */
+function rundturen(karta) {
+  const per = new Map(karta.platser.map((p) => [p.id, p]));
+  return karta.rundtur.map((s) => {
+    const p = per.get(s.plats);
+    return { ...s, center: s.center ?? (p ? [p.lon, p.lat] : null), namn: s.namn ?? p?.namn ?? "", text: s.text ?? p?.text ?? "" };
+  }).filter((s) => s.center);
 }
 
 /**

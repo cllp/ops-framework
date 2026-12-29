@@ -19,7 +19,8 @@
  * @typedef {{ type: "Feature", id?: string | number, geometry: { type: string, coordinates?: unknown, geometries?: unknown[] } | null, properties?: Record<string, unknown> }} KartaFeature
  * @typedef {{ typ: string, etikett: string, farg: string, enskild?: string, ikon?: string }} KartaLagerHuvud `farg` är ett palettnamn. Bara ett eget slag ur en prövad kartbeskrivning (`kartbeskrivning.js`) bär `#rrggbb`, och `enskild` och `ikon` kommer därifrån.
  * @typedef {{ titel: string, beskrivning: string, lager: KartaLagerHuvud[], fel: string[] }} KartaHuvud
- * @typedef {{ type: "FeatureCollection", features: KartaFeature[], karta?: KartaHuvud, vyer?: { oversikt?: import("./kartbeskrivning.js").Kartvy, start?: import("./kartbeskrivning.js").Kartvy } }} KartaSamling
+ * @typedef {{ type: "FeatureCollection", features: KartaFeature[], karta?: KartaHuvud, vyer?: { oversikt?: import("./kartbeskrivning.js").Kartvy, start?: import("./kartbeskrivning.js").Kartvy }, mer?: Kartmer }} KartaSamling
+ * @typedef {{ plan?: import("./kartbeskrivning.js").Planrad[], rundtur?: import("./kartbeskrivning.js").Turstopp[], lager?: Record<string, boolean>, grupper?: any[] | null, vy?: "2d" | "3d", tidszon?: string, vaderplats?: { namn: string, lon: number, lat: number }, tak?: string, vagg?: string }} Kartmer Det en beskrivning bär utöver platserna.
  */
 
 /**

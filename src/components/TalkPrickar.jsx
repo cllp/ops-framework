@@ -7,7 +7,7 @@ export const TALK_PRICKAR = 10;
  * Om personen bett om mindre rörelse (`prefers-reduced-motion: reduce`). Läses vid montering och följer ändringen medan sidan är öppen.
  * `matchMedia` saknas i en del miljöer (och i jsdom): då är svaret "nej", som för alla andra komponenter i ramverket.
  */
-function useReduceradRorelse() {
+export function useReduceradRorelse() {
   const fraga = "(prefers-reduced-motion: reduce)";
   const las = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && Boolean(window.matchMedia(fraga)?.matches);
   const [reducerad, setReducerad] = useState(las);
