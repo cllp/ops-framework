@@ -365,6 +365,7 @@ function bredd(dator) {
 
 /** (#1842) En punkt är ett märke i sidan, en knapp. @param {string} id */
 async function tryckMarke(id) {
+  await waitFor(() => expect(document.querySelector(`[data-karta-marke="${id}"]`)).not.toBeNull());
   await act(async () => {
     fireEvent.click(/** @type {HTMLElement} */ (document.querySelector(`[data-karta-marke="${id}"]`)));
   });

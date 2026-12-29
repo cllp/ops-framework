@@ -3,7 +3,7 @@ import { IKON_FOR } from "./ikonlexikon.js";
 import { LagerIkon } from "./icons.jsx";
 import { OpsSegmented } from "./OpsSegmented.jsx";
 import { OpsSwitch } from "./OpsToggle.jsx";
-import { arAppleEnhet, kartlankar, lagerFargCss } from "../lib/karta.js";
+import { arAppleEnhet, kartlankar } from "../lib/karta.js";
 import { cx } from "../lib/cx.js";
 
 /**
@@ -40,9 +40,10 @@ export const KARTPANELER_NYCKEL = "ops-karta-paneler-v1";
  * följer temat ovanpå den ljusa kartan. ⛔ EN FORM FÖR ALLA: MapLibres vita fyrkanter var det CP kallade "90-tal buggigt".
  */
 const KARTKNAPP =
-  "pointer-events-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-raised text-ink shadow-md hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "pointer-events-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border bg-raised shadow-md hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const KNAPPTON = { vald: "border-accent text-accent", accent: "text-accent", dampad: "text-ink-muted opacity-60" };
+// ⛔ EN FÄRG I TAGET: stod `text-ink` också här vann den över accenten, och en vald knapp såg ovald ut (mätt i montaget, #1842).
+const KNAPPTON = { vanlig: "border-line text-ink", vald: "border-accent bg-accent-subtle text-accent", accent: "border-line text-accent", dampad: "border-line text-ink-muted opacity-60" };
 
 /**
  * En rund knapp på kartan (#1842): alla utom zoomen, som är två i en.
@@ -57,9 +58,9 @@ const KNAPPTON = { vald: "border-accent text-accent", accent: "text-accent", dam
  * @param {boolean} [props.saknas] Går inte att använda här. Namnet säger varför.
  * @param {import("react").ReactNode} props.children Ikonen.
  */
-export function KartKnapp({ namn, onClick, data, tryckt, utfalld, ton, saknas = false, children }) {
+export function KartKnapp({ namn, onClick, data, tryckt, utfalld, ton = "vanlig", saknas = false, children }) {
   return (
-    <button type="button" {...data} data-karta-undvik="" aria-label={namn} title={namn} aria-pressed={tryckt} aria-expanded={utfalld} aria-disabled={saknas || undefined} onClick={onClick} className={cx(KARTKNAPP, ton && KNAPPTON[ton])}>
+    <button type="button" {...data} data-karta-undvik="" aria-label={namn} title={namn} aria-pressed={tryckt} aria-expanded={utfalld} aria-disabled={saknas || undefined} onClick={onClick} className={cx(KARTKNAPP, KNAPPTON[ton])}>
       {children}
     </button>
   );
@@ -126,13 +127,13 @@ export function useKartPaneler(bred) {
 /**
  * Lager och Inställningar som runda knappar i kartans knappkolumn (0.263.0).
  *
- * @param {{ paneler: KartPanelLage, texter: Record<string, string>, dolda?: boolean, onTaFram?: () => void }} props `dolda`: panelerna är dolda (#1842). Ett tryck tar
+ * @param {{ paneler: KartPanelLage, texter: Record<string, string>, dolda?: boolean, bara?: KartPanel, onTaFram?: () => void }} props `dolda`: panelerna är dolda (#1842). Ett tryck tar
  *   då fram dem och öppnar den man tryckte på.
  */
-export function KartaPanelKnappar({ paneler, texter, dolda = false, onTaFram }) {
+export function KartaPanelKnappar({ paneler, texter, dolda = false, bara, onTaFram }) {
   return (
     <>
-      {ORDNING.map((panel) => {
+      {ORDNING.filter((panel) => !bara || panel === bara).map((panel) => {
         const oppen = !dolda && paneler.arOppen(panel);
         return (
           <KartKnapp
@@ -160,9 +161,9 @@ export function KartaPanelKnappar({ paneler, texter, dolda = false, onTaFram }) 
 /**
  * @param {object} props
  * @param {KartPanelLage} props.paneler
- * @param {import("../lib/karta.js").KartaLager[]} props.lager
- * @param {string[]} props.avslagna
- * @param {(typ: string, pa: boolean) => void} props.onLager
+ * @param {import("react").ReactNode} props.lager Panelen Lager (`KartaLager`).
+ * @param {boolean | null} [props.hus] Husen i 3D. `null` när kartan är platt.
+ * @param {(pa: boolean) => void} [props.onHus]
  * @param {string} props.grund
  * @param {(grund: string) => void} props.onGrund
  * @param {boolean} props.ortnamn
@@ -175,11 +176,11 @@ export function KartaPanelKnappar({ paneler, texter, dolda = false, onTaFram }) 
  * @param {boolean} props.bred Dator (från 768 px) eller telefon.
  * @param {Record<string, string>} props.texter
  */
-export function KartaPaneler({ paneler, lager, avslagna, onLager, grund, onGrund, ortnamn, onOrtnamn, platsnamn, onPlatsnamn, minPosition, onMinPosition, terrangFel, bred, texter }) {
+export function KartaPaneler({ paneler, lager, hus = null, onHus, grund, onGrund, ortnamn, onOrtnamn, platsnamn, onPlatsnamn, minPosition, onMinPosition, terrangFel, bred, texter }) {
   const innehall = {
-    lager: <LagerInnehall lager={lager} avslagna={avslagna} onLager={onLager} texter={texter} />,
+    lager,
     installningar: (
-      <InstallningarInnehall grund={grund} onGrund={onGrund} ortnamn={ortnamn} onOrtnamn={onOrtnamn} platsnamn={platsnamn} onPlatsnamn={onPlatsnamn} minPosition={minPosition} onMinPosition={onMinPosition} terrangFel={terrangFel} texter={texter} />
+      <InstallningarInnehall hus={hus} onHus={onHus} grund={grund} onGrund={onGrund} ortnamn={ortnamn} onOrtnamn={onOrtnamn} platsnamn={platsnamn} onPlatsnamn={onPlatsnamn} minPosition={minPosition} onMinPosition={onMinPosition} terrangFel={terrangFel} texter={texter} />
     ),
   };
   return bred ? <DatorPaneler paneler={paneler} innehall={innehall} texter={texter} /> : <TelefonArk paneler={paneler} innehall={innehall} texter={texter} />;
@@ -197,7 +198,7 @@ function DatorPaneler({ paneler, innehall, texter }) {
     <div
       data-karta-paneler="dator"
       className="pointer-events-none absolute z-20 flex w-80 max-w-[calc(100%-6rem)] flex-col items-end gap-3"
-      style={{ top: "calc(var(--safe-top, 0px) + 0.75rem)", right: "calc(var(--safe-right, 0px) + 4.25rem)", bottom: "calc(var(--safe-bottom, 0px) + 0.75rem)" }}
+      style={{ top: "calc(var(--safe-top, 0px) + 0.75rem)", right: "calc(var(--safe-right, 0px) + 4.25rem)", bottom: "calc(var(--safe-bottom, 0px) + var(--karta-tid, 0px) + 2.25rem)" }}
     >
       {oppna.map((panel) => (
         <section
@@ -364,33 +365,9 @@ function PanelRubrik({ titel, onStang, stangOrd }) {
 }
 
 /**
- * Ett reglage per lager, med lagrets färg och antal. Ett lager utan objekt står kvar med 0 (regel 5): huvudet sade att det finns.
- *
- * @param {{ lager: import("../lib/karta.js").KartaLager[], avslagna: string[], onLager: (typ: string, pa: boolean) => void, texter: Record<string, string> }} props
+ * @param {{ hus: boolean | null, onHus?: (pa: boolean) => void, grund: string, onGrund: (g: string) => void, ortnamn: boolean, onOrtnamn: (pa: boolean) => void, platsnamn: boolean, onPlatsnamn: (pa: boolean) => void, minPosition: boolean, onMinPosition: (pa: boolean) => void, terrangFel: "" | "fel", texter: Record<string, string> }} props
  */
-function LagerInnehall({ lager, avslagna, onLager, texter }) {
-  if (!lager.length) return <p className="m-0 text-etikett text-ink-secondary" data-karta-lager-tomt="">{texter.lagerTomt}</p>;
-  return (
-    <div className="flex flex-col" data-karta-lagerlista="">
-      {lager.map((l) => (
-        <OpsSwitch
-          key={l.typ || "__utan-typ"}
-          placering="rad"
-          label={l.typ ? l.etikett : texter.utanTyp}
-          hint={l.antal === 1 ? texter.enPlats : texter.antalPlatser.replace("{n}", String(l.antal))}
-          checked={!avslagna.includes(l.typ)}
-          onChange={(pa) => onLager(l.typ, pa)}
-          ikon={<span className="inline-block size-3 rounded-full" style={{ background: lagerFargCss(l.farg) }} />}
-        />
-      ))}
-    </div>
-  );
-}
-
-/**
- * @param {{ grund: string, onGrund: (g: string) => void, ortnamn: boolean, onOrtnamn: (pa: boolean) => void, platsnamn: boolean, onPlatsnamn: (pa: boolean) => void, minPosition: boolean, onMinPosition: (pa: boolean) => void, terrangFel: "" | "fel", texter: Record<string, string> }} props
- */
-function InstallningarInnehall({ grund, onGrund, ortnamn, onOrtnamn, platsnamn, onPlatsnamn, minPosition, onMinPosition, terrangFel, texter }) {
+function InstallningarInnehall({ hus, onHus, grund, onGrund, ortnamn, onOrtnamn, platsnamn, onPlatsnamn, minPosition, onMinPosition, terrangFel, texter }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
@@ -413,6 +390,7 @@ function InstallningarInnehall({ grund, onGrund, ortnamn, onOrtnamn, platsnamn, 
       <div className="flex flex-col">
         <OpsSwitch placering="rad" label={texter.platsnamn} checked={platsnamn} onChange={onPlatsnamn} />
         <OpsSwitch placering="rad" label={texter.ortnamn} checked={ortnamn} onChange={onOrtnamn} />
+        {hus === null || !onHus ? null : <OpsSwitch placering="rad" label={texter.hus} checked={hus} onChange={onHus} />}
         <OpsSwitch placering="rad" label={texter.minPositionRad} checked={minPosition} onChange={onMinPosition} />
       </div>
     </div>

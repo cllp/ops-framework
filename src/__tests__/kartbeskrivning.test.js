@@ -25,7 +25,7 @@ describe("⛔ prövningen är motorns, ord för ord", () => {
     const svar = provaKarta(karta(Array.from({ length: 501 }, (_, i) => plats({ id: `p${i}` }))));
     expect(svar.fel).toEqual(["Det finns 501 platser, högst 500 får plats."]);
     expect(svar.karta.platser).toHaveLength(500);
-    expect(TAK).toEqual({ platser: 500, perBesked: 200, namn: 120, text: 600, kalla: 160, id: 80 });
+    expect(TAK).toEqual({ platser: 500, perBesked: 200, namn: 120, text: 600, kalla: 160, id: 80, plan: 100, nar: 40 });
   });
 
   it("slagen, ikonerna och lagren är de motorn hade", () => {
@@ -103,5 +103,35 @@ describe("⛔ det som kommer utifrån", () => {
     const svar = provaVarden([bra, { id: "b" }, { id: "c", varde: "x".repeat(41), rader: [] }, { id: "d", rader: [{ namn: "a", text: 4 }] }, null]);
     expect([...svar.keys()]).toEqual(["a"]);
     expect(provaVarden(undefined).size).toBe(0);
+  });
+});
+
+describe("planen (#1842, steg 3)", () => {
+  const prova = (/** @type {any} */ plan) => provaKarta(karta([plats()], { plan }));
+  it("⛔ en karta utan plan sparas precis som förut, utan ett nytt fält", () => {
+    expect("plan" in provaKarta(karta([plats()])).karta).toBe(false);
+    expect(beskrivningTillSamling(provaKarta(karta([plats()])).karta, "sv").mer.plan).toEqual([]);
+  });
+
+  it("raderna behåller sin ordning, och platsen är ett id ur kartan", () => {
+    const svar = prova([{ nar: "22 jan", rubrik: "Avresa" }, { nar: "23 jan", rubrik: "Muren", text: "Vi går runt.", plats: "a", status: "klar" }]);
+    expect(svar.fel).toEqual([]);
+    expect(svar.karta.plan).toEqual([{ rubrik: "Avresa", nar: "22 jan" }, { rubrik: "Muren", nar: "23 jan", text: "Vi går runt.", plats: "a", status: "klar" }]);
+  });
+
+  it("felen säger vilken rad och vad som ska göras", () => {
+    expect(prova("i januari").fel).toEqual(["plan ska vara en lista."]);
+    expect(prova([{ nar: "22 jan" }, { rubrik: "Båt", plats: "bryggan", status: "kanske" }, 7]).fel).toEqual([
+      "Planens rad 1: rubriken saknas.",
+      'Planens rad 2 (Båt): platsen "bryggan" finns inte.',
+      "Planens rad 2 (Båt): status ska vara klar, oppen eller stangd.",
+      "Planens rad 3: är inte ett objekt.",
+    ]);
+    expect(prova(Array.from({ length: 101 }, () => ({ rubrik: "Rad" }))).fel).toEqual(["Planen har 101 rader, högst 100 får plats."]);
+  });
+
+  it("rundturens stopp får platsens läge, namn och text", () => {
+    const k = provaKarta(karta([plats()], { rundtur: [{ plats: "a", zoom: 15 }] })).karta;
+    expect(beskrivningTillSamling(k, "sv").mer.rundtur).toMatchObject([{ plats: "a", center: [18.29, 57.64], namn: "Ringmuren", text: "Muren runt staden.", zoom: 15 }]);
   });
 });

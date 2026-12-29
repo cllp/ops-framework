@@ -80,6 +80,7 @@ export const glomVadret = () => minne.clear();
 
 export const VADERKALLA = Object.freeze({
   namn: "SMHI",
+  adress: "https://www.smhi.se/data",
   tillhorighet: '<a href="https://www.smhi.se/data" target="_blank" rel="noopener noreferrer">SMHI</a>',
   /** Om källan har väder för punkten. @param {[number, number]} lngLat */
   tacker: iNorden,

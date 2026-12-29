@@ -16,6 +16,13 @@ export function maplibre() {
       this.flyttar = [];
       this.data = {};
       this.traff = [];
+      this.lagda = {};
+      this.malat = {};
+      this.rutdata = [];
+      this.bilder = {};
+      this.lutning = 0;
+      this.riktning = 0;
+      this.mitt = { lng: 18.5, lat: 57.5 };
       this.zoom = 8;
       this.hem = document.createElement("div");
       opts.container.append(this.hem);
@@ -62,8 +69,9 @@ export function maplibre() {
     getLayer(id) {
       return this.lager.has(id) ? { id } : undefined;
     }
-    addLayer(l) {
+    addLayer(l, fore) {
       this.lager.add(l.id);
+      this.lagda[l.id] = { ...l, fore };
     }
     removeLayer(id) {
       this.lager.delete(id);
@@ -77,7 +85,9 @@ export function maplibre() {
     setFilter(id, f) {
       this.filter[id] = f;
     }
-    setPaintProperty() {}
+    setPaintProperty(id, n, v) {
+      this.malat[`${id} ${n}`] = v;
+    }
     queryRenderedFeatures(_, val) {
       return this.traff.filter((f) => val.layers.includes(f.layer.id));
     }
@@ -92,6 +102,57 @@ export function maplibre() {
     }
     easeTo(val) {
       this.flyttar.push(val);
+      if (val.pitch !== undefined) this.lutning = val.pitch;
+      if (val.bearing !== undefined) this.riktning = val.bearing;
+    }
+    flyTo(val) {
+      this.flyttar.push({ flyg: true, ...val });
+    }
+    stop() {
+      this.stoppad = (this.stoppad ?? 0) + 1;
+    }
+    getPitch() {
+      return this.lutning;
+    }
+    getBearing() {
+      return this.riktning;
+    }
+    getCenter() {
+      return this.mitt;
+    }
+    getBounds() {
+      return { getWest: () => 17, getSouth: () => 56, getEast: () => 20, getNorth: () => 59, contains: ([x, y]) => x > 17 && x < 20 && y > 56 && y < 59 };
+    }
+    unproject([x, y]) {
+      const [a, b] = globalThis.__kartmitt ?? [18, 57];
+      return { lng: a + x / 100, lat: b - y / 100 };
+    }
+    querySourceFeatures(_, val) {
+      return this.rutdata.filter((f) => f.sourceLayer === val.sourceLayer && (!f.klass || JSON.stringify(val.filter).includes(`"${f.klass}"`)));
+    }
+    isMoving() {
+      return false;
+    }
+    hasImage(id) {
+      return id in this.bilder;
+    }
+    addImage(id, bild) {
+      this.bilder[id] = bild;
+    }
+    updateImage(id, bild) {
+      this.bilder[id] = bild;
+    }
+    setTerrain(v) {
+      this.terrang = v;
+    }
+    setSky(v) {
+      this.himmel = v;
+    }
+    setLight(v) {
+      this.ljus = v;
+    }
+    setMaxPitch(v) {
+      this.hogst = v;
     }
     resize() {}
     remove() {

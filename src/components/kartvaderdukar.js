@@ -7,7 +7,7 @@
  */
 
 import { rgb } from "../lib/karta.js";
-import { kameran, tillSkarm } from "../lib/kartkamera.js";
+import { kameran } from "../lib/kartkamera.js";
 import { klamp, mjuk, VINDGRANS } from "../lib/kartvader.js";
 
 const SVANS = 20;
@@ -49,7 +49,7 @@ export function startaVind(duk, karta, las) {
     const smal = karta.getContainer().clientWidth < 768;
     tathet = Math.min(globalThis.devicePixelRatio || 1, smal ? 2 : 1.5);
     ({ w, h } = matt(duk, karta, tathet));
-    const n = Math.round(klamp((w * h) / (smal ? 540 : 720), 300, 2200) * vikt);
+    const n = Math.round(klamp((w * h) / (smal ? 800 : 1050), 220, 1500) * vikt);
     if (n === N) return;
     N = n;
     PX = new Float64Array(N * SVANS);
@@ -152,8 +152,8 @@ export function startaVind(duk, karta, las) {
           n++;
         }
         if (!n) continue;
-        g.globalAlpha = al * 0.85 * (1 - 0.5 * nara);
-        g.lineWidth = (0.7 + 1.25 * al) * (mork ? 1 : 1.15);
+        g.globalAlpha = al * (mork ? 0.7 : 0.62) * (1 - 0.5 * nara);
+        g.lineWidth = 0.6 + 1.1 * al;
         g.strokeStyle = farger[kl];
         g.stroke();
       }

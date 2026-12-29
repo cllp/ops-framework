@@ -25,6 +25,22 @@ const tryck = (/** @type {string} */ sel) => async (/** @type {any} */ p) => {
   await p.locator(sel).first().click();
   await p.waitForTimeout(1600);
 };
+const tidsraden = (/** @type {any} */ p) => p.waitForSelector("[data-karta-grader], [data-karta-vaderlage=utanfor]", { timeout: 25000 });
+/** Slår på vädret och väntar på prognosen. @param {any} p */
+const vader = async (p) => {
+  await p.locator("[data-karta-vader-knapp]").click();
+  await tidsraden(p);
+};
+/** Drar tiden till ett klockslag på platsen. @param {any} p @param {string} kl */
+const klockan = async (p, kl) => {
+  const nu = await p.locator("[data-karta-klocka]").innerText();
+  const min = (/** @type {string} */ t) => { const [h, m] = t.slice(-5).split(":").map(Number); return h * 60 + m; };
+  await p.locator("[data-karta-tid]").evaluate((/** @type {HTMLInputElement} */ el, /** @type {number} */ v) => {
+    /** @type {any} */ (Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")).set.call(el, String(v));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }, (min(kl) - min(nu) + 1440) % 1440);
+  await p.waitForTimeout(3500);
+};
 /** [namn, scenen, steget] */
 const SCENER = /** @type {[string, any, null | ((p: any, mobil: boolean) => Promise<void>)][]} */ ([
   ["thailand", { lage: "fyll", data: thailand, props: { fraga: true } }, null],
@@ -36,8 +52,20 @@ const SCENER = /** @type {[string, any, null | ((p: any, mobil: boolean) => Prom
   ["kort", { lage: "fyll", data: gotland, props: { varden, andra: true } }, tryck('[data-karta-marke="roma"]')],
   ["ruta", { lage: "ruta", data: thailand }, null],
   ["helskarm", { lage: "ruta", data: gotland }, async (p) => { await tryck('[data-karta-helskarm-knapp="oppna"]')(p); await p.waitForTimeout(2500); }],
-  ["tidsradens-plats", { lage: "fyll", data: gotland, tidsrad: true }, null],
-  ["tidsradens-plats-dolda", { lage: "fyll", data: gotland, tidsrad: true }, async (p, mobil) => tryck(mobil ? "[data-karta-dolj-paneler]" : "[data-karta-info-dolj] button")(p)],
+  // Vädret (steg 2). Klockan ställs på platsens tid, så att dag, kväll och natt blir samma bild vilken tid på dygnet montaget än körs.
+  ["vader-dag", { lage: "fyll", data: gotland }, async (p) => { await vader(p); await klockan(p, "11:30"); }],
+  ["vader-kvall", { lage: "fyll", data: gotland }, async (p) => { await vader(p); await klockan(p, "14:55"); }],
+  ["vader-natt", { lage: "fyll", data: gotland }, async (p) => { await vader(p); await klockan(p, "23:00"); }],
+  ["vind-nara", { lage: "fyll", data: { ...gotland, lager: { vind: true } } }, async (p) => { await tidsraden(p); await tryck('[data-karta-marke="roma"]')(p); await p.waitForTimeout(2500); }],
+  ["vader-panelen-dold", { lage: "fyll", data: gotland }, async (p, mobil) => { await vader(p); await tryck(mobil ? "[data-karta-dolj-paneler]" : "[data-karta-info-dolj] button")(p); await p.waitForTimeout(2500); }],
+  ["vader-utanfor", { lage: "fyll", data: thailand }, async (p) => { await tryck("[data-karta-vader-knapp]")(p); await tidsraden(p); await klockan(p, "19:30"); }],
+  ["lager", { lage: "fyll", data: { ...gotland, lager: { vind: true, buss: true, reservat: true, farjor: true } } }, async (p) => { await tryck('[data-karta-panelknapp="lager"]')(p); await tidsraden(p); await tryck('[data-karta-lagergrupp="natur"] button')(p); }],
+  ["landmarken", { lage: "fyll", data: { ...gotland, start: { center: [18.2965, 57.6385], zoom: 14.6 }, lager: { buss: true, sevardheter: true, apotek: true, skolor: true, bibliotek: true, badplatser: true } } }, null],
+  // Planen, rundturen och 3D (steg 3).
+  ["plan-rad", { lage: "fyll", data: thailand }, async (p, mobil) => { if (mobil) await tryck("[data-karta-info-handtag]")(p); await tryck('[data-karta-planrad="4"]')(p); }],
+  ["rundtur", { lage: "fyll", data: gotland }, async (p, mobil) => { if (mobil) await tryck("[data-karta-info-handtag]")(p); await tryck("[data-karta-tur-starta] button")(p); await p.waitForTimeout(7000); await tryck('[data-karta-tur-knapp="paus"] button')(p); }],
+  ["tre-d", { lage: "fyll", data: { ...gotland, vy: "3d", start: { center: [18.2985, 57.6418], zoom: 15.4, pitch: 60, bearing: 100 } } }, async (p) => { await p.waitForTimeout(9000); }],
+  ["tre-d-natt", { lage: "fyll", data: { ...gotland, vy: "3d", start: { center: [18.2985, 57.6418], zoom: 15.4, pitch: 60, bearing: 100 } } }, async (p) => { await vader(p); await klockan(p, "23:00"); await p.waitForTimeout(9000); }],
 ]);
 
 const sida = await kartasida({ rot });

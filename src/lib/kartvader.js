@@ -82,15 +82,15 @@ export function ljuset(f, hojd) {
   };
   const natt = {
     ...skymning,
-    papper: blanda(dampa(f.djuphav, 0.52), f.text, 0.5),
-    creme: blanda(dampa(f.djuphav, 0.62), f.lera, 0.25),
-    vatten: dampa(f.djuphav, 0.38),
+    papper: blanda(dampa(f.djuphav, 0.9), f.lera, 0.22),
+    creme: blanda(dampa(f.djuphav, 0.95), f.lera, 0.36),
+    vatten: dampa(f.djuphav, 0.5),
     linje: blanda(dampa(f.djuphav, 0.8), f.lera, 0.5),
     lera: blanda(f.djuphav, f.lera, 0.4),
     oliv: dampa(blanda(f.oliv, f.djuphav, 0.5), 0.7),
     ockra: dampa(f.djuphav, 0.5),
     sol: f.vatten,
-    himmel: dampa(f.djuphav, 0.22),
+    himmel: dampa(f.djuphav, 0.42),
     horisont: dampa(f.djuphav, 0.5),
     natt: 1,
     styrka: 0.22,
@@ -153,7 +153,7 @@ export function vadertext(v, texter, senare) {
   /** @type {string[]} */
   const ut = [];
   if (v.grad) ut.push(v.bland ? texter.snoblandat : [texter.latt, texter.vanligt, texter.kraftigt][v.grad - 1].replace("{vad}", v.sno ? texter.snofall : texter.regn));
-  if (v.dimma > 0.25) ut.push(ut.length ? texter.dimma.toLowerCase() : texter.dimma);
+  if (v.dimma > 0.25) ut.push(texter.dimma.toLowerCase());
   const text = ut.join(", ") || (senare ? texter.torrtDa : texter.torrtNu);
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
@@ -176,6 +176,18 @@ export const VINDGRANS = /* @__PURE__ */ Object.freeze([3, 6, 8, 11, 15]);
 export function vindfarger(f, mork) {
   const p = [blanda(f.djuphav, f.vatten, 0.35), blanda(f.djuphav, f.salvia, 0.6), f.salvia, f.ockra, f.terrakotta, blanda(f.terrakotta, f.text, 0.3)];
   return mork ? p.map((x, i) => blanda(x, f.papper, 0.62 - i * 0.05)) : p;
+}
+
+/**
+ * Gatornas och orternas ljus när det är mörkt: varmt ur kartans ockra. Två lager ur samma rutor, under namnen.
+ * @param {Record<string, string>} f @param {number} natt 0 till 1
+ */
+export function nattlager(f, natt) {
+  const varm = blanda(f.ockra, f.papper, 0.35);
+  return [
+    { id: "natt-gator", type: "line", source: "openmaptiles", "source-layer": "transportation", minzoom: 10, filter: ["match", ["get", "class"], ["motorway", "trunk", "primary", "secondary", "tertiary", "minor"], true, false], paint: { "line-color": varm, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.8, 16, 7], "line-blur": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 5], "line-opacity": 0.34 * natt } },
+    { id: "natt-orter", type: "circle", source: "openmaptiles", "source-layer": "place", maxzoom: 14, filter: ["match", ["get", "class"], ["city", "town", "village", "hamlet"], true, false], paint: { "circle-color": varm, "circle-blur": 1, "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, ["match", ["get", "class"], "city", 13, "town", 9, 4], 12, ["match", ["get", "class"], "city", 90, "town", 60, 24]], "circle-opacity": 0.6 * natt } },
+  ];
 }
 
 /**

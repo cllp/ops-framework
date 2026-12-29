@@ -6,7 +6,7 @@ import { startaNederbord, startaVind } from "./kartvaderdukar.js";
 import { OpsButton } from "./OpsButton.jsx";
 import { useReduceradRorelse } from "./TalkPrickar.jsx";
 import { avstand, mercX, mercY } from "../lib/kartkamera.js";
-import { arMork, gradtext, klamp, klockan, ljuset, solen, styrkan, tolka, vadertext, vidTid, vindfalt, vindfarger, vindnat, vindtext } from "../lib/kartvader.js";
+import { arMork, gradtext, klamp, klockan, ljuset, nattlager, solen, styrkan, tolka, vadertext, vidTid, vindfalt, VINDGRANS, vindfarger, vindnat, vindtext } from "../lib/kartvader.js";
 import { VADERKALLA } from "../lib/kartvaderkalla.js";
 
 /**
@@ -19,7 +19,7 @@ import { VADERKALLA } from "../lib/kartvaderkalla.js";
  *
  * ⛔ UTANFÖR KÄLLANS OMRÅDE SÄGER RADEN DET. Tiden och ljuset fungerar överallt, eftersom solen räknas ut här. Vinden och nederbörden finns bara där källan har dem.
  *
- * @typedef {{ skjut: number, laget: "hamtar" | "klart" | "fel" | "utanfor", effekt: string, matt: string, harVind: boolean, vind: (lngLat: [number, number]) => string }} Vaderlage Det
+ * @typedef {{ skjut: number, laget: "hamtar" | "klart" | "fel" | "utanfor", effekt: string, matt: string, skala: { farg: string, fran: number }[], vind: (lngLat: [number, number]) => string }} Vaderlage Det
  *   panelen Lager och platsens kort visar.
  */
 
@@ -129,21 +129,27 @@ export function KartaVader({ karta, plats, granser, pa, farger, onLjus, onLage, 
   useEffect(() => (visaVind && vindduk.current ? startaVind(vindduk.current, karta, () => las.current) : undefined), [karta, visaVind]);
   useEffect(() => (visaFall && falltduk.current ? startaNederbord(falltduk.current, karta, () => ({ ...las.current, farger })) : undefined), [karta, visaFall, farger]);
 
+  // ── gatornas och orternas ljus när det är mörkt ──
+  const natt = ljus?.natt ?? 0;
+  const tant = natt > 0.02;
+  useEffect(() => {
+    if (!tant) return undefined;
+    const fore = karta.getLayer("ort-land") ? "ort-land" : undefined;
+    for (const l of nattlager(farger, natt)) if (!karta.getLayer(l.id)) karta.addLayer(l, fore);
+    return () => stada(karta, nattlager(farger, 0).map((l) => l.id));
+  }, [karta, tant, farger]);
+  useEffect(() => {
+    for (const l of nattlager(farger, natt)) if (karta.getLayer(l.id)) for (const [n, v] of Object.entries(l.paint)) if (n.endsWith("opacity")) karta.setPaintProperty(l.id, n, v);
+  }, [karta, natt, tant, farger]);
+
   // ── krediten ──
-  const medKalla = tackt && (pa.vind || pa.effekter);
+  // På telefon står källan i tidsraden, så att kartans kredit får plats på en rad. Utan tidsrad står den där.
+  const medKalla = tackt && (pa.vind || pa.effekter) && (bred || gomd);
   useEffect(() => {
     if (!medKalla || karta.getSource(KREDIT)) return undefined;
     karta.addSource(KREDIT, { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: VADERKALLA.tillhorighet });
     karta.addLayer({ id: KREDIT, type: "circle", source: KREDIT });
-    return () => {
-      // Kartan kan ha tagits bort före vädret. Då finns inget att städa.
-      try {
-        karta.removeLayer(KREDIT);
-        karta.removeSource(KREDIT);
-      } catch {
-        // Tomt med avsikt.
-      }
-    };
+    return () => stada(karta, [KREDIT], KREDIT);
   }, [karta, medKalla]);
 
   // ── det panelen och kortet visar ── Högst fyra gånger i sekunden, så att ett uppspelat dygn inte ritar om hela kartvyn för varje bild.
@@ -155,7 +161,7 @@ export function KartaVader({ karta, plats, granser, pa, farger, onLjus, onLage, 
   useEffect(() => {
     const ge = () => {
       sagt.current = Date.now();
-      besked.current({ skjut, laget, effekt: effekttext, matt: matning, harVind: Boolean(falt), vind: (c) => (falt && pa.vind ? vindtext(falt.prov(mercX(c[0]), mercY(c[1])), texter) : "") });
+      besked.current({ skjut, laget, effekt: effekttext, matt: matning, skala: tackt && pa.vind ? vindfarger(farger, false).map((farg, i) => ({ farg, fran: i ? VINDGRANS[i - 1] : 0 })) : [], vind: (c) => (falt && pa.vind ? vindtext(falt.prov(mercX(c[0]), mercY(c[1])), texter) : "") });
     };
     const id = setTimeout(ge, Math.max(0, 250 - (Date.now() - sagt.current)));
     return () => clearTimeout(id);
@@ -247,6 +253,7 @@ export function KartaVader({ karta, plats, granser, pa, farger, onLjus, onLage, 
             setSpelar(!spelar);
           }}
           onNu={() => glidTill(0)}
+          kalla={!bred && tackt && (pa.vind || pa.effekter)}
           texter={texter}
         >
           {laget === "klart" && p ? (
@@ -281,9 +288,10 @@ function Vindpil({ u, v }) {
  * @param {number} props.skjut Minuter från nu. @param {(m: number) => void} props.onSkjut @param {number} props.nu
  * @param {{ lngLat: [number, number], namn: string }} props.plats @param {Record<string, string>} props.farger
  * @param {ReturnType<typeof klockan>} props.klocka @param {boolean} props.bred @param {boolean} props.spelar @param {() => void} props.onSpela @param {() => void} props.onNu
+ * @param {boolean} props.kalla Källan skrivs i raden.
  * @param {Record<string, string>} props.texter @param {import("react").ReactNode} props.children
  */
-function Tidsrad({ skjut, onSkjut, nu, plats, farger, klocka, bred, spelar, onSpela, onNu, texter, children }) {
+function Tidsrad({ skjut, onSkjut, nu, plats, farger, klocka, bred, spelar, onSpela, onNu, kalla, texter, children }) {
   const kvart = Math.floor(nu / 9e5) * 9e5;
   const { himmel, timmar } = useMemo(() => {
     const steg = Array.from({ length: 49 }, (_, i) => {
@@ -303,9 +311,10 @@ function Tidsrad({ skjut, onSkjut, nu, plats, farger, klocka, bred, spelar, onSp
   const t = nu + skjut * 6e4;
   const namn = spelar ? texter.pausaDygnet : texter.spelaDygnet;
   return (
-    <div role="group" aria-label={texter.vader} data-karta-vader="" className="pointer-events-auto mx-auto flex max-w-3xl flex-col rounded-xl border border-line bg-raised px-2 pt-1.5 pb-1 text-ink shadow-md">
+    <div role="group" aria-label={texter.vader} data-karta-vader="" data-karta-undvik="" className="pointer-events-auto mx-auto flex max-w-3xl flex-col rounded-xl border border-line bg-raised px-2 pt-1.5 pb-1 text-ink shadow-md">
       <div className="flex min-h-7 items-center gap-2 px-2 text-etikett">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">{children}</div>
+        {kalla ? <a href={VADERKALLA.adress} target="_blank" rel="noopener noreferrer" data-karta-vaderkalla="" className="shrink-0 text-liten text-ink-muted">{VADERKALLA.namn}</a> : null}
         <time data-karta-klocka="" className="shrink-0 font-medium">{klocka.dag(t, !bred)} {klocka.tid(t)}</time>
       </div>
       <div className="flex items-center gap-1">
@@ -338,6 +347,16 @@ async function hamtaFalt(granser) {
     await Promise.all([arbeta(), arbeta()]);
   }
   return vindfalt(nat, svar);
+}
+
+/** Tar bort lager och källa. ⛔ KARTAN KAN VARA BORTTAGEN FÖRE VÄDRET (vyn stängdes), och då finns inget att städa. @param {any} karta @param {string[]} lager @param {string} [kalla] */
+function stada(karta, lager, kalla) {
+  try {
+    for (const id of lager) if (karta.getLayer(id)) karta.removeLayer(id);
+    if (kalla && karta.getSource(kalla)) karta.removeSource(kalla);
+  } catch {
+    // Tomt med avsikt.
+  }
 }
 
 /** Stationen närmast platsen, inom fyra mil. @template {{ lngLat: [number, number] }} T @param {T[]} matningar @param {[number, number]} vid */

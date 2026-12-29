@@ -1,4 +1,5 @@
 import { useDeferredValue, useId, useMemo, useState } from "react";
+import { OpsSegmented } from "./OpsSegmented.jsx";
 import { AgentIkon, LankIkon } from "./icons.jsx";
 import { IKON_FOR } from "./ikonlexikon.js";
 import { KartaNal, vardeText } from "./KartaMarken.jsx";
@@ -59,6 +60,15 @@ export function nastaLage(lage, upp) {
  * @param {() => void} props.onVisaAlla
  * @param {Kartobjekt | null} props.vald
  * @param {(o: Kartobjekt) => void} props.onValj
+ * @param {import("../lib/kartbeskrivning.js").Planrad[]} props.plan Planens rader. Tom ger ingen plan.
+ * @param {string | null} props.planrad Raden man tryckte på, som sin ordning.
+ * @param {(rad: import("../lib/kartbeskrivning.js").Planrad, nr: number) => void} props.onPlanrad
+ * @param {boolean} props.visarPlan @param {(pa: boolean) => void} props.onVisarPlan
+ * @param {() => void} [props.onRundtur] Finns när kartan har en rundtur.
+ * @param {(q: string) => { namn: string, lngLat: [number, number], slag: string }[]} props.sokKartan Namn ur kartans egna rutor. `q` i sökform.
+ * @param {(t: { namn: string, lngLat: [number, number], slag: string }) => void} props.onKartnamn
+ * @param {(o: Kartobjekt) => string[]} props.lagesrader Avståndet och vädret för platsen.
+ * @param {(o: Kartobjekt) => void} [props.onZooma]
  * @param {() => void} props.onOversikt
  * @param {Panellage} props.lage
  * @param {(lage: Panellage) => void} props.onLage
@@ -199,13 +209,15 @@ export function statusOrd(status, texter) {
  *
  * ⛔ BRICKORNA VISAR BARA DET MAN VÄLJER, PANELEN LAGER SLÅR AV OCH PÅ. Båda ändrar samma filter, så att de aldrig säger olika saker. Ingen vald bricka är allt.
  *
- * @param {Pick<Parameters<typeof KartaInfo>[0], "beskrivning" | "lager" | "objekt" | "syns" | "statusar" | "valdaStatusar" | "valdaLager" | "onStatus" | "onLager" | "onVisaAlla" | "onValj" | "slagnamn" | "varden" | "andra" | "onFraga" | "onDela" | "texter"> & { statusfarg?: Record<string, string> }} props
+ * @param {Pick<Parameters<typeof KartaInfo>[0], "beskrivning" | "lager" | "objekt" | "syns" | "statusar" | "valdaStatusar" | "valdaLager" | "onStatus" | "onLager" | "onVisaAlla" | "onValj" | "plan" | "planrad" | "onPlanrad" | "visarPlan" | "onVisarPlan" | "onRundtur" | "sokKartan" | "onKartnamn" | "slagnamn" | "varden" | "andra" | "onFraga" | "onDela" | "texter">} props
  */
-function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, valdaLager, onStatus, onLager, onVisaAlla, onValj, slagnamn, varden, andra, onFraga, onDela, texter }) {
+function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, valdaLager, onStatus, onLager, onVisaAlla, onValj, plan, planrad, onPlanrad, visarPlan, onVisarPlan, onRundtur, sokKartan, onKartnamn, slagnamn, varden, andra, onFraga, onDela, texter }) {
   const [sok, setSok] = useState("");
   const q = useDeferredValue(sokform(sok));
   const synliga = useMemo(() => objekt.filter(syns), [objekt, syns]);
-  const traffar = useMemo(() => (q ? synliga.filter((o) => sokform(`${o.namn} ${slagnamn(o)}`).includes(q)) : synliga), [q, synliga, slagnamn]);
+  const traffar = useMemo(() => (q ? rangordna(synliga, q, slagnamn) : synliga), [q, synliga, slagnamn]);
+  const ortsnamn = useMemo(() => (q ? sokKartan(q) : []), [q, sokKartan]);
+  const planen = visarPlan && plan.length > 0 && !q;
   const antal = objekt.length === 1 ? texter.enPlats : texter.antalPlatser.replace("{n}", String(objekt.length));
   return (
     <>
@@ -215,9 +227,21 @@ function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, v
           <div className="min-w-0 flex-1">
             <OpsInput value={sok} onChange={setSok} type="search" yta="fylld" ariaLabel={onFraga ? texter.sokEllerFraga : texter.sok} placeholder={onFraga ? texter.sokEllerFraga : texter.sok} />
           </div>
+          {onRundtur ? <span data-karta-tur-starta=""><OpsButton variant="secondary" size="sm" onClick={onRundtur}>{texter.rundtur}</OpsButton></span> : null}
           {onDela ? <OpsButton variant="secondary" size="sm" onClick={onDela}>{texter.dela}</OpsButton> : null}
         </div>
-        {statusar.length ? (
+        {plan.length ? (
+          <OpsSegmented
+            ariaLabel={texter.planEllerPlatser}
+            value={visarPlan ? "plan" : "platser"}
+            onChange={(v) => onVisarPlan(v === "plan")}
+            options={[
+              { value: "plan", label: texter.plan },
+              { value: "platser", label: texter.platser },
+            ]}
+          />
+        ) : null}
+        {statusar.length && !planen ? (
           <div role="group" aria-label={texter.filterStatus} data-karta-brickor="status" className={BRICKRAD}>
             {statusar.map((s) => {
               const forst = objekt.find((o) => o.status === s);
@@ -229,7 +253,7 @@ function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, v
             })}
           </div>
         ) : null}
-        {lager.length > 1 ? (
+        {lager.length > 1 && !planen ? (
           <ul aria-label={texter.filterSlag} data-karta-info-lager="" data-karta-brickor="slag" className={cx(BRICKRAD, "m-0 list-none")}>
             {lager.map((l) => (
               <li key={l.typ || "__utan-typ"} className="flex shrink-0">
@@ -241,7 +265,8 @@ function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, v
           </ul>
         ) : null}
       </div>
-      <div className="min-h-0 overflow-y-auto overscroll-contain py-1" data-karta-platslista="">
+      {planen ? <KartaPlan plan={plan} vald={planrad} onRad={onPlanrad} objekt={objekt} texter={texter} /> : (
+      <div className="min-h-0 overflow-y-auto overscroll-contain py-1" data-karta-platslista="" onKeyDown={bladdra}>
         <OpsList ariaLabel={texter.platslista} divided={false}>
           {onFraga && sok.trim() ? (
             <OpsListRow interactive onClick={() => onFraga(sok.trim().slice(0, 500))}>
@@ -267,7 +292,23 @@ function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, v
           })}
         </OpsList>
         {traffar.length > RADER ? <p className="m-0 px-4 py-2 text-meta text-ink-secondary">{texter.delAvAlla.replace("{n}", String(RADER)).replace("{alla}", String(traffar.length))}</p> : null}
-        {traffar.length === 0 && q ? <p role="status" className="m-0 px-4 py-3 text-etikett text-ink-secondary">{texter.ingaTraffar.replace("{text}", () => sok.trim())}</p> : null}
+        {ortsnamn.length ? (
+          <div data-karta-ortsnamn="">
+            <h3 className="m-0 px-4 pt-3 pb-1 text-meta font-medium text-ink-secondary">{texter.finnsIKartan}</h3>
+            <OpsList ariaLabel={texter.finnsIKartan} divided={false}>
+              {ortsnamn.map((o) => {
+                const Ikon = KARTIKON_FOR[o.slag] ?? KARTIKON_FOR.plats;
+                return (
+                  <OpsListRow key={o.namn} interactive onClick={() => onKartnamn(o)}>
+                    <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center text-ink-secondary"><Ikon size={18} /></span>
+                    <span className="min-w-0 flex-1 truncate text-etikett text-ink">{o.namn}</span>
+                  </OpsListRow>
+                );
+              })}
+            </OpsList>
+          </div>
+        ) : null}
+        {traffar.length === 0 && !ortsnamn.length && q ? <p role="status" className="m-0 px-4 py-3 text-etikett text-ink-secondary">{texter.ingaTraffar.replace("{text}", () => sok.trim())}</p> : null}
         {synliga.length === 0 && objekt.length > 0 ? (
           <div role="status" data-karta-allt-dolt="" className="flex flex-col items-start gap-2 px-4 py-3 text-etikett text-ink-secondary">
             {texter.allaDolda}
@@ -276,8 +317,63 @@ function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, v
         ) : null}
         {andra ? <p className="m-0 px-4 py-2 text-meta text-ink-secondary">{texter.nyPlatsHjalp}</p> : null}
       </div>
+      )}
     </>
   );
+}
+
+/**
+ * Planen (#1842, steg 3): när, vad och var, uppifrån och ned. En rad med en plats går att trycka på: kartan åker dit och platsen markeras, och planen står kvar.
+ *
+ * @param {{ plan: import("../lib/kartbeskrivning.js").Planrad[], vald: string | null, onRad: (rad: import("../lib/kartbeskrivning.js").Planrad, nr: number) => void, objekt: Kartobjekt[], texter: Record<string, string> }} props
+ */
+function KartaPlan({ plan, vald, onRad, objekt, texter }) {
+  const per = new Map(objekt.map((o) => [o.nyckel, o]));
+  return (
+    <div className="min-h-0 overflow-y-auto overscroll-contain py-1" data-karta-plan="" onKeyDown={bladdra}>
+      <OpsList ariaLabel={texter.plan} divided={false}>
+        {plan.map((r, i) => {
+          const o = r.plats ? per.get(r.plats) : undefined;
+          const status = r.status ?? o?.status ?? "";
+          const innehall = (
+            <span data-karta-planrad={i} data-karta-planrad-vald={vald === String(i) ? "ja" : undefined} className="flex w-full min-w-0 items-start gap-3">
+              <span className="w-23 shrink-0 text-etikett font-medium text-ink-secondary">{r.nar}</span>
+              <span className="flex w-6 shrink-0 justify-center">{status || o ? <KartaNal marke={{ farg: o?.farg ?? "var(--color-karta-lera)", ikon: o?.ikon, status }} storlek={22} /> : <span aria-hidden="true" className="mt-1.5 size-2 rounded-full bg-line" />}</span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-etikett font-medium text-ink wrap-anywhere">{r.rubrik}</span>
+                {status ? <span className="text-meta text-ink-secondary">{statusOrd(status, texter)}</span> : null}
+                {r.text ? <span className="text-etikett text-ink-secondary wrap-anywhere">{r.text}</span> : null}
+              </span>
+            </span>
+          );
+          return o ? <OpsListRow key={i} interactive selected={vald === String(i)} onClick={() => onRad(r, i)}>{innehall}</OpsListRow> : <OpsListRow key={i}>{innehall}</OpsListRow>;
+        })}
+      </OpsList>
+    </div>
+  );
+}
+
+/** Pil ned och upp går mellan raderna. @param {import("react").KeyboardEvent<HTMLElement>} e */
+function bladdra(e) {
+  const steg = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (!steg) return;
+  const rader = /** @type {HTMLElement[]} */ ([...e.currentTarget.querySelectorAll("button, a[href]")]);
+  const nr = rader.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+  if (nr < 0) return;
+  e.preventDefault();
+  rader[nr + steg]?.focus();
+}
+
+/** Namnet först, sedan slaget och sist texten, så att en träff i en text aldrig står före en plats som heter så. @param {Kartobjekt[]} objekt @param {string} q @param {(o: Kartobjekt) => string} slagnamn */
+function rangordna(objekt, q, slagnamn) {
+  const vikt = (/** @type {Kartobjekt} */ o) => {
+    const namn = sokform(o.namn);
+    if (namn.startsWith(q)) return 0;
+    if (namn.includes(q)) return 1;
+    if (sokform(slagnamn(o)).includes(q)) return 2;
+    return sokform(popupTexter(o.feature).beskrivning).includes(q) ? 3 : 9;
+  };
+  return objekt.map((o) => ({ o, v: vikt(o) })).filter((x) => x.v < 9).sort((a, b) => a.v - b.v).map((x) => x.o);
 }
 
 /** Brickorna står på en rad och sveps i sidled, så att listan under får platsen. */
@@ -305,9 +401,11 @@ function LagerNal({ lager, objekt }) {
  * @param {boolean} [props.andra]
  * @param {(b: Platsbesked) => void} [props.onPlats]
  * @param {boolean} [props.utanText] Popupen har redan texten.
+ * @param {(o: Kartobjekt) => string[]} [props.lagesrader]
+ * @param {(o: Kartobjekt) => void} [props.onZooma]
  * @param {Record<string, string>} props.texter
  */
-export function KartaKort({ plats, slagnamn, varden, sprak, andra = false, onPlats, utanText = false, kallkrav = false, texter }) {
+export function KartaKort({ plats, slagnamn, varden, sprak, andra = false, onPlats, utanText = false, kallkrav = false, lagesrader, onZooma, texter }) {
   const p = plats.feature.properties ?? {};
   const { beskrivning } = popupTexter(plats.feature);
   const slag = slagnamn(plats);
@@ -328,6 +426,7 @@ export function KartaKort({ plats, slagnamn, varden, sprak, andra = false, onPla
         </p>
       ) : null}
       {beskrivning && !utanText ? <p className="m-0 text-etikett text-ink wrap-anywhere">{beskrivning}</p> : null}
+      {lagesrader?.(plats).map((rad) => <p key={rad} data-karta-lagesrad="" className="m-0 text-etikett text-ink-secondary">{rad}</p>)}
       {v ? (
         <div data-karta-varden="" className="flex flex-col gap-1">
           <dl aria-label={texter.matvarden} className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-etikett">
@@ -346,6 +445,11 @@ export function KartaKort({ plats, slagnamn, varden, sprak, andra = false, onPla
           <LankIkon size={16} />
           <span className="truncate">{kortAdress(lank) || texter.oppnaLank}</span>
         </a>
+      ) : null}
+      {onZooma && plats.lngLat ? (
+        <div data-karta-zooma-hit="">
+          <OpsButton variant="secondary" size="sm" onClick={() => onZooma(plats)}>{texter.zoomaHit}</OpsButton>
+        </div>
       ) : null}
       <PopupLankar feature={plats.feature} texter={texter} />
       {andra && onPlats && ny ? (

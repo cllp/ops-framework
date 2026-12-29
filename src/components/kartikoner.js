@@ -1,4 +1,4 @@
-import { Amphora, BatteryCharging, BedDouble, Bike, Binoculars, BookMarked, Building, Bus, Church, CircleDot, CircleParking, CloudRain, CloudSun, FerrisWheel, FireExtinguisher, Footprints, Fuel, GraduationCap, HeartHandshake, Hospital, Landmark, Mountain, PanelLeft, Pill, Plane, Recycle, Route, Scale, Scan, Shapes, Ship, ShipWheel, Siren, Tent, Toilet, TowerControl, ToyBrick, TrainFront, Type, Umbrella, Utensils, Volleyball, Waves, Wind } from "lucide-react";
+import { Amphora, BatteryCharging, BedDouble, Bike, Binoculars, BookMarked, Building, Bus, Church, CircleDot, CircleParking, CloudRain, CloudSun, FerrisWheel, FireExtinguisher, Footprints, Fuel, GraduationCap, HeartHandshake, Hospital, Landmark, Mountain, Navigation2, PanelLeft, Pill, Plane, Recycle, Route, Scale, Scan, Shapes, Ship, ShipWheel, Siren, Tent, Toilet, TowerControl, ToyBrick, TrainFront, Type, Umbrella, Utensils, Volleyball, Waves, Wind } from "lucide-react";
 
 /**
  * Kartans ikoner (cllp/lifehub.app#1842): ett namn ur kartbeskrivningen (`IKONER` i `kartbeskrivning.js`) till en bild. En karta väljer med namn, aldrig med en egen
@@ -10,7 +10,7 @@ import { Amphora, BatteryCharging, BedDouble, Bike, Binoculars, BookMarked, Buil
  * ⛔ NÅGRA HAR ANDRA BILDER ÄN MAN VÄNTAR SIG. `plats` är en prick i en ring och inte en kartnål (`MapPin` är redan Plats i händelsernas rader), och märket är redan en
  * nål. `bibliotek` är `BookMarked` (`Library` är Life Hubs Bibliotek) och `myndighet` är vågen (`Building2` är redan Företag). `hamn` är ratten och inte ankaret, som en agent kan ha som sin bild.
  *
- * `helaKartan`, `visaPaneler`, `rutt` och `yta` är inte ikoner en beskrivning kan välja. De hör till kartans knappar och platslistan.
+ * `helaKartan`, `visaPaneler`, `rutt`, `yta` och `vindpil` är inte ikoner en beskrivning kan välja. De hör till kartans knappar och platslistan.
  *
  * @type {Readonly<Record<string, import("lucide-react").LucideIcon>>}
  */
@@ -59,6 +59,7 @@ export const KARTIKON_FOR = Object.freeze({
   visaPaneler: PanelLeft,
   rutt: Route,
   yta: Shapes,
+  vindpil: Navigation2,
 });
 
 /**

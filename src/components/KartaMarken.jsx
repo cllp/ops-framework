@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { BockIkon, KryssIkon } from "./icons.jsx";
 import { KARTIKON_FOR } from "./kartikoner.js";
 import { cx } from "../lib/cx.js";
+import { djup, kameran } from "../lib/kartkamera.js";
 import { LAPP_LUFT, glesa } from "../lib/kartmarken.js";
 
 /**
@@ -36,9 +37,10 @@ const MARGINAL = 40;
  * @param {() => import("../lib/kartmarken.js").Ruta[]} props.upptaget Rutorna lapparna håller sig borta från, i kartans pixlar.
  * @param {string} props.fleraHar Ordet för en nål med flera platser, med `{n}` och `{namn}`.
  * @param {(skydd: { lngLat: [number, number], sida: string, bredd: number, storlek: number, namn: string }[]) => void} props.onPlacerat Var nålarna och lapparna står, och lappens namn (tomt utan lapp), så att kartans egna ortnamn viker undan.
+ * @param {Record<string, string> | null} [props.duk] Kartans färger när vädrets ljus ändrar dem. Lapparna är då mörka på en mörk karta.
  * @param {unknown} props.nyckel Ändras den räknas lapparna om (en panel öppnades, kartan bytte storlek).
  */
-export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett, varden, upptaget, fleraHar, onPlacerat, nyckel }) {
+export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett, varden, upptaget, fleraHar, onPlacerat, duk = null, nyckel }) {
   const [placerade, setPlacerade] = useState(/** @type {Placering[]} */ ([]));
   const element = useRef(/** @type {Map<string, HTMLElement>} */ (new Map()));
   const matare = useRef(/** @type {HTMLSpanElement | null} */ (null));
@@ -80,7 +82,10 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
     const hojd = yta?.clientHeight ?? 0;
     const n = nu.current;
     const lista = [];
+    // I 3D ligger en del platser bakom kameran eller långt bort vid horisonten. De ritas inte.
+    const kam = (karta.getPitch?.() ?? 0) > 1 ? kameran(karta) : null;
     for (const marke of n.marken) {
+      if (kam && Math.abs(djup(kam, marke.lngLat) - 2.6) > 2.5) continue;
       const q = karta.project(marke.lngLat);
       if (bredd && hojd && (q.x < -MARGINAL || q.y < -MARGINAL || q.x > bredd + MARGINAL || q.y > hojd + MARGINAL)) continue;
       lista.push({ marke, x: q.x, y: q.y, bredd: n.namn || marke.nyckel === n.vald ? matBredd(lappText(marke, n.varden)) : 0 });
@@ -182,7 +187,7 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
               ) : null}
             </button>
             {p.sida ? (
-              <span aria-hidden="true" data-karta-lapp={p.sida} className={cx(LAPP, "absolute")} style={lappStil(p.sida, m.storlek)}>
+              <span aria-hidden="true" data-karta-lapp={p.sida} className={cx(LAPP, "absolute")} style={duk ? { ...lappStil(p.sida, m.storlek), ...lappFarg(duk) } : lappStil(p.sida, m.storlek)}>
                 {m.namn}
                 {varde?.varde ? <span className={cx("ml-2.5", varde.tyst && "font-normal text-karta-lera")}>{vardeText(varde)}</span> : null}
               </span>
@@ -206,6 +211,9 @@ export const iKartan = (innehall, hem) => createPortal(innehall, hem);
 
 /** Lappens utseende: kartans papper, text och linje, så att den är ljus också i mörkt läge som kartan själv. */
 const LAPP = "pointer-events-none max-w-52 truncate rounded-sm border border-karta-linje bg-karta-papper px-1.5 text-meta/5 font-medium whitespace-nowrap text-karta-text shadow-sm";
+
+/** Lapparnas färger i vädrets ljus, genom samma token. @param {Record<string, string>} d @returns {any} */
+const lappFarg = (d) => ({ "--color-karta-papper": d.papper, "--color-karta-text": d.text, "--color-karta-linje": d.linje, "--color-karta-lera": d.text });
 
 /** @param {Marke} m @param {Map<string, import("../lib/kartbeskrivning.js").Kartvarde>} varden */
 function lappText(m, varden) {

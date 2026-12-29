@@ -161,5 +161,37 @@
    "farg": "#1f4e5f",
    "ikon": "farja"
   }
- }
+ },
+ "tidszon": "Asia/Bangkok",
+ "plan": [
+  {
+   "nar": "22 jan",
+   "rubrik": "Avresa",
+   "text": "Arlanda på eftermiddagen, mot Phuket."
+  },
+  {
+   "nar": "23 jan",
+   "rubrik": "Ankomst",
+   "text": "Taxi till bryggan och båt till Koh Yao Noi.",
+   "plats": "manoh"
+  },
+  {
+   "nar": "23 till 25 jan",
+   "rubrik": "Koyao Island Resort",
+   "text": "Förstahandsval. Reserv: Awana, som bara har tält med AC.",
+   "plats": "koyao-island-resort"
+  },
+  {
+   "nar": "25 till 27 jan",
+   "rubrik": "Treehouses Yao Noi",
+   "text": "Om priset håller. Svar väntas i veckan.",
+   "plats": "treehouses"
+  },
+  {
+   "nar": "27 till 31 jan",
+   "rubrik": "Island Yoga Thailand",
+   "text": "Retreat, bekräftad.",
+   "plats": "island-yoga"
+  }
+ ]
 }

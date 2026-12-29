@@ -7,7 +7,7 @@
  */
 
 import { blanda, rgb, terrangKalla } from "./karta.js";
-import { klamp, mjuk } from "./kartvader.js";
+import { klamp, ljuset, mjuk } from "./kartvader.js";
 
 const HOJD = "hojd-3d";
 const HUS = ["hus-3d", "tak-3d"];
@@ -80,11 +80,11 @@ function takbild(tak) {
 }
 
 /**
- * @typedef {{ farger: Record<string, string>, ljus: ReturnType<typeof import("./kartvader.js").ljuset>, solvinkel?: { hojd: number, rikt: number }, tak?: string, vagg?: string }} Utseende3d
+ * @typedef {{ farger: Record<string, string>, ljus?: ReturnType<typeof ljuset>, solvinkel?: { hojd: number, rikt: number }, tak?: string, vagg?: string }} Utseende3d
  */
 
 /** Målar hus, himmel och ljus. Körs igen när temat eller klockan ändras. @param {any} karta @param {Utseende3d} u */
-export function mala3d(karta, { farger: f, ljus, solvinkel = { hojd: 40, rikt: 335 }, tak, vagg }) {
+export function mala3d(karta, { farger: f, ljus = ljuset(f, 40), solvinkel = { hojd: 40, rikt: 335 }, tak, vagg }) {
   const morker = (/** @type {string} */ c) => blanda(c, ljus.farger.papper, ljus.natt * 0.72);
   const bilder = { "fasad-3d": fasad(morker(vagg ?? blanda(f.creme, f.lera, 0.12)), f, ljus.natt), "tak-3d": takbild(morker(tak ?? blanda(f.creme, f.terrakotta, 0.5))) };
   for (const [id, bild] of Object.entries(bilder)) {
@@ -112,8 +112,13 @@ export function pa3d(karta, u, { reserv, fore, lutning = LUTNING, riktning, ms }
     karta.addLayer({ id: HUS[0], ...bas, paint: { "fill-extrusion-pattern": "fasad-3d", "fill-extrusion-height": hojd, "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": ms ? 0 : 1, "fill-extrusion-opacity-transition": tona } }, fore);
     karta.addLayer({ id: HUS[1], ...bas, paint: { "fill-extrusion-pattern": "tak-3d", "fill-extrusion-height": ["+", hojd, 0.5], "fill-extrusion-base": hojd, "fill-extrusion-vertical-gradient": false, "fill-extrusion-opacity": ms ? 0 : 1, "fill-extrusion-opacity-transition": tona } }, fore);
   }
-  if (ms) for (const id of HUS) karta.setPaintProperty(id, "fill-extrusion-opacity", 1);
+  if (ms) for (const id of HUS) if (karta.getLayer(id)) karta.setPaintProperty(id, "fill-extrusion-opacity", 1);
   karta.easeTo({ pitch: lutning, ...(riktning === undefined ? {} : { bearing: riktning }), duration: ms });
+}
+
+/** Husen av och på medan kartan är i 3D. @param {any} karta @param {boolean} pa */
+export function visaHus(karta, pa) {
+  for (const id of HUS) if (karta.getLayer(id)) karta.setLayoutProperty(id, "visibility", pa ? "visible" : "none");
 }
 
 /** Tar bort allt igen. Höjderna och husen kostar kraft också när de inte syns. @param {any} karta @param {number} ms @returns {() => void} Avbryter städningen, om 3D väljs igen innan den är klar. */

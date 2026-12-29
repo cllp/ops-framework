@@ -22,7 +22,7 @@
  * @typedef {{ id: string, namn: string, slag: string, lon: number, lat: number, text?: string, lank?: string, kalla?: string, hamtad?: string, matvarden?: { kalla: string, visa: string }, status?: KartStatus }} Kartplats
  * @typedef {{ rubrik: string, nar?: string, text?: string, plats?: string, status?: KartStatus }} Planrad En rad i planen: när, vad och var. `plats` är id på en av kartans platser.
  * @typedef {{ center: [number, number] | null, plats?: string, zoom?: number, pitch?: number, bearing?: number, namn?: string, text?: string, klockan?: string, sekunder?: number }} Turstopp
- * @typedef {{ titel: string, underrubrik?: string, platser: Kartplats[], rundtur: any[], plan: Planrad[], lager: Record<string, boolean>, egnaslag: Record<string, { namn: string, farg: string, ikon: string }>, utseende: Record<string, string>, vy: "2d" | "3d", grupper: any[] | null, sprak?: "sv" | "en", tidszon?: string, vaderplats?: { namn: string, lon: number, lat: number }, start?: Kartvy, inflygning?: Kartvy, oversikt?: Kartvy }} Kartbeskrivning
+ * @typedef {{ titel: string, underrubrik?: string, platser: Kartplats[], rundtur: any[], plan?: Planrad[], lager: Record<string, boolean>, egnaslag: Record<string, { namn: string, farg: string, ikon: string }>, utseende: Record<string, string>, vy: "2d" | "3d", grupper: any[] | null, sprak?: "sv" | "en", tidszon?: string, vaderplats?: { namn: string, lon: number, lat: number }, start?: Kartvy, inflygning?: Kartvy, oversikt?: Kartvy }} Kartbeskrivning
  */
 
 /** Ikonerna en karta kan välja bland, med namn. Bilderna står i `kartikoner.js`. */
@@ -254,7 +254,7 @@ export function provaKarta(j) {
   /** @type {string[]} */
   const tips = [];
   /** @type {any} */
-  const K = { titel: "", platser: [], plan: [], rundtur: [], lager: {}, egnaslag: {}, utseende: {}, vy: "2d", grupper: null };
+  const K = { titel: "", platser: [], rundtur: [], lager: {}, egnaslag: {}, utseende: {}, vy: "2d", grupper: null };
   if (!obj(j)) {
     fel.push("Innehållet ska vara ett objekt med titel och platser.");
     return { fel, tips, karta: K };
@@ -368,7 +368,7 @@ export function provaKarta(j) {
       if (STATUS.includes(str(r.status))) v.status = /** @type {KartStatus} */ (str(r.status));
       else fel.push(`${vad}: status ska vara klar, oppen eller stangd.`);
     }
-    K.plan.push(v);
+    (K.plan ??= []).push(v);
   });
   if (j.rundtur !== undefined && !Array.isArray(j.rundtur)) fel.push("rundtur ska vara en lista.");
   lista(j.rundtur).slice(0, 60).forEach((s, i) => {
@@ -517,7 +517,7 @@ export function beskrivningTillSamling(karta, sprak = "sv") {
     // Kartans egna vyer (`oversikt`, `start`). Finns de inte räknas vyn ut ur platserna.
     vyer: { ...(karta.oversikt ? { oversikt: karta.oversikt } : {}), ...(karta.start ? { start: karta.start } : {}) },
     // Det som inte är platser: planen, rundturen, vädrets plats och vad som är på från början. Prövat här, ritat av vyn.
-    mer: { plan: karta.plan, rundtur: rundturen(karta), lager: karta.lager, grupper: karta.grupper, vy: karta.vy, tidszon: karta.tidszon, vaderplats: karta.vaderplats, tak: karta.utseende.tak, vagg: karta.utseende.vagg },
+    mer: { plan: karta.plan ?? [], rundtur: rundturen(karta), lager: karta.lager, grupper: karta.grupper, vy: karta.vy, tidszon: karta.tidszon, vaderplats: karta.vaderplats, tak: karta.utseende.tak, vagg: karta.utseende.vagg },
   };
 }
 

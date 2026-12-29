@@ -151,19 +151,22 @@ export const ANDRA_LAGER = "andra-poi";
 export function raknaLandmarket(karta, id) {
   const l = KARTLAGER[id];
   const min = l.punkt ? (l.punktmin ?? l.min) : l.min;
-  if (!karta?.querySourceFeatures || karta.getZoom() < min) return null;
+  // En yta syns också längre ut än rutornas gräns, eftersom kartan då visar en grövre ruta.
+  if (!karta?.querySourceFeatures || (!l.yta && karta.getZoom() < min)) return null;
   if (!l.punkt && !l.yta) return -1;
   const inom = karta.getBounds();
   const val = l.punkt ? { sourceLayer: l.ur ?? "poi", filter: filtret(l.punkt) } : { sourceLayer: l.yta[0], filter: klass(l.yta[1]) };
   const sedda = new Set();
+  let ytor = 0;
   for (const f of karta.querySourceFeatures(KALLA, val)) {
+    if (l.yta && f.geometry?.type !== "Point") ytor++;
     if (f.geometry?.type !== "Point" || !inom.contains(f.geometry.coordinates)) continue;
     // Samma plats står i flera rutor vid kanten mellan dem.
     const namn = f.properties?.name ?? "";
     if (l.punkt) sedda.add(`${f.geometry.coordinates.map((/** @type {number} */ v) => v.toFixed(4)).join()}${namn}`);
     else if (namn) sedda.add(namn);
   }
-  return sedda.size;
+  return l.yta && !sedda.size ? (ytor ? -1 : null) : sedda.size;
 }
 
 /** Om ett lager som bara visas där det finns (järnvägen) har något i rutorna. @param {any} karta @param {string} id */

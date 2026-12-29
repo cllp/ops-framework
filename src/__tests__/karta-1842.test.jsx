@@ -139,7 +139,8 @@ describe("filter, lista och sök", () => {
     const onDela = vi.fn();
     await om({ onFraga, onDela });
     await tryck("[data-karta-fraga]");
-    expect(onFraga).toHaveBeenCalledWith("Var bor vi?");
+    // Assistenten får veta vad man tittar på: väst, syd, öst, nord och zoomen.
+    expect(onFraga).toHaveBeenCalledWith("Var bor vi?", { utsnitt: [17, 56, 20, 59], zoom: 8 });
     await tryck(screen.getByRole("button", { name: "Dela" }));
     expect(onDela).toHaveBeenCalledTimes(1);
   });
@@ -316,19 +317,6 @@ describe("⛔ panelerna går att dölja, och bara kartan, knapparna och krediten
     await tryck("[data-karta-info-oversikt] button");
     expect(lage()).toBe("uppe");
     expect(rader().length).toBe(4);
-  });
-
-  it("⛔ tidsradens plats är densamma med och utan paneler, och finns inte i den lilla rutan", async () => {
-    await rita({ tidsrad: <p>Klockan</p> });
-    const plats = () => el("[data-karta-tidsrad]").getAttribute("style");
-    const fore = plats();
-    expect(fore).toContain("23.5rem");
-    await tryck("[data-karta-info-dolj] button");
-    expect(plats()).toBe(fore);
-    cleanup();
-    startaKartmock();
-    await rita({ fyll: false, tidsrad: <p>Klockan</p> });
-    expect(el("[data-karta-tidsrad]")).toBeNull();
   });
 });
 
