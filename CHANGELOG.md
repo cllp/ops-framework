@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.364.0
+
+- `HandelseSkapare.egnaBrytare`: formuläret för en händelse får "Kräv svar" och "Blockerar tillgänglighet" som `brytare` och placerar dem självt. Förval: efter fälten, som förut (cllp/lifehub.app#1856).
+
 ## 0.363.0
 
 - Menyn (`OpsAppShell` och `OpsBottomNav` `meny`): panelens höjd följer raderna, med samma tak som förut, i stället för en fast höjd som lämnade halva panelen tom. En undervy får den höjd menyn just hade, så att Aktivitet inte hoppar. En undervy som behöver mer plats, till exempel ett formulär, sätter `undervyHojd: "innehall"`, som nu gäller också i menyarket på telefonen (cllp/lifehub.app#1856).
