@@ -307,11 +307,12 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
         if (info.width < o.width * 0.9) ut.left = info.right - o.left + 40;
         else ut.bottom = o.bottom - info.top + 40;
       }
-      if (tid?.height) ut.bottom = Math.max(ut.bottom, o.bottom - tid.top + 24);
+      // ⛔ TIDSRADEN RÄKNAS PÅ SIN HÖJD: på telefon står den ovanpå arket, och den har inte flyttat med när arket just öppnats. En vald plats hamnade under den.
+      if (tid?.height) ut.bottom = info?.width && info.width >= o.width * 0.9 ? ut.bottom + tid.height + 20 : Math.max(ut.bottom, o.bottom - tid.top + 24);
     }
-    // MapLibre flyttar inte kartan alls när luften är större än ytan. Minst två femtedelar av den är kvar.
+    // MapLibre flyttar inte kartan alls när luften är större än ytan. Minst en tredjedel av den är kvar.
     for (const [a, b, matt] of /** @type {["left" | "top", "right" | "bottom", number][]} */ ([["left", "right", o.width], ["top", "bottom", o.height]])) {
-      const tak = matt * 0.6;
+      const tak = matt * 0.67;
       const summa = ut[a] + ut[b];
       if (matt && summa > tak) {
         ut[a] *= tak / summa;

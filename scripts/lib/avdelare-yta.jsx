@@ -123,7 +123,7 @@ function Scen() {
   if (s === "karta") {
     return (
       <div className="relative h-dvh bg-canvas">
-        <KartaInfo titel="Karta" beskrivning="Platser vi använder." lager={KARTLAGREN} objekt={KARTPLATSER} syns={() => true} statusar={["klar", "oppen"]} valdaStatusar={[]} valdaLager={[]} onStatus={nix} onLager={nix} onVisaAlla={nix} vald={null} onValj={nix} onOversikt={nix} plan={[{ nar: "2 juli", rubrik: "Avresa" }, { nar: "3 juli", rubrik: "Middag", text: "Vid kajen." }]} planrad={-1} onPlanrad={nix} visarPlan={false} onVisarPlan={nix} sokKartan={() => []} onKartnamn={nix} lagesrader={[]} onZoomaHit={nix} lage="uppe" onLage={nix} bred={window.innerWidth >= 768} helskarm={false} slagnamn={(o) => o.typ} varden={new Map()} sprak="sv" onFraga={nix} onDela={nix} texter={{ ...forvalda(ORD_OPSKARTA, "sv"), ...forvalda(ORD_KARTVY, "sv") }} />
+        <KartaInfo titel="Karta" beskrivning="Platser vi använder." lager={KARTLAGREN} objekt={KARTPLATSER} syns={() => true} statusar={["klar", "oppen"]} valdaStatusar={[]} valdaLager={[]} onStatus={nix} onLager={nix} onVisaAlla={nix} vald={null} onValj={nix} onOversikt={nix} plan={[{ nar: "2 juli", rubrik: "Avresa" }, { nar: "3 juli", rubrik: "Middag", text: "Vid kajen." }]} planrad={null} onPlanrad={nix} visarPlan={false} onVisarPlan={nix} sokKartan={() => []} onKartnamn={nix} lagesrader={[]} onZooma={nix} lage="uppe" onLage={nix} bred={window.innerWidth >= 768} helskarm={false} slagnamn={(o) => o.typ} varden={new Map()} sprak="sv" onFraga={nix} onDela={nix} texter={{ ...forvalda(ORD_OPSKARTA, "sv"), ...forvalda(ORD_KARTVY, "sv") }} />
       </div>
     );
   }

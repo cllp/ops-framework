@@ -408,4 +408,32 @@ describe("det karta 2 hade och den här saknade", () => {
     await tryck("[data-karta-info-handtag]");
     expect([...el("[data-karta-kontroller]").querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).toEqual(["Hela kartan", "Visa vädret", "Lager", "Dölj panelerna"]);
   });
+
+  it("⛔ telefon med vädret på: den valda platsen flyttas ovanför tidsraden, också innan raden hunnit flytta med arket", async () => {
+    startaKartmock({ dator: false });
+    const rutor = { "data-karta-info": [540, 800], "data-karta-tidsrad": [700, 780] };
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+      const [top, bottom] = Object.entries(rutor).find(([a]) => /** @type {HTMLElement} */ (this).hasAttribute(a))?.[1] ?? [0, 800];
+      return /** @type {any} */ ({ top, bottom, left: 0, right: 390, width: 390, height: bottom - top, x: 0, y: top });
+    });
+    try {
+      await rita();
+      await tryck("[data-karta-vader-knapp]");
+      await waitFor(() => expect(el("[data-karta-tidsrad]")).toBeTruthy(), { timeout: 8000 });
+      await tryck(screen.getByRole("button", { name: "Hela kartan" }));
+      const luft = (karta().passningar.at(-1).val ?? karta().passningar.at(-1)).padding;
+      // Arket börjar vid 540 och tidsraden är 80 hög, så den fria ytan slutar ovanför 460.
+      expect(800 - luft.bottom).toBeLessThan(460);
+      expect(800 - luft.top - luft.bottom).toBeGreaterThan(200);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("⛔ en vald knapp är fylld med accenten, och bär inte två bottnar", async () => {
+    await rita();
+    await tryck("[data-karta-vader-knapp]");
+    const klasser = el("[data-karta-vader-knapp]").className.split(" ").filter((k) => /^(bg|text)-/.test(k));
+    expect(klasser).toEqual(["bg-accent", "text-accent-contrast"]);
+  });
 });

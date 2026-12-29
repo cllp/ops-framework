@@ -40,10 +40,15 @@ export const KARTPANELER_NYCKEL = "ops-karta-paneler-v1";
  * följer temat ovanpå den ljusa kartan. ⛔ EN FORM FÖR ALLA: MapLibres vita fyrkanter var det CP kallade "90-tal buggigt".
  */
 const KARTKNAPP =
-  "pointer-events-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border bg-raised shadow-md hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "pointer-events-auto flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-// ⛔ EN FÄRG I TAGET: stod `text-ink` också här vann den över accenten, och en vald knapp såg ovald ut (mätt i montaget, #1842).
-const KNAPPTON = { vanlig: "border-line text-ink", vald: "border-accent bg-accent-subtle text-accent", accent: "border-line text-accent", dampad: "border-line text-ink-muted opacity-60" };
+// ⛔ EN FÄRG OCH EN BOTTEN I TAGET: stod `text-ink` eller `bg-raised` också här vann de över tonens, och en vald knapp såg ovald ut, mest i mörkt läge (mätt i montaget, #1842).
+const KNAPPTON = {
+  vanlig: "border-line bg-raised text-ink hover:bg-hover",
+  vald: "border-transparent bg-accent text-accent-contrast hover:bg-accent-hover",
+  accent: "border-line bg-raised text-accent hover:bg-hover",
+  dampad: "border-line bg-raised text-ink-muted opacity-60 hover:bg-hover",
+};
 
 /**
  * En rund knapp på kartan (#1842): alla utom zoomen, som är två i en.
