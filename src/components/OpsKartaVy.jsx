@@ -1,13 +1,25 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IKON_FOR } from "./ikonlexikon.js";
 import { useHelskarm } from "./useHelskarm.js";
-import { GeolocateControl, Map, Popup, getWorkerUrl, setWorkerUrl } from "maplibre-gl";
+import { GeolocateControl, Map as Maplibrekarta, Popup, getWorkerUrl, setWorkerUrl } from "maplibre-gl";
 // @ts-expect-error CSS-importen löses av appens bundler. tsc har ingen deklaration för den.
 import "maplibre-gl/dist/maplibre-gl.css";
-import { basPensel, berika, byggStil, granser, grundensSynlighet, kartansLager, KARTPOPUP_CSS, KARTPOPUP_KLASS, KARTPOPUP_STIL_ID, KARTVY_CSS, lagerFilter, lasKartFarger, objektPensel, OBJEKT_FILTERLAGER, OBJEKT_LAGER, popupElement, skuggPensel, terrangKalla, terrangSkugga, TERRANG_SKUGGA } from "../lib/karta.js";
-import { KARTKNAPP, KartaInfo, KartaPanelKnappar, KartaPaneler, PopupLankar, useBredKarta, useKartPaneler } from "./OpsKartaPaneler.jsx";
+import { basPensel, berika, byggStil, granser, grundensSynlighet, kartansLager, KARTPOPUP_CSS, KARTPOPUP_KLASS, KARTPOPUP_STIL_ID, KARTVY_CSS, lagerFilter, lasKartFarger, objektPensel, OBJEKT_LAGER, ORTNAMN_LAGER, popupElement, skuggPensel, terrangKalla, terrangSkugga, TERRANG_SKUGGA, utanUppgifter } from "../lib/karta.js";
+import { beskrivningTillSamling, provaKarta, provaVarden } from "../lib/kartbeskrivning.js";
+import { markenUr, nalFarg, objektUr, visas } from "../lib/kartmarken.js";
+import { ORD_KARTVY } from "../lib/kartord.js";
+import { forvalda } from "../lib/ord.js";
+import { KartaInfo, KartaKort, statusOrd } from "./KartaInfo.jsx";
+import { KartaMarken, vardeText } from "./KartaMarken.jsx";
+import { KARTIKON_FOR, ikonNamn } from "./kartikoner.js";
+import { KARTKNAPP, KartaPanelKnappar, KartaPaneler, useBredKarta, useKartPaneler } from "./OpsKartaPaneler.jsx";
 import { cx } from "../lib/cx.js";
+
+/** @typedef {import("../lib/kartmarken.js").Kartobjekt} Kartobjekt */
+/** @typedef {import("../lib/kartmarken.js").Marke} Marke */
+/** @typedef {import("./KartaInfo.jsx").Panellage} Panellage */
+/** @typedef {import("./KartaInfo.jsx").Platsbesked} Platsbesked */
 
 /**
  * Själva kartan (0.223.0, cllp/ops-framework#570). Importeras bara av `OpsKarta`, med en dynamisk import, så MapLibre och dess CSS ligger i en egen bit.
@@ -17,22 +29,70 @@ import { cx } from "../lib/cx.js";
  */
 if (!getWorkerUrl()) setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
 
+/** Så länge hålls fingret stilla på kartan innan en ny plats markeras, och så långt får det flytta sig. */
+const HALL_IN = 500;
+const HALL_STILLA = 10;
+/** Nyckeln för platsen man just markerat på kartan (`andra`). */
+const NY_PLATS = "__ny";
+
+/**
+ * Kartan ur en samling, eller ur en beskrivning som prövas först (#1842). ⛔ EN BESKRIVNING SOM INTE GÅR IGENOM PRÖVNINGEN RITAS INTE, inte ens delvis: samma prövning som när den sparades.
+ *
+ * @param {Omit<Parameters<typeof OpsKartaVy>[0], "samling"> & { samling?: import("../lib/karta.js").KartaSamling, beskrivning?: object | string }} props
+ */
+export function OpsKartaInnehall({ samling, beskrivning, ...resten }) {
+  const { texter, sprak = "sv", andra } = resten;
+  const last = useMemo(() => {
+    if (samling) return { samling };
+    const { karta, fel } = provaKarta(tolka(beskrivning));
+    return karta && !fel.length ? { samling: /** @type {import("../lib/karta.js").KartaSamling} */ (beskrivningTillSamling(karta, sprak)) } : { fel };
+  }, [samling, beskrivning, sprak]);
+  if (!last.samling) return <p role="alert" data-karta-fel="beskrivning" className="m-0 text-etikett text-danger">{texter.ogiltig}</p>;
+  // En tom karta går att öppna för den som får lägga till platser, eller när kartan själv säger vad den visar.
+  if (!last.samling.features.length && !andra && !last.samling.vyer?.start && !last.samling.vyer?.oversikt) return <p role="status" data-karta-lage="tom" className="m-0 text-etikett text-ink-secondary">{texter.tom}</p>;
+  return <OpsKartaVy samling={last.samling} {...resten} />;
+}
+
+/** @param {unknown} v */
+function tolka(v) {
+  if (typeof v !== "string") return v;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * @param {object} props
  * @param {import("../lib/karta.js").KartaSamling} props.samling
  * @param {Record<string, string>} props.texter
+ * @param {string} [props.sprak]
+ * @param {boolean | "kant"} [props.fyll] Kartan fyller sin yta med panelerna framme, som i verktyget Kartor (#1842). `"kant"`: ytan går ända ut till skärmens kant, så att
+ *   knapparna räknar de säkra zonerna. Utan det ligger appens egna rader runt kartan och har redan räknat dem.
+ * @param {unknown} [props.varden] Mätvärden för platserna, prövade av `provaVarden`.
+ * @param {boolean} [props.andra]
+ * @param {(b: Platsbesked) => void} [props.onPlats]
+ * @param {(text: string) => void} [props.onFraga]
+ * @param {() => void} [props.onDela]
+ * @param {(dold: boolean) => void} [props.onPanel]
+ * @param {import("react").ReactNode} [props.tidsrad] Platsen för vädrets tidsrad (steg 2 i #1842), längs nederkanten. Den har samma läge med och utan paneler:
+ *   på dator till höger om panelens bredd, på telefon ovanför panelens handtag.
  */
-export function OpsKartaVy({ samling, texter }) {
+export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, varden: varden_, andra = false, onPlats, onFraga, onDela, onPanel, tidsrad }) {
+  const texter = useMemo(() => ({ ...forvalda(ORD_KARTVY, sprak), ...ord }), [sprak, ord]);
   const ruta = useRef(/** @type {HTMLDivElement | null} */ (null));
   const ram = useRef(/** @type {HTMLDivElement | null} */ (null));
   const karta = useRef(/** @type {any} */ (null));
+  /** Samma karta, som tillstånd: märkena ritas när den finns. */
+  const [kartan, setKartan] = useState(/** @type {any} */ (null));
   const senast = useRef({ samling, texter });
   senast.current = { samling, texter };
   const [fel, setFel] = useState(/** @type {string} */ (""));
   // Den öppna popupen: platsen i dess innehåll där vyn ritar sina knappar (en portal), och popupen själv.
   // ⛔ MIN POSITION SOM INTE GICK ATT FÅ SYNS (0.234.0, regel 5): "nekad" när personen eller telefonen sagt nej, "fel" när positionen inte kom.
   const [platsFel, setPlatsFel] = useState(/** @type {"" | "nekad" | "fel"} */ (""));
-  const [popupMal, setPopupMal] = useState(/** @type {{ plats: HTMLElement, popup: any, feature: any } | null} */ (null));
+  const [popupMal, setPopupMal] = useState(/** @type {{ plats: HTMLElement, popup: any, objekt: Kartobjekt } | null} */ (null));
   const popupNu = useRef(popupMal);
   popupNu.current = popupMal;
   /*
@@ -53,21 +113,32 @@ export function OpsKartaVy({ samling, texter }) {
   helskarmNu.current = helskarm;
   /*
    * ══ ⛔ KARTGRUND, ORTNAMN OCH LAGER (0.258.0, cllp/lifehub.app#950 skiva 2 och 3) ══════════════════════════════════════════════════════
-   * Valen görs i panelerna Inställningar och Lager, som bara finns i den öppnade kartan (`KartaPaneler`). Kartan börjar alltid i Karta med
-   * ortnamnen på och alla lager på: förhandsvisningen i Biblioteket ser ut som förut.
+   * Valen görs i panelerna Inställningar och Lager, som bara finns i den öppnade kartan (`KartaPaneler`), och med brickorna i `KartaInfo`.
+   *
+   * ⛔ TERRÄNGEN ÄR FÖRVAL (#1842). CP 2026-12-29 pekade på en karta med skuggad terräng i papperston och ville ha det utseendet överallt. Höjddatan hämtas därför
+   * för varje karta som ritas, också förhandsvisningen i Biblioteket, och Mapterhorn får besökarens nätadress som OpenFreeMap redan får. Karta utan skuggning är ett val.
    */
   const bred = useBredKarta();
   const paneler = useKartPaneler(bred);
   const stangTelefonpanel = useRef(paneler.setTelefonLage);
   stangTelefonpanel.current = paneler.setTelefonLage;
-  // (0.263.0) Infofältet i helskärm: den valda punkten och om fältet är uppdraget.
-  const [vald, setVald] = useState(/** @type {any | null} */ (null));
-  const [infoUppe, setInfoUppe] = useState(false);
+  const oppen = Boolean(helskarm) || Boolean(fyll);
+  // Panelens läge (#1842). I `fyll` på dator börjar den uppfälld, annars syns kartan och handtaget med titeln.
+  const [lage_, setLage] = useState(/** @type {Panellage} */ (fyll && bred ? "uppe" : "nere"));
+  const lage = bred && lage_ === "hel" ? "uppe" : lage_;
+  const dold = oppen && lage === "dold";
+  /** Läget panelen hade när ett kort öppnades, så att den går tillbaka dit. */
+  const foreKort = useRef(/** @type {Panellage | null} */ (null));
+  const [valdNyckel, setValdNyckel] = useState(/** @type {string | null} */ (null));
+  /** Platsen man markerat på kartan för att lägga till den (`andra`). */
+  const [ny, setNy] = useState(/** @type {{ lngLat: [number, number], namn: string, slag: string, osm: boolean } | null} */ (null));
   // (0.263.0) Min position som knappen visar: av, följer (kartan följer positionen) eller bakgrund (positionen ritas, kartan har flyttats bort från den).
   const [platsLage, setPlatsLage] = useState(/** @type {"av" | "foljer" | "bakgrund"} */ ("av"));
-  const [grund, setGrund] = useState("karta");
+  const [grund, setGrund] = useState("terrang");
   const [ortnamn, setOrtnamn] = useState(true);
+  const [platsnamn, setPlatsnamn] = useState(true);
   const [avslagna, setAvslagna] = useState(/** @type {string[]} */ ([]));
+  const [statusval, setStatusval] = useState(/** @type {string[]} */ ([]));
   const [minPosition, setMinPosition] = useState(false);
   const [terrangFel, setTerrangFel] = useState(/** @type {"" | "fel"} */ (""));
   const lager = useMemo(() => kartansLager(samling), [samling]);
@@ -76,6 +147,268 @@ export function OpsKartaVy({ samling, texter }) {
   const terrangReserv = useRef(false);
   const val = useRef({ grund, ortnamn, avslagna });
   val.current = { grund, ortnamn, avslagna };
+  const ritad = useRef(samling);
+  /** Om personen flyttat kartan själv. Då behåller den sitt läge när rutan byter storlek. */
+  const rort = useRef(false);
+
+  /*
+   * ══ ⛔ OBJEKTEN PÅ KARTAN, EN GÅNG RÄKNADE (#1842) ═══════════════════════════════════════════════════════════════════════════════════════
+   * Punkterna är märken i sidan (`KartaMarken`), linjer och ytor ritas av MapLibre. Listan, brickorna, märkena och kortet läser samma `objekt`, så att ingen av dem
+   * kan visa något annat än de andra. En beskrivning ur Kartor och agentens GeoJSON kommer hit i samma form.
+   */
+  const [farger, setFarger] = useState(() => lasKartFarger().farger);
+  const varden = useMemo(() => provaVarden(varden_), [varden_]);
+  const perTyp = useMemo(() => new Map(lager.map((l) => [l.typ, l])), [lager]);
+  const { marken, objekt } = useMemo(() => {
+    const features = /** @type {any[]} */ (berika(samling, farger).features);
+    const m = markenUr(features, farger).map((x) => ({ ...x, ikon: ikonNamn(perTyp.get(x.typ)?.ikon, x.typ) }));
+    return { marken: m, objekt: objektUr(features, m, farger) };
+  }, [samling, farger, perTyp]);
+  const statusar = useMemo(() => ["klar", "oppen", "stangd"].filter((s) => marken.some((m) => m.status === s)), [marken]);
+  // En status som inte längre finns på kartan filtrerar inte, annars hade kartan blivit tom utan att en bricka syns.
+  const valdaStatusar = useMemo(() => statusval.filter((s) => statusar.includes(s)), [statusval, statusar]);
+  const syns = useCallback((/** @type {Kartobjekt} */ o) => visas(o, avslagna, valdaStatusar), [avslagna, valdaStatusar]);
+  const markerad = useMemo(() => {
+    if (!ny) return null;
+    const namn = ny.namn || texter.markerad;
+    return /** @type {Marke} */ ({
+      nr: -1,
+      nyckel: NY_PLATS,
+      feature: { type: "Feature", geometry: { type: "Point", coordinates: ny.lngLat }, properties: { namn, _ny: ny.slag, _osm: ny.osm, ...(ny.osm ? { kalla: "OpenStreetMap" } : {}) } },
+      namn,
+      lngLat: ny.lngLat,
+      typ: "",
+      status: "",
+      farg: nalFarg(farger.accent, farger),
+      ikon: "plats",
+      storlek: 28,
+    });
+  }, [ny, farger, texter]);
+  const synligaMarken = useMemo(() => {
+    const ut = marken.filter(syns);
+    return markerad ? [...ut, markerad] : ut;
+  }, [marken, syns, markerad]);
+  const vald = useMemo(() => {
+    if (!valdNyckel) return null;
+    if (valdNyckel === NY_PLATS) return markerad;
+    return marken.find((m) => m.nyckel === valdNyckel) ?? objekt.find((o) => o.nyckel === valdNyckel) ?? null;
+  }, [valdNyckel, marken, objekt, markerad]);
+  const slagnamn = useCallback(
+    (/** @type {Kartobjekt} */ o) => {
+      const l = perTyp.get(o.typ);
+      return l?.typ ? (l.enskild ?? l.etikett) : "";
+    },
+    [perTyp],
+  );
+  const etikett = useCallback(
+    (/** @type {Marke} */ m) => {
+      const v = varden.get(m.nyckel);
+      return [m.namn || texter.plats, slagnamn(m), statusOrd(m.status, texter), v ? vardeText(v) : ""].filter(Boolean).join(", ");
+    },
+    [slagnamn, texter, varden],
+  );
+  const listan = useMemo(() => objekt.filter((o) => o.namn), [objekt]);
+
+  const zooma = (/** @type {"zoomIn" | "zoomOut"} */ hur) => {
+    rort.current = true;
+    karta.current?.[hur]?.();
+  };
+  // En beskrivning utan källor säger det i kortet (`kallkrav`). En vanlig GeoJSON-fil har inget sådant fält att sakna.
+  const kortfragor = { kallkrav: Boolean(samling.vyer), slagnamn, varden, sprak, andra, onPlats };
+
+  /** Rutorna lapparna håller sig borta från: panelen, knapparna och tidsraden, i kartans pixlar. */
+  const upptaget = useCallback(() => {
+    const r = ram.current;
+    if (!r) return [];
+    const o = r.getBoundingClientRect();
+    return [...r.querySelectorAll("[data-karta-undvik], .maplibregl-ctrl-attrib")].map((el) => {
+      const b = el.getBoundingClientRect();
+      return /** @type {[number, number, number, number]} */ ([b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]);
+    }).filter((b) => b[2] > b[0] && b[3] > b[1]);
+  }, []);
+
+  /** Luften runt det som ska synas: panelen, knappkolumnen och plats för lapparna. */
+  const luft = useCallback(() => {
+    const r = ram.current;
+    const ut = { top: 40, right: 60, bottom: 36, left: 40 };
+    if (!r) return ut;
+    const o = r.getBoundingClientRect();
+    if (oppenNu.current) {
+      ut.top = 56;
+      ut.right = 84;
+      ut.bottom = 48;
+      const info = r.querySelector("[data-karta-info]")?.getBoundingClientRect();
+      const tid = r.querySelector("[data-karta-tidsrad]")?.getBoundingClientRect();
+      if (info?.width) {
+        if (info.width < o.width * 0.9) ut.left = info.right - o.left + 40;
+        else ut.bottom = o.bottom - info.top + 40;
+      }
+      if (tid?.height) ut.bottom = Math.max(ut.bottom, o.bottom - tid.top + 24);
+    }
+    // MapLibre flyttar inte kartan alls när luften är större än ytan. Minst två femtedelar av den är kvar.
+    for (const [a, b, matt] of /** @type {["left" | "top", "right" | "bottom", number][]} */ ([["left", "right", o.width], ["top", "bottom", o.height]])) {
+      const tak = matt * 0.6;
+      const summa = ut[a] + ut[b];
+      if (matt && summa > tak) {
+        ut[a] *= tak / summa;
+        ut[b] *= tak / summa;
+      }
+    }
+    return ut;
+  }, []);
+  const oppenNu = useRef(oppen);
+  oppenNu.current = oppen;
+
+  /** Visar hela kartan: vyn kartan själv angett, annars alla objekt. @param {"start" | "oversikt"} vyn @param {boolean} [mjukt] */
+  const helaKartan = useCallback((/** @type {"start" | "oversikt"} */ vyn, mjukt = false) => {
+    const k = karta.current;
+    if (k) passa(k, senast.current.samling, vyn, luft(), mjukt);
+  }, [luft]);
+
+  /** Åker till ett objekt så att det står mitt i den fria ytan. @param {Kartobjekt} o */
+  const akTill = (o) => {
+    const k = karta.current;
+    if (!k) return;
+    rort.current = true;
+    const l = luft();
+    if (!o.lngLat) {
+      const g = granser(/** @type {any} */ ({ features: [o.feature] }));
+      if (g) k.fitBounds(g, { padding: l, maxZoom: 15 });
+      return;
+    }
+    k.easeTo?.({ center: o.lngLat, zoom: Math.max(k.getZoom?.() ?? 0, 13), offset: [(l.left - l.right) / 2, (l.top - l.bottom) / 2], duration: 700 });
+  };
+
+  /** Öppnar kortet för ett objekt i panelen. @param {Kartobjekt} o */
+  const oppnaKort = (o) => {
+    stangTelefonpanel.current(null);
+    foreKort.current ??= lage;
+    if (o.nyckel !== NY_PLATS) setNy(null);
+    setValdNyckel(o.nyckel);
+    setLage((nu) => (nu === "hel" ? nu : "uppe"));
+  };
+  const stangKort = () => {
+    setValdNyckel(null);
+    setNy(null);
+    const fore = foreKort.current;
+    foreKort.current = null;
+    if (fore) setLage(fore);
+  };
+  const bytLage = (/** @type {Panellage} */ nytt) => {
+    // Göms panelen med ett kort framme är kortet också stängt, så att fliken öppnar listan nästa gång.
+    if (nytt === "dold") {
+      setValdNyckel(null);
+      setNy(null);
+      foreKort.current = null;
+      stangTelefonpanel.current(null);
+    }
+    setLage(nytt);
+  };
+
+  /** @param {Kartobjekt} o @param {any} [lngLat] Där man tryckte, för en linje. */
+  const valj = (o, lngLat) => {
+    const tomt = popupElement(o.feature);
+    if (oppen) {
+      if (tomt || o.status || o.nyckel === NY_PLATS) oppnaKort(o);
+      return;
+    }
+    if (tomt) oppnaPopup(o, tomt, o.lngLat ?? lngLat);
+  };
+
+  /** @param {Kartobjekt} o @param {HTMLElement} innehall @param {any} lngLat */
+  const oppnaPopup = (o, innehall, lngLat) => {
+    popupNu.current?.popup?.remove?.();
+    // ⛔ POPUPEN I APPENS TOKEN (0.234.0, `KARTPOPUP_CSS`), med en egen Stäng: en riktig knapp med namn och en träffyta på 44 px. MapLibres kryss var 20 px och nästan osynligt
+    // i mörkt läge. Knappen och kortet ritas av vyn genom en portal till `plats`, så att ikonen är ramverkets (`IKON_FOR.stang`) och inte en handritad.
+    const popup = new Popup({ closeButton: false, maxWidth: "16rem", className: KARTPOPUP_KLASS, ...(o.lngLat ? { offset: 18 } : {}) });
+    const plats = document.createElement("div");
+    plats.setAttribute("data-karta-popup-tillagg", "");
+    innehall.append(plats);
+    popup.on?.("close", () => setPopupMal((m) => (m?.plats === plats ? null : m)));
+    setPopupMal({ plats, popup, objekt: o });
+    popup.setLngLat(lngLat).setDOMContent(innehall).addTo(karta.current);
+  };
+
+  /** Ett tryck på ett märke. En nål med flera platser zoomar in till dem, tills de inte går att skilja åt. @param {Marke} m @param {Marke[]} grupp */
+  const tryckMarke = (m, grupp) => {
+    const k = karta.current;
+    const g = grupp.length > 1 ? granser(/** @type {any} */ ({ features: grupp.map((x) => x.feature) })) : null;
+    if (g && m.nyckel !== valdNyckel && (k?.getZoom?.() ?? 0) < 16.5 && Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) > 0.0003) {
+      rort.current = true;
+      k.fitBounds(g, { padding: luft(), maxZoom: 17 });
+      return;
+    }
+    valj(m);
+  };
+
+  /** Ett tryck på kartan, bredvid märkena. @param {any} e */
+  const tryckKarta = (e) => {
+    const k = karta.current;
+    if (!k || e.originalEvent?.target?.closest?.("[data-karta-marke]") || Date.now() - hallen.current < 800) return;
+    const traff = k.queryRenderedFeatures(e.point, { layers: OBJEKT_LAGER });
+    const feature = OBJEKT_LAGER.map((id) => traff.find((/** @type {any} */ f) => f.layer?.id === id)).find(Boolean);
+    if (feature) {
+      const nr = feature.properties?._nr;
+      valj((typeof nr === "number" ? objekt.find((o) => o.nr === nr) : null) ?? { nr: -1, nyckel: `tryck-${nr ?? ""}`, feature, namn: "", typ: "", status: "", farg: farger.accent, lngLat: null }, e.lngLat);
+      return;
+    }
+    const namn = andra && oppen ? ortVid(k, e.point, sprak) : null;
+    if (namn) {
+      setNy({ lngLat: namn.lngLat ?? [e.lngLat.lng, e.lngLat.lat], namn: namn.namn, slag: namn.slag, osm: true });
+      oppnaKort(/** @type {any} */ ({ nyckel: NY_PLATS }));
+      return;
+    }
+    // Ett tryck bredvid stänger kortet. Inget tryck på kartan stänger helskärmen.
+    if (valdNyckel) stangKort();
+  };
+
+  /** Håll in eller högerklicka: en nål där man vill lägga till en plats. @param {any} e */
+  const markera = (e) => {
+    if (!andra || !oppen || e.originalEvent?.target?.closest?.("[data-karta-marke]")) return;
+    hallen.current = Date.now();
+    setNy({ lngLat: [e.lngLat.lng, e.lngLat.lat], namn: "", slag: "plats", osm: false });
+    oppnaKort(/** @type {any} */ ({ nyckel: NY_PLATS }));
+  };
+  const hallen = useRef(0);
+  const handelser = useRef({ tryckKarta, markera });
+  handelser.current = { tryckKarta, markera };
+
+  // En plats som försvann ur kartan stänger sitt kort. Den tillfälliga nålen försvinner när en plats står där.
+  useEffect(() => {
+    if (valdNyckel && !vald) stangKort();
+  });
+  useEffect(() => {
+    setNy((n) => (n && marken.some((m) => Math.abs(m.lngLat[0] - n.lngLat[0]) < 1e-5 && Math.abs(m.lngLat[1] - n.lngLat[1]) < 1e-5) ? null : n));
+  }, [marken]);
+
+  const panelBesked = useRef(onPanel);
+  panelBesked.current = onPanel;
+  const sagtDold = useRef(false);
+  useEffect(() => {
+    if (dold === sagtDold.current) return;
+    sagtDold.current = dold;
+    panelBesked.current?.(dold);
+  }, [dold]);
+
+  /*
+   * ⛔ PANELENS OCH TIDSRADENS HÖJD SOM CSS-VARIABLER (#1842). Krediten, felraden och tidsraden står ovanför panelen på telefon, hur hög den än är, i stället för att räkna med
+   * ett fast handtag. Krediten får aldrig täckas (licensen).
+   */
+  useLayoutEffect(() => {
+    const r = ram.current;
+    if (!r) return undefined;
+    const delar = /** @type {HTMLElement[]} */ ([...r.querySelectorAll("[data-karta-info], [data-karta-info-flik], [data-karta-tidsrad]")]);
+    const mat = () => {
+      const hojd = (/** @type {string} */ v) => /** @type {HTMLElement | null} */ (r.querySelector(v))?.offsetHeight ?? 0;
+      r.style.setProperty("--karta-ark", `${bred ? 0 : hojd("[data-karta-info], [data-karta-info-flik]")}px`);
+      r.style.setProperty("--karta-tid", `${hojd("[data-karta-tidsrad]")}px`);
+    };
+    mat();
+    const o = new ResizeObserver(mat);
+    for (const d of delar) o.observe(d);
+    return () => o.disconnect();
+  }, [bred, oppen, lage, Boolean(tidsrad)]);
+
   /*
    * ⛔ ETT FINGER I HELSKÄRM (0.258.0, cllp/lifehub.app#950 skiva 1). Tvåfingersläget (`cooperativeGestures`) finns för att sidan ska gå att
    * rulla förbi en karta i en lista. I helskärm finns ingen sida att rulla, och där var det bara i vägen: ett finger flyttade ingenting, som
@@ -84,16 +417,20 @@ export function OpsKartaVy({ samling, texter }) {
   useEffect(() => {
     const k = karta.current;
     k?.resize?.();
-    if (helskarm) k?.cooperativeGestures?.disable?.();
+    if (oppen) k?.cooperativeGestures?.disable?.();
     else k?.cooperativeGestures?.enable?.();
     // (0.263.0) I helskärm står punktens text i infofältet, så en popup från rutan tas bort. Ut ur helskärm börjar fältet om från översikten.
     // Popupens egen "close" tömmer `popupMal`.
-    if (helskarm) popupNu.current?.popup?.remove?.();
+    if (oppen) popupNu.current?.popup?.remove?.();
     else {
-      setVald(null);
-      setInfoUppe(false);
+      setValdNyckel(null);
+      setNy(null);
+      foreKort.current = null;
+      setLage("nere");
     }
-  }, [helskarm]);
+    // ⛔ HELA KARTAN I DEN NYA YTAN (#1842). Den lilla rutans utsnitt i helskärm är en liten karta mitt i en stor yta. Har man flyttat kartan själv behåller den sitt läge.
+    if (!rort.current && k?.isStyleLoaded?.()) helaKartan("start");
+  }, [helskarm, oppen, helaKartan]);
 
   useEffect(() => {
     const el = ruta.current;
@@ -105,18 +442,19 @@ export function OpsKartaVy({ samling, texter }) {
     }
     setFel("");
     let kvar = true;
-    /** @type {Map} */
+    /** @type {any} */
     let kartaNu;
     // ⛔ KONSTRUKTORN KASTAR SYNKRONT UTAN WEBGL (MapLibre 6.17.0, `map.ts:4242`, GPUInitializationError), före varje lyssnare, så lyssnaren
     // på "error" nedan når aldrig det felet. Utan fångsten kraschade effekten i stället för att visa kartans egen felrad (ChatGPT:s granskning av 587).
     const stil = byggStil(farger, senast.current.samling);
-    grundfilter.current = Object.fromEntries(stil.layers.filter((l) => OBJEKT_FILTERLAGER.includes(l.id)).map((l) => [l.id, /** @type {any} */ (l).filter]));
+    grundfilter.current = Object.fromEntries(stil.layers.filter((l) => OBJEKT_LAGER.includes(l.id)).map((l) => [l.id, /** @type {any} */ (l).filter]));
     try {
-      kartaNu = new Map({
+      kartaNu = new Maplibrekarta({
         container: el,
         style: /** @type {any} */ (stil),
         attributionControl: { compact: false },
-        cooperativeGestures: true,
+        cooperativeGestures: !oppenNu.current,
+        transformRequest: utanUppgifter,
         locale: {
           "Popup.Close": senast.current.texter.stang,
           "GeolocateControl.FindMyLocation": senast.current.texter.minPosition,
@@ -133,6 +471,7 @@ export function OpsKartaVy({ samling, texter }) {
       return undefined;
     }
     karta.current = kartaNu;
+    setKartan(kartaNu);
     // Popupens stil läggs när kartan finns, inte först vid ett tryck, så att den står i dokumentet före första popupen.
     installeraPopupStil();
     /*
@@ -171,48 +510,40 @@ export function OpsKartaVy({ samling, texter }) {
     });
     platsKontroll.current = plats;
     kartaNu.addControl(plats, "top-right");
-    kartaNu.on("click", (e) => {
-      const traff = kartaNu.queryRenderedFeatures(e.point, { layers: OBJEKT_LAGER });
-      const feature = OBJEKT_LAGER.map((id) => traff.find((f) => f.layer?.id === id)).find(Boolean);
-      // ⛔ I HELSKÄRM VISAS PUNKTEN I INFOFÄLTET (0.263.0, cllp/lifehub.app#967), inte i en popup ovanpå kartan. Ett tryck bredvid en punkt går tillbaka
-      // till översikten. Inget tryck på kartan stänger helskärmen.
-      if (helskarmNu.current) {
-        if (!feature) {
-          setVald(null);
-          return;
-        }
-        if (!popupElement(feature)) return;
-        stangTelefonpanel.current(null);
-        setVald(feature);
-        setInfoUppe(true);
-        return;
-      }
-      if (!feature) return;
-      const innehall = popupElement(feature);
-      if (!innehall) return;
-      // ⛔ POPUPEN I APPENS TOKEN (0.234.0, `KARTPOPUP_CSS`), med en egen Stäng: en riktig knapp med namn och en träffyta på 44 px. MapLibres kryss var 20 px och nästan osynligt
-      // i mörkt läge. Knappen ritas av vyn genom en portal till `plats`, så att ikonen är ramverkets (`IKON_FOR.stang`) och inte en handritad.
-      const popup = new Popup({ closeButton: false, maxWidth: "16rem", className: KARTPOPUP_KLASS });
-      const plats = document.createElement("div");
-      plats.setAttribute("data-karta-popup-tillagg", "");
-      innehall.append(plats);
-      popup.on?.("close", () => {
-        if (kvar) setPopupMal((m) => (m?.plats === plats ? null : m));
-      });
-      setPopupMal({ plats, popup, feature });
-      popup.setLngLat(e.lngLat).setDOMContent(innehall).addTo(kartaNu);
+    kartaNu.on("click", (/** @type {any} */ e) => handelser.current.tryckKarta(e));
+    kartaNu.on("contextmenu", (/** @type {any} */ e) => handelser.current.markera(e));
+    // ⛔ HÅLL IN MED ETT FINGER (#1836): iPhone ger ingen `contextmenu`. Två fingrar, eller ett finger som flyttar sig, är att röra kartan.
+    let haller = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
+    let fran = { x: 0, y: 0 };
+    const slapp = () => {
+      if (haller !== null) clearTimeout(haller);
+      haller = null;
+    };
+    kartaNu.on("touchstart", (/** @type {any} */ e) => {
+      slapp();
+      if ((e.points?.length ?? 1) !== 1) return;
+      fran = e.point;
+      haller = setTimeout(() => handelser.current.markera(e), HALL_IN);
+    });
+    kartaNu.on("touchmove", (/** @type {any} */ e) => {
+      if (haller !== null && ((e.points?.length ?? 1) !== 1 || Math.hypot(e.point.x - fran.x, e.point.y - fran.y) > HALL_STILLA)) slapp();
+    });
+    for (const h of ["touchend", "touchcancel"]) kartaNu.on(h, slapp);
+    // Bara en rörelse av en hand räknas: vyns egna flyttar har inget `originalEvent`.
+    for (const h of ["dragstart", "zoomstart"]) kartaNu.on(h, (/** @type {any} */ e) => {
+      if (e?.originalEvent) rort.current = true;
     });
     kartaNu.on("load", () => {
       if (!kvar) return;
       laggData(kartaNu, senast.current.samling);
-      passa(kartaNu, senast.current.samling);
+      helaKartan("start");
       tillampaVal(kartaNu, val.current, grundfilter.current, terrangReserv.current);
     });
-    kartaNu.on("error", (e) => {
+    kartaNu.on("error", (/** @type {any} */ e) => {
       // ⛔ TERRÄNGENS KÄLLA FALLER: byt till reserven en gång, och säg till om också den faller (regel 5). Kartan i sig står kvar.
       // `sourceId` sätts av stilen på varje händelse från en källa (MapLibre 6.17.0, `tileManager.setEventedParent` med `sourceId: id`). En bricka
       // som svarar 404 ger inget fel alls (havet har ingen höjd), så det som når hit är en källa som inte svarar eller en beskrivning som inte går att läsa.
-      if (kvar && /** @type {any} */ (e)?.sourceId === "terrang") {
+      if (kvar && e?.sourceId === "terrang") {
         if (!terrangReserv.current) {
           terrangReserv.current = true;
           bytTerrangKalla(kartaNu);
@@ -234,12 +565,15 @@ export function OpsKartaVy({ samling, texter }) {
     const observator = new ResizeObserver(() => {
       kartaNu.resize();
       matYtan();
+      if (!rort.current && kartaNu.isStyleLoaded?.()) helaKartan("start");
     });
     observator.observe(el);
     matYtan();
     return () => {
       kvar = false;
       observator.disconnect();
+      slapp();
+      setKartan(null);
       kartaNu.remove();
       if (karta.current === kartaNu) karta.current = null;
     };
@@ -249,8 +583,14 @@ export function OpsKartaVy({ samling, texter }) {
     const kartaNu = karta.current;
     if (!kartaNu?.isStyleLoaded?.()) return;
     laggData(kartaNu, samling);
-    passa(kartaNu, samling);
-  }, [samling]);
+    // ⛔ EN ÄNDRAD KARTA BEHÅLLER SITT LÄGE (#1836): har den kvar en plats den hade är det samma karta, och den som lagt till en plats ska inte tappa bort sig.
+    const forut = ritad.current;
+    ritad.current = samling;
+    if (forut !== samling && !sammaKarta(forut, samling)) {
+      rort.current = false;
+      helaKartan("start");
+    }
+  }, [samling, helaKartan]);
 
   useEffect(() => {
     const kartaNu = karta.current;
@@ -266,6 +606,7 @@ export function OpsKartaVy({ samling, texter }) {
       if (!kartaNu) return;
       const { farger, saknas } = lasKartFarger();
       if (saknas.length) return;
+      setFarger(farger);
       laggData(kartaNu, senast.current.samling);
       const skugga = kartaNu.getLayer?.(TERRANG_SKUGGA) ? skuggPensel(farger) : [];
       for (const [lager, prop, varde] of [...basPensel(farger), ...objektPensel(farger), ...skugga]) {
@@ -295,11 +636,15 @@ export function OpsKartaVy({ samling, texter }) {
   const ZoomaInIkon = IKON_FOR.zoomaIn;
   const ZoomaUtIkon = IKON_FOR.zoomaUt;
   const PositionIkon = IKON_FOR.minPosition;
+  const HelaIkon = KARTIKON_FOR.helaKartan;
+  const VisaIkon = KARTIKON_FOR.visaPaneler;
   // ⛔ KNAPPARNA STÅR INNANFÖR DE SÄKRA ZONERNA I HELSKÄRM. Kartan själv fyller hela skärmen, också under statusraden (0.263.0).
   const kant = helskarm ? { top: "calc(var(--safe-top, 0px) + 0.75rem)" } : undefined;
   const platsFinns = typeof navigator !== "undefined" && "geolocation" in navigator;
   const platsNamn = !platsFinns ? texter.positionSaknas : platsFel === "nekad" ? texter.platsNekad : platsFel === "fel" ? texter.platsFel : texter.minPosition;
   const huvud = samling.karta;
+  const alla = lager.map((l) => l.typ);
+  const valdaLager = avslagna.length ? alla.filter((t) => !avslagna.includes(t)) : [];
   return (
     <div
       ref={ram}
@@ -313,45 +658,89 @@ export function OpsKartaVy({ samling, texter }) {
         // ⛔ OCKSÅ I WEBBLÄSARENS HELSKÄRM ÄR KARTAN ETT EGET FAST LAGER (0.263.1, CP 2026-11-25: "kommer upp fullskärm men inom samma ram"). Läget
         // sätts innan webbläsaren svarat, och med bara `relative` låg kartan kvar i sin ram medan begäran väntade, eller för alltid om den aldrig blev av.
         // PDF-vyn har alltid haft sitt eget lager. När webbläsarens helskärm tar över sätter den samma mått, så lagret kostar ingenting där.
-        helskarm ? "fixed inset-0 z-[1000] h-dvh" : "relative h-72 rounded-lg md:h-96",
+        helskarm ? "fixed inset-0 z-[1000] h-dvh" : fyll ? "relative h-full min-h-72" : "relative h-72 rounded-lg md:h-96",
       )}
+      style={!helskarm && fyll === true ? INGEN_KANT : undefined}
       role="region"
       aria-label={texter.rubrik}
       data-karta=""
       data-karta-helskarm={helskarm || undefined}
+      data-karta-oppen={oppen ? "ja" : undefined}
+      data-karta-paneler-dolda={dold ? "ja" : undefined}
       data-karta-bred={bred ? "ja" : "nej"}
       data-karta-fel={fel || undefined}
     >
       <div ref={ruta} className="h-full w-full" data-karta-yta="" />
-      {/* ⛔ KNAPPEN STÅR UPPE TILL VÄNSTER: zoomen och Min position står uppe till höger. I helskärm är den Stäng, den enda vägen ut med ett tryck. */}
-      <button
-        type="button"
-        data-karta-helskarm-knapp={helskarm ? "stang" : "oppna"}
-        aria-label={helskarm ? texter.avslutaHelskarm : texter.helskarm}
-        title={helskarm ? texter.avslutaHelskarm : texter.helskarm}
-        onClick={() => (helskarm ? stangHelskarm() : oppnaHelskarm())}
-        className={cx(KARTKNAPP, "absolute z-40", helskarm ? "" : "top-2 left-2")}
-        style={helskarm ? { ...kant, left: "calc(var(--safe-left, 0px) + 0.75rem)" } : undefined}
-      >
-        {helskarm ? <StangIkon size={20} aria-hidden="true" /> : <HelskarmIkon size={20} aria-hidden="true" />}
-      </button>
-      {/* (0.263.0) Knappkolumnen uppe till höger: zoom, Min position och, i helskärm, Lager och Inställningar. */}
+      <KartaMarken
+        karta={kartan}
+        marken={synligaMarken}
+        vald={popupMal?.objekt.nyckel ?? valdNyckel}
+        onTryck={tryckMarke}
+        namn={platsnamn}
+        tysta={statusar.length > 0}
+        etikett={etikett}
+        varden={varden}
+        upptaget={upptaget}
+        fleraHar={texter.fleraHar}
+        nyckel={`${helskarm}${lage}${bred}`}
+      />
+      {/* ⛔ KNAPPEN STÅR UPPE TILL VÄNSTER: zoomen och Min position står uppe till höger. I helskärm är den Stäng, den enda vägen ut med ett tryck. Fyller kartan redan
+          sin yta (`fyll`) står panelen där, och Helskärm är en av knapparna i kolumnen. */}
+      {helskarm || !fyll ? (
+        <button
+          type="button"
+          data-karta-helskarm-knapp={helskarm ? "stang" : "oppna"}
+          data-karta-undvik=""
+          aria-label={helskarm ? texter.avslutaHelskarm : texter.helskarm}
+          title={helskarm ? texter.avslutaHelskarm : texter.helskarm}
+          onClick={() => (helskarm ? stangHelskarm() : oppnaHelskarm())}
+          className={cx(KARTKNAPP, "absolute z-40", helskarm ? "" : "top-2 left-2")}
+          style={helskarm ? { ...kant, left: "calc(var(--safe-left, 0px) + 0.75rem)" } : undefined}
+        >
+          {helskarm ? <StangIkon size={20} aria-hidden="true" /> : <HelskarmIkon size={20} aria-hidden="true" />}
+        </button>
+      ) : null}
+      {/* (0.263.0) Knappkolumnen uppe till höger: zoom, Hela kartan, Min position och, i den öppnade kartan, Lager, Inställningar och Dölj panelerna (#1842).
+          ⛔ RYMS DEN INTE på höjden blir den två kolumner, åt vänster (en liggande telefon, eller panelen uppe). Inget ligger under panelen eller tidsraden. */}
       <div
         data-karta-kontroller=""
-        className={cx("pointer-events-none absolute z-10 flex flex-col items-end gap-2", helskarm ? "" : "top-2 right-2")}
-        style={helskarm ? { ...kant, right: "calc(var(--safe-right, 0px) + 0.75rem)" } : undefined}
+        className={cx("pointer-events-none absolute z-10 flex flex-col flex-wrap-reverse content-start items-end gap-2", oppen ? "" : "top-2 right-2")}
+        style={
+          oppen
+            ? {
+                top: "calc(var(--safe-top, 0px) + 0.75rem)",
+                right: "calc(var(--safe-right, 0px) + 0.75rem)",
+                maxHeight: "max(9rem, calc(100% - var(--safe-top, 0px) - var(--karta-ark, 0px) - var(--karta-tid, 0px) - 3rem))",
+              }
+            : undefined
+        }
       >
-        <div className="pointer-events-auto flex flex-col overflow-hidden rounded-full border border-line bg-raised shadow-md" data-karta-zoom="">
-          <button type="button" aria-label={texter.zoomaIn} title={texter.zoomaIn} data-karta-zoom-in="" onClick={() => karta.current?.zoomIn?.()} className={ZOOMKNAPP}>
+        <div className="pointer-events-auto flex flex-col overflow-hidden rounded-full border border-line bg-raised shadow-md" data-karta-zoom="" data-karta-undvik="">
+          <button type="button" aria-label={texter.zoomaIn} title={texter.zoomaIn} data-karta-zoom-in="" onClick={() => zooma("zoomIn")} className={ZOOMKNAPP}>
             <ZoomaInIkon size={20} aria-hidden="true" />
           </button>
           <span aria-hidden="true" className="mx-2 h-px bg-line" />
-          <button type="button" aria-label={texter.zoomaUt} title={texter.zoomaUt} data-karta-zoom-ut="" onClick={() => karta.current?.zoomOut?.()} className={ZOOMKNAPP}>
+          <button type="button" aria-label={texter.zoomaUt} title={texter.zoomaUt} data-karta-zoom-ut="" onClick={() => zooma("zoomOut")} className={ZOOMKNAPP}>
             <ZoomaUtIkon size={20} aria-hidden="true" />
           </button>
         </div>
         <button
           type="button"
+          data-karta-hela=""
+          data-karta-undvik=""
+          aria-label={texter.helaKartan}
+          title={texter.helaKartan}
+          onClick={() => {
+            rort.current = false;
+            helaKartan("oversikt", true);
+          }}
+          className={KARTKNAPP}
+        >
+          <HelaIkon size={20} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          data-karta-undvik=""
           data-karta-plats-knapp={!platsFinns ? "saknas" : platsFel ? "fel" : platsLage}
           aria-label={platsNamn}
           title={platsNamn}
@@ -364,7 +753,28 @@ export function OpsKartaVy({ samling, texter }) {
         >
           <PositionIkon size={20} aria-hidden="true" />
         </button>
-        {helskarm ? <KartaPanelKnappar paneler={paneler} texter={texter} /> : null}
+        {oppen && !helskarm ? (
+          <button type="button" data-karta-helskarm-knapp="oppna" data-karta-undvik="" aria-label={texter.helskarm} title={texter.helskarm} onClick={oppnaHelskarm} className={KARTKNAPP}>
+            <HelskarmIkon size={20} aria-hidden="true" />
+          </button>
+        ) : null}
+        {oppen ? (
+          <>
+            <KartaPanelKnappar paneler={paneler} texter={texter} dolda={dold} onTaFram={() => bytLage("nere")} />
+            <button
+              type="button"
+              data-karta-dolj-paneler=""
+              data-karta-undvik=""
+              aria-label={dold ? texter.visaPaneler : texter.doljPaneler}
+              title={dold ? texter.visaPaneler : texter.doljPaneler}
+              aria-pressed={dold}
+              onClick={() => bytLage(dold ? (bred ? "uppe" : "nere") : "dold")}
+              className={cx(KARTKNAPP, dold && "border-accent text-accent")}
+            >
+              <VisaIkon size={20} aria-hidden="true" />
+            </button>
+          </>
+        ) : null}
       </div>
       {popupMal
         ? createPortal(
@@ -378,24 +788,47 @@ export function OpsKartaVy({ samling, texter }) {
             >
               <StangIkon size={18} aria-hidden="true" />
             </button>
-            <PopupLankar feature={popupMal.feature} texter={texter} />
+            <KartaKort plats={popupMal.objekt} utanText texter={texter} {...kortfragor} andra={false} />
             </>,
             popupMal.plats,
           )
         : null}
-      {helskarm ? (
+      {oppen ? (
         <>
           <KartaInfo
             titel={huvud?.titel || texter.rubrik}
             beskrivning={huvud?.beskrivning ?? ""}
             lager={lager}
+            objekt={listan}
+            syns={syns}
+            statusar={statusar}
+            valdaStatusar={valdaStatusar}
+            valdaLager={valdaLager}
+            onStatus={(st) => setStatusval((nu) => (nu.includes(st) ? nu.filter((x) => x !== st) : [...nu, st]))}
+            onLager={(typ) => {
+              const nya = valdaLager.includes(typ) ? valdaLager.filter((t) => t !== typ) : [...valdaLager, typ];
+              setAvslagna(nya.length && nya.length < alla.length ? alla.filter((t) => !nya.includes(t)) : []);
+            }}
+            onVisaAlla={() => {
+              setAvslagna([]);
+              setStatusval([]);
+            }}
             vald={vald}
-            uppe={infoUppe}
-            onUppe={setInfoUppe}
-            onOversikt={() => setVald(null)}
+            onValj={(o) => {
+              oppnaKort(o);
+              akTill(o);
+            }}
+            onOversikt={stangKort}
+            lage={lage}
+            onLage={bytLage}
             bred={bred}
+            helskarm={Boolean(helskarm)}
+            {...kortfragor}
+            onFraga={onFraga}
+            onDela={onDela}
             texter={texter}
           />
+          {dold ? null : (
           <KartaPaneler
             paneler={paneler}
             lager={lager}
@@ -408,6 +841,8 @@ export function OpsKartaVy({ samling, texter }) {
             }}
             ortnamn={ortnamn}
             onOrtnamn={setOrtnamn}
+            platsnamn={platsnamn}
+            onPlatsnamn={setPlatsnamn}
             minPosition={minPosition}
             onMinPosition={(pa) => {
               if (pa !== minPosition) platsKontroll.current?.trigger?.();
@@ -416,20 +851,35 @@ export function OpsKartaVy({ samling, texter }) {
             bred={bred}
             texter={texter}
           />
+          )}
+          {tidsrad ? (
+            <div
+              data-karta-tidsrad=""
+              data-karta-undvik=""
+              className="absolute z-10"
+              style={{
+                left: `calc(var(--safe-left, 0px) + ${bred ? 23.5 : 0.75}rem)`,
+                right: `calc(var(--safe-right, 0px) + ${bred ? 4.25 : 0.75}rem)`,
+                bottom: `calc(var(--safe-bottom, 0px) * ${bred ? 1 : 0} + var(--karta-ark, 0px) + 1.75rem)`,
+              }}
+            >
+              {tidsrad}
+            </div>
+          ) : null}
         </>
       ) : null}
       {platsFel ? (
         <p
           role="status"
           data-karta-plats-fel={platsFel}
-          className={cx("absolute z-10 m-0 rounded-base border border-line bg-raised px-3 py-2 text-etikett text-ink shadow-md", helskarm ? "" : "inset-x-2 bottom-2")}
+          className={cx("absolute z-10 m-0 rounded-base border border-line bg-raised px-3 py-2 text-etikett text-ink shadow-md", oppen ? "" : "inset-x-2 bottom-2")}
           style={
-            helskarm
+            oppen
               ? {
-                  // Bredvid infofältet: på telefon ovanför det (fältet går i full bredd längst ned), på dator till höger om det (fältet står nere till vänster).
+                  // Bredvid panelen: på telefon ovanför den, på dator till höger om den, och alltid ovanför krediten och tidsraden.
                   left: bred ? "calc(var(--safe-left, 0px) + 23.5rem)" : "calc(var(--safe-left, 0px) + 0.75rem)",
-                  right: "calc(var(--safe-right, 0px) + 0.75rem)",
-                  bottom: bred ? "calc(var(--safe-bottom, 0px) + 0.75rem)" : "calc(var(--safe-bottom, 0px) + 4.5rem)",
+                  right: `calc(var(--safe-right, 0px) + ${bred ? 4.25 : 0.75}rem)`,
+                  bottom: `calc(${bred ? "var(--safe-bottom, 0px) + " : ""}var(--karta-ark, 0px) + var(--karta-tid, 0px) + 2.25rem)`,
                 }
               : undefined
           }
@@ -441,6 +891,9 @@ export function OpsKartaVy({ samling, texter }) {
     </div>
   );
 }
+
+/** Appens rader runt kartan har redan räknat de säkra zonerna. */
+const INGEN_KANT = /** @type {import("react").CSSProperties} */ ({ "--safe-top": "0px", "--safe-right": "0px", "--safe-bottom": "0px", "--safe-left": "0px" });
 
 /** Zoomens två knappar i sin gemensamma pill (0.263.0): samma storlek och tryckyta som kartans andra knappar (`KARTKNAPP`), utan egen ram. */
 const ZOOMKNAPP = "flex size-11 cursor-pointer items-center justify-center text-ink hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
@@ -454,6 +907,11 @@ function installeraPopupStil() {
   document.head.appendChild(stil);
 }
 
+/** Objektets ordning som egenskap, så att ett tryck på en linje hittar tillbaka till sitt objekt. @param {{ type: string, features: any[] }} data */
+function numrera(data) {
+  return { ...data, features: data.features.map((f, i) => ({ ...f, properties: { ...f.properties, _nr: i } })) };
+}
+
 /**
  * @param {any} kartaNu
  * @param {import("../lib/karta.js").KartaSamling} samling
@@ -462,22 +920,56 @@ function laggData(kartaNu, samling) {
   const { farger, saknas } = lasKartFarger();
   if (saknas.length) return;
   const kalla = kartaNu.getSource("objekt");
-  if (kalla && "setData" in kalla) kalla.setData(berika(samling, farger));
+  if (kalla && "setData" in kalla) kalla.setData(numrera(berika(samling, farger)));
 }
 
 /**
+ * Visar hela kartan i den fria ytan (#1842). En beskrivning kan ha en egen vy: `start` när den öppnas, `oversikt` för knappen Hela kartan.
+ *
  * @param {any} kartaNu
  * @param {import("../lib/karta.js").KartaSamling} samling
+ * @param {"start" | "oversikt"} vyn
+ * @param {{ top: number, right: number, bottom: number, left: number }} luft
+ * @param {boolean} mjukt
  */
-function passa(kartaNu, samling) {
+function passa(kartaNu, samling, vyn, luft, mjukt) {
+  const egen = samling.vyer?.[vyn];
+  const till = (/** @type {any} */ v) => (mjukt && kartaNu.easeTo ? kartaNu.easeTo({ ...v, duration: 700 }) : kartaNu.jumpTo(v));
+  if (egen?.center) {
+    till({ center: egen.center, zoom: egen.zoom ?? 13, bearing: egen.bearing ?? 0 });
+    return;
+  }
   const ruta = granser(samling);
   if (!ruta) return;
   const [a, b] = ruta;
   if (a[0] === b[0] && a[1] === b[1]) {
-    kartaNu.jumpTo({ center: a, zoom: 13 });
+    till({ center: a, zoom: 13 });
     return;
   }
-  kartaNu.fitBounds(ruta, { padding: 32, maxZoom: 15, animate: false });
+  kartaNu.fitBounds(ruta, { padding: luft, maxZoom: 15, animate: mjukt });
+}
+
+/** Om två samlingar är samma karta före och efter en ändring: de delar minst ett id ur filen. @param {any} a @param {any} b */
+function sammaKarta(a, b) {
+  const id = new Set(a.features.map((/** @type {any} */ f) => f.properties?.id).filter(Boolean));
+  return b.features.some((/** @type {any} */ f) => id.has(f.properties?.id));
+}
+
+/** Kartdatans klasser som ett slag ur beskrivningen, för en plats som läggs till från kartans egna namn. */
+const SLAG_AV_KLASS = /** @type {Record<string, string>} */ ({ city: "by", town: "by", village: "by", hamlet: "by", suburb: "by" });
+
+/**
+ * Kartans eget namn under fingret: en ort, en ö eller ett vatten (#1836).
+ * @param {any} kartaNu @param {{ x: number, y: number }} punkt @param {string} sprak
+ */
+function ortVid(kartaNu, punkt, sprak) {
+  const lager = [...ORTNAMN_LAGER, "vatten-namn"].filter((id) => !kartaNu.getLayer || kartaNu.getLayer(id));
+  const traff = kartaNu.queryRenderedFeatures([[punkt.x - 6, punkt.y - 6], [punkt.x + 6, punkt.y + 6]], { layers: lager })[0];
+  const p = traff?.properties;
+  const namn = String(p?.[`name:${sprak}`] || p?.name || "").trim().slice(0, 120);
+  if (!namn) return null;
+  const c = traff.geometry?.type === "Point" ? traff.geometry.coordinates : null;
+  return { namn, slag: SLAG_AV_KLASS[p.class] ?? "plats", lngLat: /** @type {[number, number] | null} */ (c ? [c[0], c[1]] : null) };
 }
 
 /**
@@ -495,7 +987,7 @@ function tillampaVal(kartaNu, val, grundfilter, reserv) {
   for (const [id, synlig] of grundensSynlighet(val.grund, val.ortnamn)) {
     if (!kartaNu.getLayer || kartaNu.getLayer(id)) kartaNu.setLayoutProperty(id, "visibility", synlig);
   }
-  for (const id of OBJEKT_FILTERLAGER) if (!kartaNu.getLayer || kartaNu.getLayer(id)) kartaNu.setFilter(id, lagerFilter(grundfilter[id], val.avslagna));
+  for (const id of OBJEKT_LAGER) if (!kartaNu.getLayer || kartaNu.getLayer(id)) kartaNu.setFilter(id, lagerFilter(grundfilter[id], val.avslagna));
 }
 
 /** @param {any} kartaNu @param {boolean} reserv */

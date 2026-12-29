@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IKON_FOR } from "./ikonlexikon.js";
 import { LagerIkon } from "./icons.jsx";
 import { OpsSegmented } from "./OpsSegmented.jsx";
 import { OpsSwitch } from "./OpsToggle.jsx";
-import { arAppleEnhet, kartlankar, popupTexter } from "../lib/karta.js";
+import { arAppleEnhet, kartlankar, lagerFargCss } from "../lib/karta.js";
 import { cx } from "../lib/cx.js";
 
 /**
@@ -24,7 +24,7 @@ import { cx } from "../lib/cx.js";
  * som man kan dra upp när kartan är helskärm med information också."
  *   - Raden längst ned på telefon och flikarna vid kanten på dator är borta. Lager och Inställningar är två runda knappar under zoomen och Min
  *     position, i samma form (`KARTKNAPP`). De öppnar samma paneler som förut.
- *   - Infofältet (`KartaInfo`) är skiva 5:s "Info": kartans titel i ett handtag längst ned. Uppdraget visar beskrivningen och lagren som en lista
+ *   - Infofältet (`KartaInfo`, i `KartaInfo.jsx`) är skiva 5:s "Info": kartans titel i ett handtag längst ned. Uppdraget visar beskrivningen och lagren som en lista
  *     med färg, namn och antal, som "Resrutten" i Sardinienkartan. Ett tryck på en punkt visar punktens namn, beskrivning och länkar i samma fält,
  *     i stället för en popup ovanpå kartan. Fältet dras med pekaren och fälls ut och in med en knapp (tangentbord och skärmläsare).
  *
@@ -103,22 +103,30 @@ export function useKartPaneler(bred) {
 /**
  * Lager och Inställningar som runda knappar i kartans knappkolumn (0.263.0).
  *
- * @param {{ paneler: KartPanelLage, texter: Record<string, string> }} props
+ * @param {{ paneler: KartPanelLage, texter: Record<string, string>, dolda?: boolean, onTaFram?: () => void }} props `dolda`: panelerna är dolda (#1842). Ett tryck tar
+ *   då fram dem och öppnar den man tryckte på.
  */
-export function KartaPanelKnappar({ paneler, texter }) {
+export function KartaPanelKnappar({ paneler, texter, dolda = false, onTaFram }) {
   return (
     <>
       {ORDNING.map((panel) => {
-        const oppen = paneler.arOppen(panel);
+        const oppen = !dolda && paneler.arOppen(panel);
         return (
           <button
             key={panel}
             type="button"
             data-karta-panelknapp={panel}
+            data-karta-undvik=""
             aria-label={texter[panel]}
             title={texter[panel]}
             aria-expanded={oppen}
-            onClick={() => paneler.vaxla(panel)}
+            onClick={() => {
+              if (dolda) {
+                onTaFram?.();
+                if (paneler.arOppen(panel)) return;
+              }
+              paneler.vaxla(panel);
+            }}
             className={cx(KARTKNAPP, oppen && "border-accent text-accent")}
           >
             <PanelIkon panel={panel} size={20} />
@@ -139,17 +147,19 @@ export function KartaPanelKnappar({ paneler, texter }) {
  * @param {(grund: string) => void} props.onGrund
  * @param {boolean} props.ortnamn
  * @param {(pa: boolean) => void} props.onOrtnamn
+ * @param {boolean} props.platsnamn Lapparna med platsernas namn (#1842).
+ * @param {(pa: boolean) => void} props.onPlatsnamn
  * @param {boolean} props.minPosition
  * @param {(pa: boolean) => void} props.onMinPosition
  * @param {"" | "fel"} props.terrangFel
  * @param {boolean} props.bred Dator (från 768 px) eller telefon.
  * @param {Record<string, string>} props.texter
  */
-export function KartaPaneler({ paneler, lager, avslagna, onLager, grund, onGrund, ortnamn, onOrtnamn, minPosition, onMinPosition, terrangFel, bred, texter }) {
+export function KartaPaneler({ paneler, lager, avslagna, onLager, grund, onGrund, ortnamn, onOrtnamn, platsnamn, onPlatsnamn, minPosition, onMinPosition, terrangFel, bred, texter }) {
   const innehall = {
     lager: <LagerInnehall lager={lager} avslagna={avslagna} onLager={onLager} texter={texter} />,
     installningar: (
-      <InstallningarInnehall grund={grund} onGrund={onGrund} ortnamn={ortnamn} onOrtnamn={onOrtnamn} minPosition={minPosition} onMinPosition={onMinPosition} terrangFel={terrangFel} texter={texter} />
+      <InstallningarInnehall grund={grund} onGrund={onGrund} ortnamn={ortnamn} onOrtnamn={onOrtnamn} platsnamn={platsnamn} onPlatsnamn={onPlatsnamn} minPosition={minPosition} onMinPosition={onMinPosition} terrangFel={terrangFel} texter={texter} />
     ),
   };
   return bred ? <DatorPaneler paneler={paneler} innehall={innehall} texter={texter} /> : <TelefonArk paneler={paneler} innehall={innehall} texter={texter} />;
@@ -231,9 +241,12 @@ function TelefonArk({ paneler, innehall, texter }) {
  * att ett drag aldrig också räknas som ett tryck. Ett kort tryck är ett vanligt klick: det fungerar med tangentbord och skärmläsare, som inte ger
  * några pekarhändelser. Medan fingret drar följer `forskjutning` med, så att den som drar ser att något händer.
  *
- * @param {(dy: number) => void} vid
+ * @param {(d: number) => void} vid
+ * @param {boolean} [vagrat] Draget räknas i sidled, för en panel som göms åt sidan (#1842).
  */
-function useDrag(vid) {
+export function useDrag(vid, vagrat = false) {
+  /** @param {import("react").PointerEvent<HTMLElement>} e */
+  const lage = (e) => (vagrat ? e.clientX : e.clientY);
   const start = useRef(/** @type {number | null} */ (null));
   const draget = useRef(false);
   const [forskjutning, setForskjutning] = useState(0);
@@ -247,14 +260,14 @@ function useDrag(vid) {
     pekare: {
       /** @param {import("react").PointerEvent<HTMLElement>} e */
       onPointerDown: (e) => {
-        start.current = e.clientY;
+        start.current = lage(e);
         draget.current = false;
         e.currentTarget.setPointerCapture?.(e.pointerId);
       },
       /** @param {import("react").PointerEvent<HTMLElement>} e */
       onPointerMove: (e) => {
         if (start.current === null) return;
-        setForskjutning(e.clientY - start.current);
+        setForskjutning(lage(e) - start.current);
       },
       /** @param {import("react").PointerEvent<HTMLElement>} e */
       onPointerUp: (e) => {
@@ -262,7 +275,7 @@ function useDrag(vid) {
         start.current = null;
         setForskjutning(0);
         if (s === null) return;
-        const dy = e.clientY - s;
+        const dy = lage(e) - s;
         if (Math.abs(dy) < TROSKEL) return;
         draget.current = true;
         vid(dy);
@@ -275,114 +288,8 @@ function useDrag(vid) {
   };
 }
 
-/** Infofältets handtag är 3,5 rem högt (`min-h-14`). Kreditens plats i helskärm på telefon räknas från det (`KARTVY_CSS`, 4 rem). */
-const INFO_HANDTAG = "3.5rem";
-
 /** Så många pixlar måste ett handtag dras för att räknas som ett drag och inte ett tryck. */
 const TROSKEL = 24;
-
-/**
- * Infofältet längst ned i den öppnade kartan (0.263.0, cllp/lifehub.app#967, skiva 5:s "Info"). Nere är det ett handtag med kartans titel. Uppe visar det
- * beskrivningen och lagren, eller den valda punkten med namn, beskrivning och länkar.
- *
- * ⛔ HANDTAGET ÄR EN KNAPP MED `aria-expanded`. Det dras med pekaren (`useDrag`), och ett tryck eller Enter fäller ut och in. Ingen annan väg finns för den
- * som inte kan dra.
- *
- * @param {object} props
- * @param {string} props.titel Kartans titel ur huvudet, eller kartans namn när huvudet saknar titel.
- * @param {string} props.beskrivning
- * @param {import("../lib/karta.js").KartaLager[]} props.lager
- * @param {any | null} props.vald Den valda punkten (en GeoJSON-feature), eller `null` för översikten.
- * @param {boolean} props.uppe
- * @param {(uppe: boolean) => void} props.onUppe
- * @param {() => void} props.onOversikt
- * @param {boolean} props.bred
- * @param {Record<string, string>} props.texter
- */
-export function KartaInfo({ titel, beskrivning, lager, vald, uppe, onUppe, onOversikt, bred, texter }) {
-  const id = useId();
-  const drag = useDrag((dy) => onUppe(dy < 0));
-  const punkt = vald ? popupTexter(vald) : null;
-  const rubrik = punkt ? punkt.namn || texter.plats : titel;
-  const synlig = uppe || drag.forskjutning < 0;
-  // Medan fingret drar uppåt från nere följer fältets höjd med (innehållet ritas och klipps), nedåt från uppe flyttas fältet ned.
-  const hojd = uppe ? undefined : drag.forskjutning < 0 ? `calc(${INFO_HANDTAG} + ${-drag.forskjutning}px)` : undefined;
-  return (
-    <section
-      aria-label={texter.info}
-      data-karta-info={uppe ? "uppe" : "nere"}
-      className={cx(
-        "absolute z-20 flex flex-col overflow-hidden border-line bg-raised text-ink shadow-lg",
-        bred ? "w-[22rem] max-w-[calc(100%-1.5rem)] rounded-xl border" : "inset-x-0 bottom-0 rounded-t-2xl border border-b-0",
-      )}
-      style={{
-        ...(bred ? { left: "calc(var(--safe-left, 0px) + 0.75rem)", bottom: "calc(var(--safe-bottom, 0px) + 0.75rem)" } : { paddingBottom: "var(--safe-bottom, 0px)" }),
-        maxHeight: hojd ?? (synlig ? "min(65dvh, 30rem)" : undefined),
-        transform: uppe && drag.forskjutning > 0 ? `translateY(${drag.forskjutning}px)` : undefined,
-      }}
-    >
-      <button
-        type="button"
-        data-karta-info-handtag=""
-        aria-expanded={uppe}
-        aria-controls={`${id}-innehall`}
-        {...drag.pekare}
-        onClick={() => {
-          if (drag.slukaKlick()) return;
-          onUppe(!uppe);
-        }}
-        className="flex min-h-14 w-full shrink-0 cursor-grab touch-none flex-col items-center justify-center gap-1.5 px-4 pt-1.5 pb-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-      >
-        <span aria-hidden="true" className="h-1 w-10 rounded-full bg-line" />
-        <span className="w-full truncate text-center font-karta-ort text-rubrik text-ink">{rubrik}</span>
-      </button>
-      {synlig ? (
-        <div id={`${id}-innehall`} className="min-h-0 flex-1 overflow-y-auto px-4 pb-4" data-karta-info-innehall="">
-          {punkt ? (
-            <div className="flex flex-col gap-2" data-karta-info-punkt="">
-              {punkt.beskrivning ? <p className="m-0 text-etikett text-ink-secondary wrap-anywhere">{punkt.beskrivning}</p> : null}
-              <PopupLankar feature={vald} texter={texter} />
-              <button
-                type="button"
-                onClick={onOversikt}
-                data-karta-info-oversikt=""
-                className="inline-flex min-h-11 cursor-pointer items-center self-start text-etikett font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {texter.infoOversikt}
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {beskrivning ? <p className="m-0 text-etikett text-ink-secondary">{beskrivning}</p> : null}
-              <InfoLagerlista lager={lager} texter={texter} />
-            </div>
-          )}
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-/**
- * Lagren som en lista att läsa: färg, namn och antal. Reglagen för att slå av och på står i panelen Lager. Ett lager utan objekt står kvar med 0
- * (regel 5): huvudet sade att det finns.
- *
- * @param {{ lager: import("../lib/karta.js").KartaLager[], texter: Record<string, string> }} props
- */
-function InfoLagerlista({ lager, texter }) {
-  if (!lager.length) return <p className="m-0 text-etikett text-ink-secondary" data-karta-info-lager-tomt="">{texter.lagerTomt}</p>;
-  return (
-    <ul className="m-0 flex list-none flex-col gap-1 p-0" data-karta-info-lager="">
-      {lager.map((l) => (
-        <li key={l.typ || "__utan-typ"} className="flex min-h-11 items-center gap-3 py-2">
-          <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full" style={{ background: l.farg ? `var(--color-karta-${l.farg})` : "var(--color-accent)" }} />
-          <span className="min-w-0 flex-1 truncate text-etikett font-medium text-ink">{l.typ ? l.etikett : texter.utanTyp}</span>
-          <span className="shrink-0 text-meta text-ink-secondary">{l.antal === 1 ? texter.enPlats : texter.antalPlatser.replace("{n}", String(l.antal))}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /**
  * "Öppna i Kartor" och "Öppna i Google Maps" för en punkt eller en rutt (0.234.0). CP 2026-11-16: "Samt en länk, öppna rutt eller position i telefonens
@@ -452,7 +359,7 @@ function LagerInnehall({ lager, avslagna, onLager, texter }) {
           hint={l.antal === 1 ? texter.enPlats : texter.antalPlatser.replace("{n}", String(l.antal))}
           checked={!avslagna.includes(l.typ)}
           onChange={(pa) => onLager(l.typ, pa)}
-          ikon={<span className="inline-block size-3 rounded-full" style={{ background: l.farg ? `var(--color-karta-${l.farg})` : "var(--color-accent)" }} />}
+          ikon={<span className="inline-block size-3 rounded-full" style={{ background: lagerFargCss(l.farg) }} />}
         />
       ))}
     </div>
@@ -460,9 +367,9 @@ function LagerInnehall({ lager, avslagna, onLager, texter }) {
 }
 
 /**
- * @param {{ grund: string, onGrund: (g: string) => void, ortnamn: boolean, onOrtnamn: (pa: boolean) => void, minPosition: boolean, onMinPosition: (pa: boolean) => void, terrangFel: "" | "fel", texter: Record<string, string> }} props
+ * @param {{ grund: string, onGrund: (g: string) => void, ortnamn: boolean, onOrtnamn: (pa: boolean) => void, platsnamn: boolean, onPlatsnamn: (pa: boolean) => void, minPosition: boolean, onMinPosition: (pa: boolean) => void, terrangFel: "" | "fel", texter: Record<string, string> }} props
  */
-function InstallningarInnehall({ grund, onGrund, ortnamn, onOrtnamn, minPosition, onMinPosition, terrangFel, texter }) {
+function InstallningarInnehall({ grund, onGrund, ortnamn, onOrtnamn, platsnamn, onPlatsnamn, minPosition, onMinPosition, terrangFel, texter }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
@@ -483,6 +390,7 @@ function InstallningarInnehall({ grund, onGrund, ortnamn, onOrtnamn, minPosition
         ) : null}
       </div>
       <div className="flex flex-col">
+        <OpsSwitch placering="rad" label={texter.platsnamn} checked={platsnamn} onChange={onPlatsnamn} />
         <OpsSwitch placering="rad" label={texter.ortnamn} checked={ortnamn} onChange={onOrtnamn} />
         <OpsSwitch placering="rad" label={texter.minPositionRad} checked={minPosition} onChange={onMinPosition} />
       </div>

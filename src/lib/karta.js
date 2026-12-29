@@ -16,7 +16,7 @@
  * @typedef {import("./geojson.js").KartaLagerHuvud} KartaLagerHuvud
  * @typedef {import("./geojson.js").KartaHuvud} KartaHuvud
  * @typedef {import("./geojson.js").KartaSamling} KartaSamling
- * @typedef {{ typ: string, etikett: string, farg: string, antal: number }} KartaLager
+ * @typedef {{ typ: string, etikett: string, farg: string, antal: number, enskild?: string, ikon?: string }} KartaLager `farg` är ett palettnamn, eller `#rrggbb` för ett eget slag ur en prövad beskrivning. `ikon` är ett namn i `kartikoner.js`.
  */
 
 import { KARTA_PALETT, PUNKTER, YTOR, egenskaperAv, lasHuvud, text } from "./geojson.js";
@@ -116,17 +116,20 @@ export function skuggPensel(farger) {
  */
 export const ORTNAMN_LAGER = Object.freeze(["ort-land", "ort-stad", "ort-tator", "ort-by", "ort-smaort", "ort-o"]);
 
-/** Lagren ett tryck frågar, överst först, så en punkt på en linje vinner. */
-export const OBJEKT_LAGER = ["objekt-punkt", "objekt-linje", "objekt-yta"];
+/**
+ * Linjer och ytor: lagren ett tryck frågar, överst först, och de som lagrets filter sätts på. ⛔ PUNKTERNA ÄR INTE HÄR (#1842): de är märken med ikon och namn i sidan
+ * (`KartaMarken`), inte cirklar i kartan. Förut var de cirkellager, utan ikon och utan namn.
+ */
+export const OBJEKT_LAGER = ["objekt-linje", "objekt-yta"];
 
 /**
- * Punkternas skugga (0.263.0, cllp/lifehub.app#967). Den går inte att trycka på, men den följer lagrets filter: ett avslaget lager tar med sig sina
- * skuggor, annars hade det stått mjuka fläckar kvar där punkterna var.
+ * Hur kartan hämtar sina rutor, namn och höjder (#1842): utan kakor och utan att säga vilken sida som frågar. Kartan ritas i appens eget ursprung, och kartleverantören
+ * ska inte få veta mer än att någon ritar en karta.
+ * @param {string} url
  */
-export const PUNKT_SKUGGA = "objekt-punkt-skugga";
-
-/** Lagren som lagrets filter sätts på: de tryckbara och punkternas skugga. */
-export const OBJEKT_FILTERLAGER = [...OBJEKT_LAGER, PUNKT_SKUGGA];
+export function utanUppgifter(url) {
+  return { url, credentials: /** @type {any} */ ("omit"), referrerPolicy: /** @type {ReferrerPolicy} */ ("no-referrer") };
+}
 
 /** Token per fält. Accenten är instansens, de andra är kartans egna. */
 export const KARTA_FALT = [
@@ -192,7 +195,7 @@ export function kartansLager(samling) {
     antal.set(typ, (antal.get(typ) ?? 0) + 1);
   }
   /** @type {KartaLager[]} */
-  const lager = huvud.lager.map((l) => ({ typ: l.typ, etikett: l.etikett, farg: l.farg, antal: antal.get(l.typ) ?? 0 }));
+  const lager = huvud.lager.map((l) => ({ ...l, antal: antal.get(l.typ) ?? 0 }));
   const iHuvudet = new Set(lager.map((l) => l.typ));
   for (const typ of ordning) if (typ && !iHuvudet.has(typ)) lager.push({ typ, etikett: typ, farg: "", antal: antal.get(typ) ?? 0 });
   const upptagna = new Set(lager.map((l) => l.farg).filter(Boolean));
@@ -205,6 +208,15 @@ export function kartansLager(samling) {
   }
   if (antal.has("")) lager.push({ typ: "", etikett: "", farg: "", antal: antal.get("") ?? 0 });
   return lager;
+}
+
+/**
+ * Ett lagers färg som CSS, för brickor och listor bredvid kartan. Objekt utan typ ritas i instansens accent.
+ * @param {string} farg `KartaLager.farg`.
+ */
+export function lagerFargCss(farg) {
+  if (!farg) return "var(--color-accent)";
+  return hex(farg) || `var(--color-karta-${farg})`;
 }
 
 /**
@@ -289,8 +301,9 @@ function valj(farger, p, nycklar, lagerFarg) {
     const h = hex(p[nyckel]);
     if (h) return h;
   }
-  const palettnamn = lagerFarg.get(typAv(p));
-  if (palettnamn) return farger[palettnamn];
+  // Ett palettnamn, eller den prövade färgen för ett eget slag ur en beskrivning (`beskrivningTillSamling`).
+  const lagrets = lagerFarg.get(typAv(p));
+  if (lagrets) return hex(lagrets) || farger[lagrets];
   return farger.accent;
 }
 
@@ -462,19 +475,12 @@ export function basPensel(farger) {
 /**
  * Objektlagrens färguttryck. Accenten ligger sist i `coalesce`, så ett objekt utan egen färg följer instansen, också efter ett temabyte.
  *
- * ⛔ PUNKTEN HAR EN LJUS RING OCH EN MJUK SKUGGA (0.263.0, cllp/lifehub.app#967), som markörerna i Sardinienkartan CP ställde bredvid appens. Till 0.262.0
- * hade punkten en ring i textens färg. Ringen är nu papper, och skuggan i textens färg ger kanten mot den ljusa grunden: det är den som gör att också
- * ockra (under 3:1 mot papper, `karta.test.js`) syns.
- *
  * @param {Record<string, string>} farger
  */
 export function objektPensel(farger) {
   return [
     ["objekt-yta", "fill-color", ["coalesce", ["get", "_fyll"], farger.accent]],
     ["objekt-linje", "line-color", ["coalesce", ["get", "_streck"], farger.accent]],
-    ["objekt-punkt", "circle-color", ["coalesce", ["get", "_markor"], farger.accent]],
-    ["objekt-punkt", "circle-stroke-color", farger.papper],
-    [PUNKT_SKUGGA, "circle-color", farger.text],
   ];
 }
 
@@ -624,31 +630,6 @@ export function byggStil(farger, samling) {
         layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": ["coalesce", ["get", "_streck"], farger.accent], "line-opacity": ["coalesce", ["get", "_streckOpacitet"], 1], "line-width": ["coalesce", ["get", "_streckBredd"], 2] },
       },
-      {
-        id: PUNKT_SKUGGA,
-        type: "circle",
-        source: "objekt",
-        filter: ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false],
-        paint: {
-          "circle-color": farger.text,
-          "circle-radius": ["+", ["coalesce", ["get", "_radie"], 6], 3.5],
-          "circle-opacity": 0.3,
-          "circle-blur": 0.6,
-          "circle-translate": [0, 1],
-        },
-      },
-      {
-        id: "objekt-punkt",
-        type: "circle",
-        source: "objekt",
-        filter: ["match", ["geometry-type"], ["Point", "MultiPoint"], true, false],
-        paint: {
-          "circle-color": ["coalesce", ["get", "_markor"], farger.accent],
-          "circle-radius": ["coalesce", ["get", "_radie"], 6],
-          "circle-stroke-color": farger.papper,
-          "circle-stroke-width": 2,
-        },
-      },
     ],
   };
 }
@@ -688,8 +669,8 @@ export const KARTPOPUP_CSS = [
  */
 export const KARTVY_CSS = [
   "[data-karta-yta] .maplibregl-ctrl-group:has(.maplibregl-ctrl-geolocate){display:none}",
-  "[data-karta-helskarm] .maplibregl-ctrl-bottom-right{right:var(--safe-right,0px);bottom:calc(var(--safe-bottom,0px) + 0.25rem)}",
-  "[data-karta-helskarm][data-karta-bred='nej'] .maplibregl-ctrl-bottom-right{bottom:calc(var(--safe-bottom,0px) + 4rem)}",
+  "[data-karta-oppen] .maplibregl-ctrl-bottom-right{right:var(--safe-right,0px);bottom:calc(var(--safe-bottom,0px) + 0.25rem)}",
+  "[data-karta-oppen][data-karta-bred='nej'] .maplibregl-ctrl-bottom-right{bottom:calc(var(--karta-ark,0px) + 0.25rem)}",
 ].join("\n");
 
 /**

@@ -95,13 +95,21 @@ if (!sensorkarta || typeof sensorkarta !== "object") {
   console.error(`check-ikonlexikon: ${path.relative(rot, sensorfil)} exporterar ingen SENSORIKON_FOR.`);
   process.exit(1);
 }
-const betydelser = [...Object.entries(karta), ...Object.entries(sensorkarta).map(([k, v]) => [`sensor.${k}`, v])];
+// ⛔ KARTANS IKONER RÄKNAS MED (cllp/lifehub.app#1842), av samma skäl och i samma form som sensorernas: en egen fil i kartans lata bit, och en bild betyder en sak över alla tre.
+const kartfil = path.join(path.dirname(lexikonfil), "kartikoner.js");
+const kartkarta = fs.existsSync(kartfil) ? (await import(pathToFileURL(kartfil).href)).KARTIKON_FOR : {};
+if (!kartkarta || typeof kartkarta !== "object") {
+  console.error(`check-ikonlexikon: ${path.relative(rot, kartfil)} exporterar ingen KARTIKON_FOR.`);
+  process.exit(1);
+}
+const betydelser = [...Object.entries(karta), ...Object.entries(sensorkarta).map(([k, v]) => [`sensor.${k}`, v]), ...Object.entries(kartkarta).map(([k, v]) => [`karta.${k}`, v])];
 if (betydelser.length < GOLV_BETYDELSER) {
   console.error(`check-ikonlexikon: kartan har bara ${betydelser.length} betydelser, väntat minst ${GOLV_BETYDELSER}. En tömd karta är inte en ren karta.`);
   process.exit(1);
 }
 if (!Object.isFrozen(karta)) brott.push("IKON_FOR är inte fryst. En app som skriver över en betydelse ska ändra lexikonet, inte kartan i minnet.");
 if (!Object.isFrozen(sensorkarta)) brott.push("SENSORIKON_FOR är inte fryst.");
+if (!Object.isFrozen(kartkarta)) brott.push("KARTIKON_FOR är inte fryst.");
 
 /** @type {Map<unknown, string[]>} */
 const perIkon = new Map();
@@ -128,7 +136,7 @@ function filer(dir) {
       continue;
     }
     if (!/\.(m?js|jsx)$/.test(post.name)) continue;
-    if (post.name === path.basename(lexikonfil) || post.name === "sensorikoner.js" || /\.generated\./.test(post.name)) continue;
+    if (post.name === path.basename(lexikonfil) || post.name === "sensorikoner.js" || post.name === "kartikoner.js" || /\.generated\./.test(post.name)) continue;
     ut.push(full);
   }
   return ut;

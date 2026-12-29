@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { OpsGastFelrad } from "./OpsGastFelrad.jsx";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { forvalda } from "../lib/ord.js";
@@ -7,7 +7,8 @@ import { ORD_HELSKARM } from "../lib/helskarmord.js";
 import { OpsVantar } from "./OpsVantar.jsx";
 
 /**
- * En karta för en GeoJSON-fil (0.223.0, cllp/ops-framework#570).
+ * Life Hubs enda karta (0.223.0, cllp/ops-framework#570, och cllp/lifehub.app#1842): en GeoJSON-fil, en rutt från agenten eller en kartbeskrivning ur Kartor, med samma
+ * märken, terräng, filter, platslista och kort. ⛔ CP 2026-12-29: "inte två uppsättningar". En ny sorts karta blir data hit, aldrig en ritare till (`check-en-karta`).
  *
  * Punkter, linjer och ytor. Ett tryck visar namn och beskrivning ur properties. Färg per objekt ur simplestyle (`marker-color`, `stroke`, `fill`), annars ur `typ` eller `type` mot paletten salvia, ockra och terrakotta, annars instansens accent.
  *
@@ -15,26 +16,44 @@ import { OpsVantar } from "./OpsVantar.jsx";
  * ⛔ INTE `React.lazy`: den minns ett misslyckande, och då hade Försök igen varit en död knapp. Ett misslyckat försök glöms.
  *
  * @param {object} props
- * @param {object | string} props.data En FeatureCollection, en Feature, en geometri, eller samma sak som JSON. Appen hämtar filen. Komponenten ritar den.
- * @param {Partial<Record<keyof typeof ORD_OPSKARTA, string>>} [props.ord] Egna ord. Vinner över ordboken.
+ * @param {object | string} props.data En FeatureCollection, en Feature, en geometri eller en kartbeskrivning (`platser`), eller samma sak som JSON. Appen hämtar filen. Komponenten
+ *   prövar den och ritar den.
+ * @param {Partial<Record<keyof typeof ORD_OPSKARTA, string>> & Record<string, string>} [props.ord] Egna ord, också ur `kartord.js` (`{ statusKlar: "Avgjort" }`). Vinner över ordboken.
+ * @param {boolean | "kant"} [props.fyll] Kartan fyller föräldern, med panelen, söket och knapparna framme. Annars en ruta med de sakerna i helskärm. `"kant"` när ytan går ut
+ *   till skärmens kant.
+ * @param {import("../lib/kartbeskrivning.js").Kartvarde[]} [props.varden] Mätvärden som färdiga texter. De visas i platsens lapp, i listan och i kortet.
+ * @param {boolean} [props.andra] Personen får ändra platserna: kortet får Ändra och Ta bort, och man kan hålla in på kartan för en ny plats.
+ * @param {(besked: import("./KartaInfo.jsx").Platsbesked) => void} [props.onPlats] Vad personen vill göra med en plats. Appen visar formuläret och sparar.
+ * @param {(text: string) => void} [props.onFraga] Finns den kan man fråga assistenten i sökfältet.
+ * @param {() => void} [props.onDela] Finns den visas knappen Dela.
+ * @param {(dold: boolean) => void} [props.onPanel] Panelerna doldes eller togs fram, så att appen kan gömma sina egna rader samtidigt.
  */
-export function OpsKarta({ data, ord }) {
+export function OpsKarta({ data, ord, ...mer }) {
   const sprak = useOpsSprak();
   if (data === undefined) throw new Error("OpsKarta kräver data: en GeoJSON FeatureCollection, en Feature eller en geometri.");
   const texter = { ...forvalda(ORD_OPSKARTA, sprak), ...rena(ord) };
-  const last = lasGeojson(data);
-  if (!last.ok) return <p role="alert" data-karta-fel={last.fel} className="m-0 text-etikett text-danger">{texter.ogiltig}</p>;
+  const last = useMemo(() => lasGeojson(data), [data]);
+  if (!last.ok) {
+    // ⛔ BESKRIVNINGEN PRÖVAS I DEN LATA BITEN: prövningen är 25 kB och hör inte hemma i appens startfil.
+    if (arBeskrivning(data)) return <KartaLat beskrivning={data} texter={texter} {...mer} />;
+    return <p role="alert" data-karta-fel={last.fel} className="m-0 text-etikett text-danger">{texter.ogiltig}</p>;
+  }
   if (last.samling.features.length === 0) return <p role="status" data-karta-lage="tom" className="m-0 text-etikett text-ink-secondary">{texter.tom}</p>;
-  return <KartaLat samling={last.samling} texter={texter} />;
+  return <KartaLat samling={last.samling} texter={texter} {...mer} />;
 }
+
+/** @param {unknown} data */
+const arBeskrivning = (data) => (typeof data === "string" ? data.includes('"platser"') : Array.isArray(/** @type {any} */ (data)?.platser));
 
 /**
  * @param {object} props
- * @param {import("../lib/karta.js").KartaSamling} props.samling
+ * @param {import("../lib/karta.js").KartaSamling} [props.samling]
+ * @param {object | string} [props.beskrivning]
  * @param {Record<string, string>} props.texter
  */
-function KartaLat({ samling, texter }) {
-  const [vy, setVy] = useState(/** @type {{ Komponent: typeof import("./OpsKartaVy.jsx").OpsKartaVy } | null} */ (null));
+function KartaLat({ texter, ...resten }) {
+  const [vy, setVy] = useState(/** @type {{ Komponent: typeof import("./OpsKartaVy.jsx").OpsKartaInnehall } | null} */ (null));
+  const sprak = useOpsSprak();
   const [fel, setFel] = useState(false);
   const [forsok, setForsok] = useState(0);
   useEffect(() => {
@@ -42,7 +61,7 @@ function KartaLat({ samling, texter }) {
     setFel(false);
     laddaVyn().then(
       (m) => {
-        if (kvar) setVy({ Komponent: m.OpsKartaVy });
+        if (kvar) setVy({ Komponent: m.OpsKartaInnehall });
       },
       () => {
         if (kvar) setFel(true);
@@ -55,7 +74,7 @@ function KartaLat({ samling, texter }) {
   if (fel) return <OpsGastFelrad data="karta-fel" text={texter.lasfel} forsokIgen={texter.forsokIgen} onForsokIgen={() => setForsok((n) => n + 1)} />;
   if (!vy) return <div data-karta-lage="hamtar" className="m-0 text-etikett text-ink-muted"><OpsVantar text={texter.hamtar} /></div>;
   const { Komponent } = vy;
-  return <Komponent samling={samling} texter={texter} />;
+  return <Komponent texter={texter} sprak={sprak} {...resten} />;
 }
 
 /** @type {Promise<typeof import("./OpsKartaVy.jsx")> | null} */

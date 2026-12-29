@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 import * as Ops from "OPS_SRC/index.js";
 import { OpsLaddaSkelett } from "OPS_SRC/components/OpsLaddaSkelett.jsx";
 import { GastVaxlare } from "OPS_SRC/components/GastVaxlare.jsx";
-import { KartaInfo } from "OPS_SRC/components/OpsKartaPaneler.jsx";
+import { KartaInfo } from "OPS_SRC/components/KartaInfo.jsx";
 
 const s = window.__skal;
 const nix = () => {};

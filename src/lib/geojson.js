@@ -17,9 +17,9 @@
 
 /**
  * @typedef {{ type: "Feature", id?: string | number, geometry: { type: string, coordinates?: unknown, geometries?: unknown[] } | null, properties?: Record<string, unknown> }} KartaFeature
- * @typedef {{ typ: string, etikett: string, farg: string }} KartaLagerHuvud
+ * @typedef {{ typ: string, etikett: string, farg: string, enskild?: string, ikon?: string }} KartaLagerHuvud `farg` är ett palettnamn. Bara ett eget slag ur en prövad kartbeskrivning (`kartbeskrivning.js`) bär `#rrggbb`, och `enskild` och `ikon` kommer därifrån.
  * @typedef {{ titel: string, beskrivning: string, lager: KartaLagerHuvud[], fel: string[] }} KartaHuvud
- * @typedef {{ type: "FeatureCollection", features: KartaFeature[], karta?: KartaHuvud }} KartaSamling
+ * @typedef {{ type: "FeatureCollection", features: KartaFeature[], karta?: KartaHuvud, vyer?: { oversikt?: import("./kartbeskrivning.js").Kartvy, start?: import("./kartbeskrivning.js").Kartvy } }} KartaSamling
  */
 
 /**
