@@ -491,6 +491,15 @@ const GLYF_VATTEN = ["Noto Sans Italic"];
 const ortText = ["coalesce", ["get", "name:sv"], ["get", "name:latin"], ["get", "name"], ["get", "name_en"]];
 
 /**
+ * Ortnamnens filter när lappar med egna namn syns (#1842). En ort som redan står på en lapp skrivs inte en gång till bredvid den.
+ * @param {unknown} grundfilter Lagrets filter ur `byggStil`.
+ * @param {string[]} namn Namnen på lapparna som syns, i små bokstäver.
+ */
+export function ortFilter(grundfilter, namn) {
+  return namn.length ? ["all", grundfilter, ["!", ["in", ["downcase", ortText], ["literal", namn]]]] : grundfilter;
+}
+
+/**
  * Baslagrens färger, samma värden som `byggStil` skriver. Temabytet sätter om dem utan att bygga om kartan.
  *
  * @param {Record<string, string>} farger

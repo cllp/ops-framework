@@ -5,7 +5,7 @@ import { useHelskarm } from "./useHelskarm.js";
 import { GeolocateControl, Map as Maplibrekarta, Popup, getWorkerUrl, setWorkerUrl } from "maplibre-gl";
 // @ts-expect-error CSS-importen löses av appens bundler. tsc har ingen deklaration för den.
 import "maplibre-gl/dist/maplibre-gl.css";
-import { basPensel, berika, byggStil, granser, grundensSynlighet, kartansLager, KARTPOPUP_CSS, KARTPOPUP_KLASS, KARTPOPUP_STIL_ID, KARTVY_CSS, lagerFilter, lasKartFarger, objektPensel, OBJEKT_LAGER, ORTNAMN_LAGER, popupElement, MARKESSKYDD, skuggPensel, skyddData, terrangKalla, terrangSkugga, TERRANG_SKUGGA, utanUppgifter } from "../lib/karta.js";
+import { basPensel, berika, byggStil, granser, grundensSynlighet, kartansLager, KARTPOPUP_CSS, KARTPOPUP_KLASS, KARTPOPUP_STIL_ID, KARTVY_CSS, lagerFilter, lasKartFarger, objektPensel, OBJEKT_LAGER, ortFilter, ORTNAMN_LAGER, popupElement, MARKESSKYDD, skuggPensel, skyddData, terrangKalla, terrangSkugga, TERRANG_SKUGGA, utanUppgifter } from "../lib/karta.js";
 import { beskrivningTillSamling, provaKarta, provaVarden } from "../lib/kartbeskrivning.js";
 import { markenUr, nalFarg, objektUr, visas } from "../lib/kartmarken.js";
 import { ORD_KARTVY } from "../lib/kartord.js";
@@ -141,6 +141,8 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
   const [minPosition, setMinPosition] = useState(false);
   const [terrangFel, setTerrangFel] = useState(/** @type {"" | "fel"} */ (""));
   const lager = useMemo(() => kartansLager(samling), [samling]);
+  /** ⛔ Kartan har laddat klart en gång. `isStyleLoaded()` duger inte: den är falsk så länge en enda ruta hämtas, och då försvann ett lagerval eller en ändrad plats utan ett ord (#1842). */
+  const klar = useRef(false);
   const grundfilter = useRef(/** @type {Record<string, unknown>} */ ({}));
   const platsKontroll = useRef(/** @type {any} */ (null));
   const terrangReserv = useRef(false);
@@ -263,6 +265,29 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
     const k = karta.current;
     if (k) passa(k, senast.current.samling, vyn, luft(), mjukt);
   }, [luft]);
+
+  /*
+   * ⛔ HELA KARTAN I DEN YTA SOM ÄR KVAR (#1842). Fälls panelen ut eller göms den passas kartan in igen, så att platserna inte ligger bakom den, och så att en gömd panel ger
+   * kartan hela ytan. Har man flyttat kartan själv, eller har ett kort framme, står den kvar.
+   */
+  const panelNu = useRef(lage);
+  useEffect(() => {
+    const forut = panelNu.current;
+    panelNu.current = lage;
+    if (forut !== lage && lage !== "hel" && oppenNu.current && !valdNyckel && !rort.current && karta.current) helaKartan("start", true);
+  }, [lage, valdNyckel, helaKartan]);
+
+  /** Kartans egna ortnamn viker undan för märkena, och en ort som redan står på en lapp skrivs inte två gånger. Filtret sätts bara när namnen ändrats: det ritar om ortnamnen. */
+  const ortNamnNu = useRef("");
+  const vikUndan = useCallback((/** @type {{ lngLat: [number, number], sida: string, bredd: number, storlek: number, namn: string }[]} */ skydd) => {
+    const k = karta.current;
+    k?.getSource?.(MARKESSKYDD)?.setData?.(skyddData(skydd));
+    const namn = [...new Set(skydd.map((s) => s.namn.toLowerCase()).filter(Boolean))].sort();
+    const nyckel = namn.join("\n");
+    if (!k?.getLayer?.(ORTNAMN_LAGER[0]) || nyckel === ortNamnNu.current) return;
+    ortNamnNu.current = nyckel;
+    for (const id of ORTNAMN_LAGER) k.setFilter(id, ortFilter(grundfilter.current[id], namn));
+  }, []);
 
   /** Åker till ett objekt så att det står mitt i den fria ytan. @param {Kartobjekt} o */
   const akTill = (o) => {
@@ -440,7 +465,7 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
       setLage("nere");
     }
     // ⛔ HELA KARTAN I DEN NYA YTAN (#1842). Den lilla rutans utsnitt i helskärm är en liten karta mitt i en stor yta. Har man flyttat kartan själv behåller den sitt läge.
-    if (!rort.current && k?.isStyleLoaded?.()) helaKartan("start");
+    if (!rort.current && klar.current) helaKartan("start");
   }, [helskarm, oppen, helaKartan]);
 
   useEffect(() => {
@@ -458,7 +483,8 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
     // ⛔ KONSTRUKTORN KASTAR SYNKRONT UTAN WEBGL (MapLibre 6.17.0, `map.ts:4242`, GPUInitializationError), före varje lyssnare, så lyssnaren
     // på "error" nedan når aldrig det felet. Utan fångsten kraschade effekten i stället för att visa kartans egen felrad (ChatGPT:s granskning av 587).
     const stil = byggStil(farger, senast.current.samling);
-    grundfilter.current = Object.fromEntries(stil.layers.filter((l) => OBJEKT_LAGER.includes(l.id)).map((l) => [l.id, /** @type {any} */ (l).filter]));
+    grundfilter.current = Object.fromEntries(stil.layers.filter((l) => OBJEKT_LAGER.includes(l.id) || ORTNAMN_LAGER.includes(l.id)).map((l) => [l.id, /** @type {any} */ (l).filter]));
+    ortNamnNu.current = "";
     try {
       kartaNu = new Maplibrekarta({
         container: el,
@@ -546,6 +572,7 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
     });
     kartaNu.on("load", () => {
       if (!kvar) return;
+      klar.current = true;
       laggData(kartaNu, senast.current.samling);
       helaKartan("start");
       tillampaVal(kartaNu, val.current, grundfilter.current, terrangReserv.current);
@@ -576,12 +603,13 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
     const observator = new ResizeObserver(() => {
       kartaNu.resize();
       matYtan();
-      if (!rort.current && kartaNu.isStyleLoaded?.()) helaKartan("start");
+      if (!rort.current && klar.current) helaKartan("start");
     });
     observator.observe(el);
     matYtan();
     return () => {
       kvar = false;
+      klar.current = false;
       observator.disconnect();
       slapp();
       setKartan(null);
@@ -592,7 +620,7 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
 
   useEffect(() => {
     const kartaNu = karta.current;
-    if (!kartaNu?.isStyleLoaded?.()) return;
+    if (!kartaNu || !klar.current) return;
     laggData(kartaNu, samling);
     // ⛔ EN ÄNDRAD KARTA BEHÅLLER SITT LÄGE (#1836): har den kvar en plats den hade är det samma karta, och den som lagt till en plats ska inte tappa bort sig.
     const forut = ritad.current;
@@ -605,7 +633,7 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
 
   useEffect(() => {
     const kartaNu = karta.current;
-    if (!kartaNu?.isStyleLoaded?.()) return;
+    if (!kartaNu || !klar.current) return;
     tillampaVal(kartaNu, { grund, ortnamn, avslagna }, grundfilter.current, terrangReserv.current);
   }, [grund, ortnamn, avslagna]);
 
@@ -693,7 +721,7 @@ export function OpsKartaVy({ samling, texter: ord, sprak = "sv", fyll = false, v
         varden={varden}
         upptaget={upptaget}
         fleraHar={texter.fleraHar}
-        onPlacerat={(skydd) => karta.current?.getSource?.(MARKESSKYDD)?.setData?.(skyddData(skydd))}
+        onPlacerat={vikUndan}
         nyckel={`${helskarm}${lage}${bred}`}
       />
       {/* ⛔ KNAPPEN STÅR UPPE TILL VÄNSTER: zoomen och Min position står uppe till höger. I helskärm är den Stäng, den enda vägen ut med ett tryck. Fyller kartan redan

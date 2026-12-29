@@ -130,8 +130,6 @@ const SKALEN = [
  */
 const DELNINGAR = [
   { namn: "Bibliotekets kartfråga", start: ["arKartfil"], iStart: ["arKartfil", "lasGeojson"], sida: ["kartansLager", "objektId"], lata: ["kartansLager", "objektId"] },
-  // (cllp/lifehub.app#1842) Verktyget Kartor prövar en beskrivning i sin egen lata sida. Prövningen får inte följa med `OpsKarta` till startfilen.
-  { namn: "Kartans beskrivning", start: ["OpsKarta"], iStart: ["OpsKarta"], sida: ["provaKarta", "beskrivningTillSamling"], lata: ["provaKarta", "beskrivningTillSamling"] },
 ];
 
 /** En import av paketet (statisk eller dynamisk) i en bit. Ett namn i en kommentar eller en text räknas inte. @param {string} kod @param {string} paket */

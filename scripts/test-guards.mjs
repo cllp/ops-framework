@@ -1942,7 +1942,7 @@ const gruppmapp = fs.mkdtempSync(path.join(rot, ".ops-vaktprov-"));
 
   // (cllp/lifehub.app#1842) Kartans ikoner är samma lexikon: en importerad förbi `KARTIKON_FOR` är en andra bild för samma sak.
   fs.writeFileSync(path.join(smutsig, "OpsProvvaljare.jsx"), 'import { ShipWheel } from "lucide-react";\nexport function OpsProvvaljare() {\n  return <ShipWheel size={18} />;\n}\n');
-  kravRott("ikonlexikon: en kartikon importerad förbi kartan", [vakt, smutsig], 'betyder "hamn"');
+  kravRott("ikonlexikon: en kartikon importerad förbi kartan", [vakt, smutsig], 'betyder "karta.hamn"');
 }
 
 // ── Vakten mot en andra karta (cllp/lifehub.app#1842) ───────────────────────────

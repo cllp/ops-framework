@@ -241,7 +241,7 @@ function Oversikt({ beskrivning, lager, objekt, syns, statusar, valdaStatusar, v
           </ul>
         ) : null}
       </div>
-      <div className="min-h-0 overflow-y-auto overscroll-contain border-t border-line py-1" data-karta-platslista="">
+      <div className="min-h-0 overflow-y-auto overscroll-contain py-1" data-karta-platslista="">
         <OpsList ariaLabel={texter.platslista} divided={false}>
           {onFraga && sok.trim() ? (
             <OpsListRow interactive onClick={() => onFraga(sok.trim().slice(0, 500))}>

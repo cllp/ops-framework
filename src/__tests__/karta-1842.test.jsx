@@ -60,6 +60,22 @@ describe("en beskrivning ur Kartor och en GeoJSON-fil har samma ritare", () => {
     expect(el("[data-karta-info-handtag]").textContent).toBe("Koh Yao");
   });
 
+  it("en ort som står på en lapp skrivs inte en gång till av kartan, och bara så länge lappen syns", async () => {
+    await rita();
+    const namnen = () => karta().filter["ort-by"]?.[2]?.[1]?.[2]?.[1] ?? null;
+    await waitFor(() => expect(namnen()).toContain("manoh pier"));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^Klart/ })); });
+    await waitFor(() => expect(namnen()).toEqual(["island yoga"]));
+  });
+
+  it("⛔ en ändrad karta ritas också medan kartrutor hämtas", async () => {
+    const { om } = await rita();
+    karta().klar = false;
+    await om({ data: { ...KARTA, platser: [...KARTA.platser, { id: "bat", namn: "Båten", slag: "hamn", lon: 18.5, lat: 57.5 }] } });
+    expect(marken()).toContain("bat");
+    expect(JSON.stringify(karta().data.objekt)).toContain("Båten");
+  });
+
   it("agentens GeoJSON får samma märken och statusar", async () => {
     await rita({ data: { type: "FeatureCollection", features: [{ type: "Feature", properties: { namn: "Boka", status: "oppen" }, geometry: { type: "Point", coordinates: [18, 57] } }] } });
     expect(el("[data-karta-marke]").getAttribute("data-karta-status")).toBe("oppen");
@@ -317,6 +333,22 @@ describe("⛔ panelerna går att dölja, och bara kartan, knapparna och krediten
 });
 
 describe("Hela kartan", () => {
+  it("panelen som fälls ut eller göms passar in kartan igen, tills man flyttat den själv", async () => {
+    startaKartmock({ dator: false });
+    await rita();
+    const antal = () => karta().passningar.length;
+    const forst = antal();
+    // MapLibre säger att stilen inte är färdig så länge en enda ruta hämtas. Panelen fälls ofta ut just då.
+    karta().klar = false;
+    await tryck("[data-karta-info-handtag]");
+    expect(antal()).toBe(forst + 1);
+    await tryck("[data-karta-dolj-paneler]");
+    expect(antal()).toBe(forst + 2);
+    await act(async () => karta().sand("dragstart", { originalEvent: {} }));
+    await tryck("[data-karta-info-flik]");
+    expect(antal()).toBe(forst + 2);
+  });
+
   it("visar alla platser, eller kartans egen översikt, också efter att man flyttat kartan", async () => {
     const { unmount } = await rita();
     const forst = karta().passningar.length;

@@ -35,7 +35,7 @@ const MARGINAL = 40;
  * @param {Map<string, import("../lib/kartbeskrivning.js").Kartvarde>} props.varden
  * @param {() => import("../lib/kartmarken.js").Ruta[]} props.upptaget Rutorna lapparna håller sig borta från, i kartans pixlar.
  * @param {string} props.fleraHar Ordet för en nål med flera platser, med `{n}` och `{namn}`.
- * @param {(skydd: { lngLat: [number, number], sida: string, bredd: number, storlek: number }[]) => void} props.onPlacerat Var nålarna och lapparna står, så att kartans egna ortnamn viker undan.
+ * @param {(skydd: { lngLat: [number, number], sida: string, bredd: number, storlek: number, namn: string }[]) => void} props.onPlacerat Var nålarna och lapparna står, och lappens namn (tomt utan lapp), så att kartans egna ortnamn viker undan.
  * @param {unknown} props.nyckel Ändras den räknas lapparna om (en panel öppnades, kartan bytte storlek).
  */
 export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett, varden, upptaget, fleraHar, onPlacerat, nyckel }) {
@@ -137,7 +137,7 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
     n.onPlacerat(
       placerade.flatMap((p) => {
         const m = n.perNyckel.get(p.nyckel);
-        return m ? [{ lngLat: m.lngLat, sida: p.sida ?? "", bredd: p.sida ? matBredd(lappText(m, n.varden)) : 0, storlek: m.storlek + (p.grupp.length > 1 ? 14 : 0) }] : [];
+        return m ? [{ lngLat: m.lngLat, sida: p.sida ?? "", bredd: p.sida ? matBredd(lappText(m, n.varden)) : 0, storlek: m.storlek + (p.grupp.length > 1 ? 14 : 0), namn: p.sida ? m.namn : "" }] : [];
       }),
     );
   }, [karta, placerade, matBredd]);
@@ -184,7 +184,7 @@ export function KartaMarken({ karta, marken, vald, onTryck, namn, tysta, etikett
             {p.sida ? (
               <span aria-hidden="true" data-karta-lapp={p.sida} className={cx(LAPP, "absolute")} style={lappStil(p.sida, m.storlek)}>
                 {m.namn}
-                {varde?.varde ? <span className={cx("ml-1.5 border-l border-karta-linje pl-1.5", varde.tyst && "font-normal text-karta-lera")}>{vardeText(varde)}</span> : null}
+                {varde?.varde ? <span className={cx("ml-2.5", varde.tyst && "font-normal text-karta-lera")}>{vardeText(varde)}</span> : null}
               </span>
             ) : null}
           </div>
