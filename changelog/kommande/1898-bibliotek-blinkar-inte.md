@@ -1,0 +1,1 @@
+- `OpsBibliotek`: vyn säger inte längre "Biblioteket är tomt." ett ögonblick när `kalla` kommer efter att vyn ritats. Läget gäller nu källan det lästes ur (cllp/lifehub.app#1898).
