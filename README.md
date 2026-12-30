@@ -771,6 +771,7 @@ typkontrollerades.
 |---|---|
 | `formatCurrency`, `formatNumber`, `formatPercent` | svensk formatering via `Intl`. `formatCurrency(x, { decimals: "auto" })` visar ören bara när de finns |
 | `formatTime`, `formatNar` | (lifehub.app#1840) klockslaget, och "i dag 14:05", "i går 21:30", annars "8 nov 09:10". `formatNar(v, { utanIdag: true })` ger bara klockslaget för i dag |
+| `formatDag` | (lifehub.app#1866) dagen i ord utan klockslag: "i dag", "i går", "20 dec", och med året när det är ett annat. |
 | `formatNarHandelse`, `formatOmDagar` | (lifehub.app#1840) "Måndag 12 oktober, 18:00-21:00" för en händelse, och "I dag", "Om 3 dagar", "Pågår" för en räkning av dagar |
 | `FASTA_ORD` | (lifehub.app#1840) Lägg till, Ta bort, Spara, Klar, Ändra, Avbryt, Stäng, Tillbaka, Kopierat, på båda språken. Hämta dem ur listan i stället för att skriva dem igen |
 | `formatDate` | rena datum visas som rätt dag, inte dagen innan. För det som är PLANERAT: en deadline, en milstolpe, en heldag |

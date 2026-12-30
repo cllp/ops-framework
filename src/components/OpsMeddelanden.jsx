@@ -5,7 +5,7 @@ import { OpsSnabbmenyLat } from "./OpsSnabbmenyLat.jsx";
 import { forvalda, ordet } from "../lib/ord.js";
 import { cx } from "../lib/cx.js";
 import { useUndanMikrofonen } from "../lib/undanMikrofonen.js";
-import { formatDateTime, formatTime, formatRelativeDate } from "../lib/format.js";
+import { formatDag, formatDateTime, formatTime, formatRelativeDate } from "../lib/format.js";
 import { KOMMENTARBILAGA_TYPER, MAX_KOMMENTARBILAGA, bilagaUrDokument, kommentarbilagaFel } from "../lib/handelsemodell.js";
 import { readAttachment, sizeText } from "../lib/file.js";
 import { TEXTFIL_FRAN, textSomBilaga } from "../lib/textfil.js";
@@ -625,7 +625,7 @@ const TEXTER = /** @type {any} */ ({
 });
 
 /**
- * Tiden på en rad: klockslag i dag, annars tidsstämpeln (0.194.0, `formatDateTime`). Förut bara datum för en äldre dag.
+ * Tiden vid det senaste svaret i en tråd: klockslag i dag, annars tidsstämpeln (0.194.0, `formatDateTime`). Förut bara datum för en äldre dag.
  * @param {number} tid @param {number} nu @param {string} locale
  */
 function radtid(tid, nu, locale) {
@@ -1505,10 +1505,10 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                               {namnFor(post.agent)}
                               {agentensRad(post.agent) ? <span className="font-normal text-ink-muted">, {agentensRad(post.agent)}</span> : null}
                             </span>
-                            {post.senaste ? <span data-tid="" className="shrink-0 text-liten tabular-nums text-ink-muted">{radtid(post.senaste.tid, nu, locale)}</span> : null}
+                            {post.senaste ? <span data-tid="" title={formatDateTime(post.senaste.tid, { locale })} className="shrink-0 text-liten tabular-nums text-ink-muted">{formatDag(post.senaste.tid, { nu, sprak })}</span> : null}
                           </span>
                           <span data-agentrad-antal="" className="mt-0.5 block truncate text-meta text-ink-muted">
-                            {post.rader.length === 0 ? t.ingaSamtalAgent : `${post.rader.length === 1 ? t.antalSamtalEtt : t.antalSamtal.replace("{n}", String(post.rader.length))}${post.senaste ? `, ${t.senast} ${radtid(post.senaste.tid, nu, locale)}` : ""}`}
+                            {post.rader.length === 0 ? t.ingaSamtalAgent : `${post.rader.length === 1 ? t.antalSamtalEtt : t.antalSamtal.replace("{n}", String(post.rader.length))}${post.senaste ? `, ${t.senast} ${formatDag(post.senaste.tid, { nu, sprak })}` : ""}`}
                           </span>
                         </span>
                       </button>
@@ -1541,7 +1541,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 items-center gap-2">
                           <span className={cx("min-w-0 flex-1 truncate text-etikett font-medium", r.olasta > 0 ? "text-ink" : "text-ink-secondary")}>{rubrikFor(r)}</span>
-                          {s ? <span data-tid="" className="shrink-0 text-liten tabular-nums text-ink-muted">{radtid(s.tid, nu, locale)}</span> : null}
+                          {s ? <span data-tid="" title={formatDateTime(s.tid, { locale })} className="shrink-0 text-liten tabular-nums text-ink-muted">{formatDag(s.tid, { nu, sprak })}</span> : null}
                         </span>
                         <span className="mt-0.5 flex items-center gap-1">
                           <span data-slag="" className={cx("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-liten", arDelatSamtal(r.samtal.slag) ? "bg-hover text-ink-secondary" : "bg-accent-faint text-accent")}>
@@ -1641,6 +1641,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             uid={uid}
             groupId={groupId}
             agent={listadAgent}
+            sprak={sprak}
             agentnamn={namnFor(listadAgent)}
             underrad={agentensRad(listadAgent)}
             marke={<OpsIdentity name={namn.get(listadAgent)?.namn || t.agent} seed={listadAgent} imageUrl={namn.get(listadAgent)?.bild || undefined} size="md" agent utseende={namn.get(listadAgent)?.utseende} pausad={namn.get(listadAgent)?.pausad === true} />}
@@ -1986,9 +1987,9 @@ function agentensSenasteLasta(rader, uid) {
  *
  * `underrad` (ADR 0002 skiva 4) är raden under namnet: "gruppens agent", eller "agent för <ägaren>" för en inbjuden agent. Tom: ingen rad.
  *
- * @param {{ kalla: any, uid: string, groupId: string, agent: string, agentnamn: string, underrad?: string, marke: import("react").ReactNode, rader: ReadonlyArray<any>, texter: Required<Meddelandetexter>, locale: string, onValj: (sid: string) => void, onNytt: () => void, onAndrat?: () => void, detalj?: { onTillbaka: () => void, etikett: string } }} props `detalj` (cllp/lifehub.app#1473): på telefon, skalets smala rad bär tillbaka och agentens namn, och samtalets egen rubrikrad ritas inte.
+ * @param {{ kalla: any, uid: string, groupId: string, agent: string, agentnamn: string, underrad?: string, marke: import("react").ReactNode, rader: ReadonlyArray<any>, texter: Required<Meddelandetexter>, locale: string, sprak: string, onValj: (sid: string) => void, onNytt: () => void, onAndrat?: () => void, detalj?: { onTillbaka: () => void, etikett: string } }} props `detalj` (cllp/lifehub.app#1473): på telefon, skalets smala rad bär tillbaka och agentens namn, och samtalets egen rubrikrad ritas inte.
  */
-function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke, rader, texter: t, locale, onValj, onNytt, onAndrat, detalj }) {
+function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke, rader, texter: t, locale, sprak, onValj, onNytt, onAndrat, detalj }) {
   const iDetalj = useOpsDetaljlage(detalj ? { titel: agentnamn || t.agent, undertitel: underrad ?? t.gruppensAgent, onTillbaka: detalj.onTillbaka, tillbakaEtikett: detalj.etikett } : null);
   const [arkiv, setArkiv] = useState(/** @type {{ oppen: boolean, rader: any[] | null, fel: string | null }} */ ({ oppen: false, rader: null, fel: null }));
   const nu = Date.now();
@@ -2031,7 +2032,7 @@ function AgentensSamtal({ kalla, uid, groupId, agent, agentnamn, underrad, marke
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-2">
               <span className={cx("min-w-0 flex-1 truncate text-etikett font-medium", r.olasta > 0 ? "text-ink" : "text-ink-secondary")}>{rubrik}</span>
-              {s ? <span data-tid="" className="shrink-0 text-liten tabular-nums text-ink-muted">{radtid(s.tid, nu, locale)}</span> : null}
+              {s ? <span data-tid="" title={formatDateTime(s.tid, { locale })} className="shrink-0 text-liten tabular-nums text-ink-muted">{formatDag(s.tid, { nu, sprak })}</span> : null}
             </span>
             {s ? (
               <span className={cx("mt-0.5 block truncate text-meta", r.olasta > 0 ? "text-ink-secondary" : "text-ink-muted")}>
@@ -4048,7 +4049,7 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
 /**
  * Märkets rad om det senaste svaret, eller `null` när det inte finns något att visa: källan saknar `senasteSvar`, tråden har inget
  * svar, eller svaret har ingen synlig text (0.203.0). Avsändaren som i bubblorna (`avNamnFor`, "Du" för det egna, märket via en
- * nyckel), utdraget som i citaten (`synligText`, 60 tecken), och tiden som i inkorgen (`radtid`: klockslaget i dag, annars datum och tid).
+ * nyckel), utdraget som i citaten (`synligText`, 60 tecken), och tiden (`radtid`: klockslaget i dag, annars datum och tid).
  *
  * @param {(import("../lib/samtal.js").Meddelande & { id: string }) | null | undefined} m
  * @param {{ namnFor: (uid: string) => string, uid: string, du: string, sprak: string, locale: string }} k

@@ -314,6 +314,28 @@ export function formatNar(value, choice = {}) {
   return `${ORD_NAR.igar[sprak]} ${klocka}`;
 }
 
+/**
+ * Dagen i ord, utan klockslag: "i dag", "i går", annars "20 dec", och med året när det är ett annat: "20 dec 2025" (cllp/lifehub.app#1866).
+ *
+ * ⛔ RADEN BÄR DAGEN OCH INTE KLOCKSLAGET: den exakta tiden hör till radens `title` (`formatDateTime`). Kalenderdagar på enhetens klocka, som `formatNar`.
+ *
+ * @param {Date | number | string | { toMillis: () => number } | null | undefined} value
+ * @param {{ sprak?: string, nu?: Date | number | string }} [choice]
+ * @returns {string}
+ */
+export function formatDag(value, choice = {}) {
+  const d = toDate(value);
+  if (!d) return MISSING;
+  const sprak = choice.sprak === "en" ? "en" : "sv";
+  const nu = toDate(choice.nu ?? Date.now()) ?? new Date();
+  const dagar = Math.round((midnight(d) - midnight(nu)) / 86400000);
+  if (dagar === 0) return ORD_NAR.idag[sprak];
+  if (dagar === -1) return ORD_NAR.igar[sprak];
+  const delar = new Intl.DateTimeFormat(lokalAv(sprak), { day: "numeric", month: "short", year: "numeric" }).formatToParts(d);
+  const del = (/** @type {string} */ typ) => (delar.find((p) => p.type === typ)?.value ?? "").replace(/\.$/, "");
+  return `${del("day")} ${del("month")}${d.getFullYear() === nu.getFullYear() ? "" : ` ${del("year")}`}`;
+}
+
 const ORD_HANDELSENAR = {
   idag: { sv: "Idag", en: "Today" },
   till: { sv: "till", en: "to" },
