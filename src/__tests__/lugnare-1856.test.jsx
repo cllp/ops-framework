@@ -112,7 +112,8 @@ describe("menyn", () => {
 });
 
 describe("OpsGruppHubb", () => {
-  const MODULER = [modul("ekonomi", "Ekonomi"), modul("bibliotek", "Bibliotek")];
+  const MODULER = [modul("ekonomi", "Ekonomi"), modul("bibliotek", "Bibliotek"), modul("bokning", "Bokning"), modul("kartor", "Kartor"), modul("projekt", "Projekt")];
+  const FYRA = ["ekonomi", "bokning", "kartor", "projekt"];
   const rita = (/** @type {any} */ extra = {}, moduler = ["ekonomi"]) =>
     render(<OpsGruppHubb grupp={{ id: "g1", namn: "Familjen", moduler }} moduler={MODULER} rutmeny={{}} installera={{ onInstallera: () => {} }} {...extra} />);
   const tips = () => document.querySelector("[data-grupphubb-langtryck]");
@@ -139,7 +140,7 @@ describe("OpsGruppHubb", () => {
   });
 
   it("⛔ valbaraHopfallda lägger listan bakom en rad, som fäller ut den", () => {
-    rita({ valbaraHopfallda: true });
+    rita({ valbaraHopfallda: true }, FYRA);
     const rad = /** @type {HTMLDetailsElement} */ (document.querySelector('details[data-ops-disclosure="rad"]'));
     expect(rad.open).toBe(false);
     expect(within(rad).getByRole("heading", { name: "Verktyg som kan läggas till" })).toBeTruthy();
@@ -151,8 +152,8 @@ describe("OpsGruppHubb", () => {
     expect(screen.getAllByText("Verktyg som kan läggas till")).toHaveLength(1);
   });
 
-  it("⛔ en grupp utan verktyg får listan utfälld: där är den sidans enda sak att göra", () => {
-    rita({ valbaraHopfallda: true }, []);
+  it.each([[[]], [["ekonomi"]], [["ekonomi", "bokning", "kartor"]]])("⛔ en grupp med högst tre verktyg får listan utfälld (%j): den som är ny hittar inte bakom raden", (moduler) => {
+    rita({ valbaraHopfallda: true }, moduler);
     expect(/** @type {HTMLDetailsElement} */ (document.querySelector("details")).open).toBe(true);
     expect(screen.getByRole("button", { name: "Lägg till Bibliotek" })).toBeTruthy();
   });

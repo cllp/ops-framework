@@ -282,6 +282,8 @@ const KORTNAMN = "line-clamp-2 text-etikett font-medium";
 const KORTRAD = "line-clamp-2 break-words text-meta text-ink-secondary";
 /** (i) i det installerade kortets övre högra hörn. Träffytan är 44 px. */
 const INFO_HORN = "absolute top-0.5 right-0.5 flex size-11 items-center justify-center rounded-full";
+/** Så få verktyg har en grupp som är ny. Då är det som kan läggas till utfällt (`valbaraHopfallda`, lifehub.app#1856). */
+const FA_VERKTYG = 3;
 
 /**
  * De installerade verktygen som rutor: en länk per verktyg, till verktygets startsida (0.239.0), och en (i) som fäller ut en panel
@@ -682,7 +684,7 @@ function ValbarPost({ modul: m, sprak, t, installera, onNavigate, visaAgarRad, a
  * @param {boolean} [props.utanInfo] (lifehub.app#1856) Sant: verktygen som gruppen har får ingen (i). Läget (`info`) står kvar på kortet. De som kan läggas
  *   till har alltid sin (i): där väljer man. Förval false.
  * @param {boolean} [props.valbaraHopfallda] (lifehub.app#1856) Sant: verktygen som kan läggas till ligger bakom en rad med deras rubrik (`OpsDisclosure`),
- *   hopfälld från början. En grupp utan verktyg får den utfälld: där är listan det enda sidan har att visa. Förval false, alltid öppen.
+ *   hopfälld från början. En grupp med högst tre verktyg (`FA_VERKTYG`) får den utfälld: den som är ny hittar annars inte det som går att lägga till. Förval false, alltid öppen.
  */
 export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, sprak: sprakProp, info, badge, badgeText, ram = true, installera, atgard, ikoner, genvagar, anpassa, rutmeny, utanLangtryckstips = false, utanInfo = false, valbaraHopfallda = false }) {
   validatePersonligaVerktyg(anpassa?.val);
@@ -715,7 +717,7 @@ export function OpsGruppHubb({ grupp, moduler, activeHref = "", onNavigate, spra
   // ⛔ 0.239.0: rutorna som kan läggas till står UNDER tomläget, inte i det. Tomlägets yta centrerar sitt innehåll och krymper det till
   // sin bredd, och ett rutnät med tre kolumner i en krympt ruta blev en kolumn av avkortade namn. Samma sektion som i en grupp med verktyg.
   const valbarSektion = tillaggningsbara.length > 0 ? (
-    <ValbaraRutor moduler={tillaggningsbara} sprak={sprak} t={t} installera={installera} onNavigate={onNavigate} visaAgarRad={harInnehall} oppen={oppen} setOppen={setOppen} ikoner={ikoner} hopfalld={valbaraHopfallda} oppenFranStart={!harInnehall} key={grupp.id} />
+    <ValbaraRutor moduler={tillaggningsbara} sprak={sprak} t={t} installera={installera} onNavigate={onNavigate} visaAgarRad={harInnehall} oppen={oppen} setOppen={setOppen} ikoner={ikoner} hopfalld={valbaraHopfallda} oppenFranStart={poster.length <= FA_VERKTYG} key={grupp.id} />
   ) : null;
   /** @param {{ id: string, href: string }} post */
   const rutansPoster = (post) => {

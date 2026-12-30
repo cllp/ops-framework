@@ -328,6 +328,8 @@ describe("tipsraden", () => {
     const klasser = tips.className.split(/\s+/);
     expect(klasser).toEqual(expect.arrayContaining(["bg-accent", "text-accent-contrast", "ring-2", "ring-surface", "shadow-lg"]));
     expect(klasser).not.toContain("bg-elevated");
+    // ⛔ Ovanför plusset när det syns (lifehub.app#1856): tipset låg på knappen det handlade om.
+    expect(klasser.find((k) => k.startsWith("bottom-["))).toContain("var(--flytande-skapa-h,0px)");
     const kryss = /** @type {HTMLElement} */ (tips.querySelector("button"));
     expect(kryss.className.split(/\s+/)).toContain("text-accent-contrast");
   });
