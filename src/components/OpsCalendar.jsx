@@ -72,6 +72,8 @@ const ORD_ARSVY_LAT = {
   lasfel: { sv: "Året gick inte att läsa in. Ladda om sidan.", en: "The year could not be loaded. Reload the page." },
 };
 import { useHelskarm } from "./useHelskarm.js";
+import { useVeckonummer } from "./OpsVeckonummerVal.jsx";
+export { VECKONUMMER_NYCKEL } from "./OpsVeckonummerVal.jsx";
 import { OpsListrad, OpsListradLista, listradnamn } from "./OpsListrad.jsx";
 import { OpsKalenderLista } from "./OpsKalenderLista.jsx";
 import { OpsExternPanel } from "./OpsExternPanel.jsx";
@@ -1138,12 +1140,14 @@ function Apprad({ appar, dolda, onVaxla, onVisaAlla, locale }) {
  * @param {string} props.status
  * @param {(s: string) => void} props.onStatus
  * @param {boolean} props.sokOppen
- * @param {() => void} props.onSok
+ * @param {(() => void) | undefined} props.onSok Utan den ingen sökknapp (`utanVerktyg`).
+ * @param {boolean} props.kompakt På telefon ligger allt utom väljaren och `verktygsradSlut` i väljarens lista (`kompaktRad`).
+ * @param {import("react").Ref<HTMLButtonElement>} props.valjarKnapp Kalenderväljarens knapp, dit fokus går när en dold knapp inte kan ta det.
  * @param {import("react").ReactNode} [props.verktygsradSlut] Appens sista kontroll i verktygsraden.
  * @param {(() => void) | undefined} props.onSkapa
  * @param {{ pa: boolean, onByt: (pa: boolean) => void } | undefined} props.tillganglighet
  */
-function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalendersektioner, onHanteraKalendrar, onVisaAret, arKnapp, veckonummer, onVeckonummer, typer, statusWords, typ, onTyp, status, onStatus, sokOppen, onSok, onSkapa, tillganglighet }) {
+function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalendersektioner, onHanteraKalendrar, onVisaAret, arKnapp, veckonummer, onVeckonummer, typer, statusWords, typ, onTyp, status, onStatus, sokOppen, onSok, onSkapa, tillganglighet, kompakt, valjarKnapp }) {
   // ⛔ 0.304.0 (cllp/lifehub.app#1111): RADEN PÅ PERSONENS SPRÅK. Här stod "Alla kalendrar", "Inga kalendrar", "N kalendrar" och
   // "Kalenderverktyg" på svenska fast `sprak` skickades in, och listan under knappen var redan på engelska. Kalenderns `locale` går
   // först (`sprak` "en"), annars språket ur `OpsSprakProvider`, som listan Kalendrar.
@@ -1160,13 +1164,54 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
   // ⛔ RULLGARDINERNA RÄKNAR BOTTENRADEN SOM EN KANT (0.329.0, cllp/lifehub.app#1366, punkt 2). Se `useMenyKant`.
   const kalenderKant = useMenyKant();
   const filterKant = useMenyKant();
+  // ⛔ DOLD MED CSS OCH INTE BORT UR TRÄDET, som resten av raden: brytpunkten är densamma (768 px), och raden är från den som förut.
+  // ⛔ RADEN ÖPPNAR NÅGOT ANNAT, OCH FOKUS HÖR HEMMA DÄR: listan lägger annars tillbaka det på väljaren, och sökfältet förlorade tangentbordet i samma stund som det öppnades.
+  const vidare = useRef(false);
+  /** @param {() => void} gor */
+  const ga = (gor) => {
+    vidare.current = true;
+    kalenderKant.onOpenChange(false);
+    gor();
+  };
+  const iListan = kompakt ? "max-md:hidden" : "";
+  const typOchStatus = (
+    <>
+      {typer.length > 0 ? (
+        <div className="flex flex-col">
+          <p className={radRubrikKlass}>{o.typ}</p>
+          <ValRad chosen={typ === "alla"} onClick={() => onTyp("alla")}>
+            {o.allaTyper}
+          </ValRad>
+          {typer.map((t) => (
+            <ValRad key={t.id} chosen={typ === t.id} onClick={() => onTyp(t.id)}>
+              {t.namn}
+            </ValRad>
+          ))}
+        </div>
+      ) : null}
+      {statusar.length > 0 ? (
+        <div className={cx("flex flex-col", typer.length > 0 && "mt-2 pt-2")}>
+          <p className={radRubrikKlass}>{o.status}</p>
+          <ValRad chosen={status === "alla"} onClick={() => onStatus("alla")}>
+            {o.allaStatusar}
+          </ValRad>
+          {statusar.map(([k, ord]) => (
+            <ValRad key={k} chosen={status === k} onClick={() => onStatus(k)}>
+              {ord}
+            </ValRad>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
 
   return (
     <div role="toolbar" aria-label={o.verktyg} data-kalender-verktyg="" className="flex shrink-0 items-center gap-1.5 pb-2 max-md:gap-0 md:justify-end">
       {kalendrar ? (
         <Popover.Root open={kalenderKant.oppen} onOpenChange={kalenderKant.onOpenChange}>
           <Popover.Trigger
-            aria-label={`${o.kalendrar}: ${etikett}`}
+            ref={valjarKnapp}
+            aria-label={`${o.kalendrar}: ${etikett}${kompakt && filtrerat ? `, ${o.filtrerat}` : ""}`}
             data-kalenderval=""
             className={cx(
               // ⛔ Under 768 px SS-appens piller till höger (rundat helt, text och ikon), från 768 SS webb.
@@ -1180,11 +1225,13 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
               <KalenderIkon size={16} />
             </span>
             {/* CP #1313: på telefon fick etiketten 31 av 90 px. Visa ikonen och behåll hela namnet i aria-label. */}
-            <span className="max-md:sr-only md:max-w-40 md:truncate">{etikett}</span>
+            {/* (#1856) Med `kompakt` är raden tom på annat, och ordet står. Ett filter i listan syns på knappen, annars ser en filtrerad kalender ut som en utan poster. */}
+            <span className={kompakt ? "max-w-40 truncate" : "max-md:sr-only md:max-w-40 md:truncate"}>{etikett}</span>
+            {kompakt && filtrerat ? <span data-kalenderval-filtrerat="" className="text-accent md:hidden">{o.filtrerat}</span> : null}
             <ChevronNedIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
-            <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} {...kalenderKant.innehall} className={cx("z-(--z-dropdown) w-80 max-w-[calc(100vw-1rem)] overflow-y-auto px-1 pt-2 pb-1", MENY_HOJD_KLASS, radBehallare())}>
+            <Popover.Content align="end" sideOffset={6} aria-label={o.kalendrar} {...kalenderKant.innehall} onCloseAutoFocus={(e) => { if (vidare.current) e.preventDefault(); vidare.current = false; }} className={cx("z-(--z-dropdown) w-80 max-w-[calc(100vw-1rem)] overflow-y-auto px-1 pt-2 pb-1", MENY_HOJD_KLASS, radBehallare())}>
               {/* ⛔ LISTAN ÄR EN KOMPONENT (0.134.0, cllp/lifehub.app#402): en rad per kalender med en ruta, sektioner som appen namnger, och visningen i radens meny (0.325.0, #1342).
                   Till 0.133.0 stod här "visa bara"-rader, och 0.84.0:s regel om att en rubrik bara ritas med något under bor nu i `OpsKalenderLista`.
                   ⛔ GRUPPEN ÄR KALENDERN (0.120.0, cllp/lifehub.app#367): händelser utan kalenderId hör till gruppen och ingen rad styr dem (`filtreraPoster`). */}
@@ -1208,6 +1255,27 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
                   ) : null
                 }
               />
+              {kompakt ? (
+                <div data-kalenderval-verktyg="" className="mt-2 flex flex-col pt-2 md:hidden">
+                  {onSok ? (
+                    <ValRad chosen={sokOppen} onClick={() => ga(onSok)} ikon={<span className="flex text-ink-muted"><SokIkon size={16} /></span>}>
+                      {o.sok}
+                    </ValRad>
+                  ) : null}
+                  {tillganglighet ? (
+                    <ValRad chosen={tillganglighet.pa} onClick={() => tillganglighet.onByt(!tillganglighet.pa)} ikon={<span className="flex text-ink-muted"><TillganglighetIkon size={16} /></span>}>
+                      {o.tillganglighet}
+                    </ValRad>
+                  ) : null}
+                  {onVisaAret ? (
+                    <button type="button" onClick={() => ga(onVisaAret)} className={radKlass({ py: 1.5 })}>
+                      <span aria-hidden="true" className="flex shrink-0 text-ink-muted"><ArsvyIkon size={16} /></span>
+                      {o.visaAret}
+                    </button>
+                  ) : null}
+                  {harFilter ? <div className="mt-2 flex flex-col pt-2">{typOchStatus}</div> : null}
+                </div>
+              ) : null}
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
@@ -1223,63 +1291,40 @@ function Verktygsrad({ verktygsradSlut, kalendrar, syn, sprak: sprakProp, kalend
           aria-pressed={tillganglighet.pa}
           aria-label={o.tillganglighet}
           onClick={() => tillganglighet.onByt(!tillganglighet.pa)}
-          className={cx(VERKTYG, "max-md:order-first", tillganglighet.pa ? "bg-danger/20 text-danger md:border-danger md:bg-danger/14" : "text-ink-muted hover:text-ink-secondary md:border-line md:bg-surface")}
+          className={cx(VERKTYG, "max-md:order-first", iListan, tillganglighet.pa ? "bg-danger/20 text-danger md:border-danger md:bg-danger/14" : "text-ink-muted hover:text-ink-secondary md:border-line md:bg-surface")}
         >
           <TillganglighetIkon size={14} />
         </button>
       ) : null}
 
       {onVisaAret ? (
-        <button ref={arKnapp} type="button" aria-label={o.visaAret} title={o.visaAret} data-kalender-arsvy="" onClick={onVisaAret} className={verktygsklass(false)}>
+        <button ref={arKnapp} type="button" aria-label={o.visaAret} title={o.visaAret} data-kalender-arsvy="" onClick={onVisaAret} className={cx(verktygsklass(false), iListan)}>
           <ArsvyIkon size={14} />
         </button>
       ) : null}
 
-      <button type="button" aria-pressed={veckonummer} aria-label={o.veckonummer} onClick={onVeckonummer} className={verktygsklass(veckonummer)}>
+      <button type="button" aria-pressed={veckonummer} aria-label={o.veckonummer} onClick={onVeckonummer} className={cx(verktygsklass(veckonummer), iListan)}>
         <VeckonummerIkon size={14} />
       </button>
 
       {harFilter ? (
         <Popover.Root open={filterKant.oppen} onOpenChange={filterKant.onOpenChange}>
-          <Popover.Trigger aria-label={filtrerat ? `${o.typOchStatus}, ${o.filtrerat}` : o.typOchStatus} aria-pressed={filtrerat} className={verktygsklass(filtrerat)}>
+          <Popover.Trigger aria-label={filtrerat ? `${o.typOchStatus}, ${o.filtrerat}` : o.typOchStatus} aria-pressed={filtrerat} className={cx(verktygsklass(filtrerat), iListan)}>
             <ReglageIkon size={14} />
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content align="end" sideOffset={6} aria-label={o.typOchStatus} {...filterKant.innehall} className={cx("z-(--z-dropdown) w-56 max-w-[calc(100vw-1rem)] overflow-y-auto p-1", MENY_HOJD_KLASS, radBehallare())}>
-              {typer.length > 0 ? (
-                <div className="flex flex-col">
-                  <p className={radRubrikKlass}>{o.typ}</p>
-                  <ValRad chosen={typ === "alla"} onClick={() => onTyp("alla")}>
-                    {o.allaTyper}
-                  </ValRad>
-                  {typer.map((t) => (
-                    <ValRad key={t.id} chosen={typ === t.id} onClick={() => onTyp(t.id)}>
-                      {t.namn}
-                    </ValRad>
-                  ))}
-                </div>
-              ) : null}
-              {statusar.length > 0 ? (
-                <div className={cx("flex flex-col", typer.length > 0 && "mt-2 pt-2")}>
-                  <p className={radRubrikKlass}>{o.status}</p>
-                  <ValRad chosen={status === "alla"} onClick={() => onStatus("alla")}>
-                    {o.allaStatusar}
-                  </ValRad>
-                  {statusar.map(([k, ord]) => (
-                    <ValRad key={k} chosen={status === k} onClick={() => onStatus(k)}>
-                      {ord}
-                    </ValRad>
-                  ))}
-                </div>
-              ) : null}
+              {typOchStatus}
             </Popover.Content>
           </Popover.Portal>
         </Popover.Root>
       ) : null}
 
-      <button type="button" aria-expanded={sokOppen} aria-label={o.sok} onClick={onSok} className={cx(verktygsklass(sokOppen), "max-md:order-first")}>
-        <SokIkon size={14} />
-      </button>
+      {onSok ? (
+        <button type="button" aria-expanded={sokOppen} aria-label={o.sok} onClick={onSok} className={cx(verktygsklass(sokOppen), "max-md:order-first", iListan)}>
+          <SokIkon size={14} />
+        </button>
+      ) : null}
 
       {onSkapa ? (
         // ⛔ Inget "+" i raden under 768 px, som SS-appen: där finns skalets plus i bottenraden och dagpanelens Skapa.
@@ -1465,9 +1510,6 @@ const ORD_DAGLAGE = {
   dagar: { sv: "{n} dagar", en: "{n} days" },
 };
 
-/** Nyckeln veckonumrens val sparas under, per enhet. */
-export const VECKONUMMER_NYCKEL = "ops-kalender-veckonummer";
-
 /**
  * @param {object} props
  * @param {import("../lib/calendar.js").CalendarEntry[]} props.entries Daterade poster. Odaterat hör inte hemma här.
@@ -1513,6 +1555,9 @@ export const VECKONUMMER_NYCKEL = "ops-kalender-veckonummer";
  * @param {(() => void)} [props.onHamtaIgen] Dra nedåt från början på telefon för att hämta färska poster.
  * @param {boolean} [props.hamtar] Hämtning pågår, ingen ny dragning startas.
  * @param {import("react").ReactNode} [props.verktygsradSlut] Appens sista kontroll i kalenderns verktygsrad.
+ * @param {boolean} [props.kompaktRad] (cllp/lifehub.app#1856) Raden på telefon är bara kalenderväljaren, med sitt ord, och `verktygsradSlut`. Sök, tillgänglighet, året, typ och status ligger i väljarens lista, i den ordningen, och
+ *   veckonummer i appens inställningar (`OpsVeckonummerVal`, som appen då måste visa). Från 768 px är raden som förut. Kräver `kalendrar`: utan väljaren finns ingen lista att lägga dem i, och raden är som förut.
+ * @param {ReadonlyArray<"sok" | "skapa">} [props.utanVerktyg] (cllp/lifehub.app#1856) Verktyg appen redan har bredvid: raden ritar varken kalenderns sök eller plusset i raden, på någon bredd. Dagpanelens Skapa står kvar.
  * @param {(datum: string[]) => void} [props.onSkapa] "+" i verktygsraden och skapa-rutan i dagpanelen. Får de valda
  *   dagarna, eller idag när ingen är vald.
  * @param {() => void} [props.onHanteraKalendrar] Raden "Hantera kalendrar" längst ned i kalenderväljaren (0.37.0, #179 F2):
@@ -1572,6 +1617,8 @@ export function OpsCalendar({
   onSkapa,
   onHanteraKalendrar,
   verktygsradSlut,
+  kompaktRad = false,
+  utanVerktyg = [],
   onHamtaIgen,
   hamtar = false,
   dagdekor,
@@ -1768,26 +1815,7 @@ export function OpsCalendar({
     [doldaSet, doldaAppar, sparaDolda, typ],
   );
 
-  const [veckonummer, setVeckonummer] = useState(() => {
-    try {
-      return lagringen ? lagringen.getItem(VECKONUMMER_NYCKEL) === "1" : false;
-    } catch (fel) {
-      // ⛔ INTE TYST (punkt 5): privat läge kastar, och valet fungerar då bara i den här visningen. Det loggas.
-      rapporteraFel(fel, { yta: "OpsCalendar", steg: "läsa veckonummer" });
-      return false;
-    }
-  });
-  const vaxlaVeckonummer = useCallback(() => {
-    setVeckonummer((f) => {
-      const n = !f;
-      try {
-        lagringen?.setItem(VECKONUMMER_NYCKEL, n ? "1" : "0");
-      } catch (fel) {
-        rapporteraFel(fel, { yta: "OpsCalendar", steg: "spara veckonummer" });
-      }
-      return n;
-    });
-  }, [lagringen]);
+  const [veckonummer, vaxlaVeckonummer] = useVeckonummer(lagringen);
 
   /*
    * ⛔ FILTRET AVGÖR VAD SOM RITAS, INTE VAD SOM FINNS. `synliga` är det rutnätet, banden och dagpanelen ritar, och
@@ -1926,6 +1954,7 @@ export function OpsCalendar({
     }));
   const [arVisat, setArVisat] = useState(() => (today ?? new Date()).getFullYear());
   const arKnapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const valjarKnapp = useRef(/** @type {HTMLButtonElement | null} */ (null));
   // ⛔ FOKUS TILLBAKA PÅ KNAPPEN NÄR ÅRET STÄNGS, hur det än stängs (krysset, Escape, webbläsarens egen helskärm, ett tryck på en dag). Annars hamnar det på
   // `body`, eftersom innehållet som hade fokus försvinner (granskningen av 0.237.0).
   const varOppet = useRef(false);
@@ -1934,6 +1963,8 @@ export function OpsCalendar({
     else if (varOppet.current) {
       varOppet.current = false;
       arKnapp.current?.focus({ preventScroll: true });
+      // Med `kompaktRad` är knappen dold på telefon, och en dold knapp tar inget fokus: raden "Visa året" låg i kalenderväljaren.
+      if (document.activeElement !== arKnapp.current) valjarKnapp.current?.focus({ preventScroll: true });
     }
   }, [arLage]);
   const huvudRef = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -2434,11 +2465,17 @@ export function OpsCalendar({
           status={status}
           onStatus={setStatus}
           sokOppen={sokOppen}
-          onSok={() => {
-            setSokOppen((f) => !f);
-            setFraga("");
-          }}
-          onSkapa={skapa}
+          kompakt={kompaktRad && Boolean(kalendrar)}
+          valjarKnapp={valjarKnapp}
+          onSok={
+            utanVerktyg.includes("sok")
+              ? undefined
+              : () => {
+                  setSokOppen((f) => !f);
+                  setFraga("");
+                }
+          }
+          onSkapa={utanVerktyg.includes("skapa") ? undefined : skapa}
           tillganglighet={tillganglighet}
         />
         {appar.length >= 2 ? <Apprad appar={appar} dolda={doldaSet} onVaxla={vaxlaApp} onVisaAlla={() => sparaDolda([])} locale={locale} /> : null}

@@ -172,6 +172,7 @@ export { OpsCountBadge, OpsFelBadge } from "./components/counter.jsx";
 export { OpsSprakProvider, useOpsSprak } from "./components/OpsSprak.jsx";
 export { ordet, FASTA_ORD } from "./lib/ord.js";
 export { OpsCalendar } from "./components/OpsCalendar.jsx";
+export { OpsVeckonummerVal } from "./components/OpsVeckonummerVal.jsx";
 export { OpsStatusDot } from "./components/OpsStatusDot.jsx";
 export { OpsMarkdown } from "./components/OpsMarkdown.jsx";
 export { OpsPrompt } from "./components/OpsPrompt.jsx";
