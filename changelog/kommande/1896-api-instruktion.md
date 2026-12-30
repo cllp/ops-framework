@@ -1,1 +1,0 @@
-- `OpsApiInstruktion` och `apiInstruktion`: adressen för anropen och en färdig text till en AI, intill Kopiera nyckeln. Texten säger adressen, var beskrivningen finns, rubrikerna, att nyckeln ligger i `LIFEHUB_API_KEY` och de första anropen. Nyckeln står aldrig i den. En rad per hubb när samma nyckel gäller i flera (cllp/lifehub.app#1896).

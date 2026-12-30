@@ -9,6 +9,15 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.366.0
+
+- `OpsHandelsePanel`: `meny` lägger appens rader i en meny med tre punkter, och panelens egna Flytta till kalender, Kopiera till och Dela i samma meny. Delade länkar och "Redan kopierad till" ritas då bara när det finns något där. `svarForst` ställer svaren direkt efter när och var. Förval: som förut (cllp/lifehub.app#1866).
+- `OpsMeddelanden`: raden i inkorgen säger dagen i ord ("i dag", "i går", "20 dec", med året när det är ett annat), och den exakta tiden står i radens `title`. Nytt i `format.js`: `formatDag` (cllp/lifehub.app#1866).
+- `OpsBibliotek`: ett bibliotek utan något alls visar bara den tomma rutan, med Ny som knapp och Ladda upp först i menyn. Sök, Taggar och flikarna kommer med den första posten, och står kvar vid en sökning eller ett filter utan träffar. `nyRader` är appens egna rader sist i menyn Ny (cllp/lifehub.app#1866).
+- `OpsCalendar`: med `kompaktRad` är verktygsraden på telefon bara kalenderväljaren, med ordet "Alla kalendrar", och appens egen kontroll. Sök, tillgänglighet, året, typ och status ligger i väljarens lista. `utanVerktyg` tar bort sök eller plusset ur raden. `OpsVeckonummerVal` är valet Veckonummer för sidan bakom kugghjulet. Förval: som förut, och från 768 px är raden densamma (cllp/lifehub.app#1856).
+
+- `OpsApiInstruktion` och `apiInstruktion`: adressen för anropen och en färdig text till en AI, intill Kopiera nyckeln. Texten säger adressen, var beskrivningen finns, rubrikerna, att nyckeln ligger i `LIFEHUB_API_KEY` och de första anropen. Nyckeln står aldrig i den. En rad per hubb när samma nyckel gäller i flera (cllp/lifehub.app#1896).
+
 ## 0.365.0
 
 - En grupp med högst tre verktyg visar det som går att lägga till direkt, utan att man fäller ut en rad (`OpsGruppHubb`, `valbaraHopfallda`).
