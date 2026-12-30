@@ -1,2 +1,0 @@
-- En grupp med högst tre verktyg visar det som går att lägga till direkt, utan att man fäller ut en rad (`OpsGruppHubb`, `valbaraHopfallda`).
-- Tipset om att hålla in en ikon står ovanför plusknappen på telefon. Förut låg det på den.

@@ -9,6 +9,11 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.365.0
+
+- En grupp med högst tre verktyg visar det som går att lägga till direkt, utan att man fäller ut en rad (`OpsGruppHubb`, `valbaraHopfallda`).
+- Tipset om att hålla in en ikon står ovanför plusknappen på telefon. Förut låg det på den.
+
 ## 0.364.0
 
 - `HandelseSkapare.egnaBrytare`: formuläret för en händelse får "Kräv svar" och "Blockerar tillgänglighet" som `brytare` och placerar dem självt. Förval: efter fälten, som förut (cllp/lifehub.app#1856).
