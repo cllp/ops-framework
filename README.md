@@ -232,7 +232,7 @@ mörkt deklareras **en gång**; blocken som aktiverar den får bara peka.
 
 **Börja i [`KOMPONENTER.md`](KOMPONENTER.md):** ett behov, en del. Vakten `check:komponenter` är röd om en del som lämnas ut saknas där.
 
-**202 komponenter.** Alla har ett stängt API: ingen tar emot `className`, `style`
+**203 komponenter.** Alla har ett stängt API: ingen tar emot `className`, `style`
 eller `...rest`. Ett okänt värde kastar med läsbar text i stället för att rendera
 något godtyckligt.
 
