@@ -2,8 +2,11 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OpsAppShell } from "../components/OpsAppShell.jsx";
 import { OpsBibliotek } from "../components/OpsBibliotek.jsx";
-import { LJUDFIL_ACCEPT, ljudfilFel } from "../lib/bibliotek.js";
+import { LJUDFIL_ACCEPT, byggPost, ljudfilFel } from "../lib/bibliotek.js";
 import { validateModuler } from "../lib/modul.js";
+
+// Fliken Ljud finns så fort något finns: ett bibliotek utan något alls har inga flikar (cllp/lifehub.app#1866).
+const EN_POST = [/** @type {any} */ ({ ...byggPost({ groupId: "g", typ: "anteckning", rubrik: "Protokoll", text: "Vi beslutade.", skapadAv: { uid: "u", namn: "Kim", typ: "manniska", kalla: "bibliotek" }, skapad: 1_700_000_000_000, andrad: 1_700_000_000_000 }), id: "a" })];
 
 /**
  * Ljud: ladda upp och spela in (0.133.0, CP 2026-10-20). Två saker i samma leverans:
@@ -55,7 +58,7 @@ function skalet(moduler, { spara = vi.fn(), onTalk = vi.fn(), onLaddaUpp = vi.fn
       talk={{ onTalk, inspelare, mal: [{ id: "agent", etikett: "Agent" }, { id: "handelse", etikett: "Händelse" }] }}
       skapa={{ lage: "g", moduler: validateModuler([bibliotekModul(spara)]), aktivGrupp: { id: "g", moduler: pa } }}
     >
-      <OpsBibliotek poster={[]} jag={jag} onOppna={() => {}} onStang={() => {}} onSkapa={() => {}} onSpara={() => {}} onLaddaUpp={onLaddaUpp} hubHref="/hub" />
+      <OpsBibliotek poster={EN_POST} jag={jag} onOppna={() => {}} onStang={() => {}} onSkapa={() => {}} onSpara={() => {}} onLaddaUpp={onLaddaUpp} hubHref="/hub" />
     </OpsAppShell>
   );
   const ut = render(traed(moduler));
