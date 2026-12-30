@@ -173,6 +173,8 @@ export { OpsSprakProvider, useOpsSprak } from "./components/OpsSprak.jsx";
 export { ordet, FASTA_ORD } from "./lib/ord.js";
 export { OpsCalendar } from "./components/OpsCalendar.jsx";
 export { OpsVeckonummerVal } from "./components/OpsVeckonummerVal.jsx";
+export { OpsApiInstruktion } from "./components/OpsApiInstruktion.jsx";
+export { apiInstruktion } from "./lib/apiinstruktion.js";
 export { OpsStatusDot } from "./components/OpsStatusDot.jsx";
 export { OpsMarkdown } from "./components/OpsMarkdown.jsx";
 export { OpsPrompt } from "./components/OpsPrompt.jsx";

@@ -183,7 +183,7 @@ Det som inte står i tabellerna ovan, grupperat efter vilken helhet det hör til
 |---|---|
 | Hubben | `OpsHub`, `OpsHubModul`, `OpsHubTillbaka`, `OpsGruppHubb`, `OpsHubblista`, `useKortdragning`, `OpsProcess`, `OpsByLifeHub`, `OpsBrand`, `OpsAgenter` |
 | Grupp och medlemmar | `OpsGruppSida`, `OpsGruppFormular`, `OpsGruppanel`, `OpsGruppvaxlare`, `OpsMedlemmar`, `OpsMedlemslista`, `OpsMedlemsrad`, `OpsPersonDetalj`, `OpsAgentDetalj`, `OpsProfil`, `OpsInloggning`, `OpsUtanMedlemskap`, `OpsRollmarke` |
-| Människor och agenter | `OpsIdentity`, `OpsAgentMarke`, `OpsAgentVaken`, `OpsDoldMarke`, `OpsProvenance` |
+| Människor och agenter | `OpsIdentity`, `OpsAgentMarke`, `OpsAgentVaken`, `OpsApiInstruktion`, `OpsDoldMarke`, `OpsProvenance` |
 | Händelser och kalender | `OpsHandelsePanel`, `OpsKalendrar`, `OpsVeckonummerVal`, `KalenderDelning`, `OpsSvar`, `OpsSvarSummor`, `OpsSvarsknappar`, `OpsSvarsrad`, `OpsDeltagande`, `OpsKommentarsrad`, `OpsOmrostning`, `OpsOmrostningAnsikten`, `KalenderIkon` |
 | Chatt och notiser | `OpsChattinfo`, `OpsMeddelandeLank`, `BibliotekKommentarer`, `BibliotekKommentarerLat`, `OpsNotiser`, `OpsMinne` |
 | Tal (TALK) | `OpsTalk`, `useTalk`, `OpsInspelning`, `OpsTalkPaminnelse`, `OpsForslag` |
