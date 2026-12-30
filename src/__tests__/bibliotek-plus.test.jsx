@@ -1,3 +1,4 @@
+import { byggPost } from "../lib/bibliotek.js";
 import { useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -329,6 +330,8 @@ describe("plussets inspelare och modulens mål", () => {
     // app kan inte ens ägaren det. Rotorsaken var att listan erbjöd en åtgärd som kräver ett mål gruppen inte har. Provet gäller därför
     // vad som ERBJUDS (menyn och Ljud-fliken), inte vilken text ett fel får. Före rättelsen stod raden där och gav utvecklartexten.
 
+    // En post finns: ett bibliotek utan något alls har inga flikar (cllp/lifehub.app#1866), och det är flikarna och menyn som mäts här.
+    const EN_POST = [/** @type {any} */ ({ ...byggPost({ groupId: "g", typ: "anteckning", rubrik: "Protokoll", text: "Vi beslutade.", skapadAv: { uid: "u", namn: "Kim", typ: "manniska", kalla: "bibliotek" }, skapad: 1_700_000_000_000, andrad: 1_700_000_000_000 }), id: "a" })];
     /** @param {string[]} moduler @param {ReturnType<typeof vi.fn>} [spara] */
     function skalMed(moduler, spara = vi.fn()) {
       return render(
@@ -339,7 +342,7 @@ describe("plussets inspelare och modulens mål", () => {
           talk={{ onTalk: vi.fn(), inspelare, mal: [{ id: "handelse", etikett: "Händelse" }] }}
           skapa={{ lage: "g", moduler: validateModuler([bibliotekModul(spara)]), aktivGrupp: { id: "g", moduler } }}
         >
-          <OpsBibliotek poster={[]} jag={{ uid: "u", roll: "medlem" }} onOppna={() => {}} onStang={() => {}} onSkapa={() => {}} onSpara={() => {}} hubHref="/hub" />
+          <OpsBibliotek poster={EN_POST} jag={{ uid: "u", roll: "medlem" }} onOppna={() => {}} onStang={() => {}} onSkapa={() => {}} onSpara={() => {}} hubHref="/hub" />
         </OpsAppShell>,
       );
     }

@@ -41,11 +41,14 @@ const tomlage = () => {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("Biblioteket tomt: knappen Ladda upp (#901)", () => {
-  it("⛔ tomläget har knappen Ladda upp, den öppnar filväljaren, och valda filer laddas upp", async () => {
+// (cllp/lifehub.app#1866) Den tomma rutans knapp är Ny, och Ladda upp står först i dess meny.
+describe("Biblioteket tomt: Ladda upp (#901)", () => {
+  it("⛔ tomlägets Ny har Ladda upp först, den öppnar filväljaren, och valda filer laddas upp", async () => {
     const onLaddaUpp = vi.fn(async () => {});
     render(<Bibliotek onLaddaUpp={onLaddaUpp} />);
-    const knapp = within(tomlage()).getByRole("button", { name: "Ladda upp" });
+    fireEvent.click(within(tomlage()).getByRole("button", { name: "Ny post" }));
+    const knapp = screen.getAllByRole("menuitem")[0];
+    expect(knapp).toHaveTextContent("Ladda upp");
     const falt = /** @type {HTMLInputElement} */ (document.querySelector("input[type='file'][data-bibliotek-ladda-upp]"));
     expect(falt).not.toBeNull();
     expect(falt.multiple).toBe(true);
@@ -63,10 +66,11 @@ describe("Biblioteket tomt: knappen Ladda upp (#901)", () => {
 
   it("⛔ ingen knapp utan inloggning eller utan uppladdning kopplad: tomläget lovar inget som inte går", () => {
     const { unmount } = render(<Bibliotek jag={null} onLaddaUpp={async () => {}} />);
-    expect(within(tomlage()).queryByRole("button", { name: "Ladda upp" })).toBeNull();
+    expect(within(tomlage()).queryByRole("button")).toBeNull();
     unmount();
     render(<Bibliotek />);
-    expect(within(tomlage()).queryByRole("button", { name: "Ladda upp" })).toBeNull();
+    fireEvent.click(within(tomlage()).getByRole("button", { name: "Ny post" }));
+    expect(screen.queryByRole("menuitem", { name: "Ladda upp" })).toBeNull();
   });
 
   it("en sökning utan träffar har ingen knapp: biblioteket är inte tomt, bara sökningen", () => {
@@ -75,6 +79,6 @@ describe("Biblioteket tomt: knappen Ladda upp (#901)", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "finns inte" } });
     const tom = screen.getByText("Inga träffar.").closest("[role='status']");
     expect(tom).not.toBeNull();
-    expect(within(/** @type {HTMLElement} */ (tom)).queryByRole("button", { name: "Ladda upp" })).toBeNull();
+    expect(within(/** @type {HTMLElement} */ (tom)).queryByRole("button")).toBeNull();
   });
 });
