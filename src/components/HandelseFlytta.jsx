@@ -27,9 +27,12 @@ import { ValRad } from "./ValRad.jsx";
  * @param {(mal: import("../lib/flytta.js").Flyttmal) => void | Promise<void>} props.onFlytta
  * @param {string} props.titel Postens eller händelsens titel, för bekräftelsen.
  * @param {Record<string, string>} props.ord Etiketterna, ur `ORD_OPSHANDELSEPANEL`.
+ * @param {{ oppen: boolean, onOppen: (oppen: boolean) => void }} [props.styrd] (cllp/lifehub.app#1866) Rutan öppnas av en rad i panelens meny. Då ritas ingen knapp här.
  */
-export function HandelseFlytta({ mal, onFlytta, titel, ord }) {
-  const [oppen, setOppen] = useState(false);
+export function HandelseFlytta({ mal, onFlytta, titel, ord, styrd }) {
+  const [inreOppen, setInreOppen] = useState(false);
+  const oppen = styrd ? styrd.oppen : inreOppen;
+  const setOppen = styrd ? styrd.onOppen : setInreOppen;
   const [valt, setValt] = useState(/** @type {import("../lib/flytta.js").Flyttmal | null} */ (null));
   const [upptagen, setUpptagen] = useState(false);
   const [fel, setFel] = useState(/** @type {string | null} */ (null));
@@ -80,11 +83,13 @@ export function HandelseFlytta({ mal, onFlytta, titel, ord }) {
     : "";
 
   return (
-    <div data-handelseflytta="" className="mt-3">
-      <OpsButton size="sm" variant="secondary" onClick={() => setOppen(true)}>
-        <KalenderIkon size={16} />
-        {ord.flyttaEtikett}
-      </OpsButton>
+    <div data-handelseflytta="" className={styrd ? "contents" : "mt-3"}>
+      {styrd ? null : (
+        <OpsButton size="sm" variant="secondary" onClick={() => setOppen(true)}>
+          <KalenderIkon size={16} />
+          {ord.flyttaEtikett}
+        </OpsButton>
+      )}
       <OpsModal
         open={oppen}
         onOpenChange={(o) => {

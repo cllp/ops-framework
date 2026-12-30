@@ -601,6 +601,8 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  *   (kastar annars). Med dem får varje rad och detaljen en stjärnknapp (`aria-pressed`), och fliken "Stjärnmärkta" visas så snart minst en post på platsen är stjärnmärkt. Utan dem är allt som förut.
  * @param {(post: import("../lib/bibliotek.js").Bibliotekspost & { id: string }, pa: boolean) => Promise<void> | void} [props.onStjarna] (0.187.0) Stjärnmärk (`pa: true`) eller ta bort stjärnan (`pa: false`) på posten. Knappen väntar medan löftet pågår, och ett avvisat löfte visas som ett fel
  *   under listan (och i detaljen): stjärnan ändras inte förrän `stjarnor` ändras, så en stjärna som inte sparades ser inte sparad ut.
+ * @param {ReadonlyArray<{ id: string, etikett: string, ikon?: import("react").ReactNode, onValj: () => void }>} [props.nyRader] (cllp/lifehub.app#1866) Appens egna rader sist i menyn Ny under fliken Allt och i det tomma biblioteket,
+ *   till exempel Klistra in. Utelämnad: menyn är som förut.
  * @param {import("react").ReactNode} [props.huvudRad] (0.187.0, cllp/ops-framework#517) En rad som appen äger, ritad som en egen rad under sökfältet, "+ Ny" och Taggar i huvudet (inte i samma rad: på en telefon krymper sökrutan då till ett par bokstäver). Förut sköt appen in sin
  *   "Klistra in"-knapp i huvudet genom DOM:en och bevakade den med en MutationObserver. Utan propen finns ingen rad. Hör inte hit med `inbaddad`, som inte har något huvud.
  * @param {import("../data/postkommentarer.js").Postkommentarer | null} [props.kommentarer] (0.191.0, cllp/lifehub.app#663, CP 2026-11-05: "Vi behöver ha kommentarer på artefakter, även för gäster.") Kommentarer på en post,
@@ -649,7 +651,7 @@ const repoplatsForm = (plats) => typeof plats === "string" && (arPlatsBibliotek(
  *   står ett väntläge med text. Har bara de andra platserna träffar står "Inget på den här platsen matchar ..." i stället för det tomma läget. Ramverket känner inga platser: vilka
  *   som söks, och vägen dit, är appens. Utelämnad: som förut.
  */
-export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, trasiga: trasigaProp = [], laddar: laddarProp = false, vald = null, skapar = null, jag, onOppna, onStang, onSkapa, onSpara, onRadera, onLaddaUpp, onFyllLjud, onSpelaIn, inspelare, filUrl, hamtaAdress, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, grupper = [], onDela, platser = [], plats, onPlats, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, onGorForslag, delningar = [], delningGruppdel, gruppnamn: gruppnamnProp, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank, onLankInfo, githubLasare, repoLasare, onLaggRepoFil, hubHref, hubEtikett, onNavigate, modulId = "bibliotek", ram = null, activeHref, modul = null, inbaddad = false, tomText, utanHubb = false, adresserPaBegaran = false, gruppTaggar = [], egnaPlatser = null, stjarnor, onStjarna, huvudRad, utanNedladdning = false, kommentarer = null, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, postlank, gastAndring = null, sokAndraPlatser, handelseImport, sparaBilagor = true, visare = INGA_VISARE }) {
+export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, trasiga: trasigaProp = [], laddar: laddarProp = false, vald = null, skapar = null, jag, onOppna, onStang, onSkapa, onSpara, onRadera, onLaddaUpp, onFyllLjud, onSpelaIn, inspelare, filUrl, hamtaAdress, hamtaFil, htmlVersioner, hamtaHtmlVersion, aterstallHtml, nyHtmlVersion, oppnaHtml, oppnaPdf, sparaRitningskontroll, grupper = [], onDela, platser = [], plats, onPlats, onSkrivUt, onSkrivUtIgen, onTaBortUtskrift, onAnteckningAvUtskrift, onGorForslag, delningar = [], delningGruppdel, gruppnamn: gruppnamnProp, onDelaLank, onAndraNedladdning, onAterkalla, onMejlaLank, onLankInfo, githubLasare, repoLasare, onLaggRepoFil, hubHref, hubEtikett, onNavigate, modulId = "bibliotek", ram = null, activeHref, modul = null, inbaddad = false, tomText, utanHubb = false, adresserPaBegaran = false, gruppTaggar = [], egnaPlatser = null, stjarnor, onStjarna, nyRader, huvudRad, utanNedladdning = false, kommentarer = null, onLaggBildIAnteckning, bildIAnteckningAdress, bildIAnteckningFel, postlank, gastAndring = null, sokAndraPlatser, handelseImport, sparaBilagor = true, visare = INGA_VISARE }) {
   if (kalla !== undefined && (posterProp !== undefined || felProp !== null || laddarProp !== false || (Array.isArray(trasigaProp) && trasigaProp.length > 0))) {
     throw new Error("OpsBibliotek: kalla och poster/fel/trasiga/laddar kan inte ges tillsammans. Med kalla läser vyn själv, och två sanningar om samma lista hade låtit den ena vinna tyst.");
   }
@@ -688,6 +690,9 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
   }
   if (onStjarna !== undefined && typeof onStjarna !== "function") {
     throw new Error("OpsBibliotek: onStjarna ska vara en funktion (post, pa) => Promise<void> (0.187.0).");
+  }
+  if (nyRader !== undefined && (!Array.isArray(nyRader) || nyRader.some((r) => !r?.id || !r.etikett || typeof r.onValj !== "function"))) {
+    throw new Error("OpsBibliotek: nyRader ska vara en lista med rader { id, etikett, onValj, ikon? }, appens egna rader i menyn Ny.");
   }
   if (huvudRad !== undefined && inbaddad) {
     throw new Error("OpsBibliotek: huvudRad (0.187.0) är en rad i huvudet, och en inbäddad lista har inget huvud (ingen sök-, tagg- eller Ny-rad). Raden hade inte ritats.");
@@ -1821,6 +1826,18 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
         ...(atgard ? { atgard } : {}),
       };
 
+  // ⛔ ETT BIBLIOTEK UTAN NÅGOT ALLS HAR INGET ATT SÖKA, FILTRERA ELLER BLÄDDRA I (cllp/lifehub.app#1866): då står bara den tomma rutan, med Ny som knapp. En sökning eller ett filter utan
+  // träffar är inte tomt, och en hämtning, ett fel eller en trasig post är det inte heller. Då står huvudet kvar.
+  const heltTomt = !inbaddad && Boolean(jag) && !fel && !laddar && posterHar.length === 0 && trasiga.length === 0 && !sok && valda.length === 0;
+  const spelaInRost = () => {
+    try {
+      setRostFel("");
+      oppnaRost(oppnaInspelning, modulId);
+    } catch (e) {
+      setRostFel(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   // ⛔ DETALJEN HAR SIN EGEN TILLBAKA, TILL LISTAN. Två "Tillbaka" på samma sida, en till hubben och en till listan, hade
   // lämnat läsaren att gissa vilken som är vilken. Knappen är `TillbakaKnapp`, inte en egen spökknapp.
   // Inställningsläget vinner över detaljen: länken från arket öppnar inställningarna, inte posten.
@@ -1856,7 +1873,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
             {/* ⛔ SESSIONSTUDIOS HUVUD, SOM I APPEN (0.102.0, CP 2026-10-14 med skärmbilder från SessionStudios app: "Listningen
                 och taggar i föregående bild."): sök, "+ Ny" och Taggar på en rad, och flikarna som en rad man rullar i sidled.
                 Platsen som piller står i vyns huvud, bredvid kugghjulet. */}
-            {inbaddad ? null : <div className="flex min-w-0 items-center gap-2">
+            {inbaddad || heltTomt ? null : <div className="flex min-w-0 items-center gap-2">
               <div className="min-w-0 flex-1">
                 <OpsInput value={sok} onChange={setSok} type="search" ariaLabel={lord("sokEtikett")} placeholder={lord("sokPlats")} yta="fylld" />
               </div>
@@ -1866,14 +1883,8 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
                   onSkapa={onSkapa}
                   erbjudRost={erbjudRost}
                   onLaddaUppLjud={laddaUppLjud}
-                  onRost={() => {
-                    try {
-                      setRostFel("");
-                      oppnaRost(oppnaInspelning, modulId);
-                    } catch (e) {
-                      setRostFel(e instanceof Error ? e.message : String(e));
-                    }
-                  }}
+                  onRost={spelaInRost}
+                  rader={nyRader}
                 />
               ) : null}
               <OpsTaggFilter taggar={gruppensTaggar} valda={valda} onValda={setValdaTaggar} />
@@ -1898,7 +1909,7 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
               data-bibliotek-slapp={drarFil ? "drar" : undefined}
               className={cx("flex min-w-0 flex-col gap-3", drarFil && "rounded-md outline-2 outline-offset-4 outline-dashed outline-accent")}
             >
-            {inbaddad ? null : <Flikar flikar={synligaFlikar} antal={antal} />}
+            {inbaddad || heltTomt ? null : <Flikar flikar={synligaFlikar} antal={antal} />}
             {rostFel ? <p role="alert">{rostFel}</p> : null}
             {drarFil ? <p data-bibliotek-slapp-har="" className="m-0 text-etikett text-accent">{lord("slappHar")}</p> : null}
             {slappLage?.pagar ? <div data-bibliotek-slapp-laddar=""><OpsVantar storlek="sm" text={slappLage.text} /></div> : null}
@@ -1953,7 +1964,10 @@ export function OpsBibliotek({ poster: posterProp, kalla, fel: felProp = null, t
                   icon={inbaddad || sok || valda.length > 0 ? null : <IKON_FOR.bibliotek size={28} />}
                   title={lord(inbaddad ? "ingaFiler" : sok || valda.length > 0 ? "ingaTraffar" : posterHar.length === 0 ? "biblioteketTomt" : "ingetHar")}
                   description={inbaddad ? (tomText ?? lord("tomFilerForval")) : sok ? (valda.length > 0 ? listord("ingetMatcharMed", sprak, { sok, taggar: valda.join(lord("och")) }) : listord("ingetMatchar", sprak, { sok })) : valda.length > 0 ? listord("ingetHarTaggar", sprak, { taggar: valda.join(lord("och")) }) : lord("laggTillNagot")}
-                  action={kanLaddaUpp && posterHar.length === 0 && !sok && valda.length === 0 ? (
+                  action={heltTomt ? (
+                    // ⛔ LADDA UPP FÖRST I MENYN (#901): på telefonen är den enda vägen att välja flera filer på en gång när inget går att dra hit.
+                    <NyKnapp flik="alla" onSkapa={onSkapa} erbjudRost={erbjudRost} onLaddaUppLjud={laddaUppLjud} onRost={spelaInRost} rader={nyRader} iTomRuta onLaddaUpp={kanLaddaUpp ? () => uppladdningsFalt.current?.click() : undefined} />
+                  ) : kanLaddaUpp && posterHar.length === 0 && !sok && valda.length === 0 ? (
                     <OpsButton variant="primary" onClick={() => uppladdningsFalt.current?.click()}>
                       <IKON_FOR.laddaUpp size={16} aria-hidden="true" />
                       <span>{lord("laddaUpp")}</span>
@@ -3136,9 +3150,11 @@ function PostMark({ post, bildAdress = "" }) {
  * ⛔ UTAN MOTTAGARE FINNS INGEN RÖSTINSPELNING ATT ERBJUDA (`erbjudRost`, cllp/ops-framework#391): raden i menyn ritas inte. Förut ritades ingen knapp
  * alls under Ljud, och det är därför uppladdning saknades.
  *
- * @param {{ flik: Exclude<Flik, "stjarna">, onSkapa: (typ: "anteckning" | "lank" | "fil" | "lista") => void, onRost: () => void, erbjudRost: boolean, onLaddaUppLjud: (fil: File) => void }} props
+ * `rader` är appens egna rader, sist i menyn under Alla. `iTomRuta` är knappen i det tomma biblioteket: sidans huvudknapp, med `onLaddaUpp` först i menyn (cllp/lifehub.app#1866).
+ *
+ * @param {{ flik: Exclude<Flik, "stjarna">, onSkapa: (typ: "anteckning" | "lank" | "fil" | "lista") => void, onRost: () => void, erbjudRost: boolean, onLaddaUppLjud: (fil: File) => void, rader?: ReadonlyArray<{ id: string, etikett: string, ikon?: import("react").ReactNode, onValj: () => void }>, iTomRuta?: boolean, onLaddaUpp?: () => void }} props
  */
-function NyKnapp({ flik, onSkapa, onRost, erbjudRost, onLaddaUppLjud }) {
+function NyKnapp({ flik, onSkapa, onRost, erbjudRost, onLaddaUppLjud, rader = [], iTomRuta = false, onLaddaUpp }) {
   const sprak = useOpsSprak();
   const o = (/** @type {keyof typeof ORD_BIBLIOTEKLISTA} */ k) => ordet(ORD_BIBLIOTEKLISTA, k, sprak);
   const [oppen, setOppen] = useState(false);
@@ -3229,47 +3245,40 @@ function NyKnapp({ flik, onSkapa, onRost, erbjudRost, onLaddaUppLjud }) {
       </button>
     );
   }
+  const val = [
+    ...(onLaddaUpp ? [{ id: "ladda-upp", etikett: o("laddaUpp"), ikon: <IKON_FOR.laddaUpp size={16} />, onValj: onLaddaUpp }] : []),
+    ...BIBLIOTEKTYPER.map((typ) => ({
+      id: typ,
+      etikett: o(`typ_${typ}`),
+      ikon: typ === "anteckning" ? <FileText size={16} /> : typ === "lank" ? <Globe size={16} /> : typ === "lista" ? <ListIkon size={16} /> : <FilIkon size={16} />,
+      onValj: () => onSkapa(typ),
+    })),
+    ...(erbjudRost ? [{ id: "rost", etikett: o("spelaInLjud"), ikon: <Mic size={16} />, onValj: onRost }] : []),
+    ...rader,
+  ];
   return (
     <Popover.Root open={oppen} onOpenChange={setOppen}>
-      <Popover.Trigger aria-label={o("nyPost")} aria-haspopup="menu" className={NY_KLASS}>
+      <Popover.Trigger aria-label={o("nyPost")} aria-haspopup="menu" className={iTomRuta ? knappKlass({ variant: "primary" }) : NY_KLASS}>
         {innehall}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={4} className={cx("z-(--z-dropdown) min-w-44 p-1 max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain", radBehallare())}>
+        <Popover.Content align={iTomRuta ? "center" : "end"} sideOffset={4} className={cx("z-(--z-dropdown) min-w-44 p-1 max-h-(--radix-popover-content-available-height) overflow-y-auto overscroll-contain", radBehallare())}>
           <div role="menu" aria-label={o("nyPost")}>
-            {BIBLIOTEKTYPER.map((typ) => (
+            {val.map((v) => (
               <button
-                key={typ}
+                key={v.id}
                 type="button"
                 role="menuitem"
                 onClick={() => {
                   setOppen(false);
-                  onSkapa(typ);
+                  v.onValj();
                 }}
                 className={radKlass({ stor: true })}
               >
-                <span aria-hidden="true" className="flex shrink-0 items-center text-ink-secondary [&_svg]:size-4">
-                  {typ === "anteckning" ? <FileText size={16} /> : typ === "lank" ? <Globe size={16} /> : typ === "lista" ? <ListIkon size={16} /> : <FilIkon size={16} />}
-                </span>
-                <span className="min-w-0 flex-1 truncate">{o(`typ_${typ}`)}</span>
+                <span aria-hidden="true" className="flex shrink-0 items-center text-ink-secondary [&_svg]:size-4">{v.ikon}</span>
+                <span className="min-w-0 flex-1 truncate">{v.etikett}</span>
               </button>
             ))}
-            {erbjudRost ? (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setOppen(false);
-                  onRost();
-                }}
-                className={radKlass({ stor: true })}
-              >
-                <span aria-hidden="true" className="flex shrink-0 items-center text-ink-secondary [&_svg]:size-4">
-                  <Mic size={16} />
-                </span>
-                <span className="min-w-0 flex-1 truncate">{o("spelaInLjud")}</span>
-              </button>
-            ) : null}
           </div>
         </Popover.Content>
       </Popover.Portal>

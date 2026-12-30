@@ -33,9 +33,11 @@ import { useOpsSprak } from "./OpsSprak.jsx";
  * @param {string} [props.gruppdel] Gruppdelen gruppen redan använt (tjänstens `gruppdelar().senaste`), föreslagen i rutan före ett namn ur gruppens namn. En gruppdel tillhör en grupp för alltid, så den gruppen redan har är den som går att använda.
  * @param {(inmatning: { id: string, url: string, till: string }) => Promise<void | boolean> | void | boolean} [props.onMejlaLank] (0.128.0, cllp/lifehub.app#356) Skickar den nyss skapade länken med mejl, via appens mejlväg. Med den visar rutan, när länken är skapad, fältet "Skicka till mejl" och knappen Skicka (`MejlaLank`). Ramverket prövar adressen (`epostFel`) innan anropet. Utan den syns inget fält.
  * @param {string} [props.sprak]
+ * @param {{ oppen: boolean, onOppen: (oppen: boolean) => void }} [props.styrd] (cllp/lifehub.app#1866) Rutan öppnas av en rad i panelens meny. Då ritas ingen knapp här.
+ *   Utan länkar ritas då ingen rubrik och ingen text: raden i menyn är vägen dit, och sektionen kommer med den första länken.
  * @param {Partial<Record<string, string>>} [props.ord] Egna texter (se `ORD_HANDELSEDELNING`, `ORD_DELALANK`, `ORD_LANKRAD` och `ORD_MEJLALANK`).
  */
-export function HandelseDelning({ handelse, delningar, onDela, onAterkalla, onMejlaLank, gruppdel, sprak: sprakProp, ord }) {
+export function HandelseDelning({ handelse, delningar, onDela, onAterkalla, onMejlaLank, gruppdel, sprak: sprakProp, ord, styrd }) {
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
   if (typeof onDela !== "function") throw new Error("HandelseDelning: onDela krävs, en funktion som skapar länken och svarar med den.");
@@ -51,7 +53,9 @@ export function HandelseDelning({ handelse, delningar, onDela, onAterkalla, onMe
   }
   const t = { ...forvalda(ORD_HANDELSEDELNING, sprak), ...definierade(/** @type {Record<string, string>} */ (ord ?? {})) };
   const rubrikId = useId();
-  const [oppen, setOppen] = useState(false);
+  const [inreOppen, setInreOppen] = useState(false);
+  const oppen = styrd ? styrd.oppen : inreOppen;
+  const setOppen = styrd ? styrd.onOppen : setInreOppen;
   const [skapade, setSkapade] = useState(/** @type {Array<import("./LankRad.jsx").Lank>} */ ([]));
   const [stangda, setStangda] = useState(/** @type {string[]} */ ([]));
   const [skapad, setSkapad] = useState(/** @type {import("./LankRad.jsx").Lank | null} */ (null));
@@ -117,14 +121,54 @@ export function HandelseDelning({ handelse, delningar, onDela, onAterkalla, onMe
     if (levande.current) setStangda((s) => [...s, lank.id]);
   }
 
-  return (
+  const ruta = (
+    <OpsModal
+      open={oppen}
+      onOpenChange={(o) => {
+        // Mitt i ett anrop stänger varken Escape eller utsidan rutan: svaret ska synas.
+        if (!o && !upptagen) stang();
+      }}
+      title={t.delaRubrik}
+      description={skapad ? undefined : t.delaIngress}
+      closeLabel={t.stang}
+      size="md"
+      footer={
+        skapad ? (
+          <OpsButton variant="primary" onClick={stang}>{t.klar}</OpsButton>
+        ) : (
+          <>
+            <OpsButton variant="ghost" disabled={upptagen} onClick={stang}>{t.avbryt}</OpsButton>
+            <OpsButton variant="primary" busy={upptagen} onClick={skapa}>{t.skapa}</OpsButton>
+          </>
+        )
+      }
+    >
+      {skapad ? (
+        <div data-handelsedelning-skapad="" className="flex flex-col gap-3">
+          <p className="m-0 text-etikett text-ink-secondary">{t.skapadText}</p>
+          <ul className="m-0 flex list-none flex-col p-0">
+            <LankRad lank={skapad} sprak={sprak} ord={ord} />
+          </ul>
+          {onMejlaLank ? <MejlaLank lank={skapad} onMejlaLank={onMejlaLank} sprak={sprak} ord={ord} /> : null}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <DelaLankFalt falt={falt} sprak={sprak} disabled={upptagen} />
+          {fel ? <p role="alert" data-handelsedelning-fel="" className="m-0 text-etikett text-danger wrap-anywhere">{fel}</p> : null}
+        </div>
+      )}
+    </OpsModal>
+  );
+  const sektion = styrd && rader.length === 0 ? null : (
     <section data-handelsedelning="" aria-labelledby={rubrikId} className="mt-4 flex min-w-0 flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={rubrikId} className="m-0 text-sektion uppercase text-ink-muted">{t.rubrik}</h2>
-        <OpsButton size="sm" variant="secondary" onClick={() => setOppen(true)}>
-          <LankIkon size={16} />
-          {t.dela}
-        </OpsButton>
+        {styrd ? null : (
+          <OpsButton size="sm" variant="secondary" onClick={() => setOppen(true)}>
+            <LankIkon size={16} />
+            {t.dela}
+          </OpsButton>
+        )}
       </div>
       {rader.length === 0 ? (
         <p data-handelsedelning-tom="" className="m-0 text-etikett text-ink-muted">{t.ingaLankar}</p>
@@ -139,44 +183,14 @@ export function HandelseDelning({ handelse, delningar, onDela, onAterkalla, onMe
           ))}
         </ul>
       )}
-
-      <OpsModal
-        open={oppen}
-        onOpenChange={(o) => {
-          // Mitt i ett anrop stänger varken Escape eller utsidan rutan: svaret ska synas.
-          if (!o && !upptagen) stang();
-        }}
-        title={t.delaRubrik}
-        description={skapad ? undefined : t.delaIngress}
-        closeLabel={t.stang}
-        size="md"
-        footer={
-          skapad ? (
-            <OpsButton variant="primary" onClick={stang}>{t.klar}</OpsButton>
-          ) : (
-            <>
-              <OpsButton variant="ghost" disabled={upptagen} onClick={stang}>{t.avbryt}</OpsButton>
-              <OpsButton variant="primary" busy={upptagen} onClick={skapa}>{t.skapa}</OpsButton>
-            </>
-          )
-        }
-      >
-        {skapad ? (
-          <div data-handelsedelning-skapad="" className="flex flex-col gap-3">
-            <p className="m-0 text-etikett text-ink-secondary">{t.skapadText}</p>
-            <ul className="m-0 flex list-none flex-col p-0">
-              <LankRad lank={skapad} sprak={sprak} ord={ord} />
-            </ul>
-            {onMejlaLank ? <MejlaLank lank={skapad} onMejlaLank={onMejlaLank} sprak={sprak} ord={ord} /> : null}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <DelaLankFalt falt={falt} sprak={sprak} disabled={upptagen} />
-            {fel ? <p role="alert" data-handelsedelning-fel="" className="m-0 text-etikett text-danger wrap-anywhere">{fel}</p> : null}
-          </div>
-        )}
-      </OpsModal>
     </section>
+  );
+  // ⛔ RUTAN STÅR UTANFÖR SEKTIONEN: med menyn kommer sektionen med den första länken, medan rutan är öppen, och en ruta inuti den hade monterats om.
+  return (
+    <>
+      {sektion}
+      {ruta}
+    </>
   );
 }
 

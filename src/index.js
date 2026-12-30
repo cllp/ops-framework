@@ -172,6 +172,7 @@ export { OpsCountBadge, OpsFelBadge } from "./components/counter.jsx";
 export { OpsSprakProvider, useOpsSprak } from "./components/OpsSprak.jsx";
 export { ordet, FASTA_ORD } from "./lib/ord.js";
 export { OpsCalendar } from "./components/OpsCalendar.jsx";
+export { OpsVeckonummerVal } from "./components/OpsVeckonummerVal.jsx";
 export { OpsStatusDot } from "./components/OpsStatusDot.jsx";
 export { OpsMarkdown } from "./components/OpsMarkdown.jsx";
 export { OpsPrompt } from "./components/OpsPrompt.jsx";
@@ -592,7 +593,7 @@ export { OpsOmrostning, OpsOmrostningAnsikten, ORD_OPSOMROSTNING, OMROSTNING_ANS
 export { OpsChattinfo } from "./components/OpsChattinfo.jsx";
 export { STATUS_TONES, statusTone } from "./lib/statusTone.js";
 export { createActivityLog, unreadCount, isUnread, unread, unreadRows, activityId, activityWindow, groupByDay, ACTIVITY_RESULTS, ACTIVITY_SECTIONS } from "./lib/aktivitet.js";
-export { formatCurrency, formatNumber, formatPercent, formatDate, formatDateTime, formatDagOchKlockslag, formatRelativeDate, formatTime, formatNar, formatNarHandelse, formatOmDagar, NUMBER_SPACE, MISSING } from "./lib/format.js";
+export { formatCurrency, formatNumber, formatPercent, formatDate, formatDateTime, formatDagOchKlockslag, formatRelativeDate, formatTime, formatNar, formatDag, formatNarHandelse, formatOmDagar, NUMBER_SPACE, MISSING } from "./lib/format.js";
 
 /*
  * ⛔ #159: FELGRÄNSEN, LOGGPUNKTEN OCH KONTRAKTET. `rapporteraFel` är
