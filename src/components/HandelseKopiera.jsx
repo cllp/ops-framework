@@ -28,9 +28,12 @@ import { ValRad } from "./ValRad.jsx";
  * @param {(arg: { handelse: import("./OpsHandelsePanel.jsx").HandelseVy, malKalenderId: string }) => void | Promise<void>} props.onKopiera
  * @param {import("./OpsHandelsePanel.jsx").HandelseVy} props.handelse
  * @param {Record<string, string>} props.ord Etiketterna, ur `ORD_OPSHANDELSEPANEL`.
+ * @param {{ oppen: boolean, onOppen: (oppen: boolean) => void }} [props.styrd] (cllp/lifehub.app#1866) Rutan öppnas av en rad i panelens meny. Då ritas ingen knapp här.
  */
-export function HandelseKopiera({ mal, kopierad, onKopiera, handelse, ord }) {
-  const [oppen, setOppen] = useState(false);
+export function HandelseKopiera({ mal, kopierad, onKopiera, handelse, ord, styrd }) {
+  const [inreOppen, setInreOppen] = useState(false);
+  const oppen = styrd ? styrd.oppen : inreOppen;
+  const setOppen = styrd ? styrd.onOppen : setInreOppen;
   const [varnar, setVarnar] = useState(/** @type {{ id: string, namn: string } | null} */ (null));
   const [upptagen, setUpptagen] = useState(false);
   const [fel, setFel] = useState(/** @type {string | null} */ (null));
@@ -65,8 +68,8 @@ export function HandelseKopiera({ mal, kopierad, onKopiera, handelse, ord }) {
   const redan = (/** @type {string} */ id) => kopierad.some((k) => k.kalenderId === id);
 
   return (
-    <div data-handelsekopiera="" className="mt-3 flex flex-col items-start gap-1.5">
-      {mal.length > 0 ? (
+    <div data-handelsekopiera="" className={styrd && kopierad.length === 0 ? "contents" : "mt-3 flex flex-col items-start gap-1.5"}>
+      {mal.length > 0 && !styrd ? (
         <OpsButton size="sm" variant="secondary" onClick={() => setOppen(true)}>
           <KalenderIkon size={16} />
           {ord.kopieraEtikett}

@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef } from "react";
-import { definierade, forvalda } from "../lib/ord.js";
+import { useEffect, useId, useRef, useState } from "react";
+import { definierade, forvalda, ordet } from "../lib/ord.js";
 import { useOpsSprak } from "./OpsSprak.jsx";
 import { cx } from "../lib/cx.js";
 import { attachmentSize, isImage } from "../lib/file.js";
@@ -9,12 +9,13 @@ import { fargprick } from "../lib/kalenderfarg.js";
 import { slagPrick } from "../lib/slag.js";
 import { text } from "../lib/sprak.js";
 import { tillaggFor } from "../lib/tillagg.js";
-import { AndraIkon, DatumIkon, FilIkon, KlockaIkon, PilHogerIkon, PlatsIkon } from "./icons.jsx";
+import { AndraIkon, DatumIkon, FilIkon, KalenderIkon, KlockaIkon, LankIkon, PilHogerIkon, PlatsIkon } from "./icons.jsx";
+import { OpsAtgardsblad } from "./OpsAtgardsblad.jsx";
 import { OpsEmpty } from "./OpsEmpty.jsx";
 import { OpsHelp } from "./OpsHelp.jsx";
 import { OpsStatusDot } from "./OpsStatusDot.jsx";
 import { TillbakaKnapp } from "./TillbakaKnapp.jsx";
-import { HandelseDelning } from "./HandelseDelning.jsx";
+import { HandelseDelning, ORD_HANDELSEDELNING } from "./HandelseDelning.jsx";
 import { HandelseFlytta } from "./HandelseFlytta.jsx";
 import { HandelseKopiera } from "./HandelseKopiera.jsx";
 import { Ursprungsrad } from "./Ursprungsrad.jsx";
@@ -154,6 +155,10 @@ import { useOpsDetaljlage } from "./detaljlage.js";
  * @param {string} [props.delaStandardSkal] (0.145.0) Skälet när källan inte har svarat på `dela`. Förval "Den här raden går inte att dela härifrån ännu."
  * @param {string} [props.atgardFelEtikett] (0.147.0, cllp/ops-framework#451) Felraden i knappraden när en åtgärd avslås utan text. Med text står texten. Förval "Det gick inte."
  * @param {import("react").ReactNode} [props.atgarder] Appens egna knappar, högst upp till höger bredvid titeln (SS export m.fl.), efter pennan.
+ * @param {ReadonlyArray<import("./OpsAtgardsblad.jsx").Atgard>} [props.meny] (cllp/lifehub.app#1866) Appens rader i en meny med tre punkter sist i titelraden. Med listan, också en tom, ligger panelens egna
+ *   Flytta till kalender, Kopiera till och Dela i samma meny i stället för som knappar på sidan, och öppnar samma rutor. De står efter appens rader men före en rad med `fara`. Listan Delade länkar och raden
+ *   "Redan kopierad till" ritas då bara när det finns något där. Utelämnad: knapparna står på sidan som förut.
+ * @param {boolean} [props.svarForst] (cllp/lifehub.app#1866) Svaren och deltagandet står direkt efter när och var. Förval: efter filerna, som förut.
  * @param {{ oppet?: string, pagar?: string, vantar?: string, klart?: string, akut?: string }} [props.statusWords] KRÄVS för varje status som förekommer, som i `OpsEventList`.
  * @param {string} [props.sprak] Datumens språk, "sv" eller "en". Förval "sv".
  * @param {string} [props.tillbakaEtikett] Förval "Tillbaka".
@@ -184,6 +189,8 @@ function OpsHandelsePanelRitad({
   kommentarer,
   filer,
   atgarder,
+  meny,
+  svarForst = false,
   knapprad,
   knappradEtikett = ORD_OPSHANDELSEPANEL.knappradEtikett.sv,
   delaEtikett = ORD_OPSHANDELSEPANEL.delaEtikett.sv,
@@ -240,6 +247,8 @@ function OpsHandelsePanelRitad({
 }) {
   const rubrikId = useId();
   const ref = useRef(/** @type {HTMLElement | null} */ (null));
+  // ⛔ EN RUTA I TAGET, ÖPPNAD UR MENYN (`meny`). Utan menyn sköter knapparna sina egna rutor.
+  const [ruta, setRuta] = useState(/** @type {"flytta" | "kopiera" | "dela" | null} */ (null));
   // ⛔ FOKUS FLYTTAS TILL PANELEN NÄR DEN ÖPPNAS. Länken man tryckte på ligger nu i en dold vy, och fokus som blir kvar där försvinner till `body`:
   // tangentbords- och skärmläsaranvändaren börjar då om från sidans topp. Panelen får fokus (och läses upp med rubriken som namn), och skalet
   // ger fokus tillbaka till länken vid Tillbaka.
@@ -251,6 +260,9 @@ function OpsHandelsePanelRitad({
   }
   if (knapprad !== undefined && (!knapprad || !Array.isArray(knapprad.atgarder))) {
     throw new Error("OpsHandelsePanel: knapprad har formen { atgarder: lista, dela: Delning | null } (ur losKnapprad), eller utelämnas.");
+  }
+  if (meny !== undefined && !Array.isArray(meny)) {
+    throw new Error("OpsHandelsePanel: meny måste vara en lista med rader { id, etikett, onValj, ikon?, fara? }, eller utelämnas.");
   }
   if (onRedigera !== undefined && typeof onRedigera !== "function") {
     throw new Error("OpsHandelsePanel: onRedigera måste vara en funktion (eller utelämnas). En penna utan åtgärd är en död knapp.");
@@ -367,6 +379,34 @@ function OpsHandelsePanelRitad({
       </p>
     ) : null,
   ].filter(Boolean);
+  const kanFlytta = Boolean(flyttmal && flyttmal.length > 0 && onFlytta);
+  /** @param {"flytta" | "kopiera" | "dela"} vilken */
+  const styrd = (vilken) => (meny ? { oppen: ruta === vilken, onOppen: (/** @type {boolean} */ v) => setRuta(v ? vilken : null) } : undefined);
+  /** @type {ReadonlyArray<import("./OpsAtgardsblad.jsx").Atgard>} */
+  const menyrader = meny
+    ? [
+        ...meny.filter((r) => !r.fara),
+        ...(kanFlytta ? [{ id: "ops-flytta", etikett: flyttaEtikett, ikon: <KalenderIkon size={16} />, onValj: () => setRuta("flytta") }] : []),
+        ...(onKopiera && kopieraVal.length > 0 ? [{ id: "ops-kopiera", etikett: kopieraEtikett, ikon: <KalenderIkon size={16} />, onValj: () => setRuta("kopiera") }] : []),
+        ...(onDela && onAterkalla && delningar ? [{ id: "ops-dela", etikett: ordet(ORD_HANDELSEDELNING, "dela", sprak), ikon: <LankIkon size={16} />, onValj: () => setRuta("dela") }] : []),
+        ...meny.filter((r) => r.fara),
+      ]
+    : [];
+  const svaren = (
+    <>
+      {handelse.kravSvar === true ? (
+        <div data-handelsesvar="" className="mt-6">
+          {svar}
+        </div>
+      ) : null}
+
+      {deltagande ? (
+        <div data-handelsedeltagande="" className="mt-6">
+          {deltagande}
+        </div>
+      ) : null}
+    </>
+  );
   const fakta = (handelse.fakta ?? []).filter((f) => f && f.etikett && f.varde !== undefined && f.varde !== null && f.varde !== "");
   return (
     <section ref={ref} tabIndex={-1} aria-labelledby={rubrikId} data-handelsepanel="" className={cx(kolumn, "outline-none", knapprad && "min-h-full")}>
@@ -399,7 +439,7 @@ function OpsHandelsePanelRitad({
               </span>
             ) : null}
             {/* ⛔ PENNAN STÅR I TITELRADEN, TILL HÖGER OM STATUSEN (SS `EventDetailInlinePanel.jsx:84-86`). Under md är träffytan 44 px. */}
-            {onRedigera || atgarder ? (
+            {onRedigera || atgarder || menyrader.length > 0 ? (
               <div className="flex shrink-0 items-center gap-1">
                 {onRedigera ? (
                   <button
@@ -414,6 +454,7 @@ function OpsHandelsePanelRitad({
                   </button>
                 ) : null}
                 {atgarder}
+                {menyrader.length > 0 ? <OpsAtgardsblad namn={handelse.titel?.trim() ? handelse.titel : knappradEtikett} poster={menyrader} baraKnapp /> : null}
               </div>
             ) : null}
           </div>
@@ -523,6 +564,8 @@ function OpsHandelsePanelRitad({
         ) : null}
       </div>
 
+      {svarForst ? svaren : null}
+
       {/* ⛔ FAKTAN SOM ETIKETT OCH VÄRDE, MED LUFT OCH UTAN STRECK (0.327.0). Organisationsnumret och liknande står i grått under värdet (`under`). */}
       {fakta.length > 0 ? (
         <dl data-handelsefakta="" className={cx("m-0 mt-5 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 md:grid-cols-[9.5rem_minmax(0,1fr)]", kantklass && "pl-3.75")}>
@@ -546,8 +589,9 @@ function OpsHandelsePanelRitad({
         </div>
       ) : null}
       {/* ⛔ FLYTTA TILL KALENDER (0.123.0, cllp/lifehub.app#371): under informationsrutan, bara när det finns något att flytta till. Se `HandelseFlytta`. */}
-      {flyttmal && flyttmal.length > 0 && onFlytta ? (
+      {kanFlytta && flyttmal && onFlytta ? (
         <HandelseFlytta
+          styrd={styrd("flytta")}
           mal={flyttmal}
           onFlytta={onFlytta}
           titel={handelse.titel}
@@ -558,6 +602,7 @@ function OpsHandelsePanelRitad({
       {/* ⛔ KOPIERA TILL… (0.134.0, cllp/lifehub.app#402): för alla händelser, också de som inte går att ändra här. Se `HandelseKopiera`. */}
       {onKopiera && (kopieraVal.length > 0 || kopieradPa.length > 0) ? (
         <HandelseKopiera
+          styrd={styrd("kopiera")}
           mal={kopieraVal}
           kopierad={kopieradPa}
           onKopiera={onKopiera}
@@ -568,7 +613,7 @@ function OpsHandelsePanelRitad({
 
       {/* ⛔ DELADE LÄNKAR (0.125.0, cllp/lifehub.app#377): varje aktiv publik länk med sin fulla adress, Kopiera och Återkalla, och Dela för en ny. Se `HandelseDelning`. */}
       {onDela && onAterkalla && delningar ? (
-        <HandelseDelning handelse={{ titel: handelse.titel, grupp: handelse.grupp }} delningar={delningar} onDela={onDela} onAterkalla={onAterkalla} onMejlaLank={onMejlaLank} gruppdel={delningGruppdel} sprak={sprak} />
+        <HandelseDelning styrd={styrd("dela")} handelse={{ titel: handelse.titel, grupp: handelse.grupp }} delningar={delningar} onDela={onDela} onAterkalla={onAterkalla} onMejlaLank={onMejlaLank} gruppdel={delningGruppdel} sprak={sprak} />
       ) : null}
 
       {/* ⛔ PLATSEN `handelse.sektion` (0.60.0, #251, beslut 0003): appens tillägg, efter informationsrutan. Ramverket äger platsen och
@@ -596,17 +641,7 @@ function OpsHandelsePanelRitad({
         </div>
       ) : null}
 
-      {handelse.kravSvar === true ? (
-        <div data-handelsesvar="" className="mt-6">
-          {svar}
-        </div>
-      ) : null}
-
-      {deltagande ? (
-        <div data-handelsedeltagande="" className="mt-6">
-          {deltagande}
-        </div>
-      ) : null}
+      {svarForst ? null : svaren}
 
       {kommentarer ? (
         <div data-handelsekommentarer="" className="mt-6">
