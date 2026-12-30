@@ -115,7 +115,8 @@ export function OpsSkapaGenvagar({ mal, children }) {
           data-skapa-genvag-tips=""
           className={cx(
             "fixed inset-x-4 z-(--z-chrome) mx-auto flex max-w-md items-center gap-2 rounded-base bg-accent py-1 pr-1 pl-3 text-etikett font-medium text-accent-contrast shadow-lg ring-2 ring-surface md:hidden",
-            "bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--bottom-nav-overhang)+0.5rem)]",
+            // ⛔ OVANFÖR PLUSSET NÄR DET SYNS (lifehub.app#1856): tipset låg på knappen det handlade om. Måttet är knappens höjd plus luft, annars 0 (`OpsFlytandeSkapa`).
+            "bottom-[calc(var(--bottom-nav-h)+var(--safe-bottom)+var(--bottom-nav-overhang)+var(--flytande-skapa-h,0px)+0.5rem)]",
           )}
         >
           <span className="min-w-0 flex-1">{ordet(ORD_SKAPAGENVAG, "tips", sprak).replace("{ikon}", tips.ikon).replace("{vad}", tips.vad)}</span>
