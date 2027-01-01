@@ -4563,12 +4563,12 @@ function useLyft(onLyft, samtal, trad, t) {
     try {
       await onLyft({ samtal, trad: trad(m), meddelande: m.id, text: typeof m.text === "string" ? m.text : "", av: m.av });
     } catch (e) {
-      setFel(somFel(e));
+      setFel(e instanceof Error ? e : new Error(String(e)));
     } finally {
       setLyfter(null);
     }
   };
-  /** Bara när det finns text. @param {import("../lib/samtal.js").Meddelande & { id: string }} m @param {((m: any) => readonly string[]) | undefined} gomda */
+  /** Bara när det finns text. @param {import("../lib/samtal.js").Meddelande & { id: string }} m @param {GomdaMenyval | undefined} gomda */
   const rad = (m, gomda) =>
     onLyft && typeof m.text === "string" && m.text.trim() && !gomt(gomda, m, "minne") ? [{ id: "minne", etikett: t.lyftTillMinnet, beskrivning: t.lyftTillMinnetForklaring, onValj: () => lyft(m) }] : [];
   return { fel, lyfter, lyft, rad };
