@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.367.0
+
+- `OpsSamtal` och `OpsMeddelanden`: "Lyft till minnet" står i menyn på varje meddelande med text, på telefon och dator. Förut fanns det bara i en tråd. Appen får samma anrop som förut, med meddelandets eget id som tråd. Ett nej står vid skrivfältet. Utan `onLyftTillMinnet` är menyn som förut (cllp/lifehub.app#1938).
+
 ## 0.366.0
 
 - `OpsHandelsePanel`: `meny` lägger appens rader i en meny med tre punkter, och panelens egna Flytta till kalender, Kopiera till och Dela i samma meny. Delade länkar och "Redan kopierad till" ritas då bara när det finns något där. `svarForst` ställer svaren direkt efter när och var. Förval: som förut (cllp/lifehub.app#1866).
