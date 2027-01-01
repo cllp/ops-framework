@@ -1009,7 +1009,7 @@ export function texterPa(sprak, texter) {
  * @param {Franbiblioteket} [props.franBiblioteket] (0.164.0, lifehub.app#226) Raden "Lägg till från Biblioteket" i pluset. Postens interna länk infogas i utkastet med `lank`, eller en fil kopieras med äldre `fil`.
  * @param {string} [props.mejl] (0.80.0, #301) Adressen appen skickar in. Utan den ritas ingen mejlknapp. Ramverket känner inga adresser.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onLyftTillMinnet]
- *   (0.86.0, lifehub.app#66) Uttryckligt lyft av ett meddelande i en tråd. Utan den ritas ingen knapp, och inget lyfts av sig självt.
+ *   (0.86.0, lifehub.app#66) Uttryckligt lyft av ett meddelande, i en tråd och sedan 0.367.0 i samtalet. Utan den ritas ingen knapp, och inget lyfts av sig självt.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende]
  *   (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny, i samtalet och i en tråd. Ramverket skapar inget ärende: appen gör det av raden (samtalet, tråden,
  *   meddelandets id, texten och vem som skrev) och länkar tillbaka till meddelandet. Utan den finns inte raden.
@@ -1725,6 +1725,7 @@ export function OpsMeddelanden({ kalla, uid, groupId, gruppNamn, projektnamn, me
             mejl={mejl}
             onVisaAgent={onVisaAgent}
             onForslag={onForslag}
+            onLyftTillMinnet={onLyftTillMinnet}
             onGorTillArende={onGorTillArende}
             onRedigera={onRedigera}
             meddelandeHref={meddelandeHref}
@@ -3366,19 +3367,21 @@ function kontrolleraTillagg(varde, vem, medSamtal) {
  * @param {{ text: string, nyckel: string | number }} [props.tillagg] (0.226.0, cllp/ops-framework#592) Text som läggs till i skrivfältet,
  *   med ett mellanslag när fältet inte är tomt, och fältet får fokus. Läggs in när `nyckel` ändras och första gången den finns: samma nyckel
  *   två gånger lägger in texten en gång. ⛔ INGENTING SKICKAS: personen trycker Skicka själv.
+ * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onLyftTillMinnet] (lifehub.app#1938) "Lyft till minnet" i menyn på varje meddelande med text. `trad` är meddelandets eget id.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>} [props.onGorTillArende] (lifehub.app#1000, punkt 4) "Gör till ärende" i meddelandets meny. Utan den finns inte raden.
  * @param {(rad: { samtal: string, trad: string, meddelande: string, text: string }) => Promise<unknown>} [props.onRedigera] (cllp/lifehub.app#1156, A03) Redigera eget meddelande, se `OpsMeddelanden`. Utan den finns inte raden.
  * @param {UnderMeddelande} [props.underMeddelande] (cllp/lifehub.app#1837) Appens eget innehåll under ett meddelande, i samtalet och i tråden.
  * @param {LankarSomText} [props.lankarSomText] (cllp/lifehub.app#1837) Meddelanden vars adresser ska stå som text.
  * @param {GomdaMenyval} [props.gomdaMenyval] (cllp/lifehub.app#1837) Menyval som göms för ett enskilt meddelande.
  */
-export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastTill: lastTillProp, namnFor, medlemmar, onLast, onSkickat, utkast, onOppnaTrad, tradminne, fokusRot, onFokuserad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onVisaAgent, onForslag, onGorTillArende, onRedigera, meddelandeHref, flerOmnamnbara, amne: amneProp, ny = false, onSkapat, tillagg, talIFaltet: talIFaltetProp, detaljTillbaka, underMeddelande, lankarSomText, gomdaMenyval }) {
+export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastTill: lastTillProp, namnFor, medlemmar, onLast, onSkickat, utkast, onOppnaTrad, tradminne, fokusRot, onFokuserad, sprak: sprakProp, texter = {}, postkort, onStoppaAgent, onBifoga: onBifogaProp, franBiblioteket, mejl, onVisaAgent, onForslag, onLyftTillMinnet, onGorTillArende, onRedigera, meddelandeHref, flerOmnamnbara, amne: amneProp, ny = false, onSkapat, tillagg, talIFaltet: talIFaltetProp, detaljTillbaka, underMeddelande, lankarSomText, gomdaMenyval }) {
   const talIFaltet = kontrolleraTalIFaltet(talIFaltetProp, "OpsSamtal");
   kontrolleraTillagg(tillagg, "OpsSamtal: tillagg", false);
   // ⛔ Språket ur appens `OpsSprakProvider` när appen inte gav ett (0.46.0, cllp/bolag-ops#528).
   const sprakKontext = useOpsSprak();
   const sprak = sprakProp ?? sprakKontext;
   const t = texterPa(sprak, texter);
+  const lyftet = useLyft(onLyftTillMinnet, samtal.id, (m) => m.id, t);
   const bilage = useBilageutkast(kalla, onBifogaProp, t, sprak);
   const locale = sprak === "en" ? "en-GB" : "sv-SE";
   // ⛔ ETT ÄMNE BARA MED KÄLLANS ÄMNEN OCH ETT AGENTSAMTAL (0.106.0). Ett nytt ämne läser ingenting: samtalet finns inte, och regeln
@@ -3956,9 +3959,11 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
               : undefined
           }
           merFor={
-            medTradar || onGorTillArende
+            medTradar || onGorTillArende || onLyftTillMinnet
               ? (m) => [
                   ...(medTradar && !tradar.get(m.id)?.finns ? [{ id: "trad", etikett: t.svaraITrad, ikon: <TradIkon size={16} />, onValj: () => onOppnaTrad?.(m.id) }] : []),
+                  // ⛔ LYFT TILL MINNET PÅ VARJE MEDDELANDE (lifehub.app#1938): förut bara i en tråd. I samtalet har det ingen egen knapp, så menyn på dator bär det (`dator`).
+                  ...lyftet.rad(m, gomdaMenyval).map((a) => ({ ...a, dator: true })),
                   // ⛔ GÖR TILL ÄRENDE (lifehub.app#1000, punkt 4): appen skapar ärendet ur raden och länkar tillbaka. Ramverket skickar bara vad meddelandet är.
                   ...(onGorTillArende && !gomt(gomdaMenyval, m, "arende") ? [{ id: "arende", etikett: t.gorTillArende, ikon: <ArendePlusIkon size={16} />, onValj: () => onGorTillArende({ samtal: samtal.id, trad: "", meddelande: m.id, text: typeof m.text === "string" ? m.text : "", av: typeof m.av === "string" ? m.av : "" }) }] : []),
                 ]
@@ -3970,6 +3975,10 @@ export function OpsSamtal({ kalla, uid, samtal, rubrik: rubrikProp, marke, lastT
       <TillSenaste lage={lasposition} arbetar={arbetsord(agentlage)} texter={t} />
       </div>
 
+      {/* Vid skrivfältet: överst i loggen syns felet inte för den som står längst ned. */}
+      <div className="px-3 empty:hidden">
+        <Lyftfel fel={lyftet.fel} t={t} />
+      </div>
       {svarPa ? <SvararPaRad m={svarPa} namn={avNamnFor(namnFor, svarPa, uid, t.du, sprak)} onAvbryt={() => setSvarPa(null)} texter={t} /> : null}
       <Bilageutkast bilaga={bilage.bilaga} fel={bilage.fel} notis={bilage.notis} onTaBort={bilage.tom} texter={t} />
       {nyOmrostning && omr.pa ? (
@@ -4537,6 +4546,43 @@ export function Meddelanderader({ meddelanden, uid, namnFor: namnForProp, medlem
 }
 
 /**
+ * Lyft till minnet, lika i samtalet och i en tråd (lifehub.app#1938): väntan, felet och raden i meddelandets meny. Utan `onLyft` är allt tomt.
+ * @param {((rad: { samtal: string, trad: string, meddelande: string, text: string, av: string }) => void | Promise<void>) | undefined} onLyft
+ * @param {string} samtal @param {(m: { id: string }) => string} trad Tråden meddelandet hör till. Ett meddelande i samtalet är roten i sin egen tråd.
+ * @param {{ lyftTillMinnet: string, lyftTillMinnetForklaring: string }} t
+ */
+function useLyft(onLyft, samtal, trad, t) {
+  const [fel, setFel] = useState(/** @type {Error | null} */ (null));
+  // Id:t på meddelandet som lyfts, så att knappen på just det visar väntan.
+  const [lyfter, setLyfter] = useState(/** @type {string | null} */ (null));
+  /** @param {import("../lib/samtal.js").Meddelande & { id: string }} m */
+  const lyft = async (m) => {
+    if (!onLyft || lyfter !== null) return;
+    setFel(null);
+    setLyfter(m.id);
+    try {
+      await onLyft({ samtal, trad: trad(m), meddelande: m.id, text: typeof m.text === "string" ? m.text : "", av: m.av });
+    } catch (e) {
+      setFel(somFel(e));
+    } finally {
+      setLyfter(null);
+    }
+  };
+  /** Bara när det finns text. @param {import("../lib/samtal.js").Meddelande & { id: string }} m @param {((m: any) => readonly string[]) | undefined} gomda */
+  const rad = (m, gomda) =>
+    onLyft && typeof m.text === "string" && m.text.trim() && !gomt(gomda, m, "minne") ? [{ id: "minne", etikett: t.lyftTillMinnet, beskrivning: t.lyftTillMinnetForklaring, onValj: () => lyft(m) }] : [];
+  return { fel, lyfter, lyft, rad };
+}
+
+/** Felet när ett lyft inte gick. @param {{ fel: Error | null, t: { lyftMisslyckades: string } }} props */
+const Lyftfel = ({ fel, t }) =>
+  fel ? (
+    <p role="alert" data-lyft-fel="" className="m-0 py-1 text-meta text-danger">
+      {t.lyftMisslyckades}: {fel.message}
+    </p>
+  ) : null;
+
+/**
  * En tråd i gruppchatten (0.68.0, cllp/lifehub.app#60): raden tillbaka till gruppchatten, trådens namn med Döp om,
  * rotmeddelandet, svaren och skrivfältet.
  *
@@ -4594,9 +4640,6 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   const [trad, setTrad] = useState(/** @type {import("../lib/samtal.js").Trad | null} */ (null));
   const [svar, setSvar] = useState(/** @type {Array<import("../lib/samtal.js").Meddelande & { id: string }> | null} */ (null));
   const [fel, setFel] = useState(/** @type {Error | null} */ (null));
-  const [lyftFel, setLyftFel] = useState(/** @type {Error | null} */ (null));
-  // ⛔ 0.141.0: "Lyft till minnet" väntar på appen. Id:t på meddelandet som lyfts, så knappen på just det meddelandet visar det.
-  const [lyfter, setLyfter] = useState(/** @type {string | null} */ (null));
   const [text, setText] = useState("");
   const [skickar, setSkickar] = useState(false);
   const [redigerar, setRedigerar] = useState(false);
@@ -4712,25 +4755,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   });
   /** @param {string} tradId @returns {((m: import("../lib/samtal.js").Meddelande & { id: string }, text: string) => Promise<unknown>) | undefined} */
   const redigeraI = (tradId) => (onRedigera ? (m, text) => onRedigera({ samtal: samtal.id, trad: tradId, meddelande: m.id, text }) : undefined);
-  /** @param {import("../lib/samtal.js").Meddelande & { id: string }} m */
-  const lyft = async (m) => {
-    if (!onLyftTillMinnet || lyfter !== null) return;
-    setLyftFel(null);
-    setLyfter(m.id);
-    try {
-      await onLyftTillMinnet({
-        samtal: samtal.id,
-        trad: tid,
-        meddelande: m.id,
-        text: typeof m.text === "string" ? m.text : "",
-        av: m.av,
-      });
-    } catch (e) {
-      setLyftFel(somFel(e));
-    } finally {
-      setLyfter(null);
-    }
-  };
+  const { fel: lyftFel, lyfter, lyft, rad: lyftRad } = useLyft(onLyftTillMinnet, samtal.id, () => tid, t);
   const lyftEfter = onLyftTillMinnet
     ? (/** @type {import("../lib/samtal.js").Meddelande & { id: string }} */ m) => {
         const synlig = typeof m.text === "string" ? m.text.trim() : "";
@@ -4766,7 +4791,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
   const lyftMer =
     onLyftTillMinnet || onGorTillArende
       ? (/** @type {import("../lib/samtal.js").Meddelande & { id: string }} */ m) => [
-          ...(onLyftTillMinnet && typeof m.text === "string" && m.text.trim() && !gomt(gomdaMenyval, m, "minne") ? [{ id: "minne", etikett: t.lyftTillMinnet, beskrivning: t.lyftTillMinnetForklaring, onValj: () => lyft(m) }] : []),
+          ...lyftRad(m, gomdaMenyval),
           // ⛔ GÖR TILL ÄRENDE ÄVEN I EN TRÅD (lifehub.app#1000, punkt 4): roten står i gruppchatten (trad tom), svaren i tråden.
           ...(onGorTillArende && !gomt(gomdaMenyval, m, "arende")
             ? [{ id: "arende", etikett: t.gorTillArende, ikon: <ArendePlusIkon size={16} />, onValj: () => onGorTillArende({ samtal: samtal.id, trad: m.id === rot?.id ? "" : tid, meddelande: m.id, text: typeof m.text === "string" ? m.text : "", av: typeof m.av === "string" ? m.av : "" }) }]
@@ -4972,11 +4997,7 @@ export function OpsTrad({ kalla: kallan, uid, samtal, tid, gruppNamn, namnFor, m
             {fel.message}
           </OpsBanner>
         ) : null}
-        {lyftFel ? (
-          <p role="alert" data-lyft-fel="" className="m-0 py-1 text-meta text-danger">
-            {t.lyftMisslyckades}: {lyftFel.message}
-          </p>
-        ) : null}
+        <Lyftfel fel={lyftFel} t={t} />
         <div data-rotmeddelande="" className="pb-2">
           {rot ? (
             <Meddelanderader meddelanden={[rot]} efter={lyftEfter} merFor={lyftMer} redigera={redigeraI("")} kalla={kalla} sid={samtal.id} uid={uid} namnFor={namnFor} medlemmar={medlemmar} locale={locale} visaNamn texter={t} onVisaAgent={onVisaAgent} meddelandeHref={meddelandeHref} flerOmnamnbara={flerOmnamnbara} underMeddelande={underMeddelande} lankarSomText={lankarSomText} />
@@ -6134,7 +6155,7 @@ function Meddelandemeta({ m, egen, bredd, menyPa, pekskarm, oppnadVid, onOppnadV
   // QA 2026-11-09: som medlem visade hovringen bara de tre, och som gäst fanns ingen meny alls. På telefon och pekskärm är menyn oförändrad: alla åtgärder.
   /** @type {import("./OpsAtgardsblad.jsx").Atgard[]} */
   // ⛔ (lifehub.app#1000, punkt 4) "Gör till ärende" har ingen egen knapp vid hovring, så på dator står den i menyn, före Kopiera.
-  const poster = menyPa ? [...mer] : mer.filter((a) => MENY_PA_DATOR.has(a.id));
+  const poster = menyPa ? [...mer] : mer.filter((a) => MENY_PA_DATOR.has(a.id) || /** @type {any} */ (a).dator);
   if (menyPa && citat?.pa) poster.push({ id: "citera", etikett: t.citera, ikon: <CiteraIkon size={16} />, onValj: () => citat.onCitera(m) });
   if (menyPa && fasta) poster.push({ id: "fast", etikett: fast ? t.lossa : t.fast, ikon: <FastIkon size={16} />, onValj: () => fasta.vaxla(m.id) });
   poster.push(...kopior);
