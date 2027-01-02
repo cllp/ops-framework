@@ -7104,7 +7104,7 @@ for (const [namn, vp] of /** @type {const} */ ([["syns på 390 px", { width: 390
 //       borta före lager, räknarna 2, 12|12 och 2 (siffran som den är, som SS webb), och `N/N` står på en dag utan borta men inte på
 //       en dag med borta, och ingen siffra vid 1;
 //   (l) telefon: brickan i söndagskolumnen klipps inte av rullytan (förebild 7, den 4 oktober);
-//   (m) telefon: en dag som varit tonar bricka och ram till 0,5, en kommande inte (SS-appens opacity på hela cellen, förebild 7).
+//   (m) telefon: en dag som varit tonar bricka och ram till 0,9, en kommande inte (hela cellen, förebild 7; 0,5 till cllp/lifehub.app#1907).
 // Golv: minst 8 borta- och 6 lagermarkeringar mätta i varje bredd, och minst 8 rutor i (e).
 for (const [vp, vecka] of /** @type {[{ width: number, height: number }, boolean][]} */ ([
   // ⛔ GOLVET: 310 px, och 350 px med veckonumren på, är de smalaste bredder som stöds (README, `OpsCalendar`). Mätt i granskningen
@@ -7259,10 +7259,10 @@ for (const [vp, vecka] of /** @type {[{ width: number, height: number }, boolean
       const klipp = ["2026-10-04", "2026-11-22"].map((d) => (m[d] ? m[d].klippt : "?"));
       krav(klipp.every((k) => k === 0), `${namn} (l): brickan i söndagskolumnen (4 okt, 22 nov) klipps ${JSON.stringify(klipp)} px av en förälder, väntat 0 (förebild 7: den sticker ut och syns hel).`);
 
-      // (m) det som varit tonas med brickan och ramen, som SS-appens opacity 0,5 på hela cellen (förebild 7: den 24 september)
+      // (m) det som varit tonas med brickan och ramen, hela cellen på en gång (förebild 7: den 24 september). SS-appen har 0,5, och här är det 0,9 sedan cllp/lifehub.app#1907: med 0,5 gick texten inte att läsa.
       const tack = { forbiBricka: m["2026-09-24"] && m["2026-09-24"].tackning.bricka, forbiRam: m["2026-09-30"] && m["2026-09-30"].tackning.ram, kommandeBricka: m["2026-10-08"] && m["2026-10-08"].tackning.bricka, kommandeRam: m["2026-10-14"] && m["2026-10-14"].tackning.ram };
       matt.push(`${namn}: täckning ${JSON.stringify(tack)}`);
-      krav(tack.forbiBricka === 0.5 && tack.forbiRam === 0.5 && tack.kommandeBricka === 1 && tack.kommandeRam === 1, `${namn} (m): täckningen ${JSON.stringify(tack)}, väntat 0,5 för bricka och ram en dag som varit och 1 en kommande dag (SS DayCell.js:91-93).`);
+      krav(tack.forbiBricka === 0.9 && tack.forbiRam === 0.9 && tack.kommandeBricka === 1 && tack.kommandeRam === 1, `${namn} (m): täckningen ${JSON.stringify(tack)}, väntat 0,9 för bricka och ram en dag som varit och 1 en kommande dag (cllp/lifehub.app#1907).`);
     } else {
       // (k) raden bredvid siffran
       krav(brickor.length === 0, `${namn} (k): ${brickor.length} hörnbrickor syns från 640 px, väntat inga (SS webb har dem i raden).`);
@@ -7884,7 +7884,7 @@ async function kalenderBandkontrast() {
 // `kalender-preliminar` (skalyta-entry.jsx) har två förslag för en och samma händelse i slagets färg med en vanlig post av samma slag på samma dagar att
 // jämföra mot, ett förslag i en kalenders färg, och ett förslag som delar dag med två vanliga poster. Krav, varje del för sig:
 //   TELEFON (390): (a) ringen är ihålig, alltså ingen fyllning, (b) en heldragen kant på 1 px i SAMMA färg som den fyllda pricken för samma slag, (c) lika stor som den fyllda, och (d) helt inom sin ruta.
-//   FRÅN 640 PX: (e) pillret har streckad kant på alla fyra sidor och ingen fyllning, (f) i samma färg som ett vanligt pillers vänsterkant, (g) lika högt som ett
+//   FRÅN 640 PX: (e) pillret har streckad kant på alla fyra sidor och ingen fyllning, (f) i samma färg som ett vanligt pillers vänsterkant, (g) lika högt utöver textens rader som ett
 //     vanligt piller (luften över och under är nollad när kanten är 1 px, så veckans rutor inte växer av ett förslag), (h) helt inom sin ruta.
 //   DAGPANELEN: (i) kortet har streckad vänsterkant i slagets färg, och säger Datum ej satt.
 // Golv per bredd: minst 4 preliminära märken och minst 3 vanliga att jämföra mot (telefon), minst 3 preliminära piller och 3 vanliga (från 640), minst 2 kort.
@@ -7915,7 +7915,10 @@ async function kalenderPreliminar() {
             if (!tel && /^\+\d+$/.test(text)) continue;
             const cell = /** @type {Element} */ (el.closest("[data-cal-day]"));
             const cs = getComputedStyle(el);
-            const rad = { id: el.getAttribute("data-prick") || text, dag: cell.getAttribute("data-cal-day"), preliminar: el.hasAttribute("data-preliminar"), bg: alfa(cs.backgroundColor), vb: parseFloat(cs.borderLeftWidth), tb: parseFloat(cs.borderTopWidth), stilar: [cs.borderTopStyle, cs.borderRightStyle, cs.borderBottomStyle, cs.borderLeftStyle], farg: cs.borderTopColor, vfarg: cs.borderLeftColor, fyll: cs.backgroundColor, w: rut(el).w, h: rut(el).h, inom: inom(el, cell) };
+            // Höjden utan textens rader: titeln bryts sedan cllp/lifehub.app#1907, så två piller har olika många rader.
+            const radhojd = parseFloat(cs.lineHeight);
+            const utanText = rut(el).h - Math.floor((rut(el).h + 0.5) / radhojd) * radhojd;
+            const rad = { utanText, id: el.getAttribute("data-prick") || text, dag: cell.getAttribute("data-cal-day"), preliminar: el.hasAttribute("data-preliminar"), bg: alfa(cs.backgroundColor), vb: parseFloat(cs.borderLeftWidth), tb: parseFloat(cs.borderTopWidth), stilar: [cs.borderTopStyle, cs.borderRightStyle, cs.borderBottomStyle, cs.borderLeftStyle], farg: cs.borderTopColor, vfarg: cs.borderLeftColor, fyll: cs.backgroundColor, w: rut(el).w, h: rut(el).h, inom: inom(el, cell) };
             (rad.preliminar ? ut.prel : ut.norm).push(rad);
           }
           return ut;
@@ -7937,7 +7940,7 @@ async function kalenderPreliminar() {
             krav(p.stilar.every((/** @type {string} */ x) => x === "dashed") && p.tb >= 0.9 && p.vb >= 0.9, `${namn} (e): pillret "${p.id}" har kantstilarna ${p.stilar.join(",")} och bredden ${p.tb}/${p.vb}, väntat dashed runt om.`);
             krav(p.bg === 0, `${namn} (e): pillret "${p.id}" har fyllning (alfa ${p.bg}), väntat ingen.`);
             krav(p.farg === ref.vfarg, `${namn} (f): pillret "${p.id}" har kantfärg ${p.farg}, väntat samma som ett vanligt pillers vänsterkant ${ref.vfarg}.`);
-            krav(Math.abs(p.h - ref.h) < 0.5, `${namn} (g): pillret "${p.id}" är ${p.h.toFixed(1)} px högt, ett vanligt ${ref.h.toFixed(1)}.`);
+            krav(Math.abs(p.utanText - ref.utanText) < 0.5, `${namn} (g): pillret "${p.id}" är ${p.utanText.toFixed(1)} px högre än sina rader, ett vanligt ${ref.utanText.toFixed(1)}.`);
             krav(p.inom, `${namn} (h): pillret "${p.id}" den ${p.dag} ligger utanför sin ruta.`);
           }
         }
