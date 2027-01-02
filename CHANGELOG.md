@@ -9,6 +9,10 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.369.0
+
+- `OpsCalendar`: siffran på en dag som har varit är svagare och tunnare än på en dag som kommer, så att det syns vilka dagar som har varit. Den håller 4,5:1 i båda teman. Posterna, prickarna, idag och en vald dag är som förut (cllp/lifehub.app#1907).
+
 ## 0.368.0
 
 - `OpsCalendar`: passerade dagar går att läsa. De tonas med 10 procent i stället för 50, och "+N" har samma textfärg som pillren. Titeln i en dagsruta bryts på upp till tre rader i större text i stället för att kapas på den första. I rutan som öppnas med ett långt tryck på en dag bryts titeln och raden under den (cllp/lifehub.app#1907).
