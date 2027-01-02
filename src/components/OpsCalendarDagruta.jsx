@@ -139,8 +139,11 @@ function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, 
          * (`DayCell.js:91-93`: 0,5 för det som varit, 0,3 för en sökning som missar), och förebild 7 (CP 2026-10-06) visar det:
          * brickan den 24 september är blekare röd, lagrets ram blekare och siffran grå. En yta ovanpå rutan når inte brickorna,
          * som sticker ut ur den. Från 640 px är det SS webbs yta (`MonthGrid.jsx:413`) nedan, som förut.
+         *
+         * ⛔ TIO PROCENT FÖR DET SOM VARIT, ALDRIG MER (cllp/lifehub.app#1907). Med 50 gick pillrens text inte att läsa, och 15 gav 4,28:1 på pillrets yta i ljust. En passerad dag ska synas som
+         * passerad och ändå gå att läsa: minst 4,5:1, mätt i `check-skalyta` avsnitt 49b.
          */
-        nedtonad === "forbi" && "max-sm:opacity-50",
+        nedtonad === "forbi" && "max-sm:opacity-90",
         nedtonad === "sok" && "max-sm:opacity-30",
         /*
          * ⛔ RUNDNINGEN ÄR SS:S, UR TOKENS (0.37.0). CP 2026-09-30 22:30, med en skärmbild ur SS-appen bredvid vår: "Rundningen
@@ -170,9 +173,9 @@ function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, 
     >
       {dekor?.ton && !vald ? <span aria-hidden="true" data-dagton={dekor.ton} className={cx("pointer-events-none absolute inset-0 rounded-base", DAGTON[dekor.ton])} /> : null}
       {/* ⛔ FÖRBI ÄR NEDTONAT, OCH UNDER EN SÖKNING ÄR DET MISSEN SOM TONAS. SS `MonthGrid.jsx:413`: en halvgenomskinlig
-          yta över rutan, 50 procent för det som varit, 70 för det sökningen inte träffar. */}
+          yta över rutan, 10 procent för det som varit (#1907, skälet ovan), 70 för det sökningen inte träffar. */}
       {nedtonad ? (
-        <span aria-hidden="true" data-nedtonad={nedtonad} className={cx("pointer-events-none absolute inset-0 z-1 hidden rounded-base bg-canvas sm:block", nedtonad === "sok" ? "opacity-70" : "opacity-50")} />
+        <span aria-hidden="true" data-nedtonad={nedtonad} className={cx("pointer-events-none absolute inset-0 z-1 hidden rounded-base bg-canvas sm:block", nedtonad === "sok" ? "opacity-70" : "opacity-10")} />
       ) : null}
       {/* ⛔ LAGRETS RAM (0.61.0, #259): SS-appen ritar rutans kant 2 px i lagrets färg (`DayCell.js` `borderWidthForLayer`).
           Här en egen absolut ram som täcker rutans kant (`-inset-px`, alltså kantlådan), så att rutans storlek och innehållets
@@ -457,6 +460,9 @@ function Markorrad({ spann, enkla, vald }) {
  * ⛔ PILLREN FÅR DE RADER BANDEN LÄMNAR (0.293.0, cllp/lifehub.app#1090). SS ritar två piller och sedan "+N" (`MonthGrid.jsx:579` och
  * `:700`), och det är taket för hela rutan, `RADER_I_RUTAN`: band och piller tillsammans. "+N" räknar både pillren som inte fick plats och
  * banden som ligger under taket (`dolda`), så att talet är allt i rutan som inte syns. Skälet står vid `RADER_I_RUTAN`.
+ *
+ * ⛔ TITELN BRYTS OCH KAPAS INTE PÅ FÖRSTA RADEN (cllp/lifehub.app#1907). Rutan är 84 px bred vid 1280, och på en rad i `text-liten` stod det "Styrelse…". Nu `text-meta` på högst tre rader:
+ * veckoraden växer med innehållet, och taket finns för att en titel ur en extern kalender kan vara hundratals tecken. Hela titeln står i dagpanelen.
  * @param {{ markerade: import("../lib/calendar.js").CalendarEntry[], vald: boolean, ryms: number, dolda: number }} props
  */
 function Pillerrad({ markerade, vald, ryms, dolda }) {
@@ -470,7 +476,7 @@ function Pillerrad({ markerade, vald, ryms, dolda }) {
           style={prickstil(p, vald)}
           {...(arPreliminar(p) ? { "data-preliminar": "" } : {})}
           className={cx(
-            "block min-w-0 truncate rounded-md pr-1 pl-1 text-liten",
+            "line-clamp-3 min-w-0 rounded-md pr-1 pl-1 text-meta wrap-anywhere hyphens-auto",
             // ⛔ EN PRELIMINÄR POST (0.127.0) HAR STRECKAD KANT RUNT OM OCH INGEN FYLLNING: samma färg som en vanlig post av samma slag (`ring`), men ihålig.
             // Kanten är 1 px och luften över och under 0 i stället för 1: pillret är lika högt som ett vanligt, så att veckans rutor inte växer av ett förslag.
             arPreliminar(p)
@@ -482,7 +488,7 @@ function Pillerrad({ markerade, vald, ryms, dolda }) {
         </span>
       ))}
       {fler > 0 ? (
-        <span data-kalender-fler="" className={cx("pl-1 text-liten tabular-nums", vald ? "text-ink" : "text-ink-muted")}>
+        <span data-kalender-fler="" className={cx("pl-1 text-meta tabular-nums", vald ? "text-ink" : "text-ink-secondary")}>
           +{fler}
         </span>
       ) : null}

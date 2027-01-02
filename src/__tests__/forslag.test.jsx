@@ -29,6 +29,12 @@ function utestaende() {
 }
 
 describe("OpsForslag", () => {
+  it("⛔ en knapp utan ikon ritas utan ikon: ett nej får aldrig en bock (cllp/lifehub.app#1949)", () => {
+    render(<OpsForslag forslag={[{ id: "ja", etikett: "Ja, spara", ikon: /** @type {const} */ ("hantera") }, { id: "nej", etikett: "Nej, spara inte" }]} onForslag={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Ja, spara" }).querySelectorAll("svg")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Nej, spara inte" }).querySelectorAll("svg")).toHaveLength(0);
+  });
+
   it("⛔ en knapp per förslag med etiketten, förhandsvisningen under och ett namn på gruppen, och varje förslag har eget lås och egen statusrad", async () => {
     const TVA = [...FORSLAG, { id: "f2", etikett: "Lägg in: Påminn Telia", ikon: /** @type {const} */ ("handelse") }];
     const forsta = utestaende();

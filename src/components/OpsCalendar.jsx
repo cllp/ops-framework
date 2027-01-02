@@ -793,7 +793,7 @@ function ExternLank({ onOppna, children }) {
       type="button"
       data-externlank=""
       onClick={onOppna}
-      className="block max-w-full cursor-pointer truncate rounded-sm border-0 bg-transparent p-0 text-left [font:inherit] text-inherit hover:underline focus-visible:outline-none after:absolute after:inset-0 after:rounded-md after:cursor-pointer focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
+      className="block max-w-full cursor-pointer wrap-anywhere rounded-sm border-0 bg-transparent p-0 text-left [font:inherit] text-inherit hover:underline focus-visible:outline-none after:absolute after:inset-0 after:rounded-md after:cursor-pointer focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
     >
       {children}
     </button>
@@ -897,13 +897,14 @@ function Snabbtitt({ dayKey, alla, synliga, onClose, locale, oppna, oppnaExtern,
             <li key={e.id} data-titt-rad={dold ? "dold" : "synlig"} className={cx("flex items-start gap-2 rounded-md px-1 py-1", ((e.handelseId && oppna) || (!e.handelseId && lasbara.has(e.id))) && "relative", dold && DOLD_RAD_KLASS)}>
               <span aria-hidden="true" {...(arPreliminar(e) ? { "data-preliminar": "" } : {})} className={cx("mt-1 size-2 shrink-0 rounded-full", prickklass(e))} style={prickstil(e)} />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1 text-meta font-semibold">
+                <span className="flex items-start gap-1 text-meta font-semibold">
                   {e.kindIcon ? (
-                    <span data-postikon="" aria-hidden="true" className={cx("flex shrink-0 items-center", slagText(e.slag, e.slagLabel, "OpsCalendar") || "text-ink-secondary")}>
+                    <span data-postikon="" aria-hidden="true" className={cx("flex h-lh shrink-0 items-center", slagText(e.slag, e.slagLabel, "OpsCalendar") || "text-ink-secondary")}>
                       {e.kindIcon}
                     </span>
                   ) : null}
-                  <span className="min-w-0 truncate">
+                  {/* ⛔ TITELN OCH RADEN UNDER BRYTS, DE KAPAS INTE (cllp/lifehub.app#1907): rutan rullar själv när den blir för hög. */}
+                  <span className="min-w-0 wrap-anywhere">
                     {/* ⛔ 0.40.0 (#214): också snabbtittens rad öppnar händelsen. Stäng titten först: urvalet och månaden står kvar, men en titt som
                         ligger öppen när man kommer tillbaka är en ruta man inte bad om. */}
                     {e.handelseId && oppna ? (
@@ -918,7 +919,7 @@ function Snabbtitt({ dayKey, alla, synliga, onClose, locale, oppna, oppnaExtern,
                   </span>
                 </span>
                 {e.kalender || e.not || e.allDay || arPreliminar(e) ? (
-                  <span className="block truncate text-liten text-ink-secondary">{[e.allDay ? o.heldag : "", arPreliminar(e) ? datumEjSattOrd(locale) : "", e.not || "", e.kalender ? e.kalender.namn : ""].filter(Boolean).join(" · ")}</span>
+                  <span className="block text-hjalp text-ink-secondary wrap-anywhere">{[e.allDay ? o.heldag : "", arPreliminar(e) ? datumEjSattOrd(locale) : "", e.not || "", e.kalender ? e.kalender.namn : ""].filter(Boolean).join(" · ")}</span>
                 ) : null}
               </span>
               {e.atgard ? <span className="relative z-10 shrink-0">{e.atgard}</span> : null}

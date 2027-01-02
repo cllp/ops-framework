@@ -675,6 +675,33 @@ function KalenderEtiketterScen() {
     </Full>
   );
 }
+/*
+ * cllp/lifehub.app#1907: passerade dagar ska gå att läsa. Idag är onsdag 14 oktober: veckan 5 till 11 och dagarna 12 och 13 har varit, med korta och långa titlar, ett streckat förslag, en post
+ * i en kalenders färg, ett band och fler poster än som ryms. Den 21 och 22 är likadana dagar som inte har varit.
+ */
+const FORBI_POSTER = [
+  { id: "f6a", date: "2026-10-06", title: "Styrelsemöte i stora salen" },
+  { id: "f6b", date: "2026-10-06", title: "Lunch" },
+  { id: "f6c", date: "2026-10-06", title: "Ring banken" },
+  { id: "f7", date: "2026-10-07", title: "Löneutbetalning", kalender: { id: "rod", namn: "Röd", farg: 3 } },
+  { id: "f8", date: "2026-10-08", title: "Flytta kontoret", preliminar: true },
+  { id: "f9", date: "2026-10-09", endDate: "2026-10-10", allDay: true, title: "Resa till Visby" },
+  { id: "f12", date: "2026-10-12", title: "Genomgång av budgeten för nästa år med revisorn och hela styrelsen i den stora salen på andra våningen", not: "09:00-11:30", kalender: { id: "styrelsen", namn: "Styrelsens gemensamma kalender för möten och beslut", farg: 2 } },
+  { id: "f21a", date: "2026-10-21", title: "Styrelsemöte i stora salen" },
+  { id: "f21b", date: "2026-10-21", title: "Lunch" },
+  { id: "f21c", date: "2026-10-21", title: "Ring banken" },
+  { id: "f22", date: "2026-10-22", title: "Löneutbetalning", kalender: { id: "rod", namn: "Röd", farg: 3 } },
+];
+function KalenderForbiScen() {
+  const { OpsView, OpsCalendar } = Ops;
+  return (
+    <Full>
+      <OpsView>
+        <OpsCalendar ariaLabel="Kalender" entries={FORBI_POSTER} today={ETIK_IDAG} monthsBack={0} monthsForward={0} lagring={{ getItem: () => null, setItem: () => {} }} />
+      </OpsView>
+    </Full>
+  );
+}
 window.__lagring = {};
 window.__skapat = [];
 window.__hantera = 0;
@@ -3523,6 +3550,7 @@ function Scen() {
   if (s === "fullyta-kalender") return <FullYta vy="kalender" />;
   if (s === "kalender") return <KalenderScen />;
   if (s === "kalender-etiketter") return <KalenderEtiketterScen />;
+  if (s === "kalender-forbi") return <KalenderForbiScen />;
   if (s === "kalender-appar") return <KalenderApparScen />;
   if (s === "kalender-tillganglighet") return <KalenderTillganglighetScen variant={7} />;
   if (s === "kalender-tillganglighet-3") return <KalenderTillganglighetScen variant={3} />;

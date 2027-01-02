@@ -71,7 +71,8 @@ export function OpsForslag(props) {
         const u = utfall[f.id];
         const klar = u?.lage === "ok" || u?.lage === "nekad";
         const pagar = u?.lage === "pagar";
-        const Ikon = IKONER[f.ikon ?? ""] ?? BockIkon;
+        // ⛔ UTAN `ikon` INGEN IKON (cllp/lifehub.app#1949): bocken var förvalet, och då bar också "Nej, spara inte" en bock. Bocken är `hantera`, för ett ja.
+        const Ikon = f.ikon ? IKONER[f.ikon] : null;
         return (
           <div key={f.id} data-forslag={f.id} data-forslag-lage={u?.lage ?? "vilar"} className="flex min-w-0 flex-col gap-1">
             <button
@@ -81,7 +82,7 @@ export function OpsForslag(props) {
               onClick={() => tryck(f.id)}
               className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-2 self-start rounded-3xl border border-line-strong bg-raised px-4 py-2 text-left text-etikett font-medium text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-disabled:cursor-default aria-disabled:opacity-60 [overflow-wrap:anywhere]"
             >
-              {pagar ? <OpsSpinner size="sm" decorative /> : <Ikon size={16} />}
+              {pagar ? <OpsSpinner size="sm" decorative /> : Ikon ? <Ikon size={16} /> : null}
               <span className="min-w-0">{f.etikett}</span>
             </button>
             {f.text ? <p data-forslag-text="" className="m-0 ml-4 text-liten text-ink-secondary [overflow-wrap:anywhere] line-clamp-3">{f.text}</p> : null}
