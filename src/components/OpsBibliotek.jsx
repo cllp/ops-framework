@@ -168,15 +168,15 @@ const ORD_DELALANK = {
  * @param {{ las: () => Promise<{ poster: any[], kalla: string, fel: Error | null, trasiga: any[] }>, prenumerera?: (lyssnare: (svar: { poster: any[], kalla: string, fel: Error | null, trasiga: any[] }) => void, onFel: (fel: Error) => void) => () => void } | null | undefined} kalla
  */
 function useBibliotekskalla(kalla) {
-  const [lage, setLage] = useState({ poster: /** @type {any[]} */ ([]), trasiga: /** @type {any[]} */ ([]), fel: /** @type {string | null} */ (null), laddar: Boolean(kalla) });
+  const [lage, setLage] = useState({ poster: /** @type {any[]} */ ([]), trasiga: /** @type {any[]} */ ([]), fel: /** @type {string | null} */ (null), laddar: Boolean(kalla), av: kalla });
   useEffect(() => {
     if (!kalla) return undefined;
     let levande = true;
-    setLage((f) => ({ ...f, laddar: true }));
+    setLage((f) => ({ ...f, laddar: true, av: kalla }));
     /** @param {{ poster: any[], kalla: string, fel: Error | null, trasiga: any[] }} svar */
     const till = (svar) => {
       if (!levande) return;
-      setLage({ poster: svar.poster, trasiga: svar.trasiga, fel: svar.kalla === "fel" ? (svar.fel?.message || "?") : null, laddar: false });
+      setLage({ poster: svar.poster, trasiga: svar.trasiga, fel: svar.kalla === "fel" ? (svar.fel?.message || "?") : null, laddar: false, av: kalla });
     };
     if (typeof kalla.prenumerera === "function") {
       const avreg = kalla.prenumerera(till, (e) => {
@@ -192,7 +192,9 @@ function useBibliotekskalla(kalla) {
       levande = false;
     };
   }, [kalla]);
-  return kalla ? lage : null;
+  // ⛔ LÄGET GÄLLER KÄLLAN DET LÄSTES UR (cllp/lifehub.app#1898): varvet då en källa kommer eller byts har inget läst ur den än. Utan jämförelsen sa vyn "Biblioteket är tomt." ett ögonblick.
+  if (!kalla) return null;
+  return lage.av === kalla ? lage : { ...lage, laddar: true };
 }
 
 /**
