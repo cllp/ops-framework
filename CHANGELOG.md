@@ -9,6 +9,11 @@ anteckningar är en version ingen kan välja att hoppa över.
 
 ---
 
+## 0.368.0
+
+- `OpsCalendar`: passerade dagar går att läsa. De tonas med 10 procent i stället för 50, och "+N" har samma textfärg som pillren. Titeln i en dagsruta bryts på upp till tre rader i större text i stället för att kapas på den första. I rutan som öppnas med ett långt tryck på en dag bryts titeln och raden under den (cllp/lifehub.app#1907).
+- `OpsForslag`: en knapp utan `ikon` ritas utan ikon. Förut fick den en bock, också när svaret var ett nej. Bocken är `ikon: "hantera"` (cllp/lifehub.app#1949).
+
 ## 0.367.0
 
 - `OpsSamtal` och `OpsMeddelanden`: "Lyft till minnet" står i menyn på varje meddelande med text, på telefon och dator. Förut fanns det bara i en tråd. Appen får samma anrop som förut, med meddelandets eget id som tråd. Ett nej står vid skrivfältet. Utan `onLyftTillMinnet` är menyn som förut (cllp/lifehub.app#1938).
