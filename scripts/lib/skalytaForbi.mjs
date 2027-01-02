@@ -6,7 +6,9 @@
  *   (a) minst 4,5:1 för siffran och, från 640 px, varje piller och "+N" på varje dag som varit, i ljust och mörkt,
  *   (b) en passerad dag är ändå svagare än samma dag framåt: den 6 mot den 21 oktober,
  *   (c) pillrets text är minst 12 px, och en lång titel står på två eller tre rader i stället för att kapas på den första,
- *   (d) snabbtitten (ett långt tryck) kapar varken titeln eller raden under den.
+ *   (d) snabbtitten (ett långt tryck) kapar varken titeln eller raden under den,
+ *   (e) siffran säger om dagen har varit: den 6 har högst 70 procent av kontrasten den 26 har, och tunnare siffror, vid alla tre bredderna och i båda teman. Med bara tio procents toning såg
+ *       den 1 till den 23 ut som den 25 till den 31 för den som inte visste vad hen skulle leta efter.
  * Golv per tema: 9 texter vid 390 och 15 från 640. Scenen är `kalender-forbi` i `skalyta-entry.jsx`.
  */
 import path from "node:path";
@@ -65,13 +67,19 @@ export async function kalenderForbi({ oppna, krav, matt, bildmapp }) {
           samst = Math.min(samst, k);
           krav(k >= 4.5, `${namn} (a): ${vad} har ${k.toFixed(2)}:1, väntat minst 4,5:1.`);
         }
-        let mer = "";
+        const siffran = async (/** @type {string} */ d) => {
+          const n = dag(d).locator("[data-dagnummer]");
+          return { k: await kontrasten(page, n), vikt: Number(await n.evaluate((/** @type {Element} */ e) => getComputedStyle(e).fontWeight)) };
+        };
+        const [varit, kommer] = [await siffran("06"), await siffran("26")];
+        krav(varit.k >= 4.5 && varit.k <= kommer.k * 0.7 && varit.vikt < kommer.vikt, `${namn} (e): siffran den 6 har ${varit.k.toFixed(2)}:1 i vikt ${varit.vikt} och den 26 ${kommer.k.toFixed(2)}:1 i vikt ${kommer.vikt}, väntat högst 70 procent av kontrasten och tunnare siffror.`);
+        let mer = `, siffran ${varit.k.toFixed(2)}:1 i vikt ${varit.vikt} mot ${kommer.k.toFixed(2)}:1 i vikt ${kommer.vikt}`;
         if (brett) {
           const [forbi, framat] = [await kontrasten(page, pillren("06").first()), await kontrasten(page, pillren("21").first())];
           krav(forbi < framat - 0.3, `${namn} (b): den 6 har ${forbi.toFixed(2)}:1 och den 21 ${framat.toFixed(2)}:1, väntat att det som varit är svagare.`);
           const t = await pillren("12").first().evaluate((/** @type {Element} */ n) => ({ px: parseFloat(getComputedStyle(n).fontSize), rader: Math.round(n.getBoundingClientRect().height / parseFloat(getComputedStyle(n).lineHeight)) }));
           krav(t.px >= 12 && t.rader >= 2 && t.rader <= 3, `${namn} (c): en lång titel står på ${t.rader} rader i ${t.px} px, väntat 2 till 3 rader i minst 12 px.`);
-          mer = `, den 6 ${forbi.toFixed(2)}:1 mot den 21 ${framat.toFixed(2)}:1, lång titel ${t.rader} rader i ${t.px} px`;
+          mer += `, piller den 6 ${forbi.toFixed(2)}:1 mot den 21 ${framat.toFixed(2)}:1, lång titel ${t.rader} rader i ${t.px} px`;
         }
         matt.push(`${namn}: ${mal.length} texter, sämsta kontrast ${samst.toFixed(2)}:1${mer}`);
         if (bildmapp) await page.screenshot({ path: fil("kalender-forbi") });

@@ -505,6 +505,18 @@ describe("OpsCalendar som SS (F1)", () => {
     expect(meta.textContent).toMatch(/^14 oktober till 16 oktober·Heldag/);
   });
 
+  it("⛔ siffran på en dag som har varit är svagare, men inte på idag, en vald dag eller en dag framåt (lifehub.app#1907)", () => {
+    kal({ today: new Date(Date.UTC(2026, 9, 10, 10)) });
+    const siffran = (/** @type {string} */ d) => String(document.querySelector(`[data-cal-day="2026-10-${d}"] [data-dagnummer]`)?.className).split(" ");
+    const svag = (/** @type {string} */ d) => [siffran(d).includes("text-ink-secondary"), siffran(d).includes("font-normal")];
+    const stark = (/** @type {string} */ d) => [siffran(d).includes("text-ink"), siffran(d).includes("font-semibold")];
+    expect(svag("06")).toEqual([true, true]);
+    for (const d of ["10", "20"]) expect([...svag(d), ...stark(d)], d).toEqual([false, false, true, true]);
+    fireEvent.click(/** @type {Element} */ (document.querySelector('[data-cal-day="2026-10-06"]')));
+    expect([...svag("06"), ...stark("06")], "vald").toEqual([false, false, true, true]);
+    expect(svag("05"), "golv: dagen bredvid är kvar").toEqual([true, true]);
+  });
+
   it("tonar ned dagar utan träff när man söker, och säger antalet, också noll", () => {
     kal();
     fireEvent.click(screen.getByRole("button", { name: "Sök i kalendern" }));

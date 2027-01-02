@@ -187,7 +187,7 @@ function DagrutaRitad({ day, dayKey, entries, markerade, spann, enkla, isToday, 
           från 640 px 2 px som den yttre. Mätt (`scripts/kalenderramar-matt.mjs`, pixel för pixel mot en bild utan ramar): med 2 px och 1 px luft under 640 px gick den inre ramens rundade hörn över "1" i "12" vid 320 px
           (3 pixlar bläck), eftersom rutan är 41 px bred där och siffran börjar där paddingen slutar. Inre rundning = yttre minus avståndet. Utan ramar i rutan, eller med bara en, ritas den inte, och rutan ser ut exakt som förut. */}
       {ramar.length > 1 && !vald ? <span aria-hidden="true" data-dagram-inre={ramar[1].varde} className={cx("pointer-events-none absolute inset-0.5 z-1 rounded-[calc(var(--radius-base)-3px)] border sm:inset-[5px] sm:border-2 sm:rounded-[calc(var(--radius-sm)-3px)] sm:opacity-70", ramar[1].klass)} style={ramar[1].stil} /> : null}
-      <Dagnummer day={day} isToday={isToday} vald={vald}>
+      <Dagnummer day={day} isToday={isToday} varit={nedtonad === "forbi"}>
         {borta > 0 || lager > 0 || narvaro ? <Indikatorrad borta={borta} lager={lager} lagerText={lagerText} narvaro={narvaro} vald={vald} /> : null}
       </Dagnummer>
       {/* ⛔ PLATS FÖR BANDEN under siffran från 640 px, en rad per fil (SS `:547`). På telefon finns inga band: där är en
@@ -360,9 +360,12 @@ const DAGRAM = { 1: "border-identity-1", 2: "border-identity-2", 3: "border-iden
  * ⛔ 2 PX MELLAN SIFFRAN OCH INDIKATORERNA, INTE 4 (#448). Dagen med 12 borta och 12 lager (`12|12`) är raden bredast, och i Plus Jakarta
  * Sans (som appen ritar i) slutade lagerikonen 1,7 px utanför rutan vid 1280 px (mätt), medan det smalare systemtypsnitt som `check-skalyta` råkade
  * mäta på CI rymde den. Rutan är 82 px bred där, så raden får inte ett enda onödigt pixelsteg.
- * @param {{ day: number, isToday: boolean, vald: boolean, children?: import("react").ReactNode }} props
+ *
+ * ⛔ SIFFRAN SÄGER ATT DAGEN HAR VARIT (cllp/lifehub.app#1907): den dämpade textfärgen och normal vikt. Rutans toning är för svag för att synas ensam, och en starkare gjorde posterna oläsliga.
+ * `text-ink-secondary` och inte `text-ink-muted`: den senare når inte 4,5:1 i ljust. En vald dag, idag och en dag under sökning har siffran som förut. Mätt i `check-skalyta` avsnitt 49b (e).
+ * @param {{ day: number, isToday: boolean, varit: boolean, children?: import("react").ReactNode }} props
  */
-function Dagnummer({ day, isToday, vald, children }) {
+function Dagnummer({ day, isToday, varit, children }) {
   return (
     <span className="relative z-2 flex min-h-7 items-start justify-start gap-0.5 sm:min-h-6">
       <span
@@ -372,8 +375,9 @@ function Dagnummer({ day, isToday, vald, children }) {
           // ⛔ GOLVET ÄR 14 PX GÅNGER TEXTSKALAN (cllp/lifehub.app#1350): två siffror i `text-meta` är cirka 14 px breda vid faktorn 1, och
           // vid Mellan (1,15) var de bredare än en ruta på 14 px och gick ut över den inre ramen vid 320 px (mätt i `kalenderramar-matt`).
           // Rutan krymper fortfarande bara där brickan annars hade täckt siffran, men aldrig under siffrorna den bär. Vid faktorn 1 som förut.
-          "flex aspect-square w-[clamp(calc(14px*var(--textskala,1)),calc(200%-38px),28px)] shrink-0 items-center justify-center text-meta font-semibold leading-none tabular-nums sm:aspect-auto sm:w-auto sm:text-etikett sm:leading-none",
-          isToday ? "ops-contrast-panel rounded-full bg-contrast-panel text-ink sm:px-1.5 sm:py-px" : cx("text-ink", vald && "font-semibold"),
+          "flex aspect-square w-[clamp(calc(14px*var(--textskala,1)),calc(200%-38px),28px)] shrink-0 items-center justify-center text-meta leading-none tabular-nums sm:aspect-auto sm:w-auto sm:text-etikett sm:leading-none",
+          varit && !isToday ? "font-normal text-ink-secondary" : "font-semibold text-ink",
+          isToday && "ops-contrast-panel rounded-full bg-contrast-panel sm:px-1.5 sm:py-px",
         )}
       >
         {day}
