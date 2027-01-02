@@ -139,7 +139,10 @@ describe("agentens detalj", () => {
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByText("Hantera i Identity")).toBeNull();
     expect(screen.getByText("Har inte svarat i gruppen än")).toBeTruthy();
-    expect(screen.getByText("Inbjuden agent")).toBeTruthy();
+    // ⛔ UTAN `typ` RITAS INGEN RAD (cllp/lifehub.app#1954), och med den står appens ord där.
+    expect(document.querySelector("[data-medlemsdetalj-falt=typ]")).toBeNull();
+    rerender(<OpsAgentDetalj namn="Claude" id="agent_claude" typ="Gruppens assistent" agareNamn="Kim" roll="medlem" onTillbaka={() => {}} />);
+    expect(document.querySelector("[data-medlemsdetalj-falt=typ]")?.textContent).toBe("TypGruppens assistent");
     rerender(
       <OpsAgentDetalj
         namn="Claude"

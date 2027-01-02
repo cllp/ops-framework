@@ -25,7 +25,6 @@ export const ORD_OPSMEDLEMSDETALJ = {
   skrivTill: { sv: "Skriv till {namn}", en: "Write to {namn}" },
   taBort: { sv: "Ta bort ur gruppen", en: "Remove from the group" },
   typ: { sv: "Typ", en: "Type" },
-  inbjudenAgent: { sv: "Inbjuden agent", en: "Invited agent" },
   agare: { sv: "Ägare", en: "Owner" },
   iGruppen: { sv: "I gruppen", en: "In the group" },
   andraPrivat: { sv: "Andra i gruppen får skriva privat till agenten", en: "Others in the group may write privately to the agent" },
@@ -162,7 +161,7 @@ export function OpsPersonDetalj({ namn, id, bild, epost, roll, gickMed, senastAk
  * @param {string} [props.statusrad] Kort status under namnet, till exempel "Svarade nyss".
  * @param {unknown} [props.agentDok]
  * @param {boolean} [props.agentVackt]
- * @param {string} [props.typ] Förval "Inbjuden agent".
+ * @param {string} [props.typ] Utelämnad: raden ritas inte (cllp/lifehub.app#1954). "Typ: Inbjuden agent" stod på varje agent och sade inget som inte redan stod.
  * @param {string} [props.agareNamn]
  * @param {"agare"|"admin"|"medlem"|"gast"} [props.roll]
  * @param {unknown} [props.senastAktiv] Tiden ur närvaron. Utelämnad: tomhetstexten. `null`: raden ritas inte, för en agent utan konto kan aldrig få en tid (cllp/lifehub.app#1712).
@@ -225,7 +224,7 @@ export function OpsAgentDetalj({
       </div>
       <SkrivTill namn={namn} onSkrivTill={onSkrivTill} text={t.skrivTill} />
       <div className="flex min-w-0 flex-col gap-4">
-        <Falt etikett={t.typ} varde={typ || t.inbjudenAgent} data="typ" />
+        {typ ? <Falt etikett={t.typ} varde={typ} data="typ" /> : null}
         {agareNamn ? <Falt etikett={t.agare} varde={agareNamn} data="agare" /> : null}
         <Falt etikett={t.iGruppen} varde={rollord(roll, t)} data="i-gruppen" />
         {senastAktiv === null ? null : <Falt etikett={t.senastAktiv} varde={aktiv || t.aldrigSvarat} data="senast-aktiv" />}
