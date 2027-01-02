@@ -54,7 +54,7 @@ export const MAX_FORSLAG_TEXT = 240;
  * @typedef {object} Forslag
  * @property {string} id Appens id för förslaget. Det enda `onForslag` får.
  * @property {string} etikett Det knappen säger, till exempel "Skapa ärendet: Kvittot saknas".
- * @property {typeof FORSLAG_IKONER[number]} [ikon]
+ * @property {typeof FORSLAG_IKONER[number]} [ikon] Utan den ritas knappen utan ikon. `hantera` är bocken: bara för ett ja.
  * @property {string} [text] Förhandsvisningen under knappen: det som skrivs, i korthet. Utan den ritas bara knappen.
  */
 

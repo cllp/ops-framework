@@ -47,6 +47,7 @@
  *       node scripts/check-skalyta.mjs --bara-kalenderrader  bara avsnitt 52f, kalendermenyns rader och knapparna under dem ligger inte i varandra, 390 och 1280 px mörkt (0.241.0)
  *       node scripts/check-skalyta.mjs --bara-verktyg    bara avsnitt 52e, Alla verktyg överst i Verktyg-menyn vid 390 px, ljust och mörkt (0.234.0)
  *       node scripts/check-skalyta.mjs --bara-textfalt   bara avsnitt 45, TALK och mikrofonen i textfälten (0.104.0, 0.233.0)
+ *       node scripts/check-skalyta.mjs --bara-forbi      bara avsnitt 49b, passerade dagar går att läsa och titlar bryts (cllp/lifehub.app#1907), i scripts/lib/skalytaForbi.mjs
  *       node scripts/check-skalyta.mjs --bara-talkval    bara avsnitt 46, valen efter talet och förslagen i chatten (0.105.0)
  *       node scripts/check-skalyta.mjs --bara-sidled     bara avsnitt 63, chatten rullar aldrig i sidled vid 390 och 375 px (0.212.1, cllp/lifehub.app#734), i scripts/lib/skalyta734.mjs
  *       node scripts/check-skalyta.mjs --bara-vantar     bara avsnitt 65 och 66, väntraden (OpsVantar) rör sig vid 390 px och står still men syns med reducerad rörelse, och profilens Life Hub-konto vid 390 och 1280 px (0.229.0), i scripts/lib/skalytaVantar.mjs
@@ -89,6 +90,7 @@ import { chattepiken0106, FALSKT_VV } from "./lib/skalyta0106.mjs";
 import { chattISidled, nyttAlternativFalt } from "./lib/skalyta734.mjs";
 import { profilKonto, vantraden } from "./lib/skalytaVantar.mjs";
 import { gruppanelen } from "./lib/skalytaGruppanelen.mjs";
+import { kalenderForbi } from "./lib/skalytaForbi.mjs";
 import { talkPaneler } from "./lib/skalytaTalkPaneler.mjs";
 import { hubbarnasPlats } from "./lib/skalytaHubbar.mjs";
 import { merISamtalen } from "./lib/skalytaMer.mjs";
@@ -1438,6 +1440,14 @@ if (argv.includes("--bara-grupp-vantar")) {
 // `--bara-etiketter`: bara avsnitt 48. Hela körningen kör det också.
 if (argv.includes("--bara-etiketter")) {
   await kalenderEtiketter();
+  await browser.close();
+  avsluta();
+  process.exit(0);
+}
+
+// `--bara-forbi`: bara avsnitt 49b. Hela körningen kör det också.
+if (argv.includes("--bara-forbi")) {
+  await kalenderForbi(verktyg0106);
   await browser.close();
   avsluta();
   process.exit(0);
@@ -10289,6 +10299,7 @@ await talkPaneler(verktyg0106);
 await gruppanelen(verktyg0106);
 await kalenderEtiketter();
 await kalenderBandkontrast();
+await kalenderForbi(verktyg0106);
 await kalenderPreliminar();
 await nyHandelseTillagg();
 await bibliotekVideo();
